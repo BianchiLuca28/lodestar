@@ -17,7 +17,7 @@ from lodestar.adapters.telegram import Buttons, parse_update
 from lodestar.ai.graphs.parse_message import ParseContext
 from lodestar.config.loader import load_config
 from lodestar.jobs.parse_inbound import parse_pending
-from lodestar.jobs.telegram_commands import handle_commands
+from lodestar.jobs.telegram_commands import announce_expired, handle_commands
 from lodestar.jobs.telegram_drafts import notify_drafts
 
 EXAMPLE = Path(__file__).parents[3] / "config.example"
@@ -26,14 +26,18 @@ MONDAY = datetime(2026, 8, 10, 9, 0, tzinfo=UTC)
 
 
 class FakeClient:
-    def __init__(self) -> None:
+    def __init__(self, fail_sends: int = 0) -> None:
         self.sent: list[tuple[int, str, Buttons | None]] = []
         self.edited: list[tuple[int, int, str]] = []
+        self.fail_sends = fail_sends
 
     def get_updates(self, offset: int | None, timeout: int) -> list[dict[str, Any]]:
         return []
 
     def send_message(self, chat_id: int, text: str, buttons: Buttons | None = None) -> int:
+        if self.fail_sends:
+            self.fail_sends -= 1
+            raise ConnectionError("telegram is down")
         self.sent.append((chat_id, text, buttons))
         return 500 + len(self.sent)
 
@@ -269,3 +273,77 @@ def test_the_trip_end_date_is_the_rome_day(
     chat.say("/viaggio Zante 1")
     run(client, inbound, drafts, trips)
     assert "11/08/2026" in client.replies()[0]  # one day after the Rome start day
+
+
+def test_a_year_after_the_name_is_the_tag_s_year(
+    inbound: InboundRepository, drafts: DraftRepository, trips: TripRepository
+) -> None:
+    chat, client = Chat(inbound), FakeClient()
+    chat.say("/viaggio Parigi - 2024 3")
+    chat.say("/viaggio ---")
+    run(client, inbound, drafts, trips)
+    started, refused = client.replies()
+    assert "«Vacanza Parigi - 2024»" in started and "13/08/2026" in started
+    assert "/viaggio <nome>" in refused
+
+
+def test_another_trip_replaces_the_active_one_and_says_so(
+    inbound: InboundRepository, drafts: DraftRepository, trips: TripRepository
+) -> None:
+    chat, client = Chat(inbound), FakeClient()
+    chat.say("/viaggio Atene")
+    chat.say("/viaggio Creta")
+    run(client, inbound, drafts, trips)
+    replaced = client.replies()[-1]
+    assert replaced.startswith("🧳 Viaggio «Vacanza Atene - 2026» chiuso.")
+    assert "«Vacanza Creta - 2026» attivo fino al" in replaced
+
+
+def test_the_same_trip_again_is_extended(
+    inbound: InboundRepository, drafts: DraftRepository, trips: TripRepository
+) -> None:
+    chat, client = Chat(inbound), FakeClient()
+    chat.say("/viaggio Zante")
+    chat.say("/viaggio Zante 7", after=timedelta(days=10))
+    run(client, inbound, drafts, trips)
+    extended = client.replies()[-1]
+    assert "«Vacanza Zante - 2026» prolungato fino al 27/08/2026" in extended
+    assert len(trips.all()) == 1
+
+
+def test_a_trip_that_expires_is_announced_once(
+    inbound: InboundRepository, drafts: DraftRepository, trips: TripRepository
+) -> None:
+    chat, client = Chat(inbound), FakeClient()
+    chat.say("/viaggio Zante 2")
+    run(client, inbound, drafts, trips)
+    assert announce_expired(client, trips, USER, MONDAY + timedelta(days=1)) == 0  # still on
+
+    week_later = MONDAY + timedelta(days=7)  # the PC was off when it expired
+    assert announce_expired(client, trips, USER, week_later) == 1
+    assert client.replies()[-1] == (
+        "🧳 Viaggio «Vacanza Zante - 2026» terminato il 12/08/2026. /viaggio per aprirne un altro."
+    )
+    assert announce_expired(client, trips, USER, week_later) == 0
+
+
+def test_a_failed_announcement_is_retried(
+    inbound: InboundRepository, drafts: DraftRepository, trips: TripRepository
+) -> None:
+    Chat(inbound).say("/viaggio Zante 2")
+    run(FakeClient(), inbound, drafts, trips)
+    client = FakeClient(fail_sends=1)
+    later = MONDAY + timedelta(days=3)
+    assert announce_expired(client, trips, USER, later) == 0
+    assert announce_expired(client, trips, USER, later) == 1
+
+
+def test_trips_ended_or_replaced_are_not_announced(
+    inbound: InboundRepository, drafts: DraftRepository, trips: TripRepository
+) -> None:
+    chat, client = Chat(inbound), FakeClient()
+    chat.say("/viaggio Atene 2")
+    chat.say("/viaggio Creta 2")  # replaces Atene
+    chat.say("/fine")  # ends Creta
+    run(client, inbound, drafts, trips)
+    assert announce_expired(client, trips, USER, MONDAY + timedelta(days=10)) == 0

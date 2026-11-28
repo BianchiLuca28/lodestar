@@ -25,6 +25,7 @@ class Trip:
     expires_at: datetime  # UTC
     ended_at: datetime | None = None  # UTC, set by /fine or by the next /viaggio
     announced_at: datetime | None = None  # UTC, when the bot said it expired
+    id: int | None = None  # set once stored
 
     @property
     def ends_at(self) -> datetime:

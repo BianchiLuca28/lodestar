@@ -188,3 +188,4 @@ class TripRow(SQLModel, table=True):
     started_at: dt.datetime  # UTC
     expires_at: dt.datetime  # UTC
     ended_at: dt.datetime | None = None  # UTC, set by /fine
+    announced_at: dt.datetime | None = None  # UTC, when the bot said it expired (#82)

@@ -21,15 +21,18 @@ HELP = "\n".join(
         "Scrivimi una spesa in italiano (es. «pizza 12 contanti»): ti mando la bozza con ✅/❌.",
         "Rispondi a una bozza per correggerla (es. «era contanti»).",
         "",
-        "/viaggio <nome> [giorni] — apre un viaggio: le nuove spese avranno il suo tag"
-        " (14 giorni se non indichi i giorni)",
+        "/viaggio <nome> [anno] [giorni] — apre un viaggio: le nuove spese avranno il suo tag"
+        " (14 giorni se non indichi i giorni; ripetilo per prolungarlo)",
         "/fine — chiude il viaggio",
         "/annulla — annulla l'ultimo messaggio o rifiuta l'ultima bozza",
         "/stato — riepilogo",
         "/aiuto — questo messaggio",
     ]
 )
-VIAGGIO_USAGE = "Uso: /viaggio <nome> [giorni], es. /viaggio Zante oppure /viaggio Zante 5"
+VIAGGIO_USAGE = (
+    "Uso: /viaggio <nome> [anno] [giorni], es. /viaggio Zante, /viaggio Zante 5"
+    " oppure /viaggio Parigi 2024"
+)
 NO_TRIP = "Nessun viaggio attivo"
 NOTHING_TO_CANCEL = "Niente da annullare"
 UNKNOWN = "Comando sconosciuto: /aiuto per la lista"
@@ -56,9 +59,14 @@ class _Bot:
         parsed = parse_trip_args(args)
         if parsed is None:
             return VIAGGIO_USAGE
-        trip = self.trips.start(trip_tag(parsed.name, sent_at), sent_at, parsed.days)
+        tag = trip_tag(parsed.name, sent_at, parsed.year)
+        started = self.trips.start(tag, sent_at, parsed.days)
+        until = _day(started.trip.expires_at)
+        if started.extended:
+            return f"🧳 Viaggio «{tag}» prolungato fino al {until}. /fine per chiuderlo."
+        closed = f"🧳 Viaggio «{started.replaced.tag}» chiuso. " if started.replaced else ""
         return (
-            f"🧳 Viaggio «{trip.tag}» attivo fino al {_day(trip.expires_at)}:"
+            f"{closed}🧳 Viaggio «{tag}» attivo fino al {until}:"
             " le nuove spese avranno questo tag. /fine per chiuderlo."
         )
 
@@ -135,3 +143,24 @@ def handle_commands(
         inbound.mark_processed(message.id, bot.now)
         handled += 1
     return handled
+
+
+def announce_expired(
+    client: TelegramClient, trips: TripRepository, chat_id: int, now: datetime | None = None
+) -> int:
+    """Say when a trip ran out by itself (#82), once; a failed send is retried next cycle.
+
+    Trips ended with /fine or replaced by another /viaggio were already answered.
+    """
+    now = now or datetime.now(UTC)
+    announced = 0
+    for trip in trips.expired_unannounced(now):
+        assert trip.id is not None
+        text = (
+            f"🧳 Viaggio «{trip.tag}» terminato il {_day(trip.expires_at)}."
+            " /viaggio per aprirne un altro."
+        )
+        if best_effort(client.send_message, chat_id, text):
+            trips.mark_announced(trip.id, now)
+            announced += 1
+    return announced

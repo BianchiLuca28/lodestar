@@ -176,6 +176,7 @@ def test_drafts_decided_before_the_change_are_not_edited(tmp_path: Any) -> None:
     old.reject(draft_id)  # decided in the Inbox, before migration 0009
     with closing(sqlite3.connect(db)) as conn:
         conn.execute("ALTER TABLE drafts DROP COLUMN telegram_closed_at")
+        conn.execute("ALTER TABLE trips DROP COLUMN announced_at")
         conn.execute("UPDATE alembic_version SET version_num = '0008'")
         conn.commit()
     migrate(db)

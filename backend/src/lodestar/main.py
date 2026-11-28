@@ -24,7 +24,7 @@ from lodestar.config.loader import load_config
 from lodestar.config.models import AppConfig
 from lodestar.config.settings import Settings
 from lodestar.jobs.parse_inbound import parse_pending, safe_sync
-from lodestar.jobs.telegram_commands import handle_commands
+from lodestar.jobs.telegram_commands import announce_expired, handle_commands
 from lodestar.jobs.telegram_drafts import (
     answer_replies_to_decided,
     close_decided,
@@ -97,6 +97,7 @@ def create_app(
                     on_approved=lambda: safe_sync(app.state.examples),
                 )
                 handle_commands(client, inbound, drafts, trips)  # also needs no LLM
+                announce_expired(client, trips, user)  # a trip ran out by itself
                 answer_replies_to_decided(client, inbound, drafts)
                 close_decided(client, drafts, user)  # Inbox decisions show in the chat
                 safe_sync(app.state.examples)
