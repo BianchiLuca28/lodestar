@@ -1,0 +1,120 @@
+from datetime import date
+from decimal import Decimal
+
+from lodestar.domain.ledger import LineInput
+from lodestar.domain.stats import month_summary, months_back
+
+BANK, BROKER = "Banca Aurora", "Broker Orsa"
+FUN = {"🍝 Ristoranti", "🎬 Svago"}
+
+
+def line(
+    day: date,
+    amount: str,
+    category: str = "🍝 Ristoranti",
+    from_account: str | None = BANK,
+    to_account: str | None = None,
+    excluded: bool = False,
+) -> LineInput:
+    return LineInput(
+        date=day,
+        amount=Decimal(amount),
+        from_account=from_account,
+        to_account=to_account,
+        category=category,
+        subcategory=None,
+        note=None,
+        tag=None,
+        exclude_from_stats=excluded,
+    )
+
+
+def income(day: date, amount: str, category: str = "💰 Stipendio") -> LineInput:
+    return line(day, amount, category, from_account=None, to_account=BANK)
+
+
+MARCH = date(2026, 3, 1)
+
+
+def test_income_expenses_saved_and_rate_for_the_month() -> None:
+    lines = [
+        income(date(2026, 3, 27), "2000.00"),
+        line(date(2026, 3, 5), "500.00", "🏡 Affitto"),
+        line(date(2026, 3, 9), "300.00"),
+        line(date(2026, 2, 28), "999.00"),  # another month
+    ]
+    s = month_summary(lines, MARCH, FUN, Decimal("550"))
+    assert (s.income, s.expenses, s.saved) == (
+        Decimal("2000.00"),
+        Decimal("800.00"),
+        Decimal("1200.00"),
+    )
+    assert s.savings_rate == Decimal("0.6000")
+    assert s.cap == Decimal("550")
+
+
+def test_transfers_and_excluded_lines_never_count() -> None:
+    lines = [
+        income(date(2026, 3, 27), "1000.00"),
+        line(date(2026, 3, 2), "650.00", "📊 Investimenti", BANK, BROKER),  # transfer
+        line(date(2026, 3, 10), "4000.00", "📊 Investimenti", excluded=True),
+        line(date(2026, 3, 11), "5000.00", "❓ Varie", None, BANK, excluded=True),
+    ]
+    s = month_summary(lines, MARCH, FUN, None)
+    assert (s.income, s.expenses) == (Decimal("1000.00"), Decimal("0.00"))
+
+
+def test_a_refund_counts_as_income_in_the_savings_rate() -> None:
+    # The user's choice (28/11/2026): like the Sheet, every income line is income.
+    lines = [
+        income(date(2026, 3, 27), "1000.00"),
+        line(date(2026, 3, 9), "60.00"),
+        income(date(2026, 3, 10), "20.00", "🍝 Ristoranti"),  # a friend pays back
+    ]
+    s = month_summary(lines, MARCH, FUN, None)
+    assert (s.income, s.expenses, s.saved) == (
+        Decimal("1020.00"),
+        Decimal("60.00"),
+        Decimal("960.00"),
+    )
+
+
+def test_discretionary_spending_is_net_of_refunds_in_those_categories() -> None:
+    lines = [
+        line(date(2026, 3, 9), "60.00"),
+        income(date(2026, 3, 10), "20.00", "🍝 Ristoranti"),
+        line(date(2026, 3, 12), "15.00", "🎬 Svago"),
+        line(date(2026, 3, 5), "500.00", "🏡 Affitto"),  # not discretionary
+        line(date(2026, 3, 6), "40.00", excluded=True),
+    ]
+    assert month_summary(lines, MARCH, FUN, None).discretionary == Decimal("55.00")
+
+
+def test_refunds_larger_than_spending_never_make_it_negative() -> None:
+    lines = [line(date(2026, 3, 9), "10.00"), income(date(2026, 3, 10), "30.00", "🍝 Ristoranti")]
+    assert month_summary(lines, MARCH, FUN, None).discretionary == Decimal("0.00")
+
+
+def test_an_empty_month_or_no_income_has_no_rate() -> None:
+    empty = month_summary([], MARCH, FUN, None)
+    assert (empty.income, empty.expenses, empty.saved) == (Decimal(0), Decimal(0), Decimal(0))
+    assert empty.savings_rate is None and empty.savings_rate_12m is None
+    spent = month_summary([line(date(2026, 3, 9), "10.00")], MARCH, FUN, None)
+    assert spent.savings_rate is None and spent.saved == Decimal("-10.00")
+
+
+def test_the_12_month_rate_covers_the_month_and_the_11_before_it() -> None:
+    lines = [
+        income(date(2025, 4, 27), "1000.00"),  # 12th month back: included
+        income(date(2025, 3, 27), "9999.00"),  # 13th: left out
+        line(date(2025, 12, 20), "500.00"),
+        income(date(2026, 3, 27), "1000.00"),
+        line(date(2026, 4, 1), "800.00"),  # after the month: left out
+    ]
+    s = month_summary(lines, MARCH, FUN, None)
+    assert s.savings_rate_12m == Decimal("0.7500")  # (2000 − 500) ÷ 2000
+
+
+def test_months_back_crosses_the_year() -> None:
+    assert months_back(date(2026, 3, 1), 11) == date(2025, 4, 1)
+    assert months_back(date(2026, 12, 1), 0) == date(2026, 12, 1)
