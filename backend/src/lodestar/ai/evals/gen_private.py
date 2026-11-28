@@ -112,6 +112,8 @@ def required_words(row: Row, accounts: Sequence[tuple[str, str]]) -> list[tuple[
     note = (row.note or "").lower()
     if row.from_account is None and _has_word(note, MONEY_BACK):
         groups.append(MONEY_BACK)
+    if "amazon" in row.category.lower():  # the user says where it was bought (28/11/2026)
+        groups.append(("amazon",))
     return groups
 
 

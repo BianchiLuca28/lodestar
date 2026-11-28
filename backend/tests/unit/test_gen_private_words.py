@@ -36,3 +36,8 @@ def test_missing_words_are_added_and_present_ones_kept() -> None:
     assert with_required_words("rimborsate ciabatte contanti 5", groups) == (
         "rimborsate ciabatte contanti 5"
     )
+
+
+def test_an_amazon_row_needs_amazon() -> None:
+    amazon = Row(1, date(2026, 5, 1), 300, DEFAULT, None, "📦 Amazon", None, "Oliera", None)
+    assert required_words(amazon, ACCOUNTS) == [("amazon",)]
