@@ -190,11 +190,13 @@ def _parse_answer(content: str) -> list[ProposedLine]:
 def build_graph(  # type: ignore[no-untyped-def]
     model: BaseChatModel, ctx: ParseContext, retriever: Retriever | None = None
 ):
+    accounts = [name for name, _ in ctx.accounts]
+
     def retrieve(state: State) -> State:
         examples: list[Example] = []
         if retriever is not None:
             try:
-                examples = list(retriever(search_text(state["text"])))[:EXAMPLES]
+                examples = list(retriever(search_text(state["text"], accounts)))[:EXAMPLES]
             except Exception:  # the parser still works without examples
                 log.warning("example retrieval failed; parsing without examples", exc_info=True)
         system = SystemMessage(content=_system_prompt(ctx, state["today"], examples))

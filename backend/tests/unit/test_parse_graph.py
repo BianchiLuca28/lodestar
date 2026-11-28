@@ -155,6 +155,17 @@ def test_retrieved_examples_are_in_the_prompt() -> None:
     assert system.count('"Zi Nenè" →') == 5
 
 
+def test_the_search_leaves_out_the_paying_account() -> None:
+    seen: list[str] = []
+
+    def retriever(text: str) -> list[Any]:
+        seen.append(text)
+        return []
+
+    parse_message(model({"lines": [line()]}), context(), "colazione 3 contanti", SENT, retriever)
+    assert seen == ["colazione"]
+
+
 def test_a_failing_retriever_parses_without_examples() -> None:
     def broken(text: str) -> list[Any]:
         raise ConnectionError("embedder is off")
