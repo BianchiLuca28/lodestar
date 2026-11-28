@@ -1,9 +1,11 @@
 """Transactions in SQLite."""
 
 import builtins
+import unicodedata
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
+from typing import Literal
 
 from sqlalchemy import Engine, func, or_
 from sqlmodel import Session, col, select
@@ -24,6 +26,55 @@ class Filters:
     category: str | None = None
     tag: str | None = None
     q: str | None = None
+
+
+SortKey = Literal["date", "amount", "account", "category", "note", "tag"]
+
+
+@dataclass(frozen=True)
+class Sort:
+    """A Movimenti column and direction (#87); the default is newest first."""
+
+    key: SortKey = "date"
+    descending: bool = True
+
+
+NEWEST_FIRST = Sort()  # Movimenti's default order
+OLDEST_FIRST = Sort("date", descending=False)  # the export's default order
+
+
+def text_key(value: str) -> str:
+    """Text as the user reads it: no leading emoji, case or accents ("🚙 Àuto" → "auto")."""
+    start = next((i for i, ch in enumerate(value) if ch.isalnum()), len(value))
+    plain = unicodedata.normalize("NFKD", value[start:])
+    return "".join(ch for ch in plain if not unicodedata.combining(ch)).casefold()
+
+
+def _sort_value(row: Transaction, key: SortKey) -> object:
+    """The value a row sorts by; None for an empty one, which always goes last."""
+    match key:
+        case "date":
+            return row.date
+        case "amount":
+            return row.amount_cents
+        case "account":
+            account = row.from_account or row.to_account
+            return text_key(account) if account else None
+        case "category":
+            return (text_key(row.category), text_key(row.subcategory or ""))
+        case "note" | "tag":
+            text = getattr(row, key)
+            return text_key(text) if text else None
+
+
+def sorted_rows(rows: Sequence[Transaction], sort: Sort) -> list[Transaction]:
+    """Sorted in Python, not SQL, so text compares the way the user reads it. Ties keep the
+    id order in the same direction, so paging never skips or repeats a row."""
+    filled = [r for r in rows if _sort_value(r, sort.key) is not None]
+    empty = [r for r in rows if _sort_value(r, sort.key) is None]
+    filled.sort(key=lambda r: (_sort_value(r, sort.key), r.id), reverse=sort.descending)
+    empty.sort(key=lambda r: r.id or 0, reverse=sort.descending)
+    return filled + empty
 
 
 def _apply(line: LineInput, row: Transaction) -> None:
@@ -82,22 +133,22 @@ class TransactionRepository:
     def __init__(self, engine: Engine) -> None:
         self._engine = engine
 
-    def list(self, filters: Filters, limit: int, offset: int) -> tuple[list[Transaction], int]:
-        query = _filtered(filters)
-        with Session(self._engine) as session:
-            total = session.exec(select(func.count()).select_from(query.subquery())).one()
-            rows = session.exec(
-                query.order_by(col(Transaction.date).desc(), col(Transaction.id).desc())
-                .limit(limit)
-                .offset(offset)
-            ).all()
-        return list(rows), total
+    def list(
+        self, filters: Filters, limit: int, offset: int, sort: Sort = NEWEST_FIRST
+    ) -> tuple[builtins.list[Transaction], int]:
+        """One page of the filtered ledger in the chosen order, and how many lines match.
 
-    def all_matching(self, filters: Filters) -> Sequence[Transaction]:
-        """Every matching line, oldest first: the order of an export."""
-        query = _filtered(filters).order_by(col(Transaction.date), col(Transaction.id))
+        The whole filtered ledger is sorted, not just the page: a few hundred rows a year.
+        """
+        rows = self.all_matching(filters, sort)
+        return rows[offset : offset + limit], len(rows)
+
+    def all_matching(
+        self, filters: Filters, sort: Sort = OLDEST_FIRST
+    ) -> builtins.list[Transaction]:
+        """Every matching line in the given order; oldest first by default (an export)."""
         with Session(self._engine) as session:
-            return session.exec(query).all()
+            return sorted_rows(session.exec(_filtered(filters)).all(), sort)
 
     def get(self, transaction_id: int) -> Transaction:
         with Session(self._engine) as session:
