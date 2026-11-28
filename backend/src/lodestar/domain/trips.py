@@ -23,7 +23,9 @@ class Trip:
     tag: str
     started_at: datetime  # UTC
     expires_at: datetime  # UTC
-    ended_at: datetime | None = None  # UTC, set by /fine
+    ended_at: datetime | None = None  # UTC, set by /fine or by the next /viaggio
+    announced_at: datetime | None = None  # UTC, when the bot said it expired
+    id: int | None = None  # set once stored
 
     @property
     def ends_at(self) -> datetime:
@@ -37,22 +39,41 @@ class Trip:
 class TripArgs:
     name: str
     days: int
+    year: int | None = None  # "Parigi 2024": the tag's year instead of the start year
 
 
-def trip_tag(name: str, started_at: datetime, timezone: ZoneInfo = ROME) -> str:
+def trip_tag(
+    name: str, started_at: datetime, year: int | None = None, timezone: ZoneInfo = ROME
+) -> str:
     """ "Zante" → "Vacanza Zante - 2026"; a name already starting with "Vacanza" stays as is."""
     if name.lower().startswith(PREFIX + " "):
         return name
-    return f"Vacanza {name} - {started_at.astimezone(timezone).year}"
+    return f"Vacanza {name} - {year or started_at.astimezone(timezone).year}"
+
+
+def _number(word: str, low: int, high: int) -> int | None:
+    return int(word) if re.fullmatch(r"\d+", word) and low <= int(word) <= high else None
 
 
 def parse_trip_args(text: str) -> TripArgs | None:
-    """ "Zante 5" → name and days; a trailing number is the length when it is 1–365."""
+    """ "Parigi - 2024 5" → name, days and year, all but the name optional.
+
+    A trailing number is the length when it is 1–365, then a year when it is 1900–2100 (with
+    or without a dash before it). The name needs a letter.
+    """
     words = text.split()
-    days = DEFAULT_DAYS
-    if words and re.fullmatch(r"\d+", words[-1]) and 1 <= int(words[-1]) <= MAX_DAYS:
-        days = int(words.pop())
-    return TripArgs(" ".join(words), days) if words else None
+    days = _number(words[-1], 1, MAX_DAYS) if words else None
+    if days is not None:
+        words.pop()
+    year = _number(words[-1], 1900, 2100) if words else None
+    if year is not None:
+        words.pop()
+        if words and words[-1] == "-":
+            words.pop()
+    name = " ".join(words)
+    if not re.search(r"[^\W\d_]", name):
+        return None
+    return TripArgs(name, days or DEFAULT_DAYS, year)
 
 
 def start_trip(tag: str, at: datetime, days: int = DEFAULT_DAYS) -> Trip:
@@ -63,3 +84,8 @@ def active_trip(trips: Iterable[Trip], when: datetime) -> Trip | None:
     """The trip whose tag a message sent at `when` gets: the newest one active then."""
     active = [t for t in trips if t.active_at(when)]
     return max(active, key=lambda t: t.started_at, default=None)
+
+
+def needs_announcement(trip: Trip, now: datetime) -> bool:
+    """A trip that ran out by itself (no /fine, not replaced) and was not announced yet."""
+    return trip.ended_at is None and trip.announced_at is None and trip.expires_at <= now
