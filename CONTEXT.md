@@ -60,6 +60,10 @@ The cloud queue that holds inbound messages until the user's PC collects them.
 One or more proposed transactions produced from an inbound message, a bank import or a receipt, waiting for the user to approve, edit or reject. Only approval turns a draft into transactions.
 _Avoid_: suggestion, pending transaction
 
+**Correction** (_Correzione_):
+A Telegram reply to a pending draft's message ("no, era contanti"). The parser reads it with the original message and the current lines, and the result becomes the draft's next version; earlier versions are kept.
+_Avoid_: edit (that is the Inbox), retry
+
 **Fallback subcategory**:
 The subcategory “Altro”, used when no more specific subcategory fits and the category allows it (lists “Altro” or lists no subcategories); otherwise the subcategory stays empty.
 _Avoid_: default, generic
