@@ -118,3 +118,20 @@ def test_the_12_month_rate_covers_the_month_and_the_11_before_it() -> None:
 def test_months_back_crosses_the_year() -> None:
     assert months_back(date(2026, 3, 1), 11) == date(2025, 4, 1)
     assert months_back(date(2026, 12, 1), 0) == date(2026, 12, 1)
+
+
+def test_categories_left_out_of_stats_never_count() -> None:
+    # Issue #106: buying ETFs or bonds is not spending, selling them is not income.
+    lines = [
+        income(date(2026, 3, 27), "1000.00"),
+        line(date(2026, 3, 9), "60.00"),
+        line(date(2026, 3, 10), "2000.00", "📊 Investimenti"),  # a purchase
+        income(date(2026, 3, 11), "300.00", "📊 Investimenti"),  # a coupon
+    ]
+    s = month_summary(lines, MARCH, FUN | {"📊 Investimenti"}, None, {"📊 Investimenti"})
+    assert (s.income, s.expenses, s.discretionary) == (
+        Decimal("1000.00"),
+        Decimal("60.00"),
+        Decimal("60.00"),
+    )
+    assert s.savings_rate == s.savings_rate_12m == Decimal("0.9400")

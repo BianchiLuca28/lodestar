@@ -1,4 +1,5 @@
 # Fake categories. `discretionary: true` counts toward the spending cap (plan.md §5.6).
+# `stats: false` keeps a category out of income and expense figures (buying ETFs is not spending).
 categories:
   - name: 💰 Stipendio
     discretionary: false
@@ -38,6 +39,7 @@ categories:
     subcategories: [Compleanni, Natale]
   - name: 📊 Investimenti
     discretionary: false
+    stats: false
     subcategories: [Bond, ETF, Commissioni, Cedole]
   - name: ❓ Varie
     discretionary: false

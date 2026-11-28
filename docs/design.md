@@ -166,7 +166,7 @@ Field usage measured on the current sheet (282 rows, 29/11/2025 – 31/08/2026) 
 
 | Table              | Key fields                                                                                                           | Notes                                                                             |
 |--------------------|----------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------|
-| `transactions`     | id, date, amount, from_account, to_account, category, subcategory, note, tag, exclude_from_stats, source, created_at, updated_at | `source` = manual · telegram · receipt · bank_xlsx · import · adjustment; `updated_at` = `created_at` at creation (the Form timestamp for imported rows), then the time of the last edit by hand, so “ever edited” is `updated_at > created_at`; stored only, not shown or exported; never empty (the app sets it on every write; the SQLite column is left nullable to avoid rebuilding the table) |
+| `transactions`     | id, date, amount, from_account, to_account, category, subcategory, note, tag, exclude_from_stats, source, created_at, updated_at | `source` = manual · telegram · receipt · bank_xlsx · import · adjustment; a line counts in income and expense figures unless it is `exclude_from_stats` or its category has `stats: false` in `categories.yaml` (investment purchases: buying an ETF is not spending); `updated_at` = `created_at` at creation (the Form timestamp for imported rows), then the time of the last edit by hand, so “ever edited” is `updated_at > created_at`; stored only, not shown or exported; never empty (the app sets it on every write; the SQLite column is left nullable to avoid rebuilding the table) |
 | `drafts`           | id, status, version, source, origin text, inbound message, confidence, created_at, decided_at                          | status = pending · approved · rejected; approval copies the current version's lines into `transactions`; the possible-duplicate hint is computed on read (same amount, shared account, ±2 days) |
 | `draft_versions`   | draft_id, version, lines (JSON, amounts as strings), author (ai · user), created_at                                  | Every edit or Telegram correction adds a version; old versions are kept |
 | `trips`            | id, tag, started_at, expires_at, ended_at, announced_at                                                                         | Trip mode (§7): a message gets the tag of the trip active when it was sent |
@@ -383,7 +383,7 @@ A ReAct agent (ADR 0021, guidelines in §6.4) with read-only tools: `get_rule_st
       config/                  # git-ignored: your real profile
         settings.yaml          # locale, currency, models per task, backup targets, notifications
         accounts.yaml          # accounts, types, default account, bucket mapping
-        categories.yaml        # categories, subcategories, discretionary flag
+        categories.yaml        # categories, subcategories, discretionary flag, stats flag
         buckets.yaml           # your 4 pillars: purpose, risk, target, contribution, horizon
         rules.yaml             # rule thresholds (also edited via the Regole form)
         instrument_policy.yaml # allowed instruments, blacklist, maturity window, preferences

@@ -60,7 +60,8 @@ def month(
     until = months_back(first, -1) - dt.timedelta(days=1)
     lines = [to_line(r) for r in ledger.all_matching(Filters(date_from=since, date_to=until))]
     discretionary = {c.name for c in config.categories if c.discretionary}
-    s = month_summary(lines, first, discretionary, _cap(config))
+    uncounted = {c.name for c in config.categories if not c.stats}
+    s = month_summary(lines, first, discretionary, _cap(config), uncounted)
     return MonthSummaryOut(
         month=first.strftime("%Y-%m"),
         income=s.income,
