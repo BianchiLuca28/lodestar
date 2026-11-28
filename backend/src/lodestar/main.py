@@ -27,6 +27,7 @@ from lodestar.jobs.parse_inbound import parse_pending, safe_sync
 from lodestar.jobs.telegram_commands import handle_commands
 from lodestar.jobs.telegram_drafts import (
     answer_replies_to_decided,
+    close_decided,
     handle_callbacks,
     notify_drafts,
 )
@@ -97,6 +98,7 @@ def create_app(
                 )
                 handle_commands(client, inbound, drafts, trips)  # also needs no LLM
                 answer_replies_to_decided(client, inbound, drafts)
+                close_decided(client, drafts, user)  # Inbox decisions show in the chat
                 safe_sync(app.state.examples)
                 # The user's subcategory names as of now, so new ones are picked up at once.
                 used = TransactionRepository(app.state.engine).used_subcategories()

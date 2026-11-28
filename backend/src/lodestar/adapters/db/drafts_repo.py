@@ -204,6 +204,27 @@ class DraftRepository:
                 session.add(current)
             session.commit()
 
+    def decided_unclosed(self) -> list[StoredDraft]:
+        """Decided drafts whose Telegram message still shows ✅/❌ (decided in the Inbox)."""
+        query = (
+            select(Draft)
+            .where(Draft.status != "pending", Draft.source == "telegram")
+            .where(col(Draft.telegram_sent_at).is_not(None))
+            .where(col(Draft.telegram_closed_at).is_(None))
+            .order_by(col(Draft.id))
+        )
+        with Session(self._engine) as session:
+            return [self._stored(session, d) for d in session.exec(query).all()]
+
+    def mark_closed(self, draft_id: int, when: datetime) -> None:
+        """Its Telegram message now shows the outcome."""
+        with Session(self._engine) as session:
+            draft = session.get(Draft, draft_id)
+            if draft is not None:
+                draft.telegram_closed_at = when
+                session.add(draft)
+                session.commit()
+
     def by_telegram_message(self, message_id: int) -> StoredDraft | None:
         """The draft any of whose versions was sent in this Telegram message."""
         with Session(self._engine) as session:
