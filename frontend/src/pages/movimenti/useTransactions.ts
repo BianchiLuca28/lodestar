@@ -12,6 +12,15 @@ export type TransactionQuery = NonNullable<
 
 export const PAGE_SIZE = 50;
 
+export type SortKey = NonNullable<TransactionQuery["sort"]>;
+export type SortOrder = NonNullable<TransactionQuery["order"]>;
+export interface SortState {
+  key: SortKey;
+  order: SortOrder;
+}
+/** Movimenti's default: newest first (the API's default too). */
+export const DEFAULT_SORT: SortState = { key: "date", order: "desc" };
+
 /** An error answered by the API, with the i18n key and the field it concerns. */
 export class ApiError extends Error {
   constructor(
