@@ -8,7 +8,13 @@ from fastapi import APIRouter, Depends, Query, Request, Response, status
 from pydantic import BaseModel
 
 from lodestar.adapters.db.tables import Transaction
-from lodestar.adapters.db.transactions_repo import Filters, TransactionRepository
+from lodestar.adapters.db.transactions_repo import (
+    OLDEST_FIRST,
+    Filters,
+    Sort,
+    SortKey,
+    TransactionRepository,
+)
 from lodestar.adapters.export.ledger_export import to_csv, to_xlsx
 from lodestar.api.errors import ErrorResponse
 from lodestar.config.catalog import catalog_of
@@ -98,6 +104,9 @@ def _line(data: TransactionIn) -> LineInput:
     return LineInput(**data.model_dump())
 
 
+Order = Literal["asc", "desc"]
+
+
 @router.get("")
 def list_transactions(
     repo: Repo,
@@ -109,9 +118,11 @@ def list_transactions(
     q: str | None = None,
     limit: Annotated[int, Query(ge=1, le=500)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
+    sort: SortKey = "date",
+    order: Order = "desc",
 ) -> TransactionPage:
     filters = Filters(date_from, date_to, account, category, tag, q)
-    rows, total = repo.list(filters, limit, offset)
+    rows, total = repo.list(filters, limit, offset, Sort(sort, order == "desc"))
     return TransactionPage(items=[to_out(r) for r in rows], total=total)
 
 
@@ -142,9 +153,13 @@ def export_transactions(
     category: str | None = None,
     tag: str | None = None,
     q: str | None = None,
+    sort: SortKey | None = None,
+    order: Order = "asc",
 ) -> Response:
-    """The filtered ledger as a download; the CSV re-imports through the initial import."""
-    rows = repo.all_matching(Filters(date_from, date_to, account, category, tag, q))
+    """The filtered ledger as a download, in the order on screen (oldest first if none was
+    chosen); the CSV re-imports through the initial import."""
+    order_by = Sort(sort, order == "desc") if sort else OLDEST_FIRST
+    rows = repo.all_matching(Filters(date_from, date_to, account, category, tag, q), order_by)
     content = to_csv(rows) if format == "csv" else to_xlsx(rows)
     filename = f"lodestar-movimenti-{dt.date.today().isoformat()}.{format}"
     return Response(

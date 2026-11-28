@@ -12,7 +12,10 @@ import { TransactionForm } from "./TransactionForm";
 import { TransactionsTable } from "./TransactionsTable";
 import {
   ApiError,
+  DEFAULT_SORT,
   PAGE_SIZE,
+  type SortKey,
+  type SortState,
   type Transaction,
   useConfig,
   useTransactionMutations,
@@ -20,6 +23,14 @@ import {
 } from "./useTransactions";
 
 const FILTER_KEYS: FilterKey[] = ["date_from", "date_to", "account", "category", "tag", "q"];
+const SORT_KEYS: SortKey[] = ["date", "amount", "account", "category", "note", "tag"];
+
+/** The order chosen in the URL (?sort=amount&order=asc), or null for the default. */
+function chosenSort(search: URLSearchParams): SortState | null {
+  const key = SORT_KEYS.find((k) => k === search.get("sort"));
+  if (!key) return null;
+  return { key, order: search.get("order") === "desc" ? "desc" : "asc" };
+}
 
 export function MovimentiPage() {
   const { t } = useTranslation();
@@ -32,9 +43,17 @@ export function MovimentiPage() {
     }),
   );
   const offset = Math.max(0, Number(search.get("offset") ?? 0) || 0);
+  const chosen = chosenSort(search);
+  const sort = chosen ?? DEFAULT_SORT;
 
   const config = useConfig();
-  const page = useTransactions({ ...filters, limit: PAGE_SIZE, offset });
+  const page = useTransactions({
+    ...filters,
+    limit: PAGE_SIZE,
+    offset,
+    sort: sort.key,
+    order: sort.order,
+  });
   const { create, update, remove } = useTransactionMutations();
 
   const [adding, setAdding] = useState(false);
@@ -63,6 +82,19 @@ export function MovimentiPage() {
         if (value) next.set(key, value);
         else next.delete(key);
         next.delete("offset"); // a new filter starts from the first page
+        return next;
+      }),
+    [setSearch],
+  );
+  /** The active column reverses its order; another column starts ascending (#87). */
+  const sortBy = useCallback(
+    (key: SortKey) =>
+      setSearch((prev) => {
+        const current = chosenSort(prev) ?? DEFAULT_SORT;
+        const next = new URLSearchParams(prev);
+        next.set("sort", key);
+        next.set("order", current.key === key && current.order === "asc" ? "desc" : "asc");
+        next.delete("offset"); // a new order starts from the first page
         return next;
       }),
     [setSearch],
@@ -106,7 +138,7 @@ export function MovimentiPage() {
       )}
       <Balances />
       <div className="mb-2 flex justify-end">
-        <ExportMenu filters={filters} />
+        <ExportMenu filters={filters} sort={chosen} />
       </div>
       <Filters
         values={filters}
@@ -123,6 +155,8 @@ export function MovimentiPage() {
       {items.length > 0 && (
         <TransactionsTable
           rows={items}
+          sort={sort}
+          onSort={sortBy}
           editingId={editingId}
           onEdit={startEdit}
           onDelete={askDelete}

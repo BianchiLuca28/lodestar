@@ -87,7 +87,8 @@
       "label": "Export",
       "csv": "CSV",
       "xlsx": "Excel"
-    }
+    },
+    "sortBy": "Sort by {{column}}"
   },
   "error": {
     "domain": "Invalid operation.",

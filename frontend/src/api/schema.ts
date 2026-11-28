@@ -61,7 +61,8 @@ export interface paths {
         };
         /**
          * Export Transactions
-         * @description The filtered ledger as a download; the CSV re-imports through the initial import.
+         * @description The filtered ledger as a download, in the order on screen (oldest first if none was
+         *     chosen); the CSV re-imports through the initial import.
          */
         get: operations["export_transactions_api_transactions_export_get"];
         put?: never;
@@ -678,6 +679,8 @@ export interface operations {
                 q?: string | null;
                 limit?: number;
                 offset?: number;
+                sort?: "date" | "amount" | "account" | "category" | "note" | "tag";
+                order?: "asc" | "desc";
             };
             header?: never;
             path?: never;
@@ -784,6 +787,8 @@ export interface operations {
                 category?: string | null;
                 tag?: string | null;
                 q?: string | null;
+                sort?: ("date" | "amount" | "account" | "category" | "note" | "tag") | null;
+                order?: "asc" | "desc";
             };
             header?: never;
             path?: never;

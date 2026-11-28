@@ -251,3 +251,89 @@ it("export links download the filtered ledger", async () => {
   expect(xlsx.searchParams.get("format")).toBe("xlsx");
   expect(xlsx.searchParams.get("account")).toBe("Contanti");
 });
+
+describe("sorting by a column", () => {
+  function header(name: string) {
+    return screen.getByRole("columnheader", { name: new RegExp(name) });
+  }
+
+  it("is newest first by default, shown on the Data column", async () => {
+    const fetchMock = mockApi({ "/api/transactions": PAGE });
+    renderPage(<MovimentiPage />, "/movimenti");
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    expect(header("Data")).toHaveAttribute("aria-sort", "descending");
+    expect(header("Importo")).toHaveAttribute("aria-sort", "none");
+    const params = lastCall(fetchMock, "/api/transactions");
+    expect(params.get("sort")).toBe("date");
+    expect(params.get("order")).toBe("desc");
+  });
+
+  it("a click sorts ascending, a second click reverses, and the page resets", async () => {
+    const fetchMock = mockApi({ "/api/transactions": PAGE });
+    renderPage(<MovimentiPage />, "/movimenti?offset=50");
+    await waitFor(() => expect(rows()).toHaveLength(3));
+
+    fireEvent.click(screen.getByRole("button", { name: "Importo" }));
+    await waitFor(() => {
+      const params = lastCall(fetchMock, "/api/transactions");
+      expect(params.get("sort")).toBe("amount");
+      expect(params.get("order")).toBe("asc");
+      expect(params.get("offset")).toBe("0");
+    });
+    expect(header("Importo")).toHaveAttribute("aria-sort", "ascending");
+    expect(header("Data")).toHaveAttribute("aria-sort", "none");
+
+    fireEvent.click(screen.getByRole("button", { name: "Importo" }));
+    await waitFor(() => expect(lastCall(fetchMock, "/api/transactions").get("order")).toBe("desc"));
+    expect(header("Importo")).toHaveAttribute("aria-sort", "descending");
+
+    const location = screen.getByTestId("location").textContent ?? "";
+    const search = new URLSearchParams(location.split("?")[1]);
+    expect(search.get("sort")).toBe("amount");
+    expect(search.get("order")).toBe("desc");
+    expect(search.get("offset")).toBeNull();
+  });
+
+  it("clicking Data while it is the default order reverses it", async () => {
+    const fetchMock = mockApi({ "/api/transactions": PAGE });
+    renderPage(<MovimentiPage />, "/movimenti");
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    fireEvent.click(screen.getByRole("button", { name: "Data" }));
+    await waitFor(() => expect(lastCall(fetchMock, "/api/transactions").get("order")).toBe("asc"));
+  });
+
+  it("every data column can be sorted; the actions column cannot", async () => {
+    mockApi({ "/api/transactions": PAGE });
+    renderPage(<MovimentiPage />, "/movimenti");
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    for (const name of ["Data", "Importo", "Conti", "Categoria", "Nota", "Tag"]) {
+      expect(screen.getByRole("button", { name })).toBeInTheDocument();
+    }
+    expect(screen.getAllByRole("columnheader").filter((h) => h.hasAttribute("aria-sort"))).toHaveLength(6);
+  });
+
+  it("the order from the URL is used, and the export follows it", async () => {
+    const fetchMock = mockApi({ "/api/transactions": PAGE });
+    renderPage(<MovimentiPage />, "/movimenti?sort=category&order=desc");
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    expect(lastCall(fetchMock, "/api/transactions").get("sort")).toBe("category");
+    expect(header("Categoria")).toHaveAttribute("aria-sort", "descending");
+
+    const csv = new URL(
+      screen.getByRole("link", { name: "CSV" }).getAttribute("href") ?? "",
+      "http://localhost",
+    );
+    expect(csv.searchParams.get("sort")).toBe("category");
+    expect(csv.searchParams.get("order")).toBe("desc");
+  });
+
+  it("without a chosen order the export keeps its own default", async () => {
+    mockApi({ "/api/transactions": PAGE });
+    renderPage(<MovimentiPage />, "/movimenti");
+    const csv = new URL(
+      (await screen.findByRole("link", { name: "CSV" })).getAttribute("href") ?? "",
+      "http://localhost",
+    );
+    expect(csv.searchParams.get("sort")).toBeNull();
+  });
+});

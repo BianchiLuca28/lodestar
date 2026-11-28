@@ -5,9 +5,49 @@ import { useTranslation } from "react-i18next";
 import { formatDate, formatSignedMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-import type { Transaction } from "./useTransactions";
+import type { SortKey, SortState, Transaction } from "./useTransactions";
 
 const column = createColumnHelper<Transaction>();
+
+/** Which API sort key each column uses; columns without one cannot be sorted. */
+const SORT_KEYS: Partial<Record<string, SortKey>> = {
+  date: "date",
+  amount: "amount",
+  accounts: "account",
+  category: "category",
+  note: "note",
+  tag: "tag",
+};
+
+const ARIA_SORT = { asc: "ascending", desc: "descending" } as const;
+
+function SortHeader({
+  label,
+  sortKey,
+  sort,
+  onSort,
+}: {
+  label: string;
+  sortKey: SortKey;
+  sort: SortState;
+  onSort: (key: SortKey) => void;
+}) {
+  const { t } = useTranslation();
+  const active = sort.key === sortKey;
+  return (
+    <button
+      type="button"
+      title={t("movimenti.sortBy", { column: label })}
+      className="inline-flex items-center gap-1 font-medium hover:text-gray-900"
+      onClick={() => onSort(sortKey)}
+    >
+      {label}
+      <span aria-hidden="true" className={cn("text-[10px]", !active && "invisible")}>
+        {sort.order === "asc" ? "▲" : "▼"}
+      </span>
+    </button>
+  );
+}
 
 const AMOUNT_COLOUR = {
   expense: "text-red-700",
@@ -22,12 +62,16 @@ function accounts(t: Transaction): string {
 
 export function TransactionsTable({
   rows,
+  sort,
+  onSort,
   editingId,
   renderEditor,
   onEdit,
   onDelete,
 }: {
   rows: Transaction[];
+  sort: SortState;
+  onSort: (key: SortKey) => void;
   editingId: number | null;
   renderEditor: (tx: Transaction) => ReactNode;
   onEdit: (tx: Transaction) => void;
@@ -114,11 +158,30 @@ export function TransactionsTable({
       <thead>
         {table.getHeaderGroups().map((group) => (
           <tr key={group.id} className="border-b text-left text-xs text-gray-500">
-            {group.headers.map((header) => (
-              <th key={header.id} className="px-2 py-2 font-medium">
-                {flexRender(header.column.columnDef.header, header.getContext())}
-              </th>
-            ))}
+            {group.headers.map((header) => {
+              const sortKey = SORT_KEYS[header.column.id];
+              const label = flexRender(header.column.columnDef.header, header.getContext());
+              return (
+                <th
+                  key={header.id}
+                  className="px-2 py-2 font-medium"
+                  aria-sort={
+                    sortKey ? (sort.key === sortKey ? ARIA_SORT[sort.order] : "none") : undefined
+                  }
+                >
+                  {sortKey && typeof header.column.columnDef.header === "string" ? (
+                    <SortHeader
+                      label={header.column.columnDef.header}
+                      sortKey={sortKey}
+                      sort={sort}
+                      onSort={onSort}
+                    />
+                  ) : (
+                    label
+                  )}
+                </th>
+              );
+            })}
           </tr>
         ))}
       </thead>
