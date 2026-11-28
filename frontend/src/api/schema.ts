@@ -289,12 +289,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/overview/balances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Balances
+         * @description Every account's balance at the chosen month's end, as Movimenti computes it.
+         */
+        get: operations["balances_api_overview_balances_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/overview/net-worth": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Net Worth
+         * @description Cash net worth at each month end, from the first ledger month to the chosen one.
+         */
+        get: operations["net_worth_api_overview_net_worth_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /** AccountBalance */
         AccountBalance: {
+            /** Account */
+            account: string;
+            /** Balance */
+            balance: string;
+        };
+        /** AccountBalanceOut */
+        AccountBalanceOut: {
             /** Account */
             account: string;
             /** Balance */
@@ -360,6 +407,18 @@ export interface components {
             computed: string;
             /** Gap */
             gap: string;
+        };
+        /** BalancesOut */
+        BalancesOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Accounts */
+            accounts: components["schemas"]["AccountBalanceOut"][];
+            /** Total */
+            total: string;
         };
         /** CategoriesOut */
         CategoriesOut: {
@@ -628,6 +687,13 @@ export interface components {
             discretionary: string;
             /** Cap */
             cap: string | null;
+        };
+        /** NetWorthPointOut */
+        NetWorthPointOut: {
+            /** Month */
+            month: string;
+            /** Value */
+            value: string;
         };
         /** TelegramStatus */
         TelegramStatus: {
@@ -1655,6 +1721,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TripTotalOut"][];
+                };
+            };
+        };
+    };
+    balances_api_overview_balances_get: {
+        parameters: {
+            query?: {
+                month?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BalancesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    net_worth_api_overview_net_worth_get: {
+        parameters: {
+            query?: {
+                month?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetWorthPointOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

@@ -14,7 +14,7 @@ from pydantic import BaseModel
 
 from lodestar.adapters.db.transactions_repo import Filters, TransactionRepository, to_line
 from lodestar.config.models import AppConfig, DiscretionaryCap
-from lodestar.domain.balances import net_worth_by_month
+from lodestar.domain.balances import balance_of, net_worth_by_month
 from lodestar.domain.money import quantize
 from lodestar.domain.stats import (
     YEAR,
@@ -62,6 +62,17 @@ class TripTotalOut(BaseModel):
 class NetWorthPointOut(BaseModel):
     month: str  # YYYY-MM; the value is at the month's end
     value: Decimal
+
+
+class AccountBalanceOut(BaseModel):
+    account: str
+    balance: Decimal
+
+
+class BalancesOut(BaseModel):
+    date: dt.date  # the chosen month's last day
+    accounts: list[AccountBalanceOut]  # every configured account, in config order
+    total: Decimal
 
 
 def get_config(request: Request) -> AppConfig:
@@ -153,6 +164,22 @@ def trips(
         TripTotalOut(tag=t.tag, spent=t.spent, first_day=t.first_day, last_day=t.last_day)
         for t in trip_totals(lines, _uncounted(config))
     ]
+
+
+@router.get("/balances")
+def balances(
+    config: Annotated[AppConfig, Depends(get_config)],
+    ledger: Annotated[TransactionRepository, Depends(get_ledger)],
+    month: MonthParam = None,
+) -> BalancesOut:
+    """Every account's balance at the chosen month's end, as Movimenti computes it."""
+    last = months_back(_first_day(config, month), -1) - dt.timedelta(days=1)
+    accounts = [
+        AccountBalanceOut(account=a.name, balance=balance_of(ledger.totals(a.name, last)))
+        for a in config.accounts
+    ]
+    total = quantize(sum((a.balance for a in accounts), Decimal(0)))
+    return BalancesOut(date=last, accounts=accounts, total=total)
 
 
 @router.get("/net-worth")
