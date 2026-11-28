@@ -224,6 +224,7 @@ def test_drafts_from_before_the_buttons_are_not_sent(tmp_path: Any) -> None:
     DraftRepository(make_engine(db)).create([pizza()], "telegram", "pizza")
     with closing(sqlite3.connect(db)) as conn:  # the database as it was before migration 0006
         conn.execute("ALTER TABLE drafts DROP COLUMN telegram_sent_at")
+        conn.execute("DROP TABLE trips")
         conn.execute("DROP INDEX ix_draft_versions_telegram_message_id")
         conn.execute("ALTER TABLE draft_versions DROP COLUMN telegram_message_id")
         conn.execute("UPDATE alembic_version SET version_num = '0005'")

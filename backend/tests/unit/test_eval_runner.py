@@ -112,6 +112,7 @@ def test_a_private_run_migrates_the_database_before_indexing(
     with sqlite3.connect(db) as conn:  # a database from before the example index existed
         conn.execute("DROP TABLE transaction_embeddings")
         conn.execute("ALTER TABLE drafts DROP COLUMN telegram_sent_at")
+        conn.execute("DROP TABLE trips")
         conn.execute("DROP INDEX ix_draft_versions_telegram_message_id")
         conn.execute("ALTER TABLE draft_versions DROP COLUMN telegram_message_id")
         conn.execute("UPDATE alembic_version SET version_num = '0004'")

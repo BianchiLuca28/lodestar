@@ -175,3 +175,15 @@ class TransactionEmbedding(SQLModel, table=True):
     model: str
     text: str
     embedding: bytes
+
+
+class TripRow(SQLModel, table=True):
+    """A trip opened with /viaggio: new drafts sent while it is active get its tag (§7, F9)."""
+
+    __tablename__: ClassVar[str] = "trips"
+
+    id: int | None = Field(default=None, primary_key=True)
+    tag: str
+    started_at: dt.datetime  # UTC
+    expires_at: dt.datetime  # UTC
+    ended_at: dt.datetime | None = None  # UTC, set by /fine
