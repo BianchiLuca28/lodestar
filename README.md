@@ -58,6 +58,7 @@ Python 3.12 · FastAPI · SQLite + sqlite-vec · LangGraph · Ollama · React + 
    - from the original Google Sheet: follow [`docs/cutover.md`](docs/cutover.md);
    - from any other tool: write a flat CSV in the layout of `config.example/ledger.csv`, then `make import FILE=path.csv ARGS=--dry-run`, and without `ARGS` when the report is clean.
 4. `make dev` and open <http://127.0.0.1:8080>. Backups start on their own (see below).
+5. Coming from the Google Form: once Telegram works, follow [`docs/cutover-form.md`](docs/cutover-form.md) to switch to Telegram-only logging and retire the Sheet and the Form.
 
 ## Run locally
 
@@ -77,7 +78,7 @@ LODESTAR_TELEGRAM_BOT_TOKEN=123456:ABC...
 LODESTAR_TELEGRAM_USER_ID=123456789
 ```
 
-While Lodestar runs it reads the bot every 30 seconds, keeps only your messages and answers "📥 Ricevuto". Telegram keeps undelivered messages for 24 hours, so keep Lodestar running at least once a day; after a longer gap the bot warns you that some messages may be lost (ADR 0019). Without a token the bot is simply off.
+While Lodestar runs it reads the bot every 30 seconds, keeps only your messages and answers "📥 Ricevuto". Telegram keeps undelivered messages for 24 hours, so keep Lodestar running at least once a day; after a longer gap the bot warns you that some messages may be lost (ADR 0019). What to do then is in [`docs/cutover-form.md`](docs/cutover-form.md#the-24-hour-limit). Without a token the bot is simply off.
 
 **Try it on fake data:** `make demo` builds `data-demo/` from the fake persona in `config.example/`, then `make dev-demo` runs the stack on it. Your real `config/` and `data/` are not touched.
 
