@@ -11,7 +11,13 @@ const TYPING_DELAY_MS = 300;
 const field = "flex flex-col gap-1 text-xs text-gray-600";
 const control = "rounded border border-gray-300 px-2 py-1 text-sm text-gray-900";
 
-/** A text input that reports its value after typing pauses. Re-keyed when the value changes outside. */
+/**
+ * A text input that reports its value after typing pauses.
+ *
+ * It is never re-mounted, so the cursor stays while the search is applied. The text follows
+ * `value` only when it changes from outside (Azzera filtri, the browser's back button), not
+ * when it is the value this input just reported.
+ */
 function DebouncedInput({
   label,
   value,
@@ -23,9 +29,18 @@ function DebouncedInput({
 }) {
   const id = useId();
   const [draft, setDraft] = useState(value);
+  const [seen, setSeen] = useState(value);
+  const [reported, setReported] = useState(value);
+  if (value !== seen) {
+    setSeen(value);
+    if (value !== reported) setDraft(value); // changed from outside
+  }
   useEffect(() => {
     if (draft === value) return;
-    const timer = setTimeout(() => onCommit(draft), TYPING_DELAY_MS);
+    const timer = setTimeout(() => {
+      setReported(draft);
+      onCommit(draft);
+    }, TYPING_DELAY_MS);
     return () => clearTimeout(timer);
   }, [draft, value, onCommit]);
   return (
@@ -111,13 +126,11 @@ export function Filters({
         </select>
       </label>
       <DebouncedInput
-        key={`tag:${values.tag ?? ""}`}
         label={t("movimenti.filters.tag")}
         value={values.tag ?? ""}
         onCommit={(v) => onChange("tag", v)}
       />
       <DebouncedInput
-        key={`q:${values.q ?? ""}`}
         label={t("movimenti.filters.search")}
         value={values.q ?? ""}
         onCommit={(v) => onChange("q", v)}
