@@ -153,6 +153,12 @@
     "from": "From",
     "to": "To",
     "spent": "Spent",
-    "noTrips": "No trips yet: transactions with a tag starting with “Vacanza” show up here (e.g. /viaggio Zante on Telegram)."
+    "noTrips": "No trips yet: transactions with a tag starting with “Vacanza” show up here (e.g. /viaggio Zante on Telegram).",
+    "balances": "Balances",
+    "balancesAt": "Balances on {{date}}",
+    "total": "Total",
+    "netWorth": "Cash net worth",
+    "netWorthTitle": "How did cash net worth change?",
+    "noLedger": "No transactions to show yet."
   }
 }

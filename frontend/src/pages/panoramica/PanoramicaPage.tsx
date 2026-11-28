@@ -5,6 +5,8 @@ import { useSearchParams } from "react-router";
 import { formatMoney, formatPercent, todayRome } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
+import { AccountBalances } from "./AccountBalances";
+import { NetWorthChart } from "./NetWorthChart";
 import { SpendingByCategory } from "./SpendingByCategory";
 import { TripTotals } from "./TripTotals";
 import { type MonthSummary, useMonthSummary } from "./useMonthSummary";
@@ -148,7 +150,12 @@ export function PanoramicaPage() {
         </div>
       )}
 
-      <div className="mt-6 grid grid-cols-1 gap-3 lg:grid-cols-2">
+      <div className="mt-6 grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+        <AccountBalances month={month} />
+        <NetWorthChart month={month} />
+      </div>
+
+      <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
         <SpendingByCategory month={month} period={period} onPeriod={choosePeriod} />
         <TripTotals />
       </div>

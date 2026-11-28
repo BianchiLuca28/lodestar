@@ -153,6 +153,12 @@
     "from": "Dal",
     "to": "Al",
     "spent": "Speso",
-    "noTrips": "Nessun viaggio ancora: qui compaiono i movimenti con un tag che inizia per «Vacanza» (es. /viaggio Zante su Telegram)."
+    "noTrips": "Nessun viaggio ancora: qui compaiono i movimenti con un tag che inizia per «Vacanza» (es. /viaggio Zante su Telegram).",
+    "balances": "Saldi",
+    "balancesAt": "Saldi al {{date}}",
+    "total": "Totale",
+    "netWorth": "Patrimonio liquido",
+    "netWorthTitle": "Come è cambiato il patrimonio liquido?",
+    "noLedger": "Ancora nessun movimento da mostrare."
   }
 }

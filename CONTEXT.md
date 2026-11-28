@@ -48,6 +48,10 @@ How a transaction entered the ledger: manual, telegram, receipt, bank_xlsx, impo
 The one-time seeding of an empty ledger from a file (the 7-sheet XLSX or a flat CSV), through one loader per format. Its rows get source `import`; afterwards the file is no longer needed.
 _Avoid_: sync, re-import
 
+**Cash net worth** (_Patrimonio liquido_):
+The sum of all account balances on a date, from the ledger only: transfers leave it unchanged, excluded lines and adjustments move it. Shown at each month end on Panoramica; investment positions at market value are added on top later (net worth).
+_Avoid_: wealth, assets
+
 **Balance check** (_Verifica saldo_):
 The user's real balance of one account on one date, compared with the balance computed from the ledger.
 
