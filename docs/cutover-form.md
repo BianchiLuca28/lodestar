@@ -87,7 +87,7 @@ Until the AWS relay exists, Lodestar reads Telegram directly from your PC (ADR 0
 - [ ] Delete the Google Form (Google Forms → ⋮ → Move to trash), then the Google Sheet. Remove any Form shortcut from your phone.
 - [ ] Delete `data/before-reimport/`.
 - [ ] After a month without surprises, delete the XLSX files too. From now on the database and its backups are the only copy (ADR 0001).
-- [ ] Close issue #53: the v0.2 gate "Form retired: Telegram is the only manual entry" is reached.
+- [ ] The v0.2 gate is reached: the Form is retired and Telegram is the only manual entry. Close the v0.2 milestone on GitHub.
 
 ## If something goes wrong
 
