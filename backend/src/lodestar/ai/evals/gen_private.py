@@ -14,8 +14,8 @@ import random
 import re
 import sqlite3
 import sys
-from collections import defaultdict
-from collections.abc import Sequence
+from collections import Counter, defaultdict
+from collections.abc import Collection, Sequence
 from contextlib import closing
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
@@ -68,10 +68,10 @@ def worth_a_message(row: "Row") -> bool:
     return row.tag is None or is_trip(row.tag)
 
 
-def sample_rows(db: Path, n: int, seed: int = 0) -> list[Row]:
-    """n rows worth a message, at least one per category, the rest proportional to size."""
+def read_rows(db: Path) -> list[Row]:
+    """Every ledger row except balance adjustments."""
     with closing(sqlite3.connect(db)) as conn:  # `with conn` alone never closes it
-        rows = [
+        return [
             Row(r[0], date.fromisoformat(r[1]), *r[2:])
             for r in conn.execute(
                 "SELECT id, date, amount_cents, from_account, to_account, category,"
@@ -79,7 +79,22 @@ def sample_rows(db: Path, n: int, seed: int = 0) -> list[Row]:
                 " WHERE source != 'adjustment' ORDER BY id"
             )
         ]
-    rows = [row for row in rows if worth_a_message(row)]
+
+
+def expense_categories(rows: Sequence[Row]) -> set[str]:
+    """Categories whose rows are mostly expenses: money received there is a refund."""
+    spent: Counter[str] = Counter()
+    total: Counter[str] = Counter()
+    for row in rows:
+        total[row.category] += 1
+        if row.from_account is not None and row.to_account is None:
+            spent[row.category] += 1
+    return {category for category, n in total.items() if spent[category] * 2 > n}
+
+
+def sample_rows(db: Path, n: int, seed: int = 0) -> list[Row]:
+    """n rows worth a message, at least one per category, the rest proportional to size."""
+    rows = [row for row in read_rows(db) if worth_a_message(row)]
     rng = random.Random(seed)
     by_category: dict[str, list[Row]] = defaultdict(list)
     for row in rows:
@@ -93,7 +108,11 @@ def sample_rows(db: Path, n: int, seed: int = 0) -> list[Row]:
     return sorted(picked, key=lambda r: r.id)
 
 
-def required_words(row: Row, accounts: Sequence[tuple[str, str]]) -> list[tuple[str, ...]]:
+def required_words(
+    row: Row,
+    accounts: Sequence[tuple[str, str]],
+    expense_categories: Collection[str] = (),
+) -> list[tuple[str, ...]]:
     """Word groups the message must contain, one word of each, so the parser can get it right.
 
     A generated message that drops "contanti" or "storno" grades the parser on facts it was
@@ -110,7 +129,8 @@ def required_words(row: Row, accounts: Sequence[tuple[str, str]]) -> list[tuple[
         else:
             groups.append(tuple(w.lower() for w in re.findall(r"[^\W\d_]{3,}", name)))
     note = (row.note or "").lower()
-    if row.from_account is None and _has_word(note, MONEY_BACK):
+    refund = row.category in expense_categories  # "Cassetta elettrica" back from Amazon
+    if row.from_account is None and (refund or _has_word(note, MONEY_BACK)):
         groups.append(MONEY_BACK)
     if "amazon" in row.category.lower():  # the user says where it was bought (28/11/2026)
         groups.append(("amazon",))
@@ -191,6 +211,7 @@ def generate(
         (a.name, a.type) for a in config.accounts if a.name != default
     ]
     cases = []
+    expenses = expense_categories(read_rows(db))
     for row in sample_rows(db, n, seed):
         sent, when = row.date, "It was sent the same day: give no date."
         if rng.random() < LATE_SHARE:
@@ -200,7 +221,7 @@ def generate(
                 f"It was sent {(sent - row.date).days} day(s) later: say when it happened"
                 f' using exactly these words: "{words}".'
             )
-        must = required_words(row, accounts)
+        must = required_words(row, accounts, expenses)
         message = _write_message(model, _prompt(row, config, when, must))
         if message is None:
             print(f"skipped row {row.id}: the model gave no message", file=sys.stderr)
