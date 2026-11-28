@@ -37,7 +37,8 @@ def test_cases_keep_the_real_row_as_the_expected_answer(tmp_path: Path) -> None:
     db = fake_ledger_db(EXAMPLE, tmp_path)
     config = load_config(EXAMPLE)
     cases = generate(fake(5), config, db, 5, seed=2)
-    assert [c.message for c in cases] == [f"msg {i}" for i in range(5)]
+    # Words the row needs ("carta" for Carta Nebbia) are added when the model leaves them out.
+    assert [c.message.split()[:2] for c in cases] == [["msg", str(i)] for i in range(5)]
     with sqlite3.connect(db) as conn:
         for case in cases:
             assert case.source_id is not None and case.id == f"real-{case.source_id}"
@@ -97,9 +98,9 @@ def test_a_tagged_row_asks_the_message_to_mention_the_trip(tmp_path: Path) -> No
         "Museo",
         "vacanza-lisbona-2026",
     )
-    prompt = _prompt(row, config, "It was sent the same day: give no date.")
+    prompt = _prompt(row, config, "It was sent the same day: give no date.", [])
     assert "vacanza-lisbona-2026" in prompt and "mention the trip" in prompt
-    untagged = _prompt(row.__class__(**{**row.__dict__, "tag": None}), config, "same day")
+    untagged = _prompt(row.__class__(**{**row.__dict__, "tag": None}), config, "same day", [])
     assert "mention the trip" not in untagged
 
 
@@ -149,3 +150,13 @@ def test_only_rows_worth_a_message_are_sampled(tmp_path: Path) -> None:
     rows = sample_rows(db, 10_000, seed=0)
     assert not any(r.amount_cents == 98765431 for r in rows)
     assert all(r.tag is None or r.tag.lower().startswith("vacanza") for r in rows)
+
+
+def test_the_prompt_names_the_words_the_message_needs(tmp_path: Path) -> None:
+    from lodestar.ai.evals.gen_private import Row, _prompt
+
+    row = Row(
+        1, date(2026, 6, 14), 300, None, "Contanti", "❓ Varie", None, "Storno ciabatte", None
+    )
+    prompt = _prompt(row, load_config(EXAMPLE), "same day", [("contanti",), ("storno", "reso")])
+    assert 'It must contain: "contanti"; "storno" or "reso".' in prompt

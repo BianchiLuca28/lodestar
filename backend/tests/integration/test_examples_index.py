@@ -217,3 +217,27 @@ def test_used_subcategories_come_most_used_first(app: FastAPI) -> None:
     )
     used = TransactionRepository(app.state.engine).used_subcategories()
     assert used == {"🍝 Ristoranti": ["Caffè", "Pizzeria"], "🥦 Spesa": ["Mercato"]}
+
+
+def test_the_report_shows_examples_as_the_model_saw_them() -> None:
+    from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
+    from langchain_core.messages import AIMessage
+
+    from lodestar.adapters.db.examples_index import Example
+    from lodestar.ai.evals.graph_predictor import GraphPredictor
+    from lodestar.ai.evals.schema import Case
+    from lodestar.ai.graphs.parse_message import ParseContext
+    from lodestar.config.loader import load_config
+
+    class StubIndex:
+        def nearest(self, text: str, k: int = 5, exclude: Any = ()) -> list[Example]:
+            return [Example("Ferramenta", "❓ Varie", None, "Banca Aurora", None)]
+
+    config = Path(__file__).parents[3] / "config.example"
+    answer = '{"lines": [{"amount": "5", "from_account": "Banca Aurora", "category": "❓ Varie"}]}'
+    model = GenericFakeChatModel(messages=iter([AIMessage(content=answer)]))
+    ctx = ParseContext.from_config(load_config(config))
+    predictor = GraphPredictor(model, "fake", ctx, StubIndex())  # type: ignore[arg-type]
+    sent = "2026-11-05T19:00:00+01:00"
+    predictor.predict(Case(id="c", message="viti 5", sent_at=sent, expected=[]))
+    assert [e.subcategory for e in predictor.examples["c"]] == ["Altro"]  # not "–"
