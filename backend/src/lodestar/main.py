@@ -18,7 +18,7 @@ from lodestar.adapters.embeddings import Embedder, OpenAICompatEmbedder
 from lodestar.adapters.llm import chat_model
 from lodestar.adapters.telegram import HttpTelegramClient
 from lodestar.ai.graphs.parse_message import ParseContext
-from lodestar.api import balances, config, drafts, errors, health, transactions
+from lodestar.api import balances, config, drafts, errors, health, overview, transactions
 from lodestar.config.catalog import catalog_of
 from lodestar.config.loader import load_config
 from lodestar.config.models import AppConfig
@@ -140,5 +140,6 @@ def create_app(
     app.include_router(transactions.router)
     app.include_router(balances.router)
     app.include_router(drafts.router)
+    app.include_router(overview.router)
     errors.install(app)
     return app
