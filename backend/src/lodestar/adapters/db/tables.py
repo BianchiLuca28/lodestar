@@ -34,6 +34,7 @@ class Transaction(SQLModel, table=True):
     exclude_from_stats: bool = False
     source: str = "manual"
     created_at: dt.datetime  # UTC
+    updated_at: dt.datetime | None = None  # UTC, the last edit by hand (#90); not shown
 
 
 class BalanceCheck(SQLModel, table=True):

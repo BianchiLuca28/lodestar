@@ -228,6 +228,7 @@ def test_drafts_from_before_the_buttons_are_not_sent(tmp_path: Any) -> None:
         conn.execute("DROP TABLE trips")
         conn.execute("DROP INDEX ix_draft_versions_telegram_message_id")
         conn.execute("ALTER TABLE draft_versions DROP COLUMN telegram_message_id")
+        conn.execute("ALTER TABLE transactions DROP COLUMN updated_at")
         conn.execute("UPDATE alembic_version SET version_num = '0005'")
         conn.commit()
     migrate(db)
