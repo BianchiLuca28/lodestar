@@ -141,12 +141,40 @@ def _decide(
     return STATUS[decided.draft.status], decided, action == APPROVE
 
 
-def best_effort(call: Callable[..., object], *args: object) -> None:
-    """Replies are best effort: the decision is already saved."""
+def best_effort(call: Callable[..., object], *args: object) -> bool:
+    """Replies are best effort: the decision is already saved. True when Telegram took it."""
     try:
         call(*args)
     except Exception:
         log.warning("Telegram reply failed", exc_info=True)
+        return False
+    return True
+
+
+def latest_message(stored: StoredDraft) -> int | None:
+    """The Telegram message showing the draft's newest sent version: the one with buttons."""
+    sent = [v.telegram_message_id for v in stored.versions if v.telegram_message_id]
+    return sent[-1] if sent else None
+
+
+def close_decided(
+    client: TelegramClient, drafts: DraftRepository, chat_id: int, now: datetime | None = None
+) -> int:
+    """Show the outcome of drafts decided in the Inbox on their Telegram message (ADR 0022).
+
+    Once per draft; a failed edit is retried on the next cycle.
+    """
+    closed = 0
+    for stored in drafts.decided_unclosed():
+        assert stored.draft.id is not None
+        message_id = latest_message(stored)
+        if message_id is not None:  # drafts sent before migration 0007 have none: nothing to edit
+            text = f"{STATUS[stored.draft.status]} (dall'app)\n{summary(stored, drafts)}"
+            if not best_effort(client.edit_message_text, chat_id, message_id, text):
+                continue
+            closed += 1
+        drafts.mark_closed(stored.draft.id, now or datetime.now(UTC))
+    return closed
 
 
 def handle_callbacks(
@@ -172,7 +200,9 @@ def handle_callbacks(
             best_effort(client.answer_callback_query, callback_id, answer)
         if shown is not None and message.message_id is not None:
             text = f"{STATUS[shown.draft.status]}\n{summary(shown, drafts)}"
-            best_effort(client.edit_message_text, message.chat_id, message.message_id, text)
+            if best_effort(client.edit_message_text, message.chat_id, message.message_id, text):
+                assert shown.draft.id is not None
+                drafts.mark_closed(shown.draft.id, datetime.now(UTC))
         if approved:
             on_approved()  # the parser learns from what the user approved
         inbound.mark_processed(message.id, datetime.now(UTC))

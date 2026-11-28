@@ -137,7 +137,9 @@ def get_draft(draft_id: int, repo: Repo) -> DraftDetail:
 @router.put("/{draft_id}/lines")
 def edit_draft(draft_id: int, data: DraftLinesIn, repo: Repo, catalog: Cat) -> DraftDetail:
     lines = _validated(data.lines, catalog)
-    return _detail(repo.add_version(draft_id, lines, author="user"), repo)
+    # A Telegram draft goes back to the chat as its new version (ADR 0022).
+    resend = repo.get(draft_id).draft.source == "telegram"
+    return _detail(repo.add_version(draft_id, lines, author="user", resend=resend), repo)
 
 
 @router.post("/{draft_id}/approve")

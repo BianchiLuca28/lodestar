@@ -14,7 +14,7 @@ from lodestar.adapters.db.trips_repo import TripRepository
 from lodestar.adapters.telegram import TelegramClient, command_of
 from lodestar.domain.trips import ROME, parse_trip_args, trip_tag
 from lodestar.jobs.parse_inbound import PARSED_KINDS
-from lodestar.jobs.telegram_drafts import STATUS, best_effort, summary
+from lodestar.jobs.telegram_drafts import STATUS, best_effort, latest_message, summary
 
 HELP = "\n".join(
     [
@@ -88,10 +88,11 @@ class _Bot:
         newest = max(pending, key=lambda d: d.draft.id or 0)
         assert newest.draft.id is not None
         rejected = self.drafts.reject(newest.draft.id)
-        sent_in = [v.telegram_message_id for v in newest.versions if v.telegram_message_id]
-        if sent_in:  # the message with the buttons shows the outcome, as after a ❌ press
+        sent_in = latest_message(newest)
+        if sent_in is not None:  # the message with the buttons shows the outcome, as after ❌
             text = f"{STATUS['rejected']}\n{summary(rejected, self.drafts)}"
-            best_effort(self.client.edit_message_text, command.chat_id, sent_in[-1], text)
+            if best_effort(self.client.edit_message_text, command.chat_id, sent_in, text):
+                self.drafts.mark_closed(newest.draft.id, self.now)
         return f"❌ Bozza #{newest.draft.id} rifiutata"
 
     def stato(self) -> str:

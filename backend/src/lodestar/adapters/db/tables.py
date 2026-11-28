@@ -120,6 +120,7 @@ class Draft(SQLModel, table=True):
     created_at: dt.datetime  # UTC
     decided_at: dt.datetime | None = None
     telegram_sent_at: dt.datetime | None = None  # UTC; sent with ✅/❌ buttons (design §7)
+    telegram_closed_at: dt.datetime | None = None  # UTC; its message shows the outcome (ADR 0022)
 
 
 class DraftVersion(SQLModel, table=True):
