@@ -15,6 +15,7 @@ import re
 import sqlite3
 import sys
 from collections import defaultdict
+from collections.abc import Sequence
 from contextlib import closing
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
@@ -36,6 +37,7 @@ TRIP_PREFIX = "vacanza"  # the user's trip tags; other tags are bookkeeping (14/
 BOOKKEEPING = ("stato iniziale", "saldo iniziale", "ricalcolo")  # rows nobody texts
 ATTEMPTS = 3  # tries per row before it is skipped
 LATE_SHARE = 0.3  # cases "sent" 1-6 days after the transaction, whose message must say when
+MONEY_BACK = ("storno", "rimbors", "ritorn", "reso")  # word starts: "rimborsato", "ritorno"
 WEEKDAY_WORDS = ("lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica")
 
 
@@ -91,6 +93,39 @@ def sample_rows(db: Path, n: int, seed: int = 0) -> list[Row]:
     return sorted(picked, key=lambda r: r.id)
 
 
+def required_words(row: Row, accounts: Sequence[tuple[str, str]]) -> list[tuple[str, ...]]:
+    """Word groups the message must contain, one word of each, so the parser can get it right.
+
+    A generated message that drops "contanti" or "storno" grades the parser on facts it was
+    never told. The default account needs no word (messages that name none use it).
+    """
+    kinds = dict(accounts)
+    default = accounts[0][0] if accounts else None
+    groups: list[tuple[str, ...]] = []
+    for name in (row.from_account, row.to_account):
+        if name is None or name == default:
+            continue
+        if kinds.get(name) == "cash":
+            groups.append(("contanti",))
+        else:
+            groups.append(tuple(w.lower() for w in re.findall(r"[^\W\d_]{3,}", name)))
+    note = (row.note or "").lower()
+    if row.from_account is None and _has_word(note, MONEY_BACK):
+        groups.append(MONEY_BACK)
+    return groups
+
+
+def _has_word(text: str, starts: Sequence[str]) -> bool:
+    """Whether a word in `text` starts with one of `starts` ("rimbors" finds "rimborsato")."""
+    return any(re.search(r"\b" + re.escape(w), text, re.IGNORECASE) for w in starts)
+
+
+def with_required_words(message: str, groups: Sequence[tuple[str, ...]]) -> str:
+    """The message, with the first word of every group it is missing added at the end."""
+    missing = [group[0] for group in groups if not _has_word(message, group)]
+    return " ".join([message, *missing])
+
+
 def _date_words(day: date, sent: date, rng: random.Random) -> str:
     """Italian words for `day` as seen from `sent`, checked against the parser's resolver."""
     delay = (sent - day).days
@@ -104,7 +139,7 @@ def _date_words(day: date, sent: date, rng: random.Random) -> str:
     return rng.choice(valid)
 
 
-def _prompt(row: Row, config: AppConfig, when: str) -> str:
+def _prompt(row: Row, config: AppConfig, when: str, must: Sequence[tuple[str, ...]]) -> str:
     template = PROMPT_PATH.read_text(encoding="utf-8").partition("\n")[2].strip()
     accounts = config.accounts
     default = next((a for a in accounts if a.is_default), accounts[0]).name
@@ -119,6 +154,13 @@ def _prompt(row: Row, config: AppConfig, when: str) -> str:
         subcategory=row.subcategory or "none",
         note=row.note or "none",
         when=when,
+        must=(
+            "It must contain: "
+            + "; ".join(" or ".join(f'"{w}"' for w in group) for group in must)
+            + "."
+            if must
+            else ""
+        ),
         trip=(
             f'Trip: it is tagged "{row.tag}"; mention the trip naturally (the place, or'
             ' "in vacanza") so the tag can be inferred.'
@@ -142,6 +184,10 @@ def generate(
 ) -> list[Case]:
     zone = ZoneInfo(config.settings.timezone)
     rng = random.Random(seed + 1)
+    default = next((a for a in config.accounts if a.is_default), config.accounts[0]).name
+    accounts = [(default, "bank")] + [
+        (a.name, a.type) for a in config.accounts if a.name != default
+    ]
     cases = []
     for row in sample_rows(db, n, seed):
         sent, when = row.date, "It was sent the same day: give no date."
@@ -152,11 +198,12 @@ def generate(
                 f"It was sent {(sent - row.date).days} day(s) later: say when it happened"
                 f' using exactly these words: "{words}".'
             )
-        prompt = _prompt(row, config, when)
-        message = _write_message(model, prompt)
+        must = required_words(row, accounts)
+        message = _write_message(model, _prompt(row, config, when, must))
         if message is None:
             print(f"skipped row {row.id}: the model gave no message", file=sys.stderr)
             continue
+        message = with_required_words(message, must)
         expected = Line(
             date=row.date,
             amount=Decimal(row.amount_cents) / 100,
