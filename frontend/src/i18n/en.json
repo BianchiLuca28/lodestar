@@ -124,5 +124,19 @@
       "bank_xlsx": "Bank statement"
     },
     "reviewNote": "Needs review: the model could not propose valid lines."
+  },
+  "panoramica": {
+    "month": "Month",
+    "discretionary": "Discretionary spending",
+    "ofCap": "of {{cap}}",
+    "left": "{{amount}} left this month",
+    "overCap": "{{amount}} over the limit",
+    "income": "Income",
+    "expenses": "Expenses",
+    "saved": "Saved",
+    "savingsRate": "Savings rate",
+    "last12Months": "Last 12 months:",
+    "error": "Could not load the summary.",
+    "loading": "Loading…"
   }
 }

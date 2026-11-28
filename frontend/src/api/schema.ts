@@ -229,6 +229,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/overview/month": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Month
+         * @description The chosen month (YYYY-MM; default: this month in the app's timezone).
+         */
+        get: operations["month_api_overview_month_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -497,6 +517,11 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
+        };
         /** HealthResponse */
         HealthResponse: {
             /**
@@ -517,6 +542,25 @@ export interface components {
             reachable: boolean;
             /** Base Url */
             base_url: string;
+        };
+        /** MonthSummaryOut */
+        MonthSummaryOut: {
+            /** Month */
+            month: string;
+            /** Income */
+            income: string;
+            /** Expenses */
+            expenses: string;
+            /** Saved */
+            saved: string;
+            /** Savings Rate */
+            savings_rate: string | null;
+            /** Savings Rate 12M */
+            savings_rate_12m: string | null;
+            /** Discretionary */
+            discretionary: string;
+            /** Cap */
+            cap: string | null;
         };
         /** TelegramStatus */
         TelegramStatus: {
@@ -618,6 +662,19 @@ export interface components {
             tag?: string | null;
             /** Exclude From Stats */
             exclude_from_stats?: boolean | null;
+        };
+        /** ValidationError */
+        ValidationError: {
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
         };
     };
     responses: never;
@@ -1431,6 +1488,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    month_api_overview_month_get: {
+        parameters: {
+            query?: {
+                month?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonthSummaryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

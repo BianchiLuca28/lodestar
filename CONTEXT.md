@@ -26,6 +26,12 @@ The user-configured classification of a transaction, e.g. "🍸 Cibo fuori / Bev
 **Discretionary category**:
 A category flagged in config as optional spending; their expenses count towards the monthly discretionary cap.
 
+**Discretionary spending** (_Spese discrezionali_):
+Expenses in discretionary categories in a month, minus the refunds in those same categories (never below zero). Compared with the cap from `rules.yaml`.
+
+**Savings rate** (_Tasso di risparmio_):
+(Income − expenses) ÷ income for a month, or over the last 12 months. Every income line counts as income, refunds included (as in the original Sheet); transfers and lines excluded from stats never count. No income, no rate.
+
 **Tag**:
 A free label grouping transactions across categories, typically a trip ("Vacanza Zante - 2026").
 
