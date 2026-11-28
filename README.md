@@ -70,7 +70,7 @@ The backend needs a `config/` folder: start from the fake persona with `cp -r co
 
 **Backups:** the app copies the database into `data/backups/` at startup and hourly whenever the newest copy is over a day old (30 daily and 12 monthly kept). `make backup` makes one now; `make restore FILE=data/backups/lodestar-….db` puts one back after you stop the app, keeping the replaced database aside.
 
-**Telegram bot:** create a bot with [@BotFather](https://t.me/BotFather), get your numeric user ID (e.g. from [@userinfobot](https://t.me/userinfobot)), and add both to `.env`:
+**Telegram bot:** create a bot with [@BotFather](https://t.me/BotFather) and get your numeric user ID (e.g. from [@userinfobot](https://t.me/userinfobot)). Copy `.env.example` to `.env` in the repo root (`cp .env.example .env`; `.env` is git-ignored), fill in both values, then restart with `make dev`:
 
 ```
 LODESTAR_TELEGRAM_BOT_TOKEN=123456:ABC...
