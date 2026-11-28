@@ -68,13 +68,13 @@ def notify_drafts(
         assert draft_id is not None
         buttons = [("✅ Approva", f"{APPROVE}:{draft_id}"), ("❌ Rifiuta", f"{REJECT}:{draft_id}")]
         try:
-            client.send_message(chat_id, summary(stored, drafts), buttons)
+            message_id = client.send_message(chat_id, summary(stored, drafts), buttons)
         except Exception:
             log.warning(
                 "sending draft %s to Telegram failed; retrying later", draft_id, exc_info=True
             )
             break
-        drafts.mark_sent(draft_id, now or datetime.now(UTC))
+        drafts.mark_sent(draft_id, now or datetime.now(UTC), message_id)
         sent += 1
     return sent
 

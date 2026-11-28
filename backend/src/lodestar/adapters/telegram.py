@@ -20,6 +20,7 @@ class ParsedUpdate:
     file_id: str | None
     sent_at: datetime
     callback_id: str | None = None  # a button press, answered to stop its spinner
+    reply_to: int | None = None  # the message this one replies to: a draft's means a correction
 
 
 def _sent_at(message: dict[str, Any]) -> datetime:
@@ -63,6 +64,7 @@ def parse_update(update: dict[str, Any]) -> ParsedUpdate | None:
         text=text,
         file_id=file_id,
         sent_at=_sent_at(message),
+        reply_to=(message.get("reply_to_message") or {}).get("message_id"),
     )
 
 

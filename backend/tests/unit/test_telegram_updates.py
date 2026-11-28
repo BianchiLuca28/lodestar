@@ -28,6 +28,14 @@ def test_text_message() -> None:
     assert parsed.sent_at == datetime(2026, 3, 14, 18, 20, tzinfo=UTC)
 
 
+def test_a_reply_keeps_the_id_of_the_message_it_answers() -> None:
+    reply = message(text="no, era contanti", reply_to_message={"message_id": 501})
+    parsed = parse_update({"update_id": 5, "message": reply})
+    assert parsed is not None and parsed.reply_to == 501
+    plain = parse_update({"update_id": 6, "message": message(text="pizza 12€")})
+    assert plain is not None and plain.reply_to is None
+
+
 def test_photo_keeps_the_largest_size_and_caption() -> None:
     photo = [{"file_id": "small"}, {"file_id": "big"}]
     parsed = parse_update({"update_id": 6, "message": message(photo=photo, caption="scontrino")})
