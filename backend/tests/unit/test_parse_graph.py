@@ -344,3 +344,28 @@ def test_a_correction_searches_examples_with_the_message_and_the_correction() ->
     fake = model({"lines": [line()]})
     correct_draft(fake, context(), "cena 50", previous_draft(), "era una pizzeria", SENT, retriever)
     assert seen == ["cena era una pizzeria"]
+
+
+def in_trip() -> ParseContext:
+    from dataclasses import replace
+
+    return replace(context(), trip_tag="Vacanza Zante - 2026")
+
+
+def test_an_active_trip_tags_the_lines_the_model_left_untagged() -> None:
+    fake = model({"lines": [line(tag=None), line(amount="3", tag="Lavoro")]})
+    result = parse_message(fake, in_trip(), "pizza 50, caffè 3 lavoro", SENT)
+    assert [r.tag for r in result.lines] == ["Vacanza Zante - 2026", "Lavoro"]
+
+
+def test_without_a_trip_lines_stay_untagged() -> None:
+    result = parse_message(model({"lines": [line(tag=None)]}), context(), "pizza 50", SENT)
+    assert result.lines[0].tag is None
+
+
+def test_a_correction_may_remove_the_trip_tag() -> None:
+    from lodestar.ai.graphs.parse_message import correct_draft
+
+    fake = model({"lines": [line(tag=None)]})
+    result = correct_draft(fake, in_trip(), "pizza 50", previous_draft(), "senza tag", SENT)
+    assert result.lines[0].tag is None
