@@ -36,7 +36,7 @@ Expenses in discretionary categories in a month, minus the refunds in those same
 A free label grouping transactions across categories, typically a trip ("Vacanza Zante - 2026").
 
 **Trip** (_Viaggio_):
-A period in which every new draft gets the trip's tag by default, opened with `/viaggio` and closed with `/fine` or by expiry (14 days unless the user gives the days; the bot says when it expires). Opening the same trip again extends it. What counts is when a message was sent, not when it was parsed.
+A period in which every new draft gets the trip's tag by default, opened with `/viaggio` and closed with `/fine` or by expiry (14 days unless the user gives the days; the bot says when it expires). Opening the same trip again extends it. What counts is when a message was sent, not when it was parsed. A trip's total is the spending, net of refunds, of every transaction whose tag starts with "Vacanza" (any case); its dates are the first and last of those transactions.
 
 **Excluded from stats**:
 A flag that keeps an extraordinary transaction (inheritance, internal movements tied to an investment) out of income, expense and savings-rate figures while still moving balances. A whole category can be left out the same way with `stats: false` in `categories.yaml` (e.g. investment purchases: buying an ETF is not spending).

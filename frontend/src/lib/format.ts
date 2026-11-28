@@ -64,3 +64,15 @@ const percent = new Intl.NumberFormat("it-IT", {
 export function formatPercent(fraction: string): string {
   return percent.format(Number(fraction));
 }
+
+const monthName = new Intl.DateTimeFormat("it-IT", {
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+/** Names a month from the API (yyyy-MM) in Italian ("marzo 2026"). */
+export function formatMonth(month: string): string {
+  const [year, number] = month.split("-").map(Number);
+  return monthName.format(new Date(Date.UTC(year ?? 1970, (number ?? 1) - 1, 1)));
+}

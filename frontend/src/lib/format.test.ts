@@ -1,6 +1,7 @@
 import {
   formatDate,
   formatMoney,
+  formatMonth,
   formatPercent,
   formatSignedMoney,
   parseAmount,
@@ -65,5 +66,12 @@ describe("formatPercent", () => {
     expect(formatPercent("0.7200").replace(/\s/g, " ")).toBe("72,0%");
     expect(formatPercent("0.4815").replace(/\s/g, " ")).toBe("48,2%");
     expect(formatPercent("-0.1").replace(/\s/g, " ")).toBe("-10,0%");
+  });
+});
+
+describe("formatMonth", () => {
+  it("names the month in Italian", () => {
+    expect(formatMonth("2026-03")).toBe("marzo 2026");
+    expect(formatMonth("2025-12")).toBe("dicembre 2025");
   });
 });

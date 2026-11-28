@@ -17,6 +17,27 @@ const MARCH = {
   cap: "550.00",
 };
 
+const CATEGORIES = {
+  period: "month",
+  start: "2026-03-01",
+  end: "2026-03-31",
+  categories: [
+    { category: "🏡 Affitto", spent: "500.00" },
+    { category: "🍝 Ristoranti", spent: "40.00" },
+  ],
+};
+
+const TRIPS = [
+  { tag: "Vacanza Zante - 2026", spent: "920.00", first_day: "2026-08-03", last_day: "2026-08-09" },
+  { tag: "Vacanza Lisbona - 2025", spent: "345.00", first_day: "2025-05-02", last_day: "2025-05-06" },
+];
+
+const ROUTES = {
+  "/api/overview/month": MARCH,
+  "/api/overview/categories": CATEGORIES,
+  "/api/overview/trips": TRIPS,
+};
+
 afterEach(() => vi.unstubAllGlobals());
 
 function card(name: string) {
@@ -90,4 +111,75 @@ it("without a month in the URL it asks for the current one", async () => {
   await waitFor(() =>
     expect(lastCall(fetchMock, "/api/overview/month").get("month")).toMatch(/^\d{4}-\d{2}$/),
   );
+});
+
+
+// Spending by category and trips (issue #95)
+
+it("shows spending by category, largest first, under a question", async () => {
+  mockApi(ROUTES);
+  renderPage(<PanoramicaPage />, "/?month=2026-03");
+
+  const chart = await screen.findByRole("region", {
+    name: "Dove sono finiti i soldi a marzo 2026?",
+  });
+  const rows = await within(chart).findAllByRole("listitem");
+  expect(rows.map((r) => plain(r.textContent))).toEqual([
+    expect.stringContaining("🏡 Affitto"),
+    expect.stringContaining("🍝 Ristoranti"),
+  ]);
+  expect(plain(rows[0]?.textContent ?? "")).toContain("500,00 €");
+  expect(plain(rows[1]?.textContent ?? "")).toContain("40,00 €");
+});
+
+it("the year toggle asks for the year of the chosen month and keeps it in the URL", async () => {
+  const fetchMock = mockApi({
+    ...ROUTES,
+    "/api/overview/categories": (url: URL) => ({
+      ...CATEGORIES,
+      period: url.searchParams.get("period") ?? "month",
+    }),
+  });
+  renderPage(<PanoramicaPage />, "/?month=2026-03");
+  await screen.findByRole("region", { name: "Dove sono finiti i soldi a marzo 2026?" });
+
+  fireEvent.click(screen.getByRole("button", { name: "Anno" }));
+  await screen.findByRole("region", { name: "Dove sono finiti i soldi nel 2026?" });
+  const asked = lastCall(fetchMock, "/api/overview/categories");
+  expect(asked.get("period")).toBe("year");
+  expect(asked.get("month")).toBe("2026-03");
+  expect(screen.getByRole("button", { name: "Anno" })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByTestId("location").textContent).toContain("period=year");
+});
+
+it("a period without spending says so", async () => {
+  mockApi({ ...ROUTES, "/api/overview/categories": { ...CATEGORIES, categories: [] } });
+  renderPage(<PanoramicaPage />, "/?month=2026-03");
+  await screen.findByText("Nessuna spesa in questo periodo.");
+});
+
+it("lists every trip, newest first, and filters them by year", async () => {
+  mockApi(ROUTES);
+  renderPage(<PanoramicaPage />, "/?month=2026-03");
+
+  const table = await screen.findByRole("table", { name: "Quanto è costato ogni viaggio?" });
+  await within(table).findByText("Vacanza Zante - 2026");
+  const rows = within(table).getAllByRole("row").slice(1);
+  expect(rows.map((r) => plain(r.textContent))).toEqual([
+    expect.stringContaining("Vacanza Zante - 2026"),
+    expect.stringContaining("Vacanza Lisbona - 2025"),
+  ]);
+  expect(plain(rows[0]?.textContent ?? "")).toContain("03/08/2026");
+  expect(plain(rows[0]?.textContent ?? "")).toContain("09/08/2026");
+  expect(plain(rows[0]?.textContent ?? "")).toContain("920,00 €");
+
+  fireEvent.change(screen.getByLabelText("Anno dei viaggi"), { target: { value: "2025" } });
+  expect(within(table).queryByText("Vacanza Zante - 2026")).toBeNull();
+  expect(within(table).getByText("Vacanza Lisbona - 2025")).toBeInTheDocument();
+});
+
+it("without trips explains how to get one", async () => {
+  mockApi({ ...ROUTES, "/api/overview/trips": [] });
+  renderPage(<PanoramicaPage />, "/?month=2026-03");
+  await screen.findByText(/Nessun viaggio/);
 });

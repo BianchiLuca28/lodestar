@@ -137,6 +137,22 @@
     "savingsRate": "Tasso di risparmio",
     "last12Months": "Ultimi 12 mesi:",
     "error": "Impossibile caricare il riepilogo.",
-    "loading": "Caricamento…"
+    "loading": "Caricamento…",
+    "period": "Periodo",
+    "periods": {
+      "month": "Mese",
+      "year": "Anno"
+    },
+    "whereMonth": "Dove sono finiti i soldi a {{month}}?",
+    "whereYear": "Dove sono finiti i soldi nel {{year}}?",
+    "noSpending": "Nessuna spesa in questo periodo.",
+    "tripsTitle": "Quanto è costato ogni viaggio?",
+    "tripsYear": "Anno dei viaggi",
+    "allYears": "Tutti gli anni",
+    "trip": "Viaggio",
+    "from": "Dal",
+    "to": "Al",
+    "spent": "Speso",
+    "noTrips": "Nessun viaggio ancora: qui compaiono i movimenti con un tag che inizia per «Vacanza» (es. /viaggio Zante su Telegram)."
   }
 }
