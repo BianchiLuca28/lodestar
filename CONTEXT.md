@@ -30,7 +30,7 @@ A category flagged in config as optional spending; their expenses count towards 
 A free label grouping transactions across categories, typically a trip ("Vacanza Zante - 2026").
 
 **Trip** (_Viaggio_):
-A period in which every new draft gets the trip's tag by default, opened with `/viaggio` and closed with `/fine` or by expiry (14 days unless the user gives the days). What counts is when a message was sent, not when it was parsed.
+A period in which every new draft gets the trip's tag by default, opened with `/viaggio` and closed with `/fine` or by expiry (14 days unless the user gives the days; the bot says when it expires). Opening the same trip again extends it. What counts is when a message was sent, not when it was parsed.
 
 **Excluded from stats**:
 A flag that keeps an extraordinary transaction (inheritance, internal movements tied to an investment) out of income, expense and savings-rate figures while still moving balances.
