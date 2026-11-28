@@ -46,6 +46,7 @@ def test_button_press() -> None:
     parsed = parse_update({"update_id": 8, "callback_query": callback})
     assert parsed is not None
     assert (parsed.kind, parsed.text, parsed.chat_id) == ("callback", "approve:3", 1000)
+    assert parsed.callback_id == "cb"
 
 
 def test_other_update_types_are_ignored() -> None:

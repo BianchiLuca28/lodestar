@@ -14,7 +14,7 @@ from lodestar.adapters.db.tables import Draft, DraftVersion, Transaction
 from lodestar.adapters.db.transactions_repo import new_row
 from lodestar.domain.drafts import DUPLICATE_WINDOW, Existing, ensure_pending
 from lodestar.domain.errors import NotFound
-from lodestar.domain.ledger import LineInput
+from lodestar.domain.ledger import Catalog, LineInput, validate_line
 from lodestar.domain.money import from_cents
 
 
@@ -139,11 +139,17 @@ class DraftRepository:
             )
             return self._save(session, draft)
 
-    def approve(self, draft_id: int) -> StoredDraft:
-        """Write the current lines to the ledger and mark the draft approved: all or nothing."""
+    def approve(self, draft_id: int, catalog: Catalog) -> StoredDraft:
+        """Write the current lines to the ledger and mark the draft approved: all or nothing.
+
+        The one approval path for the Inbox and Telegram. Parser output may be invalid (a review
+        note), so every line is validated first: nothing invalid reaches the ledger.
+        """
         with Session(self._engine) as session:
             draft = self._pending(session, draft_id)
             lines = self._versions(session, draft_id)[-1].lines
+            for line in lines:
+                validate_line(line, catalog)
             session.add_all([new_row(line, draft.source) for line in lines])
             draft.status, draft.decided_at = "approved", datetime.now(UTC)
             return self._save(session, draft)
@@ -153,6 +159,25 @@ class DraftRepository:
             draft = self._pending(session, draft_id)
             draft.status, draft.decided_at = "rejected", datetime.now(UTC)
             return self._save(session, draft)
+
+    def unsent_telegram(self) -> list[StoredDraft]:
+        """Pending drafts from Telegram not yet sent back with buttons, oldest first."""
+        query = (
+            select(Draft)
+            .where(Draft.status == "pending", Draft.source == "telegram")
+            .where(col(Draft.telegram_sent_at).is_(None))
+            .order_by(col(Draft.id))
+        )
+        with Session(self._engine) as session:
+            return [self._stored(session, d) for d in session.exec(query).all()]
+
+    def mark_sent(self, draft_id: int, when: datetime) -> None:
+        with Session(self._engine) as session:
+            draft = session.get(Draft, draft_id)
+            if draft is not None:
+                draft.telegram_sent_at = when
+                session.add(draft)
+                session.commit()
 
     def near(self, line: LineInput) -> list[Existing]:
         """Ledger lines sharing an account with `line` within the duplicate window."""

@@ -18,10 +18,12 @@ from lodestar.adapters.llm import chat_model
 from lodestar.adapters.telegram import HttpTelegramClient
 from lodestar.ai.graphs.parse_message import ParseContext
 from lodestar.api import balances, config, drafts, errors, health, transactions
+from lodestar.config.catalog import catalog_of
 from lodestar.config.loader import load_config
 from lodestar.config.models import AppConfig
 from lodestar.config.settings import Settings
 from lodestar.jobs.parse_inbound import parse_pending, safe_sync
+from lodestar.jobs.telegram_drafts import handle_callbacks, notify_drafts
 from lodestar.jobs.telegram_poll import safe_poll
 
 
@@ -78,11 +80,20 @@ def create_app(
             ) -> None:
                 # One job, so parsing never races the poll; a down LLM leaves messages pending.
                 safe_poll(client, inbound, user, datetime.now(UTC))
+                # Button presses first: they need no LLM, so ✅/❌ work while Ollama is off.
+                handle_callbacks(
+                    client,
+                    inbound,
+                    drafts,
+                    catalog_of(app.state.config),
+                    on_approved=lambda: safe_sync(app.state.examples),
+                )
                 safe_sync(app.state.examples)
                 # The user's subcategory names as of now, so new ones are picked up at once.
                 used = TransactionRepository(app.state.engine).used_subcategories()
                 current = ctx.with_subcategories(used)
                 parse_pending(parser, current, inbound, drafts, app.state.examples.nearest)
+                notify_drafts(client, drafts, user)  # new drafts back to the chat with ✅/❌
 
             scheduler.add_job(
                 lambda: poll_and_parse(client, inbound, user_id),

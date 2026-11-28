@@ -1,3 +1,4 @@
+import json
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -25,8 +26,11 @@ class FakeClient:
         self.offsets.append(offset)
         return [u for u in self.updates if offset is None or u["update_id"] >= offset]
 
-    def send_message(self, chat_id: int, text: str) -> None:
+    def send_message(
+        self, chat_id: int, text: str, buttons: list[tuple[str, str]] | None = None
+    ) -> int:
         self.sent.append((chat_id, text))
+        return len(self.sent)
 
 
 def text(update_id: int, body: str, user: int = USER) -> dict[str, Any]:
@@ -90,10 +94,43 @@ def test_http_client_calls_the_bot_api() -> None:
         return_value=httpx.Response(200, json={"ok": True, "result": [text(1, "x")]})
     )
     send = respx.post(f"{base}/sendMessage").mock(
-        return_value=httpx.Response(200, json={"ok": True, "result": {}})
+        return_value=httpx.Response(200, json={"ok": True, "result": {"message_id": 77}})
     )
     client = HttpTelegramClient("TOKEN")
     assert client.get_updates(offset=5, timeout=0)[0]["update_id"] == 1
     client.send_message(42, "ciao")
     assert b'"offset":5' in updates.calls[0].request.content
     assert b'"chat_id":42' in send.calls[0].request.content
+
+
+@respx.mock
+def test_http_client_sends_buttons_edits_and_answers() -> None:
+    base = "https://api.telegram.org/botTOKEN"
+    send = respx.post(f"{base}/sendMessage").mock(
+        return_value=httpx.Response(200, json={"ok": True, "result": {"message_id": 77}})
+    )
+    edit = respx.post(f"{base}/editMessageText").mock(
+        return_value=httpx.Response(200, json={"ok": True, "result": {}})
+    )
+    answer = respx.post(f"{base}/answerCallbackQuery").mock(
+        return_value=httpx.Response(200, json={"ok": True, "result": True})
+    )
+    client = HttpTelegramClient("TOKEN")
+    assert client.send_message(42, "bozza", [("✅", "approve:3"), ("❌", "reject:3")]) == 77
+    sent = json.loads(send.calls[0].request.content)
+    assert sent["reply_markup"] == {
+        "inline_keyboard": [
+            [
+                {"text": "✅", "callback_data": "approve:3"},
+                {"text": "❌", "callback_data": "reject:3"},
+            ]
+        ]
+    }
+    client.edit_message_text(42, 77, "✅ Approvata")
+    edited = json.loads(edit.calls[0].request.content)
+    assert edited == {"chat_id": 42, "message_id": 77, "text": "✅ Approvata"}  # buttons gone
+    client.answer_callback_query("cb", "fatto")
+    assert json.loads(answer.calls[0].request.content) == {
+        "callback_query_id": "cb",
+        "text": "fatto",
+    }
