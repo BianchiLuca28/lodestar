@@ -69,6 +69,15 @@ def parse_update(update: dict[str, Any]) -> ParsedUpdate | None:
     )
 
 
+def command_of(text: str | None) -> tuple[str, str] | None:
+    """ "/viaggio@Bot Zante 5" → ("viaggio", "Zante 5"); None when the text is not a command."""
+    if not text or not text.startswith("/"):
+        return None
+    head, _, args = text.strip().partition(" ")
+    name = head[1:].split("@", 1)[0].lower()
+    return (name, args.strip()) if name else None
+
+
 def replied_message_id(raw: str) -> int | None:
     """The message a stored update (its raw JSON) replies to, if any."""
     update = parse_update(json.loads(raw))

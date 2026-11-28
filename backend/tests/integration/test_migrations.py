@@ -15,9 +15,10 @@ TABLES = {
     "draft_versions",
     "inbound_messages",
     "app_state",
+    "trips",
     "transaction_embeddings",
 }
-HEAD = "0007"
+HEAD = "0008"
 
 
 def tables(db: Path) -> set[str]:

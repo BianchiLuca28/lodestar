@@ -13,6 +13,7 @@ from lodestar.adapters.db.engine import db_path, make_engine, migrate
 from lodestar.adapters.db.examples_index import ExampleIndex
 from lodestar.adapters.db.inbound_repo import InboundRepository
 from lodestar.adapters.db.transactions_repo import TransactionRepository
+from lodestar.adapters.db.trips_repo import TripRepository
 from lodestar.adapters.embeddings import Embedder, OpenAICompatEmbedder
 from lodestar.adapters.llm import chat_model
 from lodestar.adapters.telegram import HttpTelegramClient
@@ -23,6 +24,7 @@ from lodestar.config.loader import load_config
 from lodestar.config.models import AppConfig
 from lodestar.config.settings import Settings
 from lodestar.jobs.parse_inbound import parse_pending, safe_sync
+from lodestar.jobs.telegram_commands import handle_commands
 from lodestar.jobs.telegram_drafts import (
     answer_replies_to_decided,
     handle_callbacks,
@@ -78,6 +80,7 @@ def create_app(
             parser = chat_model(settings.llm_base_url, app_config.settings.models.parse)
             ctx = ParseContext.from_config(app_config)
             drafts = DraftRepository(app.state.engine)
+            trips = TripRepository(app.state.engine)
 
             def poll_and_parse(
                 client: HttpTelegramClient, inbound: InboundRepository, user: int
@@ -92,13 +95,21 @@ def create_app(
                     catalog_of(app.state.config),
                     on_approved=lambda: safe_sync(app.state.examples),
                 )
-                answer_replies_to_decided(client, inbound, drafts)  # also needs no LLM
+                handle_commands(client, inbound, drafts, trips)  # also needs no LLM
+                answer_replies_to_decided(client, inbound, drafts)
                 safe_sync(app.state.examples)
                 # The user's subcategory names as of now, so new ones are picked up at once.
                 used = TransactionRepository(app.state.engine).used_subcategories()
                 current = ctx.with_subcategories(used)
                 # New messages become drafts; replies to a pending draft correct it.
-                parse_pending(parser, current, inbound, drafts, app.state.examples.nearest)
+                parse_pending(
+                    parser,
+                    current,
+                    inbound,
+                    drafts,
+                    app.state.examples.nearest,
+                    trip_tag_at=trips.tag_at,  # the trip active when each message was sent
+                )
                 notify_drafts(client, drafts, user)  # new drafts and versions back with ✅/❌
 
             scheduler.add_job(

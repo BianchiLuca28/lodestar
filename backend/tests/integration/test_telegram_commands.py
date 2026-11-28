@@ -1,0 +1,271 @@
+"""Bot commands and trip mode (design §7, issue #52)."""
+
+import json
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+import pytest
+from fastapi import FastAPI
+from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
+from langchain_core.messages import AIMessage
+
+from lodestar.adapters.db.drafts_repo import DraftRepository
+from lodestar.adapters.db.inbound_repo import InboundRepository
+from lodestar.adapters.db.trips_repo import TripRepository
+from lodestar.adapters.telegram import Buttons, parse_update
+from lodestar.ai.graphs.parse_message import ParseContext
+from lodestar.config.loader import load_config
+from lodestar.jobs.parse_inbound import parse_pending
+from lodestar.jobs.telegram_commands import handle_commands
+from lodestar.jobs.telegram_drafts import notify_drafts
+
+EXAMPLE = Path(__file__).parents[3] / "config.example"
+USER = 42
+MONDAY = datetime(2026, 8, 10, 9, 0, tzinfo=UTC)
+
+
+class FakeClient:
+    def __init__(self) -> None:
+        self.sent: list[tuple[int, str, Buttons | None]] = []
+        self.edited: list[tuple[int, int, str]] = []
+
+    def get_updates(self, offset: int | None, timeout: int) -> list[dict[str, Any]]:
+        return []
+
+    def send_message(self, chat_id: int, text: str, buttons: Buttons | None = None) -> int:
+        self.sent.append((chat_id, text, buttons))
+        return 500 + len(self.sent)
+
+    def edit_message_text(self, chat_id: int, message_id: int, text: str) -> None:
+        self.edited.append((chat_id, message_id, text))
+
+    def answer_callback_query(self, callback_id: str, text: str) -> None:
+        pass
+
+    def replies(self) -> list[str]:
+        return [text for _, text, _ in self.sent]
+
+
+def answer(**kw: Any) -> str:
+    line = {
+        "date_text": None,
+        "amount": "10.00",
+        "from_account": "Banca Aurora",
+        "to_account": None,
+        "category": "🍝 Ristoranti",
+        "subcategory": "Pizzeria",
+        "note": "pizza",
+        "tag": None,
+    }
+    return json.dumps({"lines": [line | kw]})
+
+
+class Recording(GenericFakeChatModel):
+    systems: list[str] = []
+
+    def invoke(self, input: Any, *args: Any, **kwargs: Any) -> Any:  # noqa: A002
+        self.systems.append(str(list(input)[0].content))
+        return super().invoke(input, *args, **kwargs)
+
+
+def model(*answers: str) -> Recording:
+    return Recording(messages=iter([AIMessage(content=a) for a in answers]), systems=[])
+
+
+@pytest.fixture
+def ctx() -> ParseContext:
+    return ParseContext.from_config(load_config(EXAMPLE))
+
+
+@pytest.fixture
+def inbound(app: FastAPI) -> InboundRepository:
+    return InboundRepository(app.state.engine)
+
+
+@pytest.fixture
+def drafts(app: FastAPI) -> DraftRepository:
+    return DraftRepository(app.state.engine)
+
+
+@pytest.fixture
+def trips(app: FastAPI) -> TripRepository:
+    return TripRepository(app.state.engine)
+
+
+class Chat:
+    """The user's side of the chat: each message one minute after the previous one."""
+
+    def __init__(self, inbound: InboundRepository, start: datetime = MONDAY) -> None:
+        self.inbound, self.at, self.next_id = inbound, start, 1
+
+    def say(self, text: str, after: timedelta = timedelta(minutes=1)) -> None:
+        self.at += after
+        message = {
+            "message_id": self.next_id,
+            "from": {"id": USER},
+            "chat": {"id": USER},
+            "date": int(self.at.timestamp()),
+            "text": text,
+        }
+        raw = {"update_id": self.next_id, "message": message}
+        parsed = parse_update(raw)
+        assert parsed is not None
+        self.inbound.add(parsed, raw, parsed.sent_at)
+        self.next_id += 1
+
+
+def run(
+    client: FakeClient,
+    inbound: InboundRepository,
+    drafts: DraftRepository,
+    trips: TripRepository,
+    now: datetime | None = None,
+) -> int:
+    return handle_commands(client, inbound, drafts, trips, now or MONDAY + timedelta(days=1))
+
+
+def test_viaggio_starts_a_trip_and_says_until_when(
+    inbound: InboundRepository, drafts: DraftRepository, trips: TripRepository
+) -> None:
+    chat, client = Chat(inbound), FakeClient()
+    chat.say("/viaggio Zante")
+    assert run(client, inbound, drafts, trips) == 1
+    [reply] = client.replies()
+    assert "«Vacanza Zante - 2026»" in reply and "24/08/2026" in reply and "/fine" in reply
+    assert trips.tag_at(MONDAY + timedelta(days=13)) == "Vacanza Zante - 2026"
+    assert trips.tag_at(MONDAY + timedelta(days=15)) is None
+    assert inbound.pending() == []
+
+
+def test_viaggio_with_days_and_without_a_name(
+    inbound: InboundRepository, drafts: DraftRepository, trips: TripRepository
+) -> None:
+    chat, client = Chat(inbound), FakeClient()
+    chat.say("/viaggio")
+    chat.say("/viaggio@LodestarBot Costa Azzurra 5")
+    run(client, inbound, drafts, trips)
+    usage, started = client.replies()
+    assert "/viaggio <nome>" in usage
+    assert "«Vacanza Costa Azzurra - 2026»" in started and "15/08/2026" in started
+
+
+def test_fine_ends_the_trip(
+    inbound: InboundRepository, drafts: DraftRepository, trips: TripRepository
+) -> None:
+    chat, client = Chat(inbound), FakeClient()
+    chat.say("/fine")
+    chat.say("/viaggio Zante")
+    chat.say("/fine", after=timedelta(days=3))
+    run(client, inbound, drafts, trips)
+    nothing, _, ended = client.replies()
+    assert "Nessun viaggio attivo" in nothing
+    assert "«Vacanza Zante - 2026» chiuso" in ended
+    assert trips.tag_at(MONDAY + timedelta(days=4)) is None
+
+
+def test_messages_sent_during_a_trip_get_its_tag_even_when_parsed_later(
+    ctx: ParseContext,
+    inbound: InboundRepository,
+    drafts: DraftRepository,
+    trips: TripRepository,
+) -> None:
+    chat, client = Chat(inbound), FakeClient()
+    chat.say("pizza 10")  # before the trip
+    chat.say("/viaggio Zante")
+    chat.say("gyros 10")  # during
+    chat.say("/fine", after=timedelta(days=2))
+    chat.say("kebab 10")  # after
+    run(client, inbound, drafts, trips)  # the PC was off: everything is read at once
+
+    fake = model(answer(), answer(tag="Vacanza Zante - 2026"), answer())
+    assert parse_pending(fake, ctx, inbound, drafts, trip_tag_at=trips.tag_at) == 3
+
+    before, during, after = fake.systems
+    assert 'set tag "Vacanza Zante - 2026"' in during
+    assert "No trip is active" in before and "No trip is active" in after
+
+
+def test_commands_are_never_parsed(
+    ctx: ParseContext, inbound: InboundRepository, drafts: DraftRepository
+) -> None:
+    Chat(inbound).say("/aiuto")
+    assert parse_pending(model(), ctx, inbound, drafts) == 0  # left to the command job
+    assert drafts.by_status(None) == []
+
+
+def test_aiuto_start_stato_and_unknown_commands(
+    inbound: InboundRepository, drafts: DraftRepository, trips: TripRepository
+) -> None:
+    chat, client = Chat(inbound), FakeClient()
+    chat.say("/aiuto")
+    chat.say("/start")
+    chat.say("/stato")
+    chat.say("/viaggio Zante")
+    chat.say("/stato")
+    chat.say("/boh")
+    run(client, inbound, drafts, trips)
+    aiuto, start, stato, _, stato_in_trip, unknown = client.replies()
+    for command in ("/viaggio", "/fine", "/annulla", "/stato", "/aiuto"):
+        assert command in aiuto
+    assert start == aiuto
+    assert "v0.5" in stato and "Nessun viaggio attivo" in stato
+    assert "«Vacanza Zante - 2026»" in stato_in_trip
+    assert "Comando sconosciuto" in unknown and "/aiuto" in unknown
+    assert inbound.pending() == []
+
+
+def test_annulla_drops_the_last_message_not_yet_parsed(
+    ctx: ParseContext,
+    inbound: InboundRepository,
+    drafts: DraftRepository,
+    trips: TripRepository,
+) -> None:
+    chat, client = Chat(inbound), FakeClient()
+    chat.say("caffè 2")
+    chat.say("pizza 10")
+    chat.say("/annulla")
+    run(client, inbound, drafts, trips)
+    assert client.replies() == ["🗑️ Messaggio annullato: «pizza 10»"]
+    [left] = inbound.pending()
+    assert left.text == "caffè 2"
+
+
+def test_annulla_rejects_the_newest_pending_draft(
+    ctx: ParseContext,
+    inbound: InboundRepository,
+    drafts: DraftRepository,
+    trips: TripRepository,
+) -> None:
+    chat, client = Chat(inbound), FakeClient()
+    chat.say("caffè 2")
+    chat.say("pizza 10")
+    parse_pending(model(answer(amount="2.00"), answer()), ctx, inbound, drafts)
+    notify_drafts(client, drafts, USER)  # pizza is message 502
+    chat.say("/annulla")
+    run(client, inbound, drafts, trips)
+
+    coffee, pizza = sorted(drafts.by_status(None), key=lambda d: d.draft.id or 0)
+    assert coffee.draft.status == "pending" and pizza.draft.status == "rejected"
+    assert client.replies()[-1] == f"❌ Bozza #{pizza.draft.id} rifiutata"
+    [(_, message_id, text)] = client.edited
+    assert message_id == 502 and text.startswith("❌ Rifiutata")
+
+
+def test_annulla_with_nothing_to_cancel(
+    inbound: InboundRepository, drafts: DraftRepository, trips: TripRepository
+) -> None:
+    chat, client = Chat(inbound), FakeClient()
+    chat.say("/annulla")
+    run(client, inbound, drafts, trips)
+    assert client.replies() == ["Niente da annullare"]
+
+
+def test_the_trip_end_date_is_the_rome_day(
+    inbound: InboundRepository, drafts: DraftRepository, trips: TripRepository
+) -> None:
+    late = datetime(2026, 8, 9, 22, 30, tzinfo=UTC)  # 00:30 on 10/08 in Rome
+    chat, client = Chat(inbound, start=late - timedelta(minutes=1)), FakeClient()
+    chat.say("/viaggio Zante 1")
+    run(client, inbound, drafts, trips)
+    assert "11/08/2026" in client.replies()[0]  # one day after the Rome start day

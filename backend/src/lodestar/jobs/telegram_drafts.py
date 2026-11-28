@@ -94,7 +94,7 @@ def notify_drafts(
         drafts.mark_sent(draft_id, now or datetime.now(UTC), message_id)
         if (old := _replaced(stored)) and old.telegram_message_id is not None:
             text = f"✏️ Sostituita dalla v{stored.draft.version}\n{summary(stored, drafts, old)}"
-            _telegram(client.edit_message_text, chat_id, old.telegram_message_id, text)
+            best_effort(client.edit_message_text, chat_id, old.telegram_message_id, text)
         sent += 1
     return sent
 
@@ -115,7 +115,7 @@ def answer_replies_to_decided(
         if stored is None or stored.draft.status == "pending":
             continue
         text = f"Bozza #{stored.draft.id} {CLOSED[stored.draft.status]}"
-        _telegram(client.send_message, message.chat_id, text)
+        best_effort(client.send_message, message.chat_id, text)
         inbound.mark_processed(message.id, datetime.now(UTC))
         answered += 1
     return answered
@@ -141,7 +141,7 @@ def _decide(
     return STATUS[decided.draft.status], decided, action == APPROVE
 
 
-def _telegram(call: Callable[..., object], *args: object) -> None:
+def best_effort(call: Callable[..., object], *args: object) -> None:
     """Replies are best effort: the decision is already saved."""
     try:
         call(*args)
@@ -169,10 +169,10 @@ def handle_callbacks(
         else:
             answer, shown, approved = _decide(match[1], int(match[2]), drafts, catalog)
         if callback_id:
-            _telegram(client.answer_callback_query, callback_id, answer)
+            best_effort(client.answer_callback_query, callback_id, answer)
         if shown is not None and message.message_id is not None:
             text = f"{STATUS[shown.draft.status]}\n{summary(shown, drafts)}"
-            _telegram(client.edit_message_text, message.chat_id, message.message_id, text)
+            best_effort(client.edit_message_text, message.chat_id, message.message_id, text)
         if approved:
             on_approved()  # the parser learns from what the user approved
         inbound.mark_processed(message.id, datetime.now(UTC))
