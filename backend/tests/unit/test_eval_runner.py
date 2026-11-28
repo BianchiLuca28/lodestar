@@ -111,6 +111,7 @@ def test_a_private_run_migrates_the_database_before_indexing(
     migrate(db)
     with sqlite3.connect(db) as conn:  # a database from before the example index existed
         conn.execute("DROP TABLE transaction_embeddings")
+        conn.execute("ALTER TABLE drafts DROP COLUMN telegram_sent_at")
         conn.execute("UPDATE alembic_version SET version_num = '0004'")
     conn.close()
     monkeypatch.setattr(runner, "PRIVATE_DB", db)

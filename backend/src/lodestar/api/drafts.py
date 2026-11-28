@@ -142,10 +142,7 @@ def edit_draft(draft_id: int, data: DraftLinesIn, repo: Repo, catalog: Cat) -> D
 
 @router.post("/{draft_id}/approve")
 def approve_draft(draft_id: int, request: Request, repo: Repo, catalog: Cat) -> DraftDetail:
-    # Parser output may be invalid (review_note); nothing invalid reaches the ledger.
-    for line in repo.get(draft_id).lines:
-        validate_line(line, catalog)
-    approved = _detail(repo.approve(draft_id), repo)
+    approved = _detail(repo.approve(draft_id, catalog), repo)
     safe_sync(request.app.state.examples)  # the parser learns from what the user approved
     return approved
 

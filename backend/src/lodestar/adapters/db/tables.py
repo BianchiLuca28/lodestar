@@ -119,6 +119,7 @@ class Draft(SQLModel, table=True):
     review_note: str | None = None  # why the parser could not produce valid lines
     created_at: dt.datetime  # UTC
     decided_at: dt.datetime | None = None
+    telegram_sent_at: dt.datetime | None = None  # UTC; sent with ✅/❌ buttons (design §7)
 
 
 class DraftVersion(SQLModel, table=True):
