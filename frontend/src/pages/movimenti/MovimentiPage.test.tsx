@@ -337,3 +337,43 @@ describe("sorting by a column", () => {
     expect(csv.searchParams.get("sort")).toBeNull();
   });
 });
+
+describe("typing in the text filters", () => {
+  it("keeps the cursor in the box after the search is applied", async () => {
+    const fetchMock = mockApi({ "/api/transactions": PAGE });
+    renderPage(<MovimentiPage />, "/movimenti");
+    const input = await screen.findByLabelText<HTMLInputElement>("Cerca");
+    input.focus();
+
+    fireEvent.change(input, { target: { value: "p" } });
+    await waitFor(() => expect(lastCall(fetchMock, "/api/transactions").get("q")).toBe("p"));
+
+    expect(screen.getByLabelText("Cerca")).toBe(input); // the same box, not a new one
+    expect(document.activeElement).toBe(input);
+    fireEvent.change(input, { target: { value: "pi" } });
+    await waitFor(() => expect(lastCall(fetchMock, "/api/transactions").get("q")).toBe("pi"));
+    expect(input.value).toBe("pi");
+  });
+
+  it("the Tag box keeps the cursor too", async () => {
+    const fetchMock = mockApi({ "/api/transactions": PAGE });
+    renderPage(<MovimentiPage />, "/movimenti");
+    const input = await screen.findByLabelText<HTMLInputElement>("Tag");
+    input.focus();
+    fireEvent.change(input, { target: { value: "Vac" } });
+    await waitFor(() => expect(lastCall(fetchMock, "/api/transactions").get("tag")).toBe("Vac"));
+    expect(document.activeElement).toBe(input);
+  });
+
+  it("clearing the filters still empties the boxes", async () => {
+    const fetchMock = mockApi({ "/api/transactions": PAGE });
+    renderPage(<MovimentiPage />, "/movimenti");
+    const input = await screen.findByLabelText<HTMLInputElement>("Cerca");
+    fireEvent.change(input, { target: { value: "pizza" } });
+    await waitFor(() => expect(lastCall(fetchMock, "/api/transactions").get("q")).toBe("pizza"));
+
+    fireEvent.click(screen.getByRole("button", { name: "Azzera filtri" }));
+    await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>("Cerca").value).toBe(""));
+    expect(lastCall(fetchMock, "/api/transactions").get("q")).toBeNull();
+  });
+});
