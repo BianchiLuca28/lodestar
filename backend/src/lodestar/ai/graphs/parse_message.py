@@ -99,6 +99,7 @@ class State(TypedDict, total=False):
     request: str  # what the model is asked, when it is not `text` itself (a correction)
     search: str  # the example search, when it is not `text` cleaned (a correction)
     known_amounts: list[Decimal]  # amounts already in the draft being corrected
+    correcting: bool  # a correction may remove the trip tag, so it is not re-applied
     examples: list[Example]
     messages: list[BaseMessage]
     today: date
@@ -247,6 +248,7 @@ def build_graph(  # type: ignore[no-untyped-def]
 
     def resolve(state: State) -> State:
         today, notes = state["today"], []
+        trip_tag = None if state.get("correcting") else ctx.trip_tag
         lines = []
         for number, line in enumerate(state["lines"], start=1):
             resolved = resolve_date(line.date_text, today)
@@ -257,7 +259,10 @@ def build_graph(  # type: ignore[no-untyped-def]
                 )
                 resolved = today
             sub = default_subcategory(line.category, line.subcategory, ctx.catalog)
-            lines.append(line.model_copy(update={"date": resolved, "subcategory": sub}))
+            update = {"date": resolved, "subcategory": sub}
+            if trip_tag and not line.tag:  # the model often forgets it: code applies it
+                update["tag"] = trip_tag
+            lines.append(line.model_copy(update=update))
         return {"lines": lines, "date_notes": notes}
 
     def validate(state: State) -> State:
@@ -361,6 +366,7 @@ def correct_draft(
         "request": request,
         "search": " ".join(search_text(part, accounts) for part in (original, correction)),
         "known_amounts": [line.amount for line in previous],
+        "correcting": True,
     }
     version = f"{PROMPT_VERSION}+correct-{CORRECTION_VERSION}"
     return _run(model, ctx, state, sent_at, retriever, version)
