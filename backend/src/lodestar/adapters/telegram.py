@@ -19,6 +19,7 @@ class ParsedUpdate:
     text: str | None
     file_id: str | None
     sent_at: datetime
+    callback_id: str | None = None  # a button press, answered to stop its spinner
 
 
 def _sent_at(message: dict[str, Any]) -> datetime:
@@ -39,6 +40,7 @@ def parse_update(update: dict[str, Any]) -> ParsedUpdate | None:
             text=callback.get("data"),
             file_id=None,
             sent_at=_sent_at(message) if "date" in message else datetime.now(UTC),
+            callback_id=callback.get("id"),
         )
     message = update.get("message")
     if not message or "from" not in message:
@@ -64,10 +66,21 @@ def parse_update(update: dict[str, Any]) -> ParsedUpdate | None:
     )
 
 
+Buttons = list[tuple[str, str]]  # (label, callback data), shown in one row
+
+
 class TelegramClient(Protocol):
     def get_updates(self, offset: int | None, timeout: int) -> list[dict[str, Any]]: ...
 
-    def send_message(self, chat_id: int, text: str) -> None: ...
+    def send_message(self, chat_id: int, text: str, buttons: Buttons | None = None) -> int:
+        """Send a message; returns its id."""
+        ...
+
+    def edit_message_text(self, chat_id: int, message_id: int, text: str) -> None:
+        """Replace a message's text; its buttons are removed."""
+        ...
+
+    def answer_callback_query(self, callback_id: str, text: str) -> None: ...
 
 
 class HttpTelegramClient:
@@ -88,5 +101,17 @@ class HttpTelegramClient:
         result: list[dict[str, Any]] = self._call("getUpdates", payload, timeout + 10)
         return result
 
-    def send_message(self, chat_id: int, text: str) -> None:
-        self._call("sendMessage", {"chat_id": chat_id, "text": text}, 10)
+    def send_message(self, chat_id: int, text: str, buttons: Buttons | None = None) -> int:
+        payload: dict[str, Any] = {"chat_id": chat_id, "text": text}
+        if buttons:
+            row = [{"text": label, "callback_data": data} for label, data in buttons]
+            payload["reply_markup"] = {"inline_keyboard": [row]}
+        return int(self._call("sendMessage", payload, 10)["message_id"])
+
+    def edit_message_text(self, chat_id: int, message_id: int, text: str) -> None:
+        self._call(
+            "editMessageText", {"chat_id": chat_id, "message_id": message_id, "text": text}, 10
+        )
+
+    def answer_callback_query(self, callback_id: str, text: str) -> None:
+        self._call("answerCallbackQuery", {"callback_query_id": callback_id, "text": text}, 10)
