@@ -2,7 +2,14 @@ from datetime import date
 from decimal import Decimal
 
 from lodestar.domain.ledger import LineInput
-from lodestar.domain.stats import month_summary, months_back
+from lodestar.domain.stats import (
+    CategorySpending,
+    TripTotal,
+    month_summary,
+    months_back,
+    spending_by_category,
+    trip_totals,
+)
 
 BANK, BROKER = "Banca Aurora", "Broker Orsa"
 FUN = {"🍝 Ristoranti", "🎬 Svago"}
@@ -15,6 +22,7 @@ def line(
     from_account: str | None = BANK,
     to_account: str | None = None,
     excluded: bool = False,
+    tag: str | None = None,
 ) -> LineInput:
     return LineInput(
         date=day,
@@ -24,13 +32,15 @@ def line(
         category=category,
         subcategory=None,
         note=None,
-        tag=None,
+        tag=tag,
         exclude_from_stats=excluded,
     )
 
 
-def income(day: date, amount: str, category: str = "💰 Stipendio") -> LineInput:
-    return line(day, amount, category, from_account=None, to_account=BANK)
+def income(
+    day: date, amount: str, category: str = "💰 Stipendio", tag: str | None = None
+) -> LineInput:
+    return line(day, amount, category, from_account=None, to_account=BANK, tag=tag)
 
 
 MARCH = date(2026, 3, 1)
@@ -135,3 +145,102 @@ def test_categories_left_out_of_stats_never_count() -> None:
         Decimal("60.00"),
     )
     assert s.savings_rate == s.savings_rate_12m == Decimal("0.9400")
+
+
+# Spending by category (issue #95)
+
+APRIL = date(2026, 4, 1)
+
+
+def test_spending_by_category_is_net_of_refunds_and_largest_first() -> None:
+    lines = [
+        line(date(2026, 3, 9), "60.00"),
+        income(date(2026, 3, 10), "20.00", "🍝 Ristoranti"),  # a friend pays back
+        line(date(2026, 3, 5), "500.00", "🏡 Affitto"),
+        line(date(2026, 3, 12), "15.00", "🎬 Svago"),
+        income(date(2026, 3, 27), "2000.00"),  # income alone: not spending
+        line(date(2026, 4, 1), "999.00"),  # another month
+    ]
+    assert spending_by_category(lines, MARCH, APRIL) == [
+        CategorySpending("🏡 Affitto", Decimal("500.00")),
+        CategorySpending("🍝 Ristoranti", Decimal("40.00")),
+        CategorySpending("🎬 Svago", Decimal("15.00")),
+    ]
+
+
+def test_a_category_refunded_in_full_or_more_is_left_out() -> None:
+    lines = [line(date(2026, 3, 9), "10.00"), income(date(2026, 3, 10), "30.00", "🍝 Ristoranti")]
+    assert spending_by_category(lines, MARCH, APRIL) == []
+
+
+def test_transfers_excluded_lines_and_uncounted_categories_are_not_spending() -> None:
+    lines = [
+        line(date(2026, 3, 2), "650.00", "📊 Investimenti", BANK, BROKER),  # transfer
+        line(date(2026, 3, 3), "40.00", excluded=True),
+        line(date(2026, 3, 4), "2000.00", "📊 Investimenti"),  # stats: false
+        line(date(2026, 3, 5), "8.00", "🎬 Svago"),
+    ]
+    spent = spending_by_category(lines, MARCH, APRIL, {"📊 Investimenti"})
+    assert spent == [CategorySpending("🎬 Svago", Decimal("8.00"))]
+
+
+def test_the_year_view_covers_january_to_december() -> None:
+    lines = [
+        line(date(2025, 12, 31), "1.00"),
+        line(date(2026, 1, 1), "10.00"),
+        line(date(2026, 12, 31), "20.00"),
+        line(date(2027, 1, 1), "1.00"),
+    ]
+    spent = spending_by_category(lines, date(2026, 1, 1), date(2027, 1, 1))
+    assert spent == [CategorySpending("🍝 Ristoranti", Decimal("30.00"))]
+
+
+def test_equal_amounts_are_in_name_order() -> None:
+    lines = [
+        line(date(2026, 3, 9), "5.00", "🎬 Svago"),
+        line(date(2026, 3, 9), "5.00", "🏡 Affitto"),
+    ]
+    assert [c.category for c in spending_by_category(lines, MARCH, APRIL)] == [
+        "🏡 Affitto",
+        "🎬 Svago",
+    ]
+
+
+# Trip totals (issue #95)
+
+ZANTE, LISBONA = "Vacanza Zante - 2026", "Vacanza Lisbona - 2025"
+
+
+def test_one_row_per_trip_tag_net_of_refunds_newest_first() -> None:
+    lines = [
+        line(date(2025, 5, 2), "300.00", "🧳 Vacanze", tag=LISBONA),
+        line(date(2025, 5, 6), "45.00", tag=LISBONA),
+        line(date(2026, 8, 3), "800.00", "🧳 Vacanze", tag=ZANTE),
+        line(date(2026, 8, 9), "120.00", tag=ZANTE),
+        income(date(2026, 8, 10), "60.00", "🍝 Ristoranti", tag=ZANTE),  # a friend pays back
+        line(date(2026, 8, 4), "30.00", tag="Compleanno Marco"),  # not a trip
+    ]
+    assert trip_totals(lines) == [
+        TripTotal(ZANTE, Decimal("860.00"), date(2026, 8, 3), date(2026, 8, 10)),
+        TripTotal(LISBONA, Decimal("345.00"), date(2025, 5, 2), date(2025, 5, 6)),
+    ]
+
+
+def test_trip_tags_are_found_whatever_the_case() -> None:
+    lines = [
+        line(date(2026, 8, 3), "10.00", tag="vacanza zante"),
+        line(date(2026, 8, 4), "10.00", tag="VACANZA Roma"),
+        line(date(2026, 8, 5), "10.00", tag="Pre-vacanza"),  # does not start with it
+    ]
+    assert [t.tag for t in trip_totals(lines)] == ["VACANZA Roma", "vacanza zante"]
+
+
+def test_trip_totals_leave_out_transfers_and_excluded_lines() -> None:
+    lines = [
+        line(date(2026, 8, 3), "100.00", tag=ZANTE),
+        line(date(2026, 8, 1), "500.00", "📊 Investimenti", BANK, BROKER, tag=ZANTE),
+        line(date(2026, 8, 2), "50.00", excluded=True, tag=ZANTE),
+    ]
+    assert trip_totals(lines) == [
+        TripTotal(ZANTE, Decimal("100.00"), date(2026, 8, 3), date(2026, 8, 3))
+    ]

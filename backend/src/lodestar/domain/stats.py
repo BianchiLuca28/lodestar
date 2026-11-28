@@ -94,3 +94,72 @@ def month_summary(
         discretionary=quantize(max(discretionary, Decimal(0))),
         cap=cap,
     )
+
+
+@dataclass(frozen=True)
+class CategorySpending:
+    category: str
+    spent: Decimal  # expenses minus the refunds in the same category; always > 0
+
+
+def _net_spending(lines: Iterable[LineInput]) -> Decimal:
+    """Expenses minus incomes (refunds) of already counted lines."""
+    return sum(
+        (line.amount if line.to_account is None else -line.amount for line in lines), Decimal(0)
+    )
+
+
+def _name_key(name: str) -> str:
+    """A category's name without its leading emoji, for alphabetical order."""
+    return "".join(ch for ch in name if ch.isalnum() or ch.isspace()).strip().casefold()
+
+
+def spending_by_category(
+    lines: Iterable[LineInput],
+    start: date,
+    end: date,
+    uncounted_categories: Collection[str] = (),
+) -> list[CategorySpending]:
+    """Where the money went in [start, end): categories with net spending, largest first."""
+    by_category: dict[str, list[LineInput]] = {}
+    for line in _counted(lines, start, end, uncounted_categories):
+        by_category.setdefault(line.category, []).append(line)
+    spent = [
+        CategorySpending(category, quantize(_net_spending(group)))
+        for category, group in by_category.items()
+    ]
+    return sorted(
+        (c for c in spent if c.spent > 0), key=lambda c: (-c.spent, _name_key(c.category))
+    )
+
+
+TRIP_PREFIX = "vacanza"  # trip tags read "Vacanza <name> - <year>" (CONTEXT.md → Trip)
+
+
+@dataclass(frozen=True)
+class TripTotal:
+    tag: str
+    spent: Decimal  # expenses minus refunds with the trip's tag; never below zero
+    first_day: date
+    last_day: date
+
+
+def trip_totals(
+    lines: Iterable[LineInput], uncounted_categories: Collection[str] = ()
+) -> list[TripTotal]:
+    """One row per tag starting with "Vacanza" (any case), newest trip first."""
+    by_tag: dict[str, list[LineInput]] = {}
+    for line in _counted(lines, date.min, date.max, uncounted_categories):
+        if line.tag and line.tag.strip().casefold().startswith(TRIP_PREFIX):
+            by_tag.setdefault(line.tag, []).append(line)
+    trips = [
+        TripTotal(
+            tag=tag,
+            spent=quantize(max(_net_spending(group), Decimal(0))),
+            first_day=min(line.date for line in group),
+            last_day=max(line.date for line in group),
+        )
+        for tag, group in by_tag.items()
+    ]
+    trips.sort(key=lambda t: t.tag)
+    return sorted(trips, key=lambda t: t.first_day, reverse=True)
