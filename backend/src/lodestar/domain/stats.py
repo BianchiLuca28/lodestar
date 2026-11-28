@@ -1,7 +1,8 @@
 """Month figures for Panoramica (design §8, F10): code computes, the UI only shows (ADR 0006).
 
 Income and expenses follow the direction of each line (CONTEXT.md → Direction); transfers
-and lines excluded from stats never count. In the savings rate every income line is income,
+, lines excluded from stats and lines in categories left out of stats (`stats: false`,
+e.g. investment purchases) never count. In the savings rate every income line is income,
 refunds included, as in the user's Sheet (user's decision, 28/11/2026). The discretionary
 cap is the only figure netted for refunds (design §6.2).
 """
@@ -40,13 +41,16 @@ def _next_month(month: date) -> date:
     return months_back(month, -1)
 
 
-def _counted(lines: Iterable[LineInput], start: date, end: date) -> list[LineInput]:
+def _counted(
+    lines: Iterable[LineInput], start: date, end: date, uncounted: Collection[str] = ()
+) -> list[LineInput]:
     """Lines in [start, end) that are an income or an expense, not a transfer nor excluded."""
     return [
         line
         for line in lines
         if start <= line.date < end
         and not line.exclude_from_stats
+        and line.category not in uncounted
         and (line.from_account is None) != (line.to_account is None)
     ]
 
@@ -66,13 +70,15 @@ def month_summary(
     month: date,
     discretionary_categories: Collection[str],
     cap: Decimal | None,
+    uncounted_categories: Collection[str] = (),
 ) -> MonthSummary:
     all_lines = list(lines)
     start = month.replace(day=1)
     end = _next_month(start)
-    in_month = _counted(all_lines, start, end)
+    in_month = _counted(all_lines, start, end, uncounted_categories)
     income, expenses = _totals(in_month)
-    year_income, year_expenses = _totals(_counted(all_lines, months_back(start, YEAR - 1), end))
+    since = months_back(start, YEAR - 1)
+    year_income, year_expenses = _totals(_counted(all_lines, since, end, uncounted_categories))
 
     discretionary = Decimal(0)
     for line in in_month:

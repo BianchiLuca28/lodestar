@@ -115,6 +115,7 @@ class AccountsFile(Strict):
 class Category(Strict):
     name: str
     discretionary: bool
+    stats: bool = True  # false: its lines never count as income or expenses (issue #106)
     subcategories: list[str] = []
 
 

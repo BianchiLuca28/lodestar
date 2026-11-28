@@ -52,6 +52,12 @@ def test_the_month_summary(client: TestClient) -> None:
     }
 
 
+def test_categories_left_out_of_stats_are_ignored(client: TestClient) -> None:
+    add(client, amount="2000.00", category="📊 Investimenti", subcategory="ETF")  # issue #106
+    body = client.get(URL, params={"month": "2026-03"}).json()
+    assert body["expenses"] == "0.00"
+
+
 def test_without_a_cap_rule_the_cap_is_null(app: FastAPI, client: TestClient) -> None:
     config: AppConfig = app.state.config
     app.state.config = config.model_copy(

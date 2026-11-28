@@ -39,7 +39,7 @@ A free label grouping transactions across categories, typically a trip ("Vacanza
 A period in which every new draft gets the trip's tag by default, opened with `/viaggio` and closed with `/fine` or by expiry (14 days unless the user gives the days; the bot says when it expires). Opening the same trip again extends it. What counts is when a message was sent, not when it was parsed.
 
 **Excluded from stats**:
-A flag that keeps an extraordinary transaction (inheritance, internal movements tied to an investment) out of income, expense and savings-rate figures while still moving balances.
+A flag that keeps an extraordinary transaction (inheritance, internal movements tied to an investment) out of income, expense and savings-rate figures while still moving balances. A whole category can be left out the same way with `stats: false` in `categories.yaml` (e.g. investment purchases: buying an ETF is not spending).
 
 **Source**:
 How a transaction entered the ledger: manual, telegram, receipt, bank_xlsx, import, adjustment.

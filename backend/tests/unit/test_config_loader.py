@@ -124,3 +124,9 @@ def test_adjustment_category_must_exist(cfg_dir: Path) -> None:
 
 def test_example_adjustment_category() -> None:
     assert load_config(EXAMPLE).settings.ledger.adjustment_category == "❓ Varie"
+
+
+def test_categories_count_in_stats_unless_flagged_otherwise() -> None:
+    categories = {c.name: c for c in load_config(EXAMPLE).categories}
+    assert categories["🍝 Ristoranti"].stats is True  # the default
+    assert categories["📊 Investimenti"].stats is False  # issue #106
