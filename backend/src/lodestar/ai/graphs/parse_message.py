@@ -9,9 +9,10 @@ review note, so the user decides in the Inbox (drafts first, invariant 1).
 
 import json
 import logging
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime
+from decimal import Decimal
 from pathlib import Path
 from typing import TypedDict
 from zoneinfo import ZoneInfo
@@ -31,7 +32,9 @@ from lodestar.domain.errors import FieldError
 from lodestar.domain.ledger import Catalog, LineInput, default_subcategory, validate_line
 from lodestar.domain.money import written_amounts
 
-PROMPT_PATH = Path(__file__).parents[1] / "prompts" / "parse_message.md"
+PROMPTS = Path(__file__).parents[1] / "prompts"
+PROMPT_PATH = PROMPTS / "parse_message.md"
+CORRECTION_PATH = PROMPTS / "correct_message.md"
 MAX_ATTEMPTS = 2
 EXAMPLES = 5
 
@@ -40,12 +43,13 @@ log = logging.getLogger(__name__)
 Retriever = Callable[[str], Sequence[Example]]
 
 
-def _prompt() -> tuple[str, str]:
-    first, _, body = PROMPT_PATH.read_text(encoding="utf-8").partition("\n")
+def _prompt(path: Path = PROMPT_PATH) -> tuple[str, str]:
+    first, _, body = path.read_text(encoding="utf-8").partition("\n")
     return first.removeprefix("version:").strip(), body.strip()
 
 
 PROMPT_VERSION, PROMPT_TEMPLATE = _prompt()
+CORRECTION_VERSION, CORRECTION_TEMPLATE = _prompt(CORRECTION_PATH)
 
 
 @dataclass(frozen=True)
@@ -91,7 +95,10 @@ class ParseResult:
 
 
 class State(TypedDict, total=False):
-    text: str
+    text: str  # what the user wrote: searched for examples, and the amounts it may contain
+    request: str  # what the model is asked, when it is not `text` itself (a correction)
+    search: str  # the example search, when it is not `text` cleaned (a correction)
+    known_amounts: list[Decimal]  # amounts already in the draft being corrected
     examples: list[Example]
     messages: list[BaseMessage]
     today: date
@@ -166,17 +173,22 @@ def to_line_input(line: ProposedLine) -> LineInput:
 
 
 def check(
-    lines: Sequence[ProposedLine], catalog: Catalog, today: date, message: str | None = None
+    lines: Sequence[ProposedLine],
+    catalog: Catalog,
+    today: date,
+    message: str | None = None,
+    known_amounts: Collection[Decimal] = (),
 ) -> list[str]:
     """Every problem with the proposed lines, in words the model (and the user) can act on.
 
-    With the message, every amount must be written in it: the user always types each line's
-    amount (28/11/2026), so any other number was made up by the model (invariant 2).
+    With the message, every amount must be written in it or already be in the draft being
+    corrected: the user always types each line's amount (28/11/2026), so any other number
+    was made up by the model (invariant 2).
     """
     if not lines:
         return ["no lines: the message must produce at least one line"]
     errors = []
-    written = written_amounts(message) if message is not None else None
+    written = written_amounts(message) | set(known_amounts) if message is not None else None
     for number, line in enumerate(lines, start=1):
         if written is not None and line.amount not in written:
             errors.append(
@@ -209,11 +221,13 @@ def build_graph(  # type: ignore[no-untyped-def]
         examples: list[Example] = []
         if retriever is not None:
             try:
-                examples = list(retriever(search_text(state["text"], accounts)))[:EXAMPLES]
+                query = state.get("search") or search_text(state["text"], accounts)
+                examples = list(retriever(query))[:EXAMPLES]
             except Exception:  # the parser still works without examples
                 log.warning("example retrieval failed; parsing without examples", exc_info=True)
         system = SystemMessage(content=_system_prompt(ctx, state["today"], examples))
-        return {"examples": examples, "messages": [system, HumanMessage(content=state["text"])]}
+        request = HumanMessage(content=state.get("request") or state["text"])
+        return {"examples": examples, "messages": [system, request]}
 
     def extract(state: State) -> State:
         reply = model.invoke(state["messages"])
@@ -249,7 +263,8 @@ def build_graph(  # type: ignore[no-untyped-def]
     def validate(state: State) -> State:
         if state["errors"]:
             return {}
-        return {"errors": check(state["lines"], ctx.catalog, state["today"], state["text"])}
+        known = state.get("known_amounts", [])
+        return {"errors": check(state["lines"], ctx.catalog, state["today"], state["text"], known)}
 
     def retry(state: State) -> State:
         feedback = "Your answer has these problems:\n" + "\n".join(
@@ -278,6 +293,25 @@ def build_graph(  # type: ignore[no-untyped-def]
     return graph.compile()
 
 
+def _run(
+    model: BaseChatModel,
+    ctx: ParseContext,
+    state: State,
+    sent_at: datetime,
+    retriever: Retriever | None,
+    prompt_version: str = PROMPT_VERSION,
+) -> ParseResult:
+    today = sent_at.astimezone(ZoneInfo(ctx.timezone)).date()
+    final = build_graph(model, ctx, retriever).invoke(state | {"today": today})
+    errors: list[str] = [*final.get("errors", []), *final.get("date_notes", [])]
+    return ParseResult(
+        lines=[to_line_input(line) for line in final.get("lines", [])],
+        review_note="\n".join(errors) if errors else None,
+        attempts=final.get("attempts", 0),
+        prompt_version=prompt_version,
+    )
+
+
 def parse_message(
     model: BaseChatModel,
     ctx: ParseContext,
@@ -285,11 +319,48 @@ def parse_message(
     sent_at: datetime,
     retriever: Retriever | None = None,
 ) -> ParseResult:
-    today = sent_at.astimezone(ZoneInfo(ctx.timezone)).date()
-    final = build_graph(model, ctx, retriever).invoke({"text": message, "today": today})
-    errors: list[str] = [*final.get("errors", []), *final.get("date_notes", [])]
-    return ParseResult(
-        lines=[to_line_input(line) for line in final.get("lines", [])],
-        review_note="\n".join(errors) if errors else None,
-        attempts=final.get("attempts", 0),
+    return _run(model, ctx, {"text": message}, sent_at, retriever)
+
+
+def _draft_json(lines: Sequence[LineInput]) -> str:
+    """The draft in the shape the model answers in; dates as words the app reads back."""
+    rows = [
+        {
+            "date_text": line.date.strftime("%d/%m/%Y"),
+            "amount": str(line.amount),
+            "from_account": line.from_account,
+            "to_account": line.to_account,
+            "category": line.category,
+            "subcategory": line.subcategory,
+            "note": line.note,
+            "tag": line.tag,
+        }
+        for line in lines
+    ]
+    return json.dumps({"lines": rows}, ensure_ascii=False)
+
+
+def correct_draft(
+    model: BaseChatModel,
+    ctx: ParseContext,
+    original: str,
+    previous: Sequence[LineInput],
+    correction: str,
+    sent_at: datetime,
+    retriever: Retriever | None = None,
+) -> ParseResult:
+    """A Telegram reply to a draft (design §6.1 step 6): the same graph, shown the original
+    message, the current lines and the correction. `sent_at` is the original message's, so
+    its date words keep their meaning."""
+    request = CORRECTION_TEMPLATE.format(
+        original=original, draft=_draft_json(previous), correction=correction
     )
+    accounts = [name for name, _ in ctx.accounts]
+    state: State = {
+        "text": f"{original}\n{correction}",
+        "request": request,
+        "search": " ".join(search_text(part, accounts) for part in (original, correction)),
+        "known_amounts": [line.amount for line in previous],
+    }
+    version = f"{PROMPT_VERSION}+correct-{CORRECTION_VERSION}"
+    return _run(model, ctx, state, sent_at, retriever, version)
