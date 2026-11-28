@@ -1,4 +1,4 @@
-"""Panoramica's month summary (issue #94)."""
+"""Panoramica: the month summary (#94), spending by category and trip totals (#95)."""
 
 from typing import Any
 
@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 from lodestar.config.models import AppConfig
 
 URL = "/api/overview/month"
+CATEGORIES, TRIPS = "/api/overview/categories", "/api/overview/trips"
 
 
 @pytest.fixture
@@ -74,3 +75,60 @@ def test_the_default_month_is_the_current_one(client: TestClient) -> None:
 @pytest.mark.parametrize("month", ["2026-13", "march", "2026-3-1"])
 def test_an_invalid_month_is_422(client: TestClient, month: str) -> None:
     assert client.get(URL, params={"month": month}).status_code == 422
+
+
+# Spending by category and trips (issue #95)
+
+
+def test_spending_by_category_for_the_month(client: TestClient) -> None:
+    add(client)  # 60 at a restaurant
+    add(client, amount="20.00", from_account=None, to_account="Banca Aurora")  # refunded 20
+    add(client, amount="500.00", category="🏡 Affitto", subcategory="Canone")
+    add(client, date="2026-04-02", amount="9.00")  # April
+    add(client, amount="2000.00", category="📊 Investimenti", subcategory="ETF")  # stats: false
+    body = client.get(CATEGORIES, params={"month": "2026-03"}).json()
+    assert body == {
+        "period": "month",
+        "start": "2026-03-01",
+        "end": "2026-03-31",
+        "categories": [
+            {"category": "🏡 Affitto", "spent": "500.00"},
+            {"category": "🍝 Ristoranti", "spent": "40.00"},
+        ],
+    }
+
+
+def test_spending_by_category_for_the_year_of_the_month(client: TestClient) -> None:
+    add(client, date="2026-01-05")
+    add(client, date="2026-12-20")
+    add(client, date="2025-12-31")  # the year before
+    params = {"month": "2026-03", "period": "year"}
+    body = client.get(CATEGORIES, params=params).json()
+    assert (body["period"], body["start"], body["end"]) == ("year", "2026-01-01", "2026-12-31")
+    assert body["categories"] == [{"category": "🍝 Ristoranti", "spent": "120.00"}]
+
+
+@pytest.mark.parametrize("params", [{"period": "week"}, {"month": "2026-13"}])
+def test_invalid_category_params_are_422(client: TestClient, params: dict[str, str]) -> None:
+    assert client.get(CATEGORIES, params=params).status_code == 422
+
+
+def test_trip_totals(client: TestClient) -> None:
+    add(client, date="2026-08-03", amount="800.00", tag="Vacanza Zante - 2026")
+    add(client, date="2026-08-09", amount="120.00", tag="Vacanza Zante - 2026")
+    add(client, date="2025-05-02", amount="300.00", tag="vacanza lisbona")
+    add(client, amount="30.00", tag="Compleanno")
+    assert client.get(TRIPS).json() == [
+        {
+            "tag": "Vacanza Zante - 2026",
+            "spent": "920.00",
+            "first_day": "2026-08-03",
+            "last_day": "2026-08-09",
+        },
+        {
+            "tag": "vacanza lisbona",
+            "spent": "300.00",
+            "first_day": "2025-05-02",
+            "last_day": "2025-05-02",
+        },
+    ]
