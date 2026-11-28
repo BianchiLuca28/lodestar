@@ -249,6 +249,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/overview/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Categories
+         * @description Spending by category in the chosen month, or in the calendar year that contains it.
+         */
+        get: operations["categories_api_overview_categories_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/overview/trips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Trips
+         * @description Every trip ever (tags starting with "Vacanza"), newest first.
+         */
+        get: operations["trips_api_overview_trips_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -321,6 +361,26 @@ export interface components {
             /** Gap */
             gap: string;
         };
+        /** CategoriesOut */
+        CategoriesOut: {
+            /**
+             * Period
+             * @enum {string}
+             */
+            period: "month" | "year";
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Categories */
+            categories: components["schemas"]["CategorySpendingOut"][];
+        };
         /** CategoryOut */
         CategoryOut: {
             /** Name */
@@ -329,6 +389,13 @@ export interface components {
             discretionary: boolean;
             /** Subcategories */
             subcategories: string[];
+        };
+        /** CategorySpendingOut */
+        CategorySpendingOut: {
+            /** Category */
+            category: string;
+            /** Spent */
+            spent: string;
         };
         /** ConfigResponse */
         ConfigResponse: {
@@ -662,6 +729,23 @@ export interface components {
             tag?: string | null;
             /** Exclude From Stats */
             exclude_from_stats?: boolean | null;
+        };
+        /** TripTotalOut */
+        TripTotalOut: {
+            /** Tag */
+            tag: string;
+            /** Spent */
+            spent: string;
+            /**
+             * First Day
+             * Format: date
+             */
+            first_day: string;
+            /**
+             * Last Day
+             * Format: date
+             */
+            last_day: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -1519,6 +1603,58 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    categories_api_overview_categories_get: {
+        parameters: {
+            query?: {
+                month?: string | null;
+                period?: "month" | "year";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoriesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    trips_api_overview_trips_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripTotalOut"][];
                 };
             };
         };

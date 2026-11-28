@@ -137,6 +137,22 @@
     "savingsRate": "Savings rate",
     "last12Months": "Last 12 months:",
     "error": "Could not load the summary.",
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "period": "Period",
+    "periods": {
+      "month": "Month",
+      "year": "Year"
+    },
+    "whereMonth": "Where did the money go in {{month}}?",
+    "whereYear": "Where did the money go in {{year}}?",
+    "noSpending": "No spending in this period.",
+    "tripsTitle": "What did each trip cost?",
+    "tripsYear": "Trip year",
+    "allYears": "All years",
+    "trip": "Trip",
+    "from": "From",
+    "to": "To",
+    "spent": "Spent",
+    "noTrips": "No trips yet: transactions with a tag starting with “Vacanza” show up here (e.g. /viaggio Zante on Telegram)."
   }
 }

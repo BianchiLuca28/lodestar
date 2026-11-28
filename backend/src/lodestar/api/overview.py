@@ -1,9 +1,12 @@
-"""Panoramica: how a month went (design §8, F10). The numbers come from domain/stats.py."""
+"""Panoramica: how a month or year went, and what each trip cost (design §8, F10).
+
+The numbers come from domain/stats.py.
+"""
 
 import datetime as dt
 import re
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Literal
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Query, Request
@@ -12,7 +15,13 @@ from pydantic import BaseModel
 from lodestar.adapters.db.transactions_repo import Filters, TransactionRepository, to_line
 from lodestar.config.models import AppConfig, DiscretionaryCap
 from lodestar.domain.money import quantize
-from lodestar.domain.stats import YEAR, month_summary, months_back
+from lodestar.domain.stats import (
+    YEAR,
+    month_summary,
+    months_back,
+    spending_by_category,
+    trip_totals,
+)
 
 router = APIRouter(prefix="/api/overview", tags=["overview"])
 
@@ -30,6 +39,25 @@ class MonthSummaryOut(BaseModel):
     cap: Decimal | None
 
 
+class CategorySpendingOut(BaseModel):
+    category: str
+    spent: Decimal
+
+
+class CategoriesOut(BaseModel):
+    period: Literal["month", "year"]
+    start: dt.date
+    end: dt.date  # inclusive
+    categories: list[CategorySpendingOut]  # largest first
+
+
+class TripTotalOut(BaseModel):
+    tag: str
+    spent: Decimal
+    first_day: dt.date
+    last_day: dt.date
+
+
 def get_config(request: Request) -> AppConfig:
     config: AppConfig = request.app.state.config
     return config
@@ -44,24 +72,34 @@ def _cap(config: AppConfig) -> Decimal | None:
     return quantize(rule.limit) if rule else None
 
 
+def _uncounted(config: AppConfig) -> set[str]:
+    return {c.name for c in config.categories if not c.stats}
+
+
+def _first_day(config: AppConfig, month: str | None) -> dt.date:
+    """The first day of the month (YYYY-MM; default: this month in the app's timezone)."""
+    if month:
+        year, number = (int(part) for part in month.split("-"))
+        return dt.date(year, number, 1)
+    return dt.datetime.now(ZoneInfo(config.settings.timezone)).date().replace(day=1)
+
+
+MonthParam = Annotated[str | None, Query(pattern=MONTH.pattern)]
+
+
 @router.get("/month")
 def month(
     config: Annotated[AppConfig, Depends(get_config)],
     ledger: Annotated[TransactionRepository, Depends(get_ledger)],
-    month: Annotated[str | None, Query(pattern=MONTH.pattern)] = None,
+    month: MonthParam = None,
 ) -> MonthSummaryOut:
     """The chosen month (YYYY-MM; default: this month in the app's timezone)."""
-    if month:
-        year, number = (int(part) for part in month.split("-"))
-        first = dt.date(year, number, 1)
-    else:
-        first = dt.datetime.now(ZoneInfo(config.settings.timezone)).date().replace(day=1)
+    first = _first_day(config, month)
     since = months_back(first, YEAR - 1)
     until = months_back(first, -1) - dt.timedelta(days=1)
     lines = [to_line(r) for r in ledger.all_matching(Filters(date_from=since, date_to=until))]
     discretionary = {c.name for c in config.categories if c.discretionary}
-    uncounted = {c.name for c in config.categories if not c.stats}
-    s = month_summary(lines, first, discretionary, _cap(config), uncounted)
+    s = month_summary(lines, first, discretionary, _cap(config), _uncounted(config))
     return MonthSummaryOut(
         month=first.strftime("%Y-%m"),
         income=s.income,
@@ -72,3 +110,40 @@ def month(
         discretionary=s.discretionary,
         cap=s.cap,
     )
+
+
+@router.get("/categories")
+def categories(
+    config: Annotated[AppConfig, Depends(get_config)],
+    ledger: Annotated[TransactionRepository, Depends(get_ledger)],
+    month: MonthParam = None,
+    period: Literal["month", "year"] = "month",
+) -> CategoriesOut:
+    """Spending by category in the chosen month, or in the calendar year that contains it."""
+    first = _first_day(config, month)
+    if period == "year":
+        start, end = first.replace(month=1), dt.date(first.year + 1, 1, 1)
+    else:
+        start, end = first, months_back(first, -1)
+    last = end - dt.timedelta(days=1)
+    lines = [to_line(r) for r in ledger.all_matching(Filters(date_from=start, date_to=last))]
+    spent = spending_by_category(lines, start, end, _uncounted(config))
+    return CategoriesOut(
+        period=period,
+        start=start,
+        end=last,
+        categories=[CategorySpendingOut(category=c.category, spent=c.spent) for c in spent],
+    )
+
+
+@router.get("/trips")
+def trips(
+    config: Annotated[AppConfig, Depends(get_config)],
+    ledger: Annotated[TransactionRepository, Depends(get_ledger)],
+) -> list[TripTotalOut]:
+    """Every trip ever (tags starting with "Vacanza"), newest first."""
+    lines = [to_line(r) for r in ledger.all_matching(Filters())]
+    return [
+        TripTotalOut(tag=t.tag, spent=t.spent, first_day=t.first_day, last_day=t.last_day)
+        for t in trip_totals(lines, _uncounted(config))
+    ]

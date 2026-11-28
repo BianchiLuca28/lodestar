@@ -5,7 +5,10 @@ import { useSearchParams } from "react-router";
 import { formatMoney, formatPercent, todayRome } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
+import { SpendingByCategory } from "./SpendingByCategory";
+import { TripTotals } from "./TripTotals";
 import { type MonthSummary, useMonthSummary } from "./useMonthSummary";
+import type { Period } from "./useOverview";
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
@@ -81,6 +84,7 @@ export function PanoramicaPage() {
   const [search, setSearch] = useSearchParams();
   const chosen = search.get("month") ?? "";
   const month = MONTH.test(chosen) ? chosen : todayRome().slice(0, 7);
+  const period: Period = search.get("period") === "year" ? "year" : "month";
   const summary = useMonthSummary(month);
   const pickerId = useId();
 
@@ -89,6 +93,14 @@ export function PanoramicaPage() {
       const next = new URLSearchParams(prev);
       if (MONTH.test(value)) next.set("month", value);
       else next.delete("month");
+      return next;
+    });
+
+  const choosePeriod = (value: Period) =>
+    setSearch((prev) => {
+      const next = new URLSearchParams(prev);
+      if (value === "year") next.set("period", "year");
+      else next.delete("period");
       return next;
     });
 
@@ -135,6 +147,11 @@ export function PanoramicaPage() {
           </Card>
         </div>
       )}
+
+      <div className="mt-6 grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <SpendingByCategory month={month} period={period} onPeriod={choosePeriod} />
+        <TripTotals />
+      </div>
     </section>
   );
 }
