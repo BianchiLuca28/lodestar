@@ -469,6 +469,8 @@ Each phase becomes a GitHub milestone; each item below becomes an issue.
 
 - Parsing eval set (~30 fake + ~100 private cases); parsing model `gpt-oss:20b` (ADR 0020)
 
+- Form cutover runbook (`docs/cutover-form.md`): re-import the frozen Sheet, one Telegram-only week, balance check, then the Sheet and the Form are retired
+
 **Later phase (with the user's OK before any deploy)**
 
 - AWS relay (SAM): ingest Lambda, queue, poll/ack endpoints, S3 for files; replaces the local poller

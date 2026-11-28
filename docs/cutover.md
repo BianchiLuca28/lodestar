@@ -89,6 +89,8 @@ cd backend && uv run python -c "import sqlite3; print(sqlite3.connect('../data-r
 
 ## 9. Retire the Sheet
 
+Still logging with the Google Form until Telegram works? Skip this step and keep both. [`docs/cutover-form.md`](cutover-form.md) re-imports the Sheet and then retires the Sheet and the Form together.
+
 - [ ] Export the ledger once from Movimenti (**Esporta → Excel**) and keep it with the downloaded XLSX in `data/` for a month, as a safety net.
 - [ ] Delete the Google Sheet and its Form.
 - [ ] After a month without surprises, delete the XLSX files too. From now on the database and its backups are the only copy (ADR 0001).
