@@ -70,6 +70,10 @@ class InboundRepository:
                 return False
         return True
 
+    def get(self, message_id: int) -> InboundMessage | None:
+        with Session(self._engine) as session:
+            return session.get(InboundMessage, message_id)
+
     def pending(self) -> list[InboundMessage]:
         query = (
             select(InboundMessage)

@@ -274,3 +274,73 @@ def test_lines_with_amounts_from_the_message_pass() -> None:
 def test_thousands_in_the_message_match_the_amount() -> None:
     fake = model({"lines": [line(amount="1234.50")]})
     assert parse_message(fake, context(), "affitto 1.234,50", SENT).review_note is None
+
+
+def previous_draft() -> list[Any]:
+    from lodestar.domain.ledger import LineInput
+
+    return [
+        LineInput(
+            date=date(2026, 3, 13),
+            amount=Decimal("50.00"),
+            from_account="Banca Aurora",
+            to_account=None,
+            category="🍝 Ristoranti",
+            subcategory="Pizzeria",
+            note="Zi Nenè",
+            tag=None,
+            exclude_from_stats=False,
+        )
+    ]
+
+
+def test_a_correction_shows_the_model_the_message_the_draft_and_the_correction() -> None:
+    from lodestar.ai.graphs.parse_message import correct_draft
+
+    fake = model({"lines": [line(date_text="13/03/2026", from_account="Contanti")]})
+    result = correct_draft(
+        fake, context(), "ieri zi nenè 50", previous_draft(), "no, era contanti", SENT
+    )
+    request = str(fake.prompts[0][-1].content)
+    assert "ieri zi nenè 50" in request and "no, era contanti" in request
+    assert '"date_text": "13/03/2026"' in request and '"amount": "50.00"' in request
+    assert result.review_note is None
+    assert result.lines[0].from_account == "Contanti"
+    assert result.lines[0].date == date(2026, 3, 13)
+
+
+def test_dates_in_a_correction_count_from_the_original_message() -> None:
+    from lodestar.ai.graphs.parse_message import correct_draft
+
+    fake = model({"lines": [line(date_text="l'altro ieri")]})
+    # SENT is the original message's send time, whenever the reply arrives.
+    result = correct_draft(fake, context(), "pizza 50", previous_draft(), "era l'altro ieri", SENT)
+    assert result.lines[0].date == date(2026, 3, 12)
+
+
+def test_a_correction_may_bring_a_new_amount_but_not_an_invented_one() -> None:
+    from lodestar.ai.graphs.parse_message import correct_draft
+
+    fake = model({"lines": [line(amount="12.00")]})
+    ok = correct_draft(fake, context(), "zi nenè 50", previous_draft(), "era 12", SENT)
+    assert ok.review_note is None
+
+    invented = {"lines": [line(amount="7.00")]}
+    bad = correct_draft(
+        model(invented, invented), context(), "zi nenè 50", previous_draft(), "era meno", SENT
+    )
+    assert bad.review_note is not None and "7.00" in bad.review_note
+
+
+def test_a_correction_searches_examples_with_the_message_and_the_correction() -> None:
+    from lodestar.ai.graphs.parse_message import correct_draft
+
+    seen: list[str] = []
+
+    def retriever(text: str) -> list[Any]:
+        seen.append(text)
+        return []
+
+    fake = model({"lines": [line()]})
+    correct_draft(fake, context(), "cena 50", previous_draft(), "era una pizzeria", SENT, retriever)
+    assert seen == ["cena era una pizzeria"]

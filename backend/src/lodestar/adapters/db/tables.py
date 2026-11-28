@@ -132,6 +132,8 @@ class DraftVersion(SQLModel, table=True):
     lines: str  # JSON list of lines; amounts as strings, exact
     author: str
     created_at: dt.datetime
+    # The Telegram message this version was sent in; a reply to it corrects the draft (§6.1).
+    telegram_message_id: int | None = Field(default=None, index=True)
 
 
 class InboundMessage(SQLModel, table=True):

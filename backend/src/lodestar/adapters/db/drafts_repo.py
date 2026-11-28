@@ -38,6 +38,7 @@ class StoredVersion:
     lines: list[LineInput]
     author: str
     created_at: datetime
+    telegram_message_id: int | None = None
 
 
 @dataclass(frozen=True)
@@ -58,7 +59,10 @@ class DraftRepository:
             .where(DraftVersion.draft_id == draft_id)
             .order_by(col(DraftVersion.version))
         ).all()
-        return [StoredVersion(r.version, _load(r.lines), r.author, r.created_at) for r in rows]
+        return [
+            StoredVersion(r.version, _load(r.lines), r.author, r.created_at, r.telegram_message_id)
+            for r in rows
+        ]
 
     def _stored(self, session: Session, draft: Draft) -> StoredDraft:
         assert draft.id is not None
@@ -123,11 +127,22 @@ class DraftRepository:
         with Session(self._engine) as session:
             return [self._stored(session, d) for d in session.exec(query).all()]
 
-    def add_version(self, draft_id: int, lines: Sequence[LineInput], author: str) -> StoredDraft:
+    def add_version(
+        self,
+        draft_id: int,
+        lines: Sequence[LineInput],
+        author: str,
+        review_note: str | None = None,
+        resend: bool = False,
+    ) -> StoredDraft:
+        """A new current version. The API validates its lines first, so no review note there;
+        a Telegram correction may carry one, and `resend` sends it back with ✅/❌."""
         with Session(self._engine) as session:
             draft = self._pending(session, draft_id)
             draft.version += 1
-            draft.review_note = None  # the API validated the new lines
+            draft.review_note = review_note
+            if resend:
+                draft.telegram_sent_at = None
             session.add(
                 DraftVersion(
                     draft_id=draft_id,
@@ -171,13 +186,32 @@ class DraftRepository:
         with Session(self._engine) as session:
             return [self._stored(session, d) for d in session.exec(query).all()]
 
-    def mark_sent(self, draft_id: int, when: datetime) -> None:
+    def mark_sent(self, draft_id: int, when: datetime, message_id: int | None = None) -> None:
+        """The draft was sent; its current version remembers the message, for replies."""
         with Session(self._engine) as session:
             draft = session.get(Draft, draft_id)
-            if draft is not None:
-                draft.telegram_sent_at = when
-                session.add(draft)
-                session.commit()
+            if draft is None:
+                return
+            draft.telegram_sent_at = when
+            session.add(draft)
+            if message_id is not None:
+                current = session.exec(
+                    select(DraftVersion).where(
+                        DraftVersion.draft_id == draft_id, DraftVersion.version == draft.version
+                    )
+                ).one()
+                current.telegram_message_id = message_id
+                session.add(current)
+            session.commit()
+
+    def by_telegram_message(self, message_id: int) -> StoredDraft | None:
+        """The draft any of whose versions was sent in this Telegram message."""
+        with Session(self._engine) as session:
+            row = session.exec(
+                select(DraftVersion).where(DraftVersion.telegram_message_id == message_id)
+            ).first()
+            draft = session.get(Draft, row.draft_id) if row else None
+            return self._stored(session, draft) if draft else None
 
     def near(self, line: LineInput) -> list[Existing]:
         """Ledger lines sharing an account with `line` within the duplicate window."""

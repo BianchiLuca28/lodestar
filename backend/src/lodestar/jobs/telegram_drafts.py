@@ -11,18 +11,23 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from decimal import Decimal
 
-from lodestar.adapters.db.drafts_repo import DraftRepository, StoredDraft
+from lodestar.adapters.db.drafts_repo import DraftRepository, StoredDraft, StoredVersion
 from lodestar.adapters.db.inbound_repo import InboundRepository
-from lodestar.adapters.telegram import TelegramClient, parse_update
+from lodestar.adapters.telegram import TelegramClient, parse_update, replied_message_id
 from lodestar.domain.drafts import possible_duplicates
 from lodestar.domain.errors import Conflict, FieldError, NotFound
 from lodestar.domain.ledger import Catalog, LineInput
+from lodestar.jobs.parse_inbound import PARSED_KINDS
 
 log = logging.getLogger(__name__)
 
 APPROVE, REJECT = "approve", "reject"
 STATUS = {"approved": "✅ Approvata", "rejected": "❌ Rifiutata"}
 ALREADY = {"approved": "Bozza già approvata", "rejected": "Bozza già rifiutata"}
+CLOSED = {
+    "approved": "già approvata: correggila in Movimenti",
+    "rejected": "già rifiutata: mandala come nuovo messaggio",
+}
 HAS_ERRORS = "Questa bozza ha errori: correggila nell'Inbox"
 UNKNOWN = "Comando non riconosciuto"
 NOT_FOUND = "Bozza non trovata"
@@ -47,10 +52,16 @@ def _line(line: LineInput) -> str:
     return "• " + " · ".join(p for p in parts if p)
 
 
-def summary(stored: StoredDraft, drafts: DraftRepository) -> str:
-    """The draft as the user reads it in the chat."""
+def summary(
+    stored: StoredDraft, drafts: DraftRepository, version: StoredVersion | None = None
+) -> str:
+    """The draft as the user reads it in the chat: its current version, or an older one."""
     assert stored.draft.id is not None
-    rows = [f"📝 Bozza #{stored.draft.id}", *(_line(line) for line in stored.lines)]
+    shown = version or stored.versions[-1]
+    title = f"📝 Bozza #{stored.draft.id}" + (f" (v{shown.version})" if shown.version > 1 else "")
+    rows = [title, *(_line(line) for line in shown.lines)]
+    if version is not None:  # an older version: its notes no longer apply
+        return "\n".join(rows)
     if stored.draft.review_note:
         rows += [f"⚠️ {note}" for note in stored.draft.review_note.splitlines()]
     if any(possible_duplicates(line, drafts.near(line)) for line in stored.lines):
@@ -58,25 +69,56 @@ def summary(stored: StoredDraft, drafts: DraftRepository) -> str:
     return "\n".join(rows)
 
 
+def _replaced(stored: StoredDraft) -> StoredVersion | None:
+    """The newest older version sent to the chat: its message still has the buttons."""
+    return next((v for v in reversed(stored.versions[:-1]) if v.telegram_message_id), None)
+
+
 def notify_drafts(
     client: TelegramClient, drafts: DraftRepository, chat_id: int, now: datetime | None = None
 ) -> int:
-    """Send every new Telegram draft with ✅/❌; a failed send is retried on the next tick."""
+    """Send every new Telegram draft or correction with ✅/❌; a failed send is retried on the
+    next tick. A correction's previous message is edited, so only one message has buttons."""
     sent = 0
     for stored in drafts.unsent_telegram():
         draft_id = stored.draft.id
         assert draft_id is not None
         buttons = [("✅ Approva", f"{APPROVE}:{draft_id}"), ("❌ Rifiuta", f"{REJECT}:{draft_id}")]
         try:
-            client.send_message(chat_id, summary(stored, drafts), buttons)
+            message_id = client.send_message(chat_id, summary(stored, drafts), buttons)
         except Exception:
             log.warning(
                 "sending draft %s to Telegram failed; retrying later", draft_id, exc_info=True
             )
             break
-        drafts.mark_sent(draft_id, now or datetime.now(UTC))
+        drafts.mark_sent(draft_id, now or datetime.now(UTC), message_id)
+        if (old := _replaced(stored)) and old.telegram_message_id is not None:
+            text = f"✏️ Sostituita dalla v{stored.draft.version}\n{summary(stored, drafts, old)}"
+            _telegram(client.edit_message_text, chat_id, old.telegram_message_id, text)
         sent += 1
     return sent
+
+
+def answer_replies_to_decided(
+    client: TelegramClient, inbound: InboundRepository, drafts: DraftRepository
+) -> int:
+    """A reply to an approved or rejected draft can't correct it: say where to go instead.
+
+    Needs no LLM, so it runs before parsing; replies to pending drafts are left to the parser.
+    """
+    answered = 0
+    for message in inbound.pending():
+        if message.kind not in PARSED_KINDS or message.id is None:
+            continue
+        target = replied_message_id(message.raw)
+        stored = drafts.by_telegram_message(target) if target is not None else None
+        if stored is None or stored.draft.status == "pending":
+            continue
+        text = f"Bozza #{stored.draft.id} {CLOSED[stored.draft.status]}"
+        _telegram(client.send_message, message.chat_id, text)
+        inbound.mark_processed(message.id, datetime.now(UTC))
+        answered += 1
+    return answered
 
 
 def _decide(
@@ -99,7 +141,7 @@ def _decide(
     return STATUS[decided.draft.status], decided, action == APPROVE
 
 
-def _telegram(call: Callable[..., None], *args: object) -> None:
+def _telegram(call: Callable[..., object], *args: object) -> None:
     """Replies are best effort: the decision is already saved."""
     try:
         call(*args)
