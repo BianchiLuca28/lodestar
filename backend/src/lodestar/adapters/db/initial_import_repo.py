@@ -34,8 +34,8 @@ def write_import(
     with Session(engine) as session:
         rows = [new_row(line, "import") for line in lines]
         for row, stamp in zip(rows, created_at, strict=False):
-            if stamp is not None:
-                row.created_at = stamp
+            if stamp is not None:  # the Form's timestamp; not edited since
+                row.created_at = row.updated_at = stamp
         session.add_all(rows)
         session.add_all([new_row(line, "adjustment") for line in adjustments])
         by_ticker = {

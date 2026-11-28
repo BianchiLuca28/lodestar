@@ -118,12 +118,15 @@ def _filtered(filters: Filters) -> SelectOfScalar[Transaction]:
 
 
 def new_row(line: LineInput, source: str) -> Transaction:
+    """Every new ledger line: updated_at starts equal to created_at (#92)."""
+    now = datetime.now(UTC)
     row = Transaction(
         date=line.date,
         amount_cents=0,
         category=line.category,
         source=source,
-        created_at=datetime.now(UTC),
+        created_at=now,
+        updated_at=now,
     )
     _apply(line, row)
     return row
@@ -211,7 +214,7 @@ class TransactionRepository:
             if row is None:
                 raise NotFound(f"transaction {transaction_id} not found")
             _apply(line, row)
-            row.updated_at = datetime.now(UTC)  # only an edit sets it, never a new line
+            row.updated_at = datetime.now(UTC)  # an edit moves it past created_at
             session.add(row)
             session.commit()
             session.refresh(row)

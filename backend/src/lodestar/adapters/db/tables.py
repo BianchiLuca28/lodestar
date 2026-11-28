@@ -34,7 +34,9 @@ class Transaction(SQLModel, table=True):
     exclude_from_stats: bool = False
     source: str = "manual"
     created_at: dt.datetime  # UTC
-    updated_at: dt.datetime | None = None  # UTC, the last edit by hand (#90); not shown
+    # UTC: created_at at creation, then the time of the last edit (#92). Required by the app;
+    # the SQLite column stays nullable (no table rebuild), and every write path sets it.
+    updated_at: dt.datetime = Field(nullable=True)
 
 
 class BalanceCheck(SQLModel, table=True):
