@@ -1,5 +1,6 @@
 """Telegram Bot API: the client and the parsing of raw updates (design §7, ADR 0019)."""
 
+import json
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Literal, Protocol
@@ -66,6 +67,12 @@ def parse_update(update: dict[str, Any]) -> ParsedUpdate | None:
         sent_at=_sent_at(message),
         reply_to=(message.get("reply_to_message") or {}).get("message_id"),
     )
+
+
+def replied_message_id(raw: str) -> int | None:
+    """The message a stored update (its raw JSON) replies to, if any."""
+    update = parse_update(json.loads(raw))
+    return update.reply_to if update else None
 
 
 Buttons = list[tuple[str, str]]  # (label, callback data), shown in one row

@@ -23,7 +23,11 @@ from lodestar.config.loader import load_config
 from lodestar.config.models import AppConfig
 from lodestar.config.settings import Settings
 from lodestar.jobs.parse_inbound import parse_pending, safe_sync
-from lodestar.jobs.telegram_drafts import handle_callbacks, notify_drafts
+from lodestar.jobs.telegram_drafts import (
+    answer_replies_to_decided,
+    handle_callbacks,
+    notify_drafts,
+)
 from lodestar.jobs.telegram_poll import safe_poll
 
 
@@ -88,12 +92,14 @@ def create_app(
                     catalog_of(app.state.config),
                     on_approved=lambda: safe_sync(app.state.examples),
                 )
+                answer_replies_to_decided(client, inbound, drafts)  # also needs no LLM
                 safe_sync(app.state.examples)
                 # The user's subcategory names as of now, so new ones are picked up at once.
                 used = TransactionRepository(app.state.engine).used_subcategories()
                 current = ctx.with_subcategories(used)
+                # New messages become drafts; replies to a pending draft correct it.
                 parse_pending(parser, current, inbound, drafts, app.state.examples.nearest)
-                notify_drafts(client, drafts, user)  # new drafts back to the chat with ✅/❌
+                notify_drafts(client, drafts, user)  # new drafts and versions back with ✅/❌
 
             scheduler.add_job(
                 lambda: poll_and_parse(client, inbound, user_id),
