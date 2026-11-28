@@ -29,6 +29,7 @@ from lodestar.config.models import AppConfig
 from lodestar.domain.dates import resolve_date
 from lodestar.domain.errors import FieldError
 from lodestar.domain.ledger import Catalog, LineInput, default_subcategory, validate_line
+from lodestar.domain.money import written_amounts
 
 PROMPT_PATH = Path(__file__).parents[1] / "prompts" / "parse_message.md"
 MAX_ATTEMPTS = 2
@@ -164,12 +165,24 @@ def to_line_input(line: ProposedLine) -> LineInput:
     )
 
 
-def check(lines: Sequence[ProposedLine], catalog: Catalog, today: date) -> list[str]:
-    """Every problem with the proposed lines, in words the model (and the user) can act on."""
+def check(
+    lines: Sequence[ProposedLine], catalog: Catalog, today: date, message: str | None = None
+) -> list[str]:
+    """Every problem with the proposed lines, in words the model (and the user) can act on.
+
+    With the message, every amount must be written in it: the user always types each line's
+    amount (28/11/2026), so any other number was made up by the model (invariant 2).
+    """
     if not lines:
         return ["no lines: the message must produce at least one line"]
     errors = []
+    written = written_amounts(message) if message is not None else None
     for number, line in enumerate(lines, start=1):
+        if written is not None and line.amount not in written:
+            errors.append(
+                f"line {number}: amount {line.amount} is not written in the message;"
+                " use only the amounts the message gives"
+            )
         if line.date is not None and line.date > today:
             errors.append(f"line {number}: date {line.date} is in the future (today is {today})")
         try:
@@ -236,7 +249,7 @@ def build_graph(  # type: ignore[no-untyped-def]
     def validate(state: State) -> State:
         if state["errors"]:
             return {}
-        return {"errors": check(state["lines"], ctx.catalog, state["today"])}
+        return {"errors": check(state["lines"], ctx.catalog, state["today"], state["text"])}
 
     def retry(state: State) -> State:
         feedback = "Your answer has these problems:\n" + "\n".join(

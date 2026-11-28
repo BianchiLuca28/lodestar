@@ -160,3 +160,19 @@ def test_the_prompt_names_the_words_the_message_needs(tmp_path: Path) -> None:
     )
     prompt = _prompt(row, load_config(EXAMPLE), "same day", [("contanti",), ("storno", "reso")])
     assert 'It must contain: "contanti"; "storno" or "reso".' in prompt
+
+
+def test_refunds_in_expense_categories_say_so(tmp_path: Path) -> None:
+    from lodestar.ai.evals.gen_private import expense_categories, read_rows
+
+    db = fake_ledger_db(EXAMPLE, tmp_path)
+    expenses = expense_categories(read_rows(db))
+    model = GenericFakeChatModel(messages=iter(AIMessage(content="msg") for _ in range(500)))
+    cases = generate(model, load_config(EXAMPLE), db, 200, seed=0)
+    refunds = [
+        c
+        for c in cases
+        if c.expected[0].from_account is None and c.expected[0].category in expenses
+    ]
+    assert refunds, "the fake ledger has refunds in expense categories"
+    assert all(re.search(r"\b(storno|rimbors|ritorn|reso)", c.message) for c in refunds)

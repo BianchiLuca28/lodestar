@@ -100,7 +100,7 @@ def test_the_date_words_are_resolved_in_code_from_the_send_day() -> None:
             ]
         }
     )
-    result = parse_message(fake, context(), "gelato giovedì 3, ...", SENT)
+    result = parse_message(fake, context(), "gelato giovedì 3, ... 50", SENT)
     assert [r.date for r in result.lines] == [
         date(2026, 3, 12),
         date(2026, 3, 13),
@@ -112,7 +112,7 @@ def test_the_date_words_are_resolved_in_code_from_the_send_day() -> None:
 
 def test_a_date_computed_by_the_model_is_ignored() -> None:
     fake = model({"lines": [line(date="2026-01-01", date_text="ieri")]})
-    assert parse_message(fake, context(), "ieri pizza", SENT).lines[0].date == date(2026, 3, 13)
+    assert parse_message(fake, context(), "ieri pizza 50", SENT).lines[0].date == date(2026, 3, 13)
 
 
 def test_unclear_date_words_flag_the_draft_without_guessing_or_retrying() -> None:
@@ -131,7 +131,7 @@ def test_no_lines_is_an_error() -> None:
 def test_prompt_gives_the_send_date_in_rome_with_its_weekday_and_the_catalog() -> None:
     late = datetime(2026, 3, 14, 23, 30, tzinfo=UTC)  # already Sunday 15 in Rome
     fake = model({"lines": [line()]})
-    parse_message(fake, context(), "ieri pizza", late)
+    parse_message(fake, context(), "ieri pizza 50", late)
     system = str(fake.prompts[0][0].content)
     assert "2026-03-15 (Sunday)" in system
     assert "Banca Aurora" in system
@@ -148,7 +148,7 @@ def test_retrieved_examples_are_in_the_prompt() -> None:
         return [Example("Zi Nenè", "🍝 Ristoranti", "Pizzeria", "Banca Aurora", None)] * 7
 
     fake = model({"lines": [line()]})
-    parse_message(fake, context(), "zi nene 30", SENT, retriever)
+    parse_message(fake, context(), "zi nene 50", SENT, retriever)
     system = str(fake.prompts[0][0].content)
     assert seen == ["zi nene"]  # the amount is not part of the search
     assert '"Zi Nenè" → category "🍝 Ristoranti", subcategory "Pizzeria"' in system
@@ -162,7 +162,7 @@ def test_the_search_leaves_out_the_paying_account() -> None:
         seen.append(text)
         return []
 
-    parse_message(model({"lines": [line()]}), context(), "colazione 3 contanti", SENT, retriever)
+    parse_message(model({"lines": [line()]}), context(), "colazione 50 contanti", SENT, retriever)
     assert seen == ["colazione"]
 
 
@@ -202,7 +202,7 @@ def test_examples_without_a_subcategory_are_shown_with_altro() -> None:
         return [Example("Zi Nenè", "🍝 Ristoranti", None, "Banca Aurora", None)]
 
     fake = model({"lines": [line()]})
-    parse_message(fake, with_altro(), "zi nene 30", SENT, retriever)
+    parse_message(fake, with_altro(), "zi nene 50", SENT, retriever)
     assert '"Zi Nenè" → category "🍝 Ristoranti", subcategory "Altro"' in str(
         fake.prompts[0][0].content
     )
@@ -210,7 +210,7 @@ def test_examples_without_a_subcategory_are_shown_with_altro() -> None:
 
 def test_the_prompt_teaches_the_words_for_money_coming_back() -> None:
     fake = model({"lines": [line()]})
-    parse_message(fake, context(), "ritorno pub sofia 15", SENT)
+    parse_message(fake, context(), "ritorno pub sofia 50", SENT)
     system = str(fake.prompts[0][0].content)
     for word in ('"ritorno', '"storno', '"rimborso', '"da <person>'):
         assert word in system
@@ -243,7 +243,7 @@ def with_amazon() -> ParseContext:
 
 def test_purchases_on_amazon_go_under_the_amazon_category() -> None:
     fake = model({"lines": [line()]})
-    parse_message(fake, with_amazon(), "amazon cavo ethernet 3,99", SENT)
+    parse_message(fake, with_amazon(), "amazon cavo ethernet 50", SENT)
     system = str(fake.prompts[0][0].content)
     assert 'bought on Amazon goes under "📦 Amazon"' in system
 
@@ -252,3 +252,25 @@ def test_no_amazon_rule_without_an_amazon_category() -> None:
     fake = model({"lines": [line()]})
     parse_message(fake, context(), "pizza 50", SENT)
     assert "bought on Amazon" not in str(fake.prompts[0][0].content)
+
+
+def test_an_amount_not_in_the_message_is_retried_then_flagged() -> None:
+    invented = {"lines": [line(amount="44.00"), line(amount="0.01")]}
+    fake = model(invented, invented)
+    result = parse_message(fake, context(), "reso a sofia ferragosto + regalo 44,00", SENT)
+    assert "amount 0.01 is not written in the message" in str(fake.prompts[1][-1].content)
+    assert result.review_note is not None and "0.01" in result.review_note
+    assert [r.amount for r in result.lines] == [Decimal("44.00"), Decimal("0.01")]  # kept
+
+
+def test_lines_with_amounts_from_the_message_pass() -> None:
+    three = {"lines": [line(amount="12"), line(amount="1.20"), line(amount="2.50")]}
+    fake = model(three)
+    result = parse_message(fake, context(), "mercato 12, caffè 1,20 e pane 2,50", SENT)
+    assert result.review_note is None
+    assert len(fake.prompts) == 1
+
+
+def test_thousands_in_the_message_match_the_amount() -> None:
+    fake = model({"lines": [line(amount="1234.50")]})
+    assert parse_message(fake, context(), "affitto 1.234,50", SENT).review_note is None
