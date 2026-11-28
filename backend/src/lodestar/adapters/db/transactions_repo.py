@@ -211,6 +211,7 @@ class TransactionRepository:
             if row is None:
                 raise NotFound(f"transaction {transaction_id} not found")
             _apply(line, row)
+            row.updated_at = datetime.now(UTC)  # only an edit sets it, never a new line
             session.add(row)
             session.commit()
             session.refresh(row)
