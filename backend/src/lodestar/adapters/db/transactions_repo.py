@@ -235,3 +235,18 @@ class TransactionRepository:
                 )
             session.delete(row)
             session.commit()
+
+
+def to_line(row: Transaction) -> LineInput:
+    """A stored row as the domain sees it."""
+    return LineInput(
+        date=row.date,
+        amount=from_cents(row.amount_cents),
+        from_account=row.from_account,
+        to_account=row.to_account,
+        category=row.category,
+        subcategory=row.subcategory,
+        note=row.note,
+        tag=row.tag,
+        exclude_from_stats=row.exclude_from_stats,
+    )

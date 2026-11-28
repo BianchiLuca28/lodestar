@@ -53,3 +53,14 @@ const romeDay = new Intl.DateTimeFormat("en-CA", {
 export function todayRome(now: Date = new Date()): string {
   return romeDay.format(now);
 }
+
+const percent = new Intl.NumberFormat("it-IT", {
+  style: "percent",
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+
+/** Formats a fraction from the API (e.g. "0.4815") as an Italian percentage ("48,2%"). */
+export function formatPercent(fraction: string): string {
+  return percent.format(Number(fraction));
+}

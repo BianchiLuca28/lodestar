@@ -1,4 +1,11 @@
-import { formatDate, formatMoney, formatSignedMoney, parseAmount, todayRome } from "./format";
+import {
+  formatDate,
+  formatMoney,
+  formatPercent,
+  formatSignedMoney,
+  parseAmount,
+  todayRome,
+} from "./format";
 
 describe("formatSignedMoney", () => {
   const plain = (s: string) => s.replace(/\s/g, " ");
@@ -50,5 +57,13 @@ describe("todayRome", () => {
   it("uses the Rome calendar day, not UTC", () => {
     // 23:30 UTC on 31 Oct is already 1 Nov in Rome (UTC+1 in winter).
     expect(todayRome(new Date("2026-10-31T23:30:00Z"))).toBe("2026-11-01");
+  });
+});
+
+describe("formatPercent", () => {
+  it("formats a fraction as an Italian percentage with one decimal", () => {
+    expect(formatPercent("0.7200").replace(/\s/g, " ")).toBe("72,0%");
+    expect(formatPercent("0.4815").replace(/\s/g, " ")).toBe("48,2%");
+    expect(formatPercent("-0.1").replace(/\s/g, " ")).toBe("-10,0%");
   });
 });

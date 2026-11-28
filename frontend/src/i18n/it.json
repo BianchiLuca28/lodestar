@@ -124,5 +124,19 @@
       "bank_xlsx": "Estratto conto"
     },
     "reviewNote": "Da controllare: il modello non è riuscito a proporre righe valide."
+  },
+  "panoramica": {
+    "month": "Mese",
+    "discretionary": "Spese discrezionali",
+    "ofCap": "di {{cap}}",
+    "left": "Restano {{amount}} questo mese",
+    "overCap": "{{amount}} oltre il limite",
+    "income": "Entrate",
+    "expenses": "Uscite",
+    "saved": "Risparmiato",
+    "savingsRate": "Tasso di risparmio",
+    "last12Months": "Ultimi 12 mesi:",
+    "error": "Impossibile caricare il riepilogo.",
+    "loading": "Caricamento…"
   }
 }
