@@ -132,3 +132,36 @@ def test_trip_totals(client: TestClient) -> None:
             "last_day": "2025-05-02",
         },
     ]
+
+
+# Cash net worth (issue #96)
+
+NET_WORTH = "/api/overview/net-worth"
+
+
+def test_net_worth_by_month_up_to_the_chosen_month(client: TestClient) -> None:
+    salary = {"from_account": None, "to_account": "Banca Aurora", "category": "💰 Stipendio"}
+    add(client, date="2026-01-27", amount="2000.00", **salary, subcategory="Mensilità")
+    add(client)  # 60 at a restaurant in March
+    add(
+        client,
+        date="2026-02-03",
+        amount="500.00",
+        to_account="Broker Orsa",
+        category="📊 Investimenti",
+        subcategory="ETF",
+    )  # a transfer
+    add(client, date="2026-04-02", amount="9.00")  # after the chosen month
+    assert client.get(NET_WORTH, params={"month": "2026-03"}).json() == [
+        {"month": "2026-01", "value": "2000.00"},
+        {"month": "2026-02", "value": "2000.00"},
+        {"month": "2026-03", "value": "1940.00"},
+    ]
+
+
+def test_net_worth_of_an_empty_ledger_is_empty(client: TestClient) -> None:
+    assert client.get(NET_WORTH).json() == []
+
+
+def test_net_worth_with_an_invalid_month_is_422(client: TestClient) -> None:
+    assert client.get(NET_WORTH, params={"month": "2026-13"}).status_code == 422

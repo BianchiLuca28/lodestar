@@ -14,6 +14,7 @@ from pydantic import BaseModel
 
 from lodestar.adapters.db.transactions_repo import Filters, TransactionRepository, to_line
 from lodestar.config.models import AppConfig, DiscretionaryCap
+from lodestar.domain.balances import net_worth_by_month
 from lodestar.domain.money import quantize
 from lodestar.domain.stats import (
     YEAR,
@@ -56,6 +57,11 @@ class TripTotalOut(BaseModel):
     spent: Decimal
     first_day: dt.date
     last_day: dt.date
+
+
+class NetWorthPointOut(BaseModel):
+    month: str  # YYYY-MM; the value is at the month's end
+    value: Decimal
 
 
 def get_config(request: Request) -> AppConfig:
@@ -146,4 +152,20 @@ def trips(
     return [
         TripTotalOut(tag=t.tag, spent=t.spent, first_day=t.first_day, last_day=t.last_day)
         for t in trip_totals(lines, _uncounted(config))
+    ]
+
+
+@router.get("/net-worth")
+def net_worth(
+    config: Annotated[AppConfig, Depends(get_config)],
+    ledger: Annotated[TransactionRepository, Depends(get_ledger)],
+    month: MonthParam = None,
+) -> list[NetWorthPointOut]:
+    """Cash net worth at each month end, from the first ledger month to the chosen one."""
+    first = _first_day(config, month)
+    until = months_back(first, -1) - dt.timedelta(days=1)
+    lines = [to_line(r) for r in ledger.all_matching(Filters(date_to=until))]
+    return [
+        NetWorthPointOut(month=p.month.strftime("%Y-%m"), value=p.value)
+        for p in net_worth_by_month(lines, first)
     ]
