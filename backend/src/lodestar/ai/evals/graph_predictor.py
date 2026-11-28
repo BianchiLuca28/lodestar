@@ -19,6 +19,7 @@ from lodestar.ai.graphs.parse_message import (
 )
 from lodestar.config.catalog import catalog_of
 from lodestar.config.loader import load_config
+from lodestar.domain.ledger import default_subcategory
 
 
 class GraphPredictor:
@@ -39,13 +40,17 @@ class GraphPredictor:
     def predict(self, case: Case) -> list[Line]:
         retriever = None
         if self._index is not None:
-            index = self._index
+            index, catalog = self._index, self._ctx.catalog
             # Leave-one-out: a private case's own row must not be its example.
             exclude = {case.source_id} if case.source_id is not None else set()
 
             def retriever(text: str) -> list[Example]:
                 found = index.nearest(text, exclude=exclude)
-                self.examples[case.id] = found
+                # Recorded as the prompt shows them: no subcategory reads "Altro" (design §6.1).
+                self.examples[case.id] = [
+                    replace(e, subcategory=default_subcategory(e.category, e.subcategory, catalog))
+                    for e in found
+                ]
                 return found
 
         ctx = replace(self._ctx, trip_tag=case.trip) if case.trip else self._ctx
