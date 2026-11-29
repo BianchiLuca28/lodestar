@@ -21,9 +21,15 @@ class CategoryOut(BaseModel):
     subcategories: list[str]
 
 
+class BucketOut(BaseModel):
+    id: str
+    name: str
+
+
 class ConfigResponse(BaseModel):
     accounts: list[AccountOut]
     categories: list[CategoryOut]
+    buckets: list[BucketOut]
 
 
 def get_config(request: Request) -> AppConfig:
@@ -36,4 +42,5 @@ def read_config(config: Annotated[AppConfig, Depends(get_config)]) -> ConfigResp
     return ConfigResponse(
         accounts=[AccountOut.model_validate(a.model_dump()) for a in config.accounts],
         categories=[CategoryOut.model_validate(c.model_dump()) for c in config.categories],
+        buckets=[BucketOut(id=b.id, name=b.name) for b in config.buckets],
     )

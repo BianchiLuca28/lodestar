@@ -14,3 +14,9 @@ def test_config_endpoint_returns_accounts_and_categories(app: FastAPI) -> None:
     categories = {c["name"]: c for c in body["categories"]}
     assert categories["🍝 Ristoranti"]["discretionary"] is True
     assert "Pizzeria" in categories["🍝 Ristoranti"]["subcategories"]
+
+
+def test_config_endpoint_returns_the_buckets_for_the_instrument_form(app: FastAPI) -> None:
+    body = TestClient(app).get("/api/config").json()
+    assert [b["id"] for b in body["buckets"]] == ["P1", "P2", "P3", "P4"]
+    assert all(b["name"] for b in body["buckets"])
