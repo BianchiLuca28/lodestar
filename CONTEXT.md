@@ -127,6 +127,9 @@ A security the user can hold: ETF, government bond, money-market ETF. Has an ass
 Where an instrument's price comes from: yfinance (with its Yahoo symbol, e.g. VWCE.DE), Tradegate or Borsa Italiana (by ISIN), or manual entry. Imported instruments start as manual.
 _Avoid_: provider (in UI), feed
 
+**Price** (_Prezzo_):
+An instrument's closing price on a day: € per unit for ETFs, % of nominal for bonds. One per day; the user's own price for a day beats a fetched one. Older than a week, it is shown as not up to date.
+
 **Trade** (_Operazione_):
 A buy or sell of an instrument on a date, with quantity, price and fees. Each trade has a matching cash transaction.
 

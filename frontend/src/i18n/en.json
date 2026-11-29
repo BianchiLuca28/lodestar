@@ -111,7 +111,9 @@
     "invalidCouponRate": "Invalid coupon: a percentage between 0 and 20 (e.g. 2.5).",
     "invalidCouponDate": "Invalid coupon date.",
     "couponDatesFormat": "Write the dates as day/month, comma-separated (e.g. 15/05, 15/11).",
-    "bondOnly": "Government bonds only."
+    "bondOnly": "Government bonds only.",
+    "invalidPrice": "Invalid price: a number above zero, 4 decimals at most.",
+    "futureDate": "The date can't be in the future."
   },
   "inbox": {
     "loading": "Loading…",
@@ -210,6 +212,18 @@
       "couponDates": "Coupon dates",
       "couponDatesHint": "Day/month, comma-separated: 15/05, 15/11",
       "genericError": "Could not save. Try again."
+    },
+    "lastPrice": "Last price",
+    "noPrice": "No price",
+    "stale": "not up to date",
+    "price": {
+      "enter": "Price",
+      "enterOne": "Enter price {{name}}",
+      "formLabel": "Price of {{name}}",
+      "date": "Date",
+      "price": "Price",
+      "bondHint": "In % of nominal, e.g. 98.45",
+      "etfHint": "In € per unit, e.g. 142.35"
     }
   }
 }

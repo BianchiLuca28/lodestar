@@ -1,10 +1,11 @@
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { formatDate } from "@/lib/format";
+import { formatDate, formatPrice } from "@/lib/format";
 import { type AppConfig, useConfig } from "@/pages/movimenti/useTransactions";
 
 import { InstrumentForm } from "./InstrumentForm";
+import { PriceForm } from "./PriceForm";
 import {
   type Instrument,
   type InstrumentPatch,
@@ -12,20 +13,24 @@ import {
   useInstruments,
 } from "./useInstruments";
 
-type Editing = { mode: "add" } | { mode: "edit"; instrument: Instrument } | null;
+type Editing =
+  | { mode: "add" }
+  | { mode: "edit"; instrument: Instrument }
+  | { mode: "price"; instrument: Instrument }
+  | null;
 
 function bucketLabel(config: AppConfig | undefined, id: string): string {
   const bucket = config?.buckets.find((b) => b.id === id);
   return bucket ? `${bucket.id} · ${bucket.name}` : id;
 }
 
-/** Portafoglio (design §8): for now the instruments, with their price source (issue #97). */
+/** Portafoglio (design §8): the instruments with their price source and last price (#97, #98). */
 export function PortafoglioPage() {
   const { t } = useTranslation();
   const titleId = useId();
   const config = useConfig();
   const instruments = useInstruments();
-  const { create, update } = useInstrumentMutations();
+  const { create, update, addPrice } = useInstrumentMutations();
   const [editing, setEditing] = useState<Editing>(null);
 
   const source = (i: Instrument) => {
@@ -46,7 +51,19 @@ export function PortafoglioPage() {
         </button>
       </div>
 
-      {editing && config.data && (
+      {editing?.mode === "price" && (
+        <PriceForm
+          key={`price-${String(editing.instrument.id)}`}
+          instrument={editing.instrument}
+          onCancel={() => setEditing(null)}
+          onSubmit={async (price) => {
+            await addPrice.mutateAsync({ id: editing.instrument.id, price });
+            setEditing(null);
+          }}
+        />
+      )}
+
+      {editing && editing.mode !== "price" && config.data && (
         <InstrumentForm
           key={editing.mode === "edit" ? editing.instrument.id : "new"}
           config={config.data}
@@ -94,6 +111,7 @@ export function PortafoglioPage() {
                 <th className="py-1 pr-3 font-normal">{t("portafoglio.form.bucket")}</th>
                 <th className="py-1 pr-3 font-normal">{t("portafoglio.form.priceProvider")}</th>
                 <th className="py-1 pr-3 font-normal">{t("portafoglio.form.maturity")}</th>
+                <th className="py-1 pr-3 text-right font-normal">{t("portafoglio.lastPrice")}</th>
                 <th className="py-1 font-normal">
                   <span className="sr-only">{t("portafoglio.actions")}</span>
                 </th>
@@ -111,7 +129,32 @@ export function PortafoglioPage() {
                   <td className="py-1 pr-3 tabular-nums">
                     {i.maturity ? formatDate(i.maturity) : "—"}
                   </td>
-                  <td className="py-1 text-right">
+                  <td className="py-1 pr-3 text-right tabular-nums">
+                    {i.last_price ? (
+                      <span className="flex flex-col items-end">
+                        <span>{formatPrice(i.last_price.price, i.asset_class)}</span>
+                        <span className="text-xs text-gray-500">
+                          {formatDate(i.last_price.date)}
+                          {i.stale && (
+                            <span className="ml-1 rounded bg-amber-100 px-1 text-amber-800">
+                              {t("portafoglio.stale")}
+                            </span>
+                          )}
+                        </span>
+                      </span>
+                    ) : (
+                      <span className="text-gray-500">{t("portafoglio.noPrice")}</span>
+                    )}
+                  </td>
+                  <td className="space-x-3 py-1 text-right whitespace-nowrap">
+                    <button
+                      type="button"
+                      aria-label={t("portafoglio.price.enterOne", { name: i.name })}
+                      onClick={() => setEditing({ mode: "price", instrument: i })}
+                      className="text-blue-700 hover:underline"
+                    >
+                      {t("portafoglio.price.enter")}
+                    </button>
                     <button
                       type="button"
                       aria-label={t("portafoglio.editOne", { name: i.name })}
