@@ -138,6 +138,7 @@ def test_the_migration_fills_lines_left_empty_by_0011(tmp_path: Path) -> None:
     write_import(engine, [line("vecchia")], [datetime(2025, 12, 1, tzinfo=UTC)], [], [], [], [])
     with closing(sqlite3.connect(db)) as conn:  # the database as 0011 left it
         conn.execute("UPDATE transactions SET updated_at = NULL")
+        conn.execute("ALTER TABLE instruments DROP COLUMN price_symbol")
         conn.execute("UPDATE alembic_version SET version_num = '0011'")
         conn.commit()
     migrate(db)

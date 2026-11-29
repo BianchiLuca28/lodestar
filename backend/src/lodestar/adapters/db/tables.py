@@ -75,7 +75,8 @@ class Instrument(SQLModel, table=True):
     name: str
     asset_class: str  # equity_etf · money_market_etf · govt_bond
     tax_rate: str  # Decimal as text, e.g. "0.125"
-    price_provider: str | None = None
+    price_provider: str | None = "manual"  # yfinance · tradegate · borsa_italiana · manual
+    price_symbol: str | None = None  # yfinance only, e.g. VWCE.DE
     bucket: str
     maturity: dt.date | None = None
     coupon_rate: str | None = None  # Decimal as text, e.g. "0.0325"

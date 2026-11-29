@@ -18,7 +18,7 @@ TABLES = {
     "trips",
     "transaction_embeddings",
 }
-HEAD = "0012"
+HEAD = "0013"
 
 
 def tables(db: Path) -> set[str]:
@@ -95,3 +95,31 @@ def test_models_match_migrations(tmp_path: Path) -> None:
         diff = compare_metadata(MigrationContext.configure(conn), SQLModel.metadata)
     engine.dispose()
     assert diff == [], "SQLModel tables and migrations disagree; add a migration"
+
+
+def test_0013_makes_imported_instruments_manual_and_keeps_them(tmp_path: Path) -> None:
+    db = tmp_path / "lodestar.db"
+    migrate(db)
+    with sqlite3.connect(db) as conn:  # an instrument as the initial import left it, before 0013
+        conn.execute("ALTER TABLE instruments DROP COLUMN price_symbol")
+        conn.execute(
+            "INSERT INTO instruments (ticker, isin, name, asset_class, tax_rate, bucket)"
+            " VALUES ('VWCE', 'IE00BK5BQT80', 'Vanguard FTSE All-World', 'equity_etf', '0.26', 'P4')"
+        )
+        conn.execute("UPDATE alembic_version SET version_num = '0012'")
+    migrate(db)
+    with sqlite3.connect(db) as conn:
+        row = conn.execute(
+            "SELECT ticker, isin, name, asset_class, tax_rate, bucket, price_provider, price_symbol"
+            " FROM instruments"
+        ).fetchone()
+    assert row == (
+        "VWCE",
+        "IE00BK5BQT80",
+        "Vanguard FTSE All-World",
+        "equity_etf",
+        "0.26",
+        "P4",
+        "manual",
+        None,
+    )
