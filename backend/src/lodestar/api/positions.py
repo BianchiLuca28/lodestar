@@ -7,11 +7,21 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 
+from lodestar.adapters.db.instruments_repo import InstrumentRepository
+from lodestar.adapters.db.prices_repo import PriceRepository
 from lodestar.adapters.db.trades_repo import TradeRepository
 from lodestar.api.instruments import Prices, Repo, Today
 from lodestar.api.transactions import ERRORS
 from lodestar.domain.instruments import AssetClass
-from lodestar.domain.positions import Held, Quote, Totals, bucket_totals, positions, totals
+from lodestar.domain.positions import (
+    Held,
+    Position,
+    Quote,
+    Totals,
+    bucket_totals,
+    positions,
+    totals,
+)
 from lodestar.domain.prices import is_stale
 
 router = APIRouter(prefix="/api/positions", tags=["positions"], responses=ERRORS)
@@ -65,14 +75,21 @@ def _totals(t: Totals) -> TotalsOut:
     return TotalsOut(cost=t.cost, value=t.value, pnl=t.pnl, pnl_pct=t.pnl_pct)
 
 
-@router.get("")
-def list_positions(trades: Trades, repo: Repo, prices: Prices, today: Today) -> PositionsOut:
-    """Open positions in bucket order, with totals per bucket and overall."""
+def open_positions(
+    trades: TradeRepository, repo: InstrumentRepository, prices: PriceRepository
+) -> list[Position]:
+    """The open positions at their last price (also what buckets are worth, issue #101)."""
     instruments: dict[int, Held] = {
         i.id: Held(i.spec.name, i.spec.asset_class, i.spec.bucket) for i in repo.all()
     }
     quotes = {i: Quote(p.date, p.price) for i, p in prices.latest().items()}
-    held = positions(trades.all(), instruments, quotes)
+    return positions(trades.all(), instruments, quotes)
+
+
+@router.get("")
+def list_positions(trades: Trades, repo: Repo, prices: Prices, today: Today) -> PositionsOut:
+    """Open positions in bucket order, with totals per bucket and overall."""
+    held = open_positions(trades, repo, prices)
     return PositionsOut(
         positions=[
             PositionOut(

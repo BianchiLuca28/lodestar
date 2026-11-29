@@ -25,6 +25,7 @@ from lodestar.adapters.telegram import HttpTelegramClient
 from lodestar.ai.graphs.parse_message import ParseContext
 from lodestar.api import (
     balances,
+    buckets,
     config,
     drafts,
     errors,
@@ -181,5 +182,6 @@ def create_app(
     app.include_router(overview.router)
     app.include_router(instruments.router)
     app.include_router(positions.router)
+    app.include_router(buckets.router)
     errors.install(app)
     return app
