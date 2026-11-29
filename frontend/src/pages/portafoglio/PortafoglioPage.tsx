@@ -1,5 +1,132 @@
-import { PagePlaceholder } from "@/components/PagePlaceholder";
+import { useId, useState } from "react";
+import { useTranslation } from "react-i18next";
 
+import { formatDate } from "@/lib/format";
+import { type AppConfig, useConfig } from "@/pages/movimenti/useTransactions";
+
+import { InstrumentForm } from "./InstrumentForm";
+import {
+  type Instrument,
+  type InstrumentPatch,
+  useInstrumentMutations,
+  useInstruments,
+} from "./useInstruments";
+
+type Editing = { mode: "add" } | { mode: "edit"; instrument: Instrument } | null;
+
+function bucketLabel(config: AppConfig | undefined, id: string): string {
+  const bucket = config?.buckets.find((b) => b.id === id);
+  return bucket ? `${bucket.id} · ${bucket.name}` : id;
+}
+
+/** Portafoglio (design §8): for now the instruments, with their price source (issue #97). */
 export function PortafoglioPage() {
-  return <PagePlaceholder titleKey="nav.portafoglio" />;
+  const { t } = useTranslation();
+  const titleId = useId();
+  const config = useConfig();
+  const instruments = useInstruments();
+  const { create, update } = useInstrumentMutations();
+  const [editing, setEditing] = useState<Editing>(null);
+
+  const source = (i: Instrument) => {
+    const name = t(`portafoglio.priceProvider.${i.price_provider ?? "manual"}`);
+    return i.price_symbol ? `${name} (${i.price_symbol})` : name;
+  };
+
+  return (
+    <section>
+      <div className="mb-4 flex items-center justify-between">
+        <h1 className="text-2xl font-semibold">{t("nav.portafoglio")}</h1>
+        <button
+          type="button"
+          onClick={() => setEditing({ mode: "add" })}
+          className="rounded bg-blue-600 px-3 py-1.5 text-sm text-white"
+        >
+          {t("portafoglio.add")}
+        </button>
+      </div>
+
+      {editing && config.data && (
+        <InstrumentForm
+          key={editing.mode === "edit" ? editing.instrument.id : "new"}
+          config={config.data}
+          initial={editing.mode === "edit" ? editing.instrument : undefined}
+          onCancel={() => setEditing(null)}
+          onSubmit={async (input) => {
+            if (editing.mode === "edit") {
+              // The ISIN and the type are fixed once the instrument exists.
+              const patch: InstrumentPatch = {
+                ticker: input.ticker,
+                name: input.name,
+                bucket: input.bucket,
+                price_provider: input.price_provider,
+                price_symbol: input.price_symbol,
+                maturity: input.maturity,
+                coupon_rate: input.coupon_rate,
+                coupon_dates: input.coupon_dates,
+              };
+              await update.mutateAsync({ id: editing.instrument.id, patch });
+            } else {
+              await create.mutateAsync(input);
+            }
+            setEditing(null);
+          }}
+        />
+      )}
+
+      <h2 id={titleId} className="mb-2 text-lg font-semibold">
+        {t("portafoglio.instruments")}
+      </h2>
+      {instruments.isError && <p className="text-red-700">{t("portafoglio.error")}</p>}
+      {instruments.isPending && <p className="text-gray-500">{t("portafoglio.loading")}</p>}
+      {instruments.data?.length === 0 && (
+        <p className="text-gray-500">{t("portafoglio.empty")}</p>
+      )}
+      {instruments.data && instruments.data.length > 0 && (
+        <div className="overflow-x-auto">
+          <table aria-labelledby={titleId} className="w-full text-sm">
+            <thead className="text-left text-gray-500">
+              <tr>
+                <th className="py-1 pr-3 font-normal">{t("portafoglio.form.name")}</th>
+                <th className="py-1 pr-3 font-normal">{t("portafoglio.form.ticker")}</th>
+                <th className="py-1 pr-3 font-normal">{t("portafoglio.form.isin")}</th>
+                <th className="py-1 pr-3 font-normal">{t("portafoglio.form.assetClass")}</th>
+                <th className="py-1 pr-3 font-normal">{t("portafoglio.form.bucket")}</th>
+                <th className="py-1 pr-3 font-normal">{t("portafoglio.form.priceProvider")}</th>
+                <th className="py-1 pr-3 font-normal">{t("portafoglio.form.maturity")}</th>
+                <th className="py-1 font-normal">
+                  <span className="sr-only">{t("portafoglio.actions")}</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {instruments.data.map((i) => (
+                <tr key={i.id} className="border-t border-gray-100">
+                  <td className="py-1 pr-3">{i.name}</td>
+                  <td className="py-1 pr-3">{i.ticker ?? "—"}</td>
+                  <td className="py-1 pr-3 font-mono text-xs">{i.isin}</td>
+                  <td className="py-1 pr-3">{t(`portafoglio.assetClass.${i.asset_class}`)}</td>
+                  <td className="py-1 pr-3">{bucketLabel(config.data, i.bucket)}</td>
+                  <td className="py-1 pr-3">{source(i)}</td>
+                  <td className="py-1 pr-3 tabular-nums">
+                    {i.maturity ? formatDate(i.maturity) : "—"}
+                  </td>
+                  <td className="py-1 text-right">
+                    <button
+                      type="button"
+                      aria-label={t("portafoglio.editOne", { name: i.name })}
+                      onClick={() => setEditing({ mode: "edit", instrument: i })}
+                      className="text-blue-700 hover:underline"
+                    >
+                      {t("portafoglio.edit")}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
 }

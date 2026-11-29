@@ -100,7 +100,18 @@
     "unknownCategory": "Categoria sconosciuta.",
     "unknownSubcategory": "Sottocategoria non valida per questa categoria.",
     "notFound": "Movimento non trovato.",
-    "linkedToBalanceCheck": "Questo movimento è la rettifica di una verifica saldo e non può essere eliminato."
+    "linkedToBalanceCheck": "Questo movimento è la rettifica di una verifica saldo e non può essere eliminato.",
+    "required": "Campo obbligatorio.",
+    "invalidIsin": "ISIN non valido: 2 lettere, 9 caratteri e una cifra di controllo (es. IE00BK5BQT80).",
+    "duplicateIsin": "Esiste già uno strumento con questo ISIN.",
+    "unknownBucket": "Pilastro sconosciuto.",
+    "priceSymbolRequired": "Con yfinance serve il simbolo (es. VWCE.DE).",
+    "maturityRequired": "Un titolo di Stato ha bisogno della scadenza.",
+    "couponIncomplete": "Indica sia la cedola annua sia le date cedola, oppure nessuna delle due.",
+    "invalidCouponRate": "Cedola non valida: una percentuale tra 0 e 20 (es. 2,5).",
+    "invalidCouponDate": "Data cedola non valida.",
+    "couponDatesFormat": "Scrivi le date come giorno/mese, separate da virgola (es. 15/05, 15/11).",
+    "bondOnly": "Solo per i titoli di Stato."
   },
   "inbox": {
     "loading": "Caricamento…",
@@ -160,5 +171,45 @@
     "netWorth": "Patrimonio liquido",
     "netWorthTitle": "Come è cambiato il patrimonio liquido?",
     "noLedger": "Ancora nessun movimento da mostrare."
+  },
+  "portafoglio": {
+    "add": "Aggiungi strumento",
+    "instruments": "Strumenti",
+    "edit": "Modifica",
+    "editOne": "Modifica {{name}}",
+    "actions": "Azioni",
+    "save": "Salva",
+    "cancel": "Annulla",
+    "formLabel": "Strumento",
+    "error": "Impossibile caricare gli strumenti.",
+    "loading": "Caricamento…",
+    "empty": "Nessuno strumento ancora: aggiungine uno per seguirne il prezzo, anche prima di comprarlo.",
+    "assetClass": {
+      "equity_etf": "ETF azionario",
+      "money_market_etf": "ETF monetario",
+      "govt_bond": "Titolo di Stato"
+    },
+    "priceProvider": {
+      "yfinance": "yfinance",
+      "tradegate": "Tradegate",
+      "borsa_italiana": "Borsa Italiana",
+      "manual": "Manuale"
+    },
+    "form": {
+      "name": "Nome",
+      "ticker": "Ticker",
+      "isin": "ISIN",
+      "assetClass": "Tipo",
+      "bucket": "Pilastro",
+      "priceProvider": "Fonte del prezzo",
+      "priceSymbol": "Simbolo yfinance",
+      "priceSymbolHint": "Come su Yahoo Finance, es. VWCE.DE",
+      "bondDetails": "Dettagli del titolo",
+      "maturity": "Scadenza",
+      "couponRate": "Cedola annua (%)",
+      "couponDates": "Date cedola",
+      "couponDatesHint": "Giorno/mese, separate da virgola: 15/05, 15/11",
+      "genericError": "Salvataggio non riuscito. Riprova."
+    }
   }
 }

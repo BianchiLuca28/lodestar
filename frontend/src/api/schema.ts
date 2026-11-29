@@ -329,6 +329,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/instruments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Instruments
+         * @description Every instrument, held or on the watchlist, by name.
+         */
+        get: operations["list_instruments_api_instruments_get"];
+        put?: never;
+        /** Add Instrument */
+        post: operations["add_instrument_api_instruments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/instruments/{instrument_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit Instrument */
+        patch: operations["edit_instrument_api_instruments__instrument_id__patch"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -420,6 +458,13 @@ export interface components {
             /** Total */
             total: string;
         };
+        /** BucketOut */
+        BucketOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
         /** CategoriesOut */
         CategoriesOut: {
             /**
@@ -462,6 +507,8 @@ export interface components {
             accounts: components["schemas"]["AccountOut"][];
             /** Categories */
             categories: components["schemas"]["CategoryOut"][];
+            /** Buckets */
+            buckets: components["schemas"]["BucketOut"][];
         };
         /** DatabaseStatus */
         DatabaseStatus: {
@@ -661,6 +708,98 @@ export interface components {
             database: components["schemas"]["DatabaseStatus"];
             backup: components["schemas"]["BackupStatus"];
             telegram: components["schemas"]["TelegramStatus"];
+        };
+        /** InstrumentIn */
+        InstrumentIn: {
+            /** Ticker */
+            ticker?: string | null;
+            /** Isin */
+            isin: string;
+            /** Name */
+            name: string;
+            /**
+             * Asset Class
+             * @enum {string}
+             */
+            asset_class: "equity_etf" | "money_market_etf" | "govt_bond";
+            /** Bucket */
+            bucket: string;
+            /**
+             * Price Provider
+             * @default manual
+             * @enum {string}
+             */
+            price_provider: "yfinance" | "tradegate" | "borsa_italiana" | "manual";
+            /** Price Symbol */
+            price_symbol?: string | null;
+            /** Maturity */
+            maturity?: string | null;
+            /** Coupon Rate */
+            coupon_rate?: number | string | null;
+            /**
+             * Coupon Dates
+             * @default []
+             */
+            coupon_dates: string[];
+        };
+        /** InstrumentOut */
+        InstrumentOut: {
+            /** Ticker */
+            ticker?: string | null;
+            /** Isin */
+            isin: string;
+            /** Name */
+            name: string;
+            /**
+             * Asset Class
+             * @enum {string}
+             */
+            asset_class: "equity_etf" | "money_market_etf" | "govt_bond";
+            /** Bucket */
+            bucket: string;
+            /**
+             * Price Provider
+             * @default manual
+             * @enum {string}
+             */
+            price_provider: "yfinance" | "tradegate" | "borsa_italiana" | "manual";
+            /** Price Symbol */
+            price_symbol?: string | null;
+            /** Maturity */
+            maturity?: string | null;
+            /** Coupon Rate */
+            coupon_rate?: string | null;
+            /**
+             * Coupon Dates
+             * @default []
+             */
+            coupon_dates: string[];
+            /** Id */
+            id: number;
+            /** Tax Rate */
+            tax_rate: string;
+        };
+        /**
+         * InstrumentPatch
+         * @description The editable fields; the ISIN and asset class are fixed once the instrument exists.
+         */
+        InstrumentPatch: {
+            /** Ticker */
+            ticker?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Bucket */
+            bucket?: string | null;
+            /** Price Provider */
+            price_provider?: ("yfinance" | "tradegate" | "borsa_italiana" | "manual") | null;
+            /** Price Symbol */
+            price_symbol?: string | null;
+            /** Maturity */
+            maturity?: string | null;
+            /** Coupon Rate */
+            coupon_rate?: number | string | null;
+            /** Coupon Dates */
+            coupon_dates?: string[] | null;
         };
         /** LlmStatus */
         LlmStatus: {
@@ -1783,6 +1922,157 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_instruments_api_instruments_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstrumentOut"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    add_instrument_api_instruments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InstrumentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstrumentOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    edit_instrument_api_instruments__instrument_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                instrument_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InstrumentPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstrumentOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

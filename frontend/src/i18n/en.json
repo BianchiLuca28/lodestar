@@ -100,7 +100,18 @@
     "unknownCategory": "Unknown category.",
     "unknownSubcategory": "Subcategory not valid for this category.",
     "notFound": "Transaction not found.",
-    "linkedToBalanceCheck": "This transaction is a balance check's adjustment and cannot be deleted."
+    "linkedToBalanceCheck": "This transaction is a balance check's adjustment and cannot be deleted.",
+    "required": "Required.",
+    "invalidIsin": "Invalid ISIN: 2 letters, 9 characters and a check digit (e.g. IE00BK5BQT80).",
+    "duplicateIsin": "An instrument with this ISIN already exists.",
+    "unknownBucket": "Unknown bucket.",
+    "priceSymbolRequired": "yfinance needs the symbol (e.g. VWCE.DE).",
+    "maturityRequired": "A government bond needs its maturity.",
+    "couponIncomplete": "Give both the yearly coupon and the coupon dates, or neither.",
+    "invalidCouponRate": "Invalid coupon: a percentage between 0 and 20 (e.g. 2.5).",
+    "invalidCouponDate": "Invalid coupon date.",
+    "couponDatesFormat": "Write the dates as day/month, comma-separated (e.g. 15/05, 15/11).",
+    "bondOnly": "Government bonds only."
   },
   "inbox": {
     "loading": "Loading…",
@@ -160,5 +171,45 @@
     "netWorth": "Cash net worth",
     "netWorthTitle": "How did cash net worth change?",
     "noLedger": "No transactions to show yet."
+  },
+  "portafoglio": {
+    "add": "Add instrument",
+    "instruments": "Instruments",
+    "edit": "Edit",
+    "editOne": "Edit {{name}}",
+    "actions": "Actions",
+    "save": "Save",
+    "cancel": "Cancel",
+    "formLabel": "Instrument",
+    "error": "Could not load the instruments.",
+    "loading": "Loading…",
+    "empty": "No instruments yet: add one to follow its price, even before buying it.",
+    "assetClass": {
+      "equity_etf": "Equity ETF",
+      "money_market_etf": "Money-market ETF",
+      "govt_bond": "Government bond"
+    },
+    "priceProvider": {
+      "yfinance": "yfinance",
+      "tradegate": "Tradegate",
+      "borsa_italiana": "Borsa Italiana",
+      "manual": "Manual"
+    },
+    "form": {
+      "name": "Name",
+      "ticker": "Ticker",
+      "isin": "ISIN",
+      "assetClass": "Type",
+      "bucket": "Bucket",
+      "priceProvider": "Price source",
+      "priceSymbol": "yfinance symbol",
+      "priceSymbolHint": "As on Yahoo Finance, e.g. VWCE.DE",
+      "bondDetails": "Bond details",
+      "maturity": "Maturity",
+      "couponRate": "Yearly coupon (%)",
+      "couponDates": "Coupon dates",
+      "couponDatesHint": "Day/month, comma-separated: 15/05, 15/11",
+      "genericError": "Could not save. Try again."
+    }
   }
 }

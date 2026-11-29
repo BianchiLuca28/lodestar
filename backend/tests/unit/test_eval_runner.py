@@ -117,6 +117,7 @@ def test_a_private_run_migrates_the_database_before_indexing(
         conn.execute("DROP INDEX ix_draft_versions_telegram_message_id")
         conn.execute("ALTER TABLE draft_versions DROP COLUMN telegram_message_id")
         conn.execute("ALTER TABLE transactions DROP COLUMN updated_at")
+        conn.execute("ALTER TABLE instruments DROP COLUMN price_symbol")
         conn.execute("UPDATE alembic_version SET version_num = '0004'")
     conn.close()
     monkeypatch.setattr(runner, "PRIVATE_DB", db)
