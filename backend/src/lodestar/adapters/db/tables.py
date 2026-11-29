@@ -4,7 +4,7 @@ config names, not foreign keys."""
 import datetime as dt
 from typing import ClassVar
 
-from sqlalchemy import CheckConstraint
+from sqlalchemy import CheckConstraint, UniqueConstraint
 from sqlmodel import Field, SQLModel
 
 SOURCES = ("manual", "telegram", "receipt", "bank_xlsx", "import", "adjustment")
@@ -81,6 +81,20 @@ class Instrument(SQLModel, table=True):
     maturity: dt.date | None = None
     coupon_rate: str | None = None  # Decimal as text, e.g. "0.0325"
     coupon_dates: str | None = None  # e.g. "05-15,11-15"
+
+
+class PriceRow(SQLModel, table=True):
+    """One price per instrument per day (design §5 `prices`, issue #98). ETFs: € per unit;
+    bonds: % of nominal. `source` is the price source that gave it, or manual."""
+
+    __tablename__: ClassVar[str] = "prices"
+    __table_args__ = (UniqueConstraint("instrument_id", "date", name="one_price_per_day"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    instrument_id: int = Field(foreign_key="instruments.id", index=True)
+    date: dt.date
+    price: str  # Decimal as text, exact
+    source: str  # yfinance · tradegate · borsa_italiana · manual
 
 
 class Trade(SQLModel, table=True):

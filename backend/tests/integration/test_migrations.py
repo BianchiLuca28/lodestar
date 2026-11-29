@@ -17,8 +17,9 @@ TABLES = {
     "app_state",
     "trips",
     "transaction_embeddings",
+    "prices",
 }
-HEAD = "0013"
+HEAD = "0014"
 
 
 def tables(db: Path) -> set[str]:
@@ -101,6 +102,7 @@ def test_0013_makes_imported_instruments_manual_and_keeps_them(tmp_path: Path) -
     db = tmp_path / "lodestar.db"
     migrate(db)
     with sqlite3.connect(db) as conn:  # an instrument as the initial import left it, before 0013
+        conn.execute("DROP TABLE prices")
         conn.execute("ALTER TABLE instruments DROP COLUMN price_symbol")
         conn.execute(
             "INSERT INTO instruments (ticker, isin, name, asset_class, tax_rate, bucket)"

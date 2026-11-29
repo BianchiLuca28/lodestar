@@ -17,6 +17,7 @@ dependencies = [
     "sqlmodel>=0.0.48",
     "tzdata>=2026.6",
     "uvicorn[standard]>=0.32",
+    "yfinance>=1.8.0,<2",
 ]
 
 [dependency-groups]
@@ -60,3 +61,7 @@ strict = true
 [[tool.mypy.overrides]]
 module = "apscheduler.*"
 ignore_missing_imports = true # APScheduler 3 ships no type hints
+
+[[tool.mypy.overrides]]
+module = ["yfinance.*", "pandas.*"]
+ignore_missing_imports = true # yfinance ships no type hints; pandas only through it

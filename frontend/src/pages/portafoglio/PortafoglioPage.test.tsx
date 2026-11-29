@@ -17,6 +17,8 @@ const BTP = {
   coupon_rate: "0.025",
   coupon_dates: ["05-15", "11-15"],
   tax_rate: "0.125",
+  last_price: { date: "2026-11-27", price: "98.4512", source: "manual" },
+  stale: false,
 };
 
 const VWCE = {
@@ -32,9 +34,13 @@ const VWCE = {
   coupon_rate: null,
   coupon_dates: [],
   tax_rate: "0.26",
+  last_price: { date: "2026-11-10", price: "142.35", source: "yfinance" },
+  stale: true,
 };
 
 afterEach(() => vi.unstubAllGlobals());
+
+const plain = (s: string | null | undefined) => (s ?? "").replace(/\s/g, " ");
 
 function bodyOf(fetchMock: ReturnType<typeof mockApi>, method: string): Record<string, unknown> {
   const call = fetchMock.mock.calls.find(
@@ -203,4 +209,60 @@ it("without instruments explains what to do", async () => {
   mockApi({ "/api/instruments": [] });
   renderPage(<PortafoglioPage />, "/portafoglio");
   expect(await screen.findByText(/Nessuno strumento/)).toBeInTheDocument();
+});
+
+
+// Prices (issue #98)
+
+it("shows each instrument's last price and date, marking stale ones", async () => {
+  mockApi({ "/api/instruments": [BTP, { ...VWCE, last_price: null, stale: false }] });
+  renderPage(<PortafoglioPage />, "/portafoglio");
+  const table = await screen.findByRole("table", { name: "Strumenti" });
+  await within(table).findByText("BTP 15/11/2032");
+  const [, bond, etf] = within(table).getAllByRole("row");
+  expect(plain(bond?.textContent)).toContain("98,4512");
+  expect(plain(bond?.textContent)).toContain("27/11/2026");
+  expect(etf).toHaveTextContent("Nessun prezzo");
+});
+
+it("a price older than a week is marked as not up to date", async () => {
+  mockApi({ "/api/instruments": [VWCE] });
+  renderPage(<PortafoglioPage />, "/portafoglio");
+  const table = await screen.findByRole("table", { name: "Strumenti" });
+  const row = (await within(table).findByText("Vanguard FTSE All-World")).closest("tr");
+  expect(plain(row?.textContent ?? "")).toContain("142,35 €");
+  expect(within(row as HTMLElement).getByText("non aggiornato")).toBeInTheDocument();
+});
+
+it("enters a bond price by hand, in % of nominal", async () => {
+  const fetchMock = mockApi({
+    "/api/instruments": [BTP],
+    "POST /api/instruments/1/prices": { date: "2026-11-30", price: "98.7", source: "manual" },
+  });
+  renderPage(<PortafoglioPage />, "/portafoglio");
+  fireEvent.click(await screen.findByRole("button", { name: "Inserisci prezzo BTP 15/11/2032" }));
+  const f = await screen.findByRole("form", { name: "Prezzo di BTP 15/11/2032" });
+  expect(within(f).getByText(/% del nominale/)).toBeInTheDocument();
+  fireEvent.change(within(f).getByLabelText("Data"), { target: { value: "2026-11-30" } });
+  fireEvent.change(within(f).getByLabelText("Prezzo"), { target: { value: "98,70" } });
+  fireEvent.click(within(f).getByRole("button", { name: "Salva" }));
+
+  await waitFor(() => expect(screen.queryByRole("form", { name: /Prezzo di/ })).toBeNull());
+  const call = fetchMock.mock.calls.find(([, init]) => init?.method === "POST");
+  expect(String(call?.[0])).toBe("/api/instruments/1/prices");
+  expect(JSON.parse(String(call?.[1]?.body))).toEqual({ date: "2026-11-30", price: "98.7" });
+});
+
+it("an unreadable price is caught before sending", async () => {
+  const fetchMock = mockApi({ "/api/instruments": [VWCE] });
+  renderPage(<PortafoglioPage />, "/portafoglio");
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Inserisci prezzo Vanguard FTSE All-World" }),
+  );
+  const f = await screen.findByRole("form", { name: "Prezzo di Vanguard FTSE All-World" });
+  expect(within(f).getByText(/€ per quota/)).toBeInTheDocument();
+  fireEvent.change(within(f).getByLabelText("Prezzo"), { target: { value: "12,345678" } });
+  fireEvent.click(within(f).getByRole("button", { name: "Salva" }));
+  expect(await within(f).findByText(/Prezzo non valido/)).toBeInTheDocument();
+  expect(fetchMock.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
 });

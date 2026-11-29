@@ -338,7 +338,7 @@ export interface paths {
         };
         /**
          * List Instruments
-         * @description Every instrument, held or on the watchlist, by name.
+         * @description Every instrument, held or on the watchlist, by name, with its last price.
          */
         get: operations["list_instruments_api_instruments_get"];
         put?: never;
@@ -365,6 +365,26 @@ export interface paths {
         head?: never;
         /** Edit Instrument */
         patch: operations["edit_instrument_api_instruments__instrument_id__patch"];
+        trace?: never;
+    };
+    "/api/instruments/{instrument_id}/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Manual Price
+         * @description A price typed by the user; it wins over a fetched price for the same day.
+         */
+        post: operations["add_manual_price_api_instruments__instrument_id__prices_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
 }
@@ -778,6 +798,12 @@ export interface components {
             id: number;
             /** Tax Rate */
             tax_rate: string;
+            last_price?: components["schemas"]["PriceOut"] | null;
+            /**
+             * Stale
+             * @default false
+             */
+            stale: boolean;
         };
         /**
          * InstrumentPatch
@@ -833,6 +859,28 @@ export interface components {
             month: string;
             /** Value */
             value: string;
+        };
+        /** PriceIn */
+        PriceIn: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Price */
+            price: number | string;
+        };
+        /** PriceOut */
+        PriceOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Price */
+            price: string;
+            /** Source */
+            source: string;
         };
         /** TelegramStatus */
         TelegramStatus: {
@@ -2046,6 +2094,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InstrumentOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    add_manual_price_api_instruments__instrument_id__prices_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                instrument_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PriceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceOut"];
                 };
             };
             /** @description Not Found */

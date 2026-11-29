@@ -37,6 +37,38 @@ export function parseAmount(input: string): string | null {
   return `${String(Number(units))}.${cents.padEnd(2, "0")}`;
 }
 
+/**
+ * A positive number typed the Italian way ("98,4512", "1.234,5") or with a dot, with at most
+ * `places` decimals, in API format without trailing zeros ("98.4512"); null if unreadable.
+ */
+export function parseDecimal(input: string, places: number): string | null {
+  let text = input.trim();
+  if (text.includes(",")) text = text.replace(/\./g, "").replace(",", ".");
+  if (!new RegExp(`^\\d+(\\.\\d{1,${String(places)}})?$`).test(text)) return null;
+  const [units = "", decimals = ""] = text.split(".");
+  const whole = units.replace(/^0+(?=\d)/, "");
+  const rest = decimals.replace(/0+$/, "");
+  if (/^0*$/.test(whole + rest)) return null;
+  return rest ? `${whole}.${rest}` : whole;
+}
+
+const etfPrice = new Intl.NumberFormat("it-IT", {
+  style: "currency",
+  currency: "EUR",
+  useGrouping: "always",
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 4,
+});
+const bondPrice = new Intl.NumberFormat("it-IT", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 4,
+});
+
+/** An instrument price: ETFs in € per unit, bonds as a plain % of nominal ("98,45"). */
+export function formatPrice(price: string, assetClass: string): string {
+  return (assetClass === "govt_bond" ? bondPrice : etfPrice).format(Number(price));
+}
+
 /** An API amount ("12.50") as the user would type it ("12,50"). */
 export function amountForInput(amount: string): string {
   return amount.replace(".", ",");

@@ -111,7 +111,9 @@
     "invalidCouponRate": "Cedola non valida: una percentuale tra 0 e 20 (es. 2,5).",
     "invalidCouponDate": "Data cedola non valida.",
     "couponDatesFormat": "Scrivi le date come giorno/mese, separate da virgola (es. 15/05, 15/11).",
-    "bondOnly": "Solo per i titoli di Stato."
+    "bondOnly": "Solo per i titoli di Stato.",
+    "invalidPrice": "Prezzo non valido: un numero maggiore di zero, al massimo 4 decimali.",
+    "futureDate": "La data non può essere nel futuro."
   },
   "inbox": {
     "loading": "Caricamento…",
@@ -210,6 +212,18 @@
       "couponDates": "Date cedola",
       "couponDatesHint": "Giorno/mese, separate da virgola: 15/05, 15/11",
       "genericError": "Salvataggio non riuscito. Riprova."
+    },
+    "lastPrice": "Ultimo prezzo",
+    "noPrice": "Nessun prezzo",
+    "stale": "non aggiornato",
+    "price": {
+      "enter": "Prezzo",
+      "enterOne": "Inserisci prezzo {{name}}",
+      "formLabel": "Prezzo di {{name}}",
+      "date": "Data",
+      "price": "Prezzo",
+      "bondHint": "In % del nominale, es. 98,45",
+      "etfHint": "In € per quota, es. 142,35"
     }
   }
 }

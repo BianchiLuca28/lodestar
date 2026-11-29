@@ -3,6 +3,7 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
+from zoneinfo import ZoneInfo
 
 from apscheduler.schedulers.background import BackgroundScheduler
 from fastapi import FastAPI
@@ -12,10 +13,13 @@ from lodestar.adapters.db.drafts_repo import DraftRepository
 from lodestar.adapters.db.engine import db_path, make_engine, migrate
 from lodestar.adapters.db.examples_index import ExampleIndex
 from lodestar.adapters.db.inbound_repo import InboundRepository
+from lodestar.adapters.db.instruments_repo import InstrumentRepository
+from lodestar.adapters.db.prices_repo import PriceRepository
 from lodestar.adapters.db.transactions_repo import TransactionRepository
 from lodestar.adapters.db.trips_repo import TripRepository
 from lodestar.adapters.embeddings import Embedder, OpenAICompatEmbedder
 from lodestar.adapters.llm import chat_model
+from lodestar.adapters.prices.yfinance import YFinanceProvider
 from lodestar.adapters.telegram import HttpTelegramClient
 from lodestar.ai.graphs.parse_message import ParseContext
 from lodestar.api import (
@@ -32,7 +36,9 @@ from lodestar.config.catalog import catalog_of
 from lodestar.config.loader import load_config
 from lodestar.config.models import AppConfig
 from lodestar.config.settings import Settings
+from lodestar.domain.ports import PriceProvider
 from lodestar.jobs.parse_inbound import parse_pending, safe_sync
+from lodestar.jobs.prices import refresh_prices
 from lodestar.jobs.telegram_commands import announce_expired, handle_commands
 from lodestar.jobs.telegram_drafts import (
     answer_replies_to_decided,
@@ -47,6 +53,7 @@ def create_app(
     app_config: AppConfig | None = None,
     settings: Settings | None = None,
     embedder: Embedder | None = None,
+    price_provider: PriceProvider | None = None,
 ) -> FastAPI:
     # An invalid config raises ConfigError here, so the app never starts half-configured.
     app_config = app_config or load_config(Settings.config_dir())
@@ -55,6 +62,8 @@ def create_app(
     migrate(db)
 
     folder = backup_folder(app_config, settings.data_dir)
+    prices_from = price_provider or YFinanceProvider()
+    rome = ZoneInfo(app_config.settings.timezone)
     embed_model = app_config.settings.models.embed
     examples = ExampleIndex(
         db, embedder or OpenAICompatEmbedder(settings.llm_base_url, embed_model), embed_model
@@ -73,6 +82,20 @@ def create_app(
                 next_run_time=datetime.now(UTC),
                 id="backup",
             )
+        # Prices catch up the same way: an instrument is fetched when its price is over a day old.
+        scheduler.add_job(
+            lambda: refresh_prices(
+                InstrumentRepository(app.state.engine),
+                PriceRepository(app.state.engine),
+                prices_from,
+                datetime.now(rome).date(),
+            ),
+            "interval",
+            hours=1,
+            next_run_time=datetime.now(UTC),
+            max_instances=1,
+            id="prices",
+        )
         # Backfill the few-shot index from existing transactions; retried while Ollama is off.
         scheduler.add_job(
             lambda: safe_sync(app.state.examples),

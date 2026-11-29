@@ -6,6 +6,7 @@ import { request, send } from "@/pages/movimenti/useTransactions";
 export type Instrument = components["schemas"]["InstrumentOut"];
 export type InstrumentInput = components["schemas"]["InstrumentIn"];
 export type InstrumentPatch = components["schemas"]["InstrumentPatch"];
+export type PriceInput = components["schemas"]["PriceIn"];
 export type AssetClass = Instrument["asset_class"];
 export type PriceProvider = NonNullable<Instrument["price_provider"]>;
 
@@ -32,6 +33,11 @@ export function useInstrumentMutations() {
     update: useMutation({
       mutationFn: ({ id, patch }: { id: number; patch: InstrumentPatch }) =>
         send<Instrument>("PATCH", `/api/instruments/${String(id)}`, patch),
+      onSuccess,
+    }),
+    addPrice: useMutation({
+      mutationFn: ({ id, price }: { id: number; price: PriceInput }) =>
+        send<unknown>("POST", `/api/instruments/${String(id)}/prices`, price),
       onSuccess,
     }),
   };

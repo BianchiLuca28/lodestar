@@ -5,9 +5,11 @@ import {
   formatMoney,
   formatMonth,
   formatPercent,
+  formatPrice,
   formatSignedMoney,
   parseAmount,
   parseCouponDates,
+  parseDecimal,
   percentToFraction,
   todayRome,
 } from "./format";
@@ -110,5 +112,28 @@ describe("coupon dates", () => {
   it("shows API month-day pairs as day/month", () => {
     expect(formatCouponDates(["05-15", "11-15"])).toBe("15/05, 15/11");
     expect(formatCouponDates([])).toBe("");
+  });
+});
+
+
+describe("parseDecimal", () => {
+  it("reads Italian or dotted input up to the given decimals", () => {
+    expect(parseDecimal("98,4512", 4)).toBe("98.4512");
+    expect(parseDecimal("98,70", 4)).toBe("98.7");
+    expect(parseDecimal("1.234,5", 4)).toBe("1234.5");
+    expect(parseDecimal("142", 4)).toBe("142");
+    expect(parseDecimal("12,345678", 4)).toBeNull();
+    expect(parseDecimal("0", 4)).toBeNull();
+    expect(parseDecimal("abc", 4)).toBeNull();
+  });
+});
+
+describe("formatPrice", () => {
+  it("shows ETF prices in euros and bond prices as a plain % of nominal", () => {
+    const plain = (s: string) => s.replace(/\s/g, " ");
+    expect(plain(formatPrice("142.35", "equity_etf"))).toBe("142,35 €");
+    expect(plain(formatPrice("150.1234", "money_market_etf"))).toBe("150,1234 €");
+    expect(formatPrice("98.4512", "govt_bond")).toBe("98,4512");
+    expect(formatPrice("98.7", "govt_bond")).toBe("98,70");
   });
 });

@@ -178,6 +178,7 @@ def test_drafts_decided_before_the_change_are_not_edited(tmp_path: Any) -> None:
         conn.execute("ALTER TABLE drafts DROP COLUMN telegram_closed_at")
         conn.execute("ALTER TABLE trips DROP COLUMN announced_at")
         conn.execute("ALTER TABLE transactions DROP COLUMN updated_at")
+        conn.execute("DROP TABLE prices")
         conn.execute("ALTER TABLE instruments DROP COLUMN price_symbol")
         conn.execute("UPDATE alembic_version SET version_num = '0008'")
         conn.commit()
