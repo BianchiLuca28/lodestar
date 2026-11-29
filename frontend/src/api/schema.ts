@@ -387,6 +387,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/positions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Positions
+         * @description Open positions in bucket order, with totals per bucket and overall.
+         */
+        get: operations["list_positions_api_positions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -484,6 +504,19 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+        };
+        /** BucketTotalsOut */
+        BucketTotalsOut: {
+            /** Cost */
+            cost: string;
+            /** Value */
+            value: string;
+            /** Pnl */
+            pnl: string;
+            /** Pnl Pct */
+            pnl_pct: string | null;
+            /** Bucket */
+            bucket: string;
         };
         /** CategoriesOut */
         CategoriesOut: {
@@ -860,6 +893,41 @@ export interface components {
             /** Value */
             value: string;
         };
+        /** PositionOut */
+        PositionOut: {
+            /** Instrument Id */
+            instrument_id: number;
+            /** Name */
+            name: string;
+            /**
+             * Asset Class
+             * @enum {string}
+             */
+            asset_class: "equity_etf" | "money_market_etf" | "govt_bond";
+            /** Bucket */
+            bucket: string;
+            /** Quantity */
+            quantity: string;
+            /** Average Price */
+            average_price: string;
+            /** Cost */
+            cost: string;
+            last_price: components["schemas"]["QuoteOut"] | null;
+            /** Value */
+            value: string;
+            /** Pnl */
+            pnl: string | null;
+            /** Pnl Pct */
+            pnl_pct: string | null;
+        };
+        /** PositionsOut */
+        PositionsOut: {
+            /** Positions */
+            positions: components["schemas"]["PositionOut"][];
+            /** Buckets */
+            buckets: components["schemas"]["BucketTotalsOut"][];
+            total: components["schemas"]["TotalsOut"];
+        };
         /** PriceIn */
         PriceIn: {
             /**
@@ -882,6 +950,18 @@ export interface components {
             /** Source */
             source: string;
         };
+        /** QuoteOut */
+        QuoteOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Price */
+            price: string;
+            /** Stale */
+            stale: boolean;
+        };
         /** TelegramStatus */
         TelegramStatus: {
             /** Enabled */
@@ -890,6 +970,17 @@ export interface components {
             last_poll: string | null;
             /** Gap Warning */
             gap_warning: boolean;
+        };
+        /** TotalsOut */
+        TotalsOut: {
+            /** Cost */
+            cost: string;
+            /** Value */
+            value: string;
+            /** Pnl */
+            pnl: string;
+            /** Pnl Pct */
+            pnl_pct: string | null;
         };
         /** TransactionIn */
         TransactionIn: {
@@ -2147,6 +2238,53 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PriceOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_positions_api_positions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PositionsOut"];
                 };
             };
             /** @description Not Found */

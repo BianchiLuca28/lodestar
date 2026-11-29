@@ -223,6 +223,22 @@
       "price": "Price",
       "bondHint": "In % of nominal, e.g. 98.45",
       "etfHint": "In € per unit, e.g. 142.35"
+    },
+    "positions": {
+      "title": "Positions",
+      "showP4": "Show P4 value and P/L",
+      "hidden": "Hidden",
+      "error": "Could not load the positions.",
+      "empty": "No open positions: recorded trades will show up here.",
+      "quantity": "Quantity",
+      "averagePrice": "Average price",
+      "atCost": "at cost",
+      "value": "Value",
+      "pnl": "P/L",
+      "cost": "Cost",
+      "costNote": "Weighted average purchase price, fees excluded. Government bonds: quantity in nominal, prices in % of nominal. Without a price a position is worth what it cost.",
+      "totals": "Totals by pillar",
+      "total": "Total"
     }
   }
 }

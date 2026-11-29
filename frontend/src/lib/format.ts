@@ -158,3 +158,22 @@ export function formatMonth(month: string): string {
   const [year, number] = month.split("-").map(Number);
   return monthName.format(new Date(Date.UTC(year ?? 1970, (number ?? 1) - 1, 1)));
 }
+
+const quantity = new Intl.NumberFormat("it-IT", { maximumFractionDigits: 4, useGrouping: "always" });
+
+/** A position's quantity: bonds' nominal ("10.000") or ETF units ("12,5"). */
+export function formatQuantity(amount: string): string {
+  return quantity.format(Number(amount));
+}
+
+const plus = (value: string) => (Number(value) > 0 ? "+" : "");
+
+/** A gain or loss in euros, signed: "+300,00 €", "-12,00 €". */
+export function formatPnl(amount: string): string {
+  return `${plus(amount)}${formatMoney(amount)}`;
+}
+
+/** A gain or loss as a signed percentage of cost: "+13,0%". */
+export function formatPnlPercent(fraction: string): string {
+  return `${plus(fraction)}${formatPercent(fraction)}`;
+}

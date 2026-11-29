@@ -5,6 +5,7 @@ import { formatDate, formatPrice } from "@/lib/format";
 import { type AppConfig, useConfig } from "@/pages/movimenti/useTransactions";
 
 import { InstrumentForm } from "./InstrumentForm";
+import { Positions } from "./Positions";
 import { PriceForm } from "./PriceForm";
 import {
   type Instrument,
@@ -24,7 +25,8 @@ function bucketLabel(config: AppConfig | undefined, id: string): string {
   return bucket ? `${bucket.id} · ${bucket.name}` : id;
 }
 
-/** Portafoglio (design §8): the instruments with their price source and last price (#97, #98). */
+/** Portafoglio (design §8): positions with value and P/L (#100), then the instruments with
+ * their price source and last price (#97, #98). */
 export function PortafoglioPage() {
   const { t } = useTranslation();
   const titleId = useId();
@@ -90,6 +92,8 @@ export function PortafoglioPage() {
           }}
         />
       )}
+
+      <Positions />
 
       <h2 id={titleId} className="mb-2 text-lg font-semibold">
         {t("portafoglio.instruments")}
