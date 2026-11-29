@@ -7,6 +7,8 @@ export type Instrument = components["schemas"]["InstrumentOut"];
 export type InstrumentInput = components["schemas"]["InstrumentIn"];
 export type InstrumentPatch = components["schemas"]["InstrumentPatch"];
 export type PriceInput = components["schemas"]["PriceIn"];
+export type PositionsOut = components["schemas"]["PositionsOut"];
+export type Position = PositionsOut["positions"][number];
 export type AssetClass = Instrument["asset_class"];
 export type PriceProvider = NonNullable<Instrument["price_provider"]>;
 
@@ -21,10 +23,23 @@ export function useInstruments() {
   });
 }
 
+/** Open positions with value and P/L, and totals per bucket and overall (#100). */
+export function usePositions() {
+  return useQuery({
+    queryKey: ["positions"],
+    queryFn: () => request<PositionsOut>("/api/positions"),
+  });
+}
+
 /** Add and edit; each reloads the list when it succeeds. */
 export function useInstrumentMutations() {
   const client = useQueryClient();
-  const onSuccess = () => client.invalidateQueries({ queryKey: ["instruments"] });
+  // A new price or bucket changes the positions too.
+  const onSuccess = () =>
+    Promise.all([
+      client.invalidateQueries({ queryKey: ["instruments"] }),
+      client.invalidateQueries({ queryKey: ["positions"] }),
+    ]);
   return {
     create: useMutation({
       mutationFn: (input: InstrumentInput) => send<Instrument>("POST", "/api/instruments", input),

@@ -49,6 +49,11 @@ export function mockApi(routes: Record<string, unknown>) {
     "/api/health": HEALTH,
     "/api/config": CONFIG,
     "/api/transactions": { items: [], total: 0 },
+    "/api/positions": {
+      positions: [],
+      buckets: [],
+      total: { cost: "0.00", value: "0.00", pnl: "0.00", pnl_pct: null },
+    },
     ...routes,
   };
   const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {

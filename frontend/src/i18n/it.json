@@ -223,6 +223,22 @@
       "price": "Prezzo",
       "bondHint": "In % del nominale, es. 98,45",
       "etfHint": "In € per quota, es. 142,35"
+    },
+    "positions": {
+      "title": "Posizioni",
+      "showP4": "Mostra valore e P/L di P4",
+      "hidden": "Nascosto",
+      "error": "Impossibile caricare le posizioni.",
+      "empty": "Nessuna posizione aperta: le operazioni registrate compariranno qui.",
+      "quantity": "Quantità",
+      "averagePrice": "Prezzo medio",
+      "atCost": "al costo",
+      "value": "Valore",
+      "pnl": "P/L",
+      "cost": "Costo",
+      "costNote": "Prezzo medio di carico, commissioni escluse. Titoli di Stato: quantità in nominale, prezzi in % del nominale. Senza prezzo una posizione vale quanto è costata.",
+      "totals": "Totali per pilastro",
+      "total": "Totale"
     }
   }
 }
