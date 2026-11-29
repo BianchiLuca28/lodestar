@@ -183,3 +183,64 @@ it("without trips explains how to get one", async () => {
   renderPage(<PanoramicaPage />, "/?month=2026-03");
   await screen.findByText(/Nessun viaggio/);
 });
+
+// Balances and cash net worth (issue #96)
+
+const BALANCES = {
+  date: "2026-02-28",
+  accounts: [
+    { account: "Banca Aurora", balance: "1940.00" },
+    { account: "Contanti", balance: "0.00" },
+    { account: "Broker Orsa", balance: "500.00" },
+  ],
+  total: "2440.00",
+};
+
+const NET_WORTH = [
+  { month: "2026-01", value: "2000.00" },
+  { month: "2026-02", value: "2000.00" },
+  { month: "2026-03", value: "2440.00" },
+];
+
+const ALL_ROUTES = {
+  ...ROUTES,
+  "/api/overview/balances": BALANCES,
+  "/api/overview/net-worth": NET_WORTH,
+};
+
+it("shows every account's balance at the month's end, with the total", async () => {
+  const fetchMock = mockApi(ALL_ROUTES);
+  renderPage(<PanoramicaPage />, "/?month=2026-02");
+
+  const list = await screen.findByRole("region", { name: "Saldi al 28/02/2026" });
+  await within(list).findByText("Banca Aurora");
+  expect(lastCall(fetchMock, "/api/overview/balances").get("month")).toBe("2026-02");
+  expect(within(list).getByText("Contanti")).toBeInTheDocument(); // zero balances too
+  expect(plain(list.textContent)).toContain("1.940,00 €");
+  expect(plain(within(list).getByText("Totale").parentElement?.textContent ?? "")).toContain(
+    "2.440,00 €",
+  );
+});
+
+it("charts the cash net worth month by month up to the chosen month", async () => {
+  const fetchMock = mockApi(ALL_ROUTES);
+  renderPage(<PanoramicaPage />, "/?month=2026-03");
+
+  const chart = await screen.findByRole("region", {
+    name: "Come è cambiato il patrimonio liquido?",
+  });
+  expect(lastCall(fetchMock, "/api/overview/net-worth").get("month")).toBe("2026-03");
+  const table = await within(chart).findByRole("table");
+  const rows = within(table).getAllByRole("row").slice(1);
+  expect(rows.map((r) => plain(r.textContent))).toEqual([
+    expect.stringMatching(/gennaio 2026.*2\.000,00 €/),
+    expect.stringMatching(/febbraio 2026.*2\.000,00 €/),
+    expect.stringMatching(/marzo 2026.*2\.440,00 €/),
+  ]);
+});
+
+it("an empty ledger has no net worth chart yet", async () => {
+  mockApi({ ...ALL_ROUTES, "/api/overview/net-worth": [] });
+  renderPage(<PanoramicaPage />, "/?month=2026-03");
+  await screen.findByText("Ancora nessun movimento da mostrare.");
+});

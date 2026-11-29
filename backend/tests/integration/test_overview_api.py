@@ -132,3 +132,73 @@ def test_trip_totals(client: TestClient) -> None:
             "last_day": "2025-05-02",
         },
     ]
+
+
+# Cash net worth (issue #96)
+
+NET_WORTH = "/api/overview/net-worth"
+
+
+def test_net_worth_by_month_up_to_the_chosen_month(client: TestClient) -> None:
+    salary = {"from_account": None, "to_account": "Banca Aurora", "category": "💰 Stipendio"}
+    add(client, date="2026-01-27", amount="2000.00", **salary, subcategory="Mensilità")
+    add(client)  # 60 at a restaurant in March
+    add(
+        client,
+        date="2026-02-03",
+        amount="500.00",
+        to_account="Broker Orsa",
+        category="📊 Investimenti",
+        subcategory="ETF",
+    )  # a transfer
+    add(client, date="2026-04-02", amount="9.00")  # after the chosen month
+    assert client.get(NET_WORTH, params={"month": "2026-03"}).json() == [
+        {"month": "2026-01", "value": "2000.00"},
+        {"month": "2026-02", "value": "2000.00"},
+        {"month": "2026-03", "value": "1940.00"},
+    ]
+
+
+def test_net_worth_of_an_empty_ledger_is_empty(client: TestClient) -> None:
+    assert client.get(NET_WORTH).json() == []
+
+
+def test_net_worth_with_an_invalid_month_is_422(client: TestClient) -> None:
+    assert client.get(NET_WORTH, params={"month": "2026-13"}).status_code == 422
+
+
+BALANCES = "/api/overview/balances"
+
+
+def test_balances_at_the_month_end_with_the_total(client: TestClient) -> None:
+    add(
+        client,
+        date="2026-02-27",
+        amount="1000.00",
+        from_account=None,
+        to_account="Banca Aurora",
+        category="💰 Stipendio",
+        subcategory="Mensilità",
+    )
+    add(
+        client,
+        date="2026-02-28",
+        amount="100.00",
+        to_account="Contanti",
+        category="❓ Varie",
+        subcategory=None,
+    )  # a transfer
+    add(client, date="2026-03-01", amount="60.00")  # after February
+    body = client.get(BALANCES, params={"month": "2026-02"}).json()
+    assert body["date"] == "2026-02-28"
+    assert body["total"] == "1000.00"
+    balances = {a["account"]: a["balance"] for a in body["accounts"]}
+    assert balances["Banca Aurora"] == "900.00" and balances["Contanti"] == "100.00"
+    assert balances["Libretto Postale"] == "0.00"  # every account, even empty ones
+    assert list(balances) == [
+        "Banca Aurora",
+        "Contanti",
+        "Carta Nebbia",
+        "Broker Orsa",
+        "Libretto Postale",
+    ]  # in config order

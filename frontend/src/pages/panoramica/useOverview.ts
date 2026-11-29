@@ -19,6 +19,31 @@ export function useCategories(month: string, period: Period) {
   });
 }
 
+export type Balances = components["schemas"]["BalancesOut"];
+export type NetWorthPoint = components["schemas"]["NetWorthPointOut"];
+
+/** Every account's balance at the month's end, with the total. */
+export function useBalances(month: string) {
+  return useQuery({
+    queryKey: ["overview", "balances", month],
+    queryFn: () =>
+      request<Balances>(`/api/overview/balances?${new URLSearchParams({ month }).toString()}`),
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** Cash net worth at each month end, up to the month. */
+export function useNetWorth(month: string) {
+  return useQuery({
+    queryKey: ["overview", "net-worth", month],
+    queryFn: () =>
+      request<NetWorthPoint[]>(
+        `/api/overview/net-worth?${new URLSearchParams({ month }).toString()}`,
+      ),
+    placeholderData: keepPreviousData,
+  });
+}
+
 /** Every trip ever, newest first. */
 export function useTrips() {
   return useQuery({
