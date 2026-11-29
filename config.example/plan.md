@@ -99,6 +99,8 @@ BTP Valore/Italia/Più, inflation-linked bonds, CCT, non-Italian/German governme
 
 | Date | P3 projected value |
 | --- | --- |
+| 2026-06-30 | €1,000 |
+| 2026-12-31 | €2,500 |
 | 2027-12-31 | €6,500 |
 | 2028-12-31 | €11,000 |
 | 2029-12-31 | €15,800 |

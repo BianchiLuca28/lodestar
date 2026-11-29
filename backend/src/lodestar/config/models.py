@@ -7,7 +7,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 Money = Annotated[Decimal, Field(ge=0, decimal_places=2)]
 
@@ -224,10 +224,27 @@ class P3Horizon(RuleBase):
     months_before_house_date: int = Field(gt=0)
 
 
+class TrajectoryPoint(Strict):
+    date: date
+    value: Money
+
+
 class Trajectory(RuleBase):
+    """The bucket's projected value at some dates (copied from the plan's trajectory table);
+    the projection between two points is a straight line (issue #101)."""
+
     kind: Literal["trajectory"]
     bucket: str
     warning_below: Money
+    points: list[TrajectoryPoint] = []
+
+    @field_validator("points")
+    @classmethod
+    def _one_per_date_in_order(cls, points: list[TrajectoryPoint]) -> list[TrajectoryPoint]:
+        dates = [p.date for p in points]
+        if dates != sorted(set(dates)):
+            raise ValueError("trajectory points must have distinct dates, oldest first")
+        return points
 
 
 class EmergencyFund(RuleBase):
