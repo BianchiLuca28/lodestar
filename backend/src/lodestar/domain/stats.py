@@ -61,6 +61,13 @@ def _totals(lines: Iterable[LineInput]) -> tuple[Decimal, Decimal]:
     return quantize(income), quantize(expenses)
 
 
+def expenses_between(
+    lines: Iterable[LineInput], start: date, end: date, uncounted: Collection[str] = ()
+) -> Decimal:
+    """Counted expenses in [start, end), as the month summary counts them."""
+    return _totals(_counted(lines, start, end, uncounted))[1]
+
+
 def _rate(income: Decimal, expenses: Decimal) -> Decimal | None:
     return ((income - expenses) / income).quantize(RATE) if income else None
 
