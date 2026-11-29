@@ -89,7 +89,7 @@ def _cap(config: AppConfig) -> Decimal | None:
     return quantize(rule.limit) if rule else None
 
 
-def _uncounted(config: AppConfig) -> set[str]:
+def uncounted_categories(config: AppConfig) -> set[str]:
     return {c.name for c in config.categories if not c.stats}
 
 
@@ -116,7 +116,7 @@ def month(
     until = months_back(first, -1) - dt.timedelta(days=1)
     lines = [to_line(r) for r in ledger.all_matching(Filters(date_from=since, date_to=until))]
     discretionary = {c.name for c in config.categories if c.discretionary}
-    s = month_summary(lines, first, discretionary, _cap(config), _uncounted(config))
+    s = month_summary(lines, first, discretionary, _cap(config), uncounted_categories(config))
     return MonthSummaryOut(
         month=first.strftime("%Y-%m"),
         income=s.income,
@@ -144,7 +144,7 @@ def categories(
         start, end = first, months_back(first, -1)
     last = end - dt.timedelta(days=1)
     lines = [to_line(r) for r in ledger.all_matching(Filters(date_from=start, date_to=last))]
-    spent = spending_by_category(lines, start, end, _uncounted(config))
+    spent = spending_by_category(lines, start, end, uncounted_categories(config))
     return CategoriesOut(
         period=period,
         start=start,
@@ -162,7 +162,7 @@ def trips(
     lines = [to_line(r) for r in ledger.all_matching(Filters())]
     return [
         TripTotalOut(tag=t.tag, spent=t.spent, first_day=t.first_day, last_day=t.last_day)
-        for t in trip_totals(lines, _uncounted(config))
+        for t in trip_totals(lines, uncounted_categories(config))
     ]
 
 

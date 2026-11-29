@@ -130,3 +130,20 @@ def test_categories_count_in_stats_unless_flagged_otherwise() -> None:
     categories = {c.name: c for c in load_config(EXAMPLE).categories}
     assert categories["🍝 Ristoranti"].stats is True  # the default
     assert categories["📊 Investimenti"].stats is False  # issue #106
+
+
+def _trajectory(d: dict) -> dict:  # type: ignore[type-arg]
+    rule: dict = next(r for r in d["rules"] if r["kind"] == "trajectory")  # type: ignore[type-arg]
+    return rule
+
+
+def test_example_trajectory_has_points_oldest_first() -> None:
+    config = load_config(EXAMPLE)
+    [rule] = [r for r in config.rules if r.kind == "trajectory"]
+    assert [str(p.date) for p in rule.points][:2] == ["2026-06-30", "2026-12-31"]
+
+
+def test_trajectory_points_out_of_order_rejected(cfg_dir: Path) -> None:
+    edit(cfg_dir, "rules.yaml", lambda d: _trajectory(d)["points"].reverse())
+    message = error_for(cfg_dir)
+    assert "rules.yaml" in message and "points" in message and "oldest first" in message

@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 
 import { mockApi, renderPage } from "@/test-utils";
 
@@ -43,13 +43,6 @@ const POSITIONS = {
 
 const plain = (s: string | null | undefined) => (s ?? "").replace(/\s/g, " ");
 
-beforeEach(() => {
-  try {
-    localStorage.clear();
-  } catch {
-    // no storage in this environment: nothing to clear
-  }
-});
 afterEach(() => vi.unstubAllGlobals());
 
 async function rows() {
@@ -67,7 +60,7 @@ function totalsRows() {
 
 it("shows quantity, average cost, last price, value and P/L", async () => {
   mockApi({ "/api/positions": POSITIONS });
-  renderPage(<Positions />, "/portafoglio");
+  renderPage(<Positions showP4 />, "/portafoglio");
 
   const { bond, etf } = await rows();
   expect(plain(bond?.textContent)).toContain("10.000"); // nominal
@@ -85,7 +78,7 @@ it("shows quantity, average cost, last price, value and P/L", async () => {
 
 it("totals per bucket and overall", async () => {
   mockApi({ "/api/positions": POSITIONS });
-  renderPage(<Positions />, "/portafoglio");
+  renderPage(<Positions showP4 />, "/portafoglio");
   await rows();
 
   const { p3, p4, total } = totalsRows();
@@ -95,14 +88,9 @@ it("totals per bucket and overall", async () => {
   expect(plain(total?.textContent)).toContain("+2,6%");
 });
 
-it("hides P4 value and P/L, and the overall total, and remembers it", async () => {
+it("hides P4 value and P/L, and the overall total", async () => {
   mockApi({ "/api/positions": POSITIONS });
-  const { unmount } = renderPage(<Positions />, "/portafoglio");
-  await rows();
-
-  const toggle = screen.getByRole("checkbox", { name: "Mostra valore e P/L di P4" });
-  expect(toggle).toBeChecked();
-  fireEvent.click(toggle);
+  renderPage(<Positions showP4={false} />, "/portafoglio");
 
   const { bond, etf } = await rows();
   expect(plain(etf?.textContent)).not.toContain("2.600,00 €");
@@ -113,15 +101,10 @@ it("hides P4 value and P/L, and the overall total, and remembers it", async () =
   expect(plain(p4?.textContent)).not.toContain("2.600,00 €");
   expect(plain(total?.textContent)).not.toContain("11.850,00 €");
   expect(total).toHaveTextContent("Nascosto");
-
-  unmount();
-  renderPage(<Positions />, "/portafoglio");
-  await rows();
-  expect(screen.getByRole("checkbox", { name: "Mostra valore e P/L di P4" })).not.toBeChecked();
 });
 
 it("says so when nothing is held", async () => {
   mockApi({});
-  renderPage(<Positions />, "/portafoglio");
+  renderPage(<Positions showP4 />, "/portafoglio");
   expect(await screen.findByText(/Nessuna posizione aperta/)).toBeInTheDocument();
 });

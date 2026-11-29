@@ -50,6 +50,14 @@ rules:
   - kind: trajectory
     bucket: P3
     warning_below: 2000
+    # The trajectory table of plan.md §7; the projection between two points is a straight line.
+    points:
+      - { date: 2026-06-30, value: 1000 }
+      - { date: 2026-12-31, value: 2500 }
+      - { date: 2027-12-31, value: 6500 }
+      - { date: 2028-12-31, value: 11000 }
+      - { date: 2029-12-31, value: 15800 }
+      - { date: 2030-12-31, value: 20500 }
     plan_section: ["7"]
 
   - kind: emergency_fund

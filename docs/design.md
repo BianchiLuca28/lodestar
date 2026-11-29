@@ -260,7 +260,7 @@ A LangGraph graph turns one inbound message into one draft:
 | Quarterly P3 order    | End of Jan/Apr/Jul/Oct: one order with the P3 cash on Fineco (contributions + coupons − orders placed)         | Plan §6.4 P3-3       |
 | Maturity reinvestment | A P3 bond that matured is reinvested within 30 days                                                           | Plan §6.4 P3-5       |
 | P3 horizon            | Every P3 bond matures on or before the expected house date; under 12 months away → new money to XEON          | Plan §6.4 P3-1, P3-2 |
-| P3 trajectory         | P3 value vs the projection for that date; warning when more than €3,000 below                                 | Plan §10             |
+| P3 trajectory         | P3 value vs the projection for that date (a straight line between the plan's points, copied into `rules.yaml`); warning when more than €3,000 below | Plan §10             |
 | Emergency fund        | P2 ≥ 7 months of average spending (12-month average)                                                          | Plan §6.3            |
 | Never touch P2/P4     | Any outflow from P2 or P4 raises a warning                                                                    | Plan §6.1            |
 | P4 review threshold   | P4 above €10,000 → ask whether to start EIMI (360 VWCE + 40 EIMI); never applied automatically                | Plan §6.5            |

@@ -407,6 +407,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/buckets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Buckets
+         * @description Each bucket's value today against its target in buckets.yaml.
+         */
+        get: operations["list_buckets_api_buckets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -498,13 +518,6 @@ export interface components {
             /** Total */
             total: string;
         };
-        /** BucketOut */
-        BucketOut: {
-            /** Id */
-            id: string;
-            /** Name */
-            name: string;
-        };
         /** BucketTotalsOut */
         BucketTotalsOut: {
             /** Cost */
@@ -517,6 +530,16 @@ export interface components {
             pnl_pct: string | null;
             /** Bucket */
             bucket: string;
+        };
+        /** BucketsOut */
+        BucketsOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Buckets */
+            buckets: components["schemas"]["lodestar__api__buckets__BucketOut"][];
         };
         /** CategoriesOut */
         CategoriesOut: {
@@ -561,7 +584,7 @@ export interface components {
             /** Categories */
             categories: components["schemas"]["CategoryOut"][];
             /** Buckets */
-            buckets: components["schemas"]["BucketOut"][];
+            buckets: components["schemas"]["lodestar__api__config__BucketOut"][];
         };
         /** DatabaseStatus */
         DatabaseStatus: {
@@ -893,6 +916,16 @@ export interface components {
             /** Value */
             value: string;
         };
+        /** PointOut */
+        PointOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Value */
+            value: string;
+        };
         /** PositionOut */
         PositionOut: {
             /** Instrument Id */
@@ -961,6 +994,22 @@ export interface components {
             price: string;
             /** Stale */
             stale: boolean;
+        };
+        /** TargetOut */
+        TargetOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "range" | "months_of_spending" | "goal";
+            /** Min */
+            min?: string | null;
+            /** Max */
+            max?: string | null;
+            /** Months */
+            months?: number | null;
+            /** Amount */
+            amount?: string | null;
         };
         /** TelegramStatus */
         TelegramStatus: {
@@ -1103,6 +1152,42 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** BucketOut */
+        lodestar__api__buckets__BucketOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Cash */
+            cash: string;
+            /** Investments */
+            investments: string;
+            /** Value */
+            value: string;
+            target: components["schemas"]["TargetOut"] | null;
+            /** Status */
+            status: ("ok" | "below" | "above") | null;
+            /** Monthly Spending */
+            monthly_spending: string | null;
+            /** Months Covered */
+            months_covered: string | null;
+            /** Needed */
+            needed: string | null;
+            /** Progress */
+            progress: string | null;
+            /** Projected */
+            projected: string | null;
+            /** Warning Below */
+            warning_below: string | null;
+            next_point: components["schemas"]["PointOut"] | null;
+        };
+        /** BucketOut */
+        lodestar__api__config__BucketOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
         };
     };
     responses: never;
@@ -2312,6 +2397,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_buckets_api_buckets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BucketsOut"];
                 };
             };
         };

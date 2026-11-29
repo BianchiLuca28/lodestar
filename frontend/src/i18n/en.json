@@ -226,7 +226,6 @@
     },
     "positions": {
       "title": "Positions",
-      "showP4": "Show P4 value and P/L",
       "hidden": "Hidden",
       "error": "Could not load the positions.",
       "empty": "No open positions: recorded trades will show up here.",
@@ -239,6 +238,27 @@
       "costNote": "Weighted average purchase price, fees excluded. Government bonds: quantity in nominal, prices in % of nominal. Without a price a position is worth what it cost.",
       "totals": "Totals by pillar",
       "total": "Total"
+    },
+    "buckets": {
+      "title": "Pillars",
+      "error": "Could not load the pillars.",
+      "status": {
+        "ok": "On track",
+        "below": "Below",
+        "above": "Above"
+      },
+      "split": "Accounts {{cash}} · Investments {{investments}}",
+      "noTarget": "No target: value only.",
+      "range": "Range {{min}} – {{max}}",
+      "noSpending": "Average spending not available yet: it needs one complete month.",
+      "monthsCovered": "Covers {{covered}} of {{months}} months of spending",
+      "averageSpending": "Average spending: {{amount}} a month (last complete months)",
+      "needed": "Needed: {{amount}}",
+      "goal": "Goal {{amount}} · {{progress}} reached",
+      "projected": "Trajectory today: {{amount}} (margin {{margin}})",
+      "nextPoint": "Next point: {{amount}} on {{date}}",
+      "asOf": "Balances and last prices on {{date}}; without a price an investment is worth what it cost.",
+      "showP4": "Show P4 value and P/L"
     }
   }
 }
