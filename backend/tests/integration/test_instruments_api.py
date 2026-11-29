@@ -62,6 +62,8 @@ def test_add_and_list(client: TestClient) -> None:
         "maturity": None,
         "coupon_rate": None,
         "coupon_dates": [],
+        "last_price": None,
+        "stale": False,
     }
     assert bond["coupon_dates"] == ["05-15", "11-15"]  # sorted
     assert bond["tax_rate"] == "0.125" and bond["price_symbol"] is None
@@ -142,3 +144,52 @@ def test_editing_into_an_invalid_state_is_422_and_changes_nothing(client: TestCl
 
 def test_editing_a_missing_instrument_is_404(client: TestClient) -> None:
     assert client.patch(f"{URL}/999", json={"name": "x"}).status_code == 404
+
+
+# Prices (issue #98)
+
+
+def test_a_manual_price_becomes_the_last_price(client: TestClient) -> None:
+    bond = add(client, BTP)
+    assert bond["last_price"] is None and bond["stale"] is False
+    response = client.post(
+        f"{URL}/{bond['id']}/prices", json={"date": "2026-11-27", "price": "98.4512"}
+    )
+    assert response.status_code == 201, response.text
+    [listed] = client.get(URL).json()
+    assert listed["last_price"] == {"date": "2026-11-27", "price": "98.4512", "source": "manual"}
+
+
+def test_an_old_price_is_stale(client: TestClient) -> None:
+    etf = add(client, VWCE)
+    client.post(f"{URL}/{etf['id']}/prices", json={"date": "2020-01-02", "price": "80"})
+    [listed] = client.get(URL).json()
+    assert listed["stale"] is True
+
+
+@pytest.mark.parametrize(
+    ("body", "field"),
+    [
+        ({"date": "2026-11-27", "price": "0"}, "price"),
+        ({"date": "2026-11-27", "price": "1.123456"}, "price"),
+        ({"date": "2999-01-01", "price": "10"}, "date"),
+    ],
+)
+def test_an_invalid_manual_price_is_422(
+    client: TestClient, body: dict[str, str], field: str
+) -> None:
+    etf = add(client, VWCE)
+    response = client.post(f"{URL}/{etf['id']}/prices", json=body)
+    assert response.status_code == 422 and response.json()["field"] == field
+
+
+def test_a_price_for_a_missing_instrument_is_404(client: TestClient) -> None:
+    body = {"date": "2026-11-27", "price": "10"}
+    assert client.post(f"{URL}/999/prices", json=body).status_code == 404
+
+
+def test_an_edit_answers_with_the_last_price(client: TestClient) -> None:
+    etf = add(client, VWCE)
+    client.post(f"{URL}/{etf['id']}/prices", json={"date": "2026-11-27", "price": "142"})
+    edited = client.patch(f"{URL}/{etf['id']}", json={"name": "VWCE"}).json()
+    assert edited["last_price"]["price"] == "142"
