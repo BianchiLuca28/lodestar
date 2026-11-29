@@ -97,6 +97,12 @@ The user's written financial plan, a markdown document the agent reads for conte
 A container of money with one purpose, horizon and risk level (e.g. liquidity, emergency fund, house, long term). Has a target amount and a monthly contribution.
 _Avoid_: pillar (in code), pot, envelope
 
+**Bucket value and status** (_Valore e stato del pilastro_):
+A bucket is worth the cash of its accounts (accounts.yaml) plus the market value of the positions whose instrument is in it (at cost while unpriced). Its status against the target in buckets.yaml: a range gives below, ok or above (P1); months of spending is ok when the value covers that many months of average spending over the last 12 complete months (P2); an amount shows progress and takes its status from the trajectory (P3); no target, no status (P4).
+
+**Trajectory** (_Traiettoria_):
+A bucket's projected value at some dates, copied from the plan into the `trajectory` rule's `points`. Between two points the projection is a straight line; before the first or after the last there is none. Below the trajectory means more than `warning_below` under it.
+
 **Rule** (_Regola_):
 A measurable check derived from the plan or set by the user, with thresholds in config (e.g. discretionary spending ≤ €700/month).
 
