@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { formatDate, formatPrice } from "@/lib/format";
 import { type AppConfig, useConfig } from "@/pages/movimenti/useTransactions";
 
+import { BucketCards } from "./BucketCards";
 import { InstrumentForm } from "./InstrumentForm";
 import { Positions } from "./Positions";
 import { PriceForm } from "./PriceForm";
@@ -13,6 +14,7 @@ import {
   useInstrumentMutations,
   useInstruments,
 } from "./useInstruments";
+import { useShowP4 } from "./useShowP4";
 
 type Editing =
   | { mode: "add" }
@@ -25,8 +27,8 @@ function bucketLabel(config: AppConfig | undefined, id: string): string {
   return bucket ? `${bucket.id} · ${bucket.name}` : id;
 }
 
-/** Portafoglio (design §8): positions with value and P/L (#100), then the instruments with
- * their price source and last price (#97, #98). */
+/** Portafoglio (design §8): buckets against target (#101), positions with value and P/L (#100),
+ * then the instruments with their price source and last price (#97, #98). */
 export function PortafoglioPage() {
   const { t } = useTranslation();
   const titleId = useId();
@@ -34,6 +36,7 @@ export function PortafoglioPage() {
   const instruments = useInstruments();
   const { create, update, addPrice } = useInstrumentMutations();
   const [editing, setEditing] = useState<Editing>(null);
+  const [showP4, setShowP4] = useShowP4();
 
   const source = (i: Instrument) => {
     const name = t(`portafoglio.priceProvider.${i.price_provider ?? "manual"}`);
@@ -93,7 +96,14 @@ export function PortafoglioPage() {
         />
       )}
 
-      <Positions />
+      <label className="mb-4 flex items-center gap-2 text-sm text-gray-600">
+        <input type="checkbox" checked={showP4} onChange={(e) => setShowP4(e.target.checked)} />
+        {t("portafoglio.buckets.showP4")}
+      </label>
+
+      <BucketCards showP4={showP4} />
+
+      <Positions showP4={showP4} />
 
       <h2 id={titleId} className="mb-2 text-lg font-semibold">
         {t("portafoglio.instruments")}

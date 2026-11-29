@@ -226,7 +226,6 @@
     },
     "positions": {
       "title": "Posizioni",
-      "showP4": "Mostra valore e P/L di P4",
       "hidden": "Nascosto",
       "error": "Impossibile caricare le posizioni.",
       "empty": "Nessuna posizione aperta: le operazioni registrate compariranno qui.",
@@ -239,6 +238,27 @@
       "costNote": "Prezzo medio di carico, commissioni escluse. Titoli di Stato: quantità in nominale, prezzi in % del nominale. Senza prezzo una posizione vale quanto è costata.",
       "totals": "Totali per pilastro",
       "total": "Totale"
+    },
+    "buckets": {
+      "title": "Pilastri",
+      "error": "Impossibile caricare i pilastri.",
+      "status": {
+        "ok": "In linea",
+        "below": "Sotto",
+        "above": "Sopra"
+      },
+      "split": "Conti {{cash}} · Investimenti {{investments}}",
+      "noTarget": "Nessun obiettivo: solo il valore.",
+      "range": "Intervallo {{min}} – {{max}}",
+      "noSpending": "Spesa media non ancora disponibile: serve almeno un mese completo.",
+      "monthsCovered": "Copre {{covered}} mesi di spesa su {{months}}",
+      "averageSpending": "Spesa media: {{amount}} al mese (ultimi mesi completi)",
+      "needed": "Servono {{amount}}",
+      "goal": "Obiettivo {{amount}} · {{progress}} raggiunto",
+      "projected": "Traiettoria oggi: {{amount}} (margine {{margin}})",
+      "nextPoint": "Prossimo punto: {{amount}} al {{date}}",
+      "asOf": "Saldi e ultimi prezzi al {{date}}; senza prezzo un investimento vale quanto è costato.",
+      "showP4": "Mostra valore e P/L di P4"
     }
   }
 }

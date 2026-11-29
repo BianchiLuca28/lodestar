@@ -49,6 +49,7 @@ export function mockApi(routes: Record<string, unknown>) {
     "/api/health": HEALTH,
     "/api/config": CONFIG,
     "/api/transactions": { items: [], total: 0 },
+    "/api/buckets": { date: "2026-11-29", buckets: [] },
     "/api/positions": {
       positions: [],
       buckets: [],

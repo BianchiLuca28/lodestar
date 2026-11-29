@@ -161,9 +161,14 @@ export function formatMonth(month: string): string {
 
 const quantity = new Intl.NumberFormat("it-IT", { maximumFractionDigits: 4, useGrouping: "always" });
 
+/** A plain Italian number: "10.000", "12,5", "2,1". */
+export function formatNumber(amount: string): string {
+  return quantity.format(Number(amount));
+}
+
 /** A position's quantity: bonds' nominal ("10.000") or ETF units ("12,5"). */
 export function formatQuantity(amount: string): string {
-  return quantity.format(Number(amount));
+  return formatNumber(amount);
 }
 
 const plus = (value: string) => (Number(value) > 0 ? "+" : "");

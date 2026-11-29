@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -13,26 +13,7 @@ import { cn } from "@/lib/utils";
 import { type AppConfig, useConfig } from "@/pages/movimenti/useTransactions";
 
 import { usePositions } from "./useInstruments";
-
-const HIDDEN_BUCKET = "P4"; // design §8: P4's value and P/L can be hidden
-const STORAGE_KEY = "lodestar.portafoglio.showP4";
-
-/** The choice is per browser; storage may be missing (private window), so it falls back to shown. */
-function readShown(): boolean {
-  try {
-    return localStorage.getItem(STORAGE_KEY) !== "false";
-  } catch {
-    return true;
-  }
-}
-
-function writeShown(shown: boolean): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, String(shown));
-  } catch {
-    // not remembered: the toggle still works for this visit
-  }
-}
+import { HIDDEN_BUCKET } from "./useShowP4";
 
 function bucketLabel(config: AppConfig | undefined, id: string): string {
   const bucket = config?.buckets.find((b) => b.id === id);
@@ -48,20 +29,14 @@ function pnlClass(amount: string | null): string | undefined {
 }
 
 /** Portafoglio's positions (design §8, issue #100): what is held, its value and P/L. */
-export function Positions() {
+export function Positions({ showP4 }: { showP4: boolean }) {
   const { t } = useTranslation();
   const titleId = useId();
   const totalsId = useId();
   const config = useConfig();
   const positions = usePositions();
-  const [shown, setShown] = useState(readShown);
-
-  const toggle = (next: boolean) => {
-    setShown(next);
-    writeShown(next);
-  };
   const masked = (bucket: string | null) =>
-    !shown && (bucket === null || bucket === HIDDEN_BUCKET);
+    !showP4 && (bucket === null || bucket === HIDDEN_BUCKET);
   const hidden = (
     <span className="text-gray-400">
       <span aria-hidden="true">•••</span>
@@ -72,15 +47,9 @@ export function Positions() {
   const data = positions.data;
   return (
     <section className="mb-8">
-      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id={titleId} className="text-lg font-semibold">
-          {t("portafoglio.positions.title")}
-        </h2>
-        <label className="flex items-center gap-2 text-sm text-gray-600">
-          <input type="checkbox" checked={shown} onChange={(e) => toggle(e.target.checked)} />
-          {t("portafoglio.positions.showP4")}
-        </label>
-      </div>
+      <h2 id={titleId} className="mb-2 text-lg font-semibold">
+        {t("portafoglio.positions.title")}
+      </h2>
       {positions.isError && <p className="text-red-700">{t("portafoglio.positions.error")}</p>}
       {positions.isPending && <p className="text-gray-500">{t("portafoglio.loading")}</p>}
       {data?.positions.length === 0 && (
