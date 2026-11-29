@@ -73,7 +73,7 @@ def test_the_isin_and_bucket_are_checked() -> None:
 
 def test_yfinance_needs_a_symbol_the_other_sources_none() -> None:
     assert field_of(replace(VWCE, price_symbol=None)) == "price_symbol:error.priceSymbolRequired"
-    for provider in ("tradegate", "borsa_italiana", "manual"):
+    for provider in ("borsa_italiana", "manual"):
         clean = validate_instrument(replace(VWCE, price_provider=provider), BUCKETS)
         assert clean.price_symbol is None  # dropped: these use the ISIN or nothing
 

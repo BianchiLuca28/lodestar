@@ -29,6 +29,13 @@ def fetch_from(newest: date | None, first_trade: date | None, today: date) -> da
     return newest + timedelta(days=1)
 
 
+def attempt_due(last_attempt: date | None, today: date) -> bool:
+    """Price pages are asked once a day at most: after a successful attempt, even one that
+    found nothing newer (a weekend), the next is tomorrow. A failed attempt isn't recorded,
+    so it is retried on the next cycle."""
+    return last_attempt is None or last_attempt < today
+
+
 def is_stale(price_date: date, today: date) -> bool:
     """Older than a week: shown as not up to date."""
     return today - price_date > STALE_AFTER

@@ -55,7 +55,7 @@ class InstrumentPatch(BaseModel):
 class PriceOut(BaseModel):
     date: dt.date
     price: Decimal  # ETFs: € per unit; bonds: % of nominal
-    source: str  # yfinance · tradegate · borsa_italiana · manual
+    source: str  # yfinance · borsa_italiana · manual
 
 
 class PriceIn(BaseModel):

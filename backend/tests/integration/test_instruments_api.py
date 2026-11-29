@@ -86,7 +86,7 @@ def test_edit_the_editable_fields(client: TestClient) -> None:
     bond = add(client, BTP | {"coupon_rate": None, "coupon_dates": []})
     patch = {
         "name": "BTP 2,5% 15/11/2032",
-        "price_provider": "tradegate",
+        "price_provider": "manual",
         "coupon_rate": "0.025",
         "coupon_dates": ["05-15", "11-15"],
     }

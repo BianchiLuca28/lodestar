@@ -14,9 +14,9 @@ from typing import Literal
 from lodestar.domain.errors import FieldError
 
 AssetClass = Literal["equity_etf", "money_market_etf", "govt_bond"]
-PriceProvider = Literal["yfinance", "tradegate", "borsa_italiana", "manual"]
+PriceProvider = Literal["yfinance", "borsa_italiana", "manual"]
 ASSET_CLASSES: tuple[AssetClass, ...] = ("equity_etf", "money_market_etf", "govt_bond")
-PRICE_PROVIDERS: tuple[PriceProvider, ...] = ("yfinance", "tradegate", "borsa_italiana", "manual")
+PRICE_PROVIDERS: tuple[PriceProvider, ...] = ("yfinance", "borsa_italiana", "manual")
 
 BOND: AssetClass = "govt_bond"
 BOND_TAX = Decimal("0.125")  # Italian and white-list government bonds

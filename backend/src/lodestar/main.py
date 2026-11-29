@@ -1,6 +1,6 @@
 """App factory. Run with: uvicorn --factory lodestar.main:create_app"""
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from zoneinfo import ZoneInfo
@@ -19,6 +19,7 @@ from lodestar.adapters.db.transactions_repo import TransactionRepository
 from lodestar.adapters.db.trips_repo import TripRepository
 from lodestar.adapters.embeddings import Embedder, OpenAICompatEmbedder
 from lodestar.adapters.llm import chat_model
+from lodestar.adapters.prices.borsa_italiana import BorsaItalianaProvider
 from lodestar.adapters.prices.yfinance import YFinanceProvider
 from lodestar.adapters.telegram import HttpTelegramClient
 from lodestar.ai.graphs.parse_message import ParseContext
@@ -53,7 +54,7 @@ def create_app(
     app_config: AppConfig | None = None,
     settings: Settings | None = None,
     embedder: Embedder | None = None,
-    price_provider: PriceProvider | None = None,
+    price_providers: Mapping[str, PriceProvider] | None = None,
 ) -> FastAPI:
     # An invalid config raises ConfigError here, so the app never starts half-configured.
     app_config = app_config or load_config(Settings.config_dir())
@@ -62,7 +63,10 @@ def create_app(
     migrate(db)
 
     folder = backup_folder(app_config, settings.data_dir)
-    prices_from = price_provider or YFinanceProvider()
+    prices_from = price_providers or {
+        "yfinance": YFinanceProvider(),
+        "borsa_italiana": BorsaItalianaProvider(),
+    }
     rome = ZoneInfo(app_config.settings.timezone)
     embed_model = app_config.settings.models.embed
     examples = ExampleIndex(
@@ -82,7 +86,8 @@ def create_app(
                 next_run_time=datetime.now(UTC),
                 id="backup",
             )
-        # Prices catch up the same way: an instrument is fetched when its price is over a day old.
+        # Prices catch up the same way: an instrument is fetched when its price is over a day
+        # old, once a day at most.
         scheduler.add_job(
             lambda: refresh_prices(
                 InstrumentRepository(app.state.engine),

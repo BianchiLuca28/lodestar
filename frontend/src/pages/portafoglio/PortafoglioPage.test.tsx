@@ -154,7 +154,7 @@ it("unreadable coupon dates are caught before sending", async () => {
 it("edits an instrument: ISIN and type are fixed, the rest is sent", async () => {
   const fetchMock = mockApi({
     "/api/instruments": [BTP, VWCE],
-    "PATCH /api/instruments": { ...BTP, price_provider: "tradegate" },
+    "PATCH /api/instruments": { ...BTP, price_provider: "manual" },
   });
   renderPage(<PortafoglioPage />, "/portafoglio");
 
@@ -166,7 +166,7 @@ it("edits an instrument: ISIN and type are fixed, the rest is sent", async () =>
   expect(within(f).getByLabelText("Date cedola")).toHaveValue("15/05, 15/11");
 
   fireEvent.change(within(f).getByLabelText("Fonte del prezzo"), {
-    target: { value: "tradegate" },
+    target: { value: "manual" },
   });
   fireEvent.click(within(f).getByRole("button", { name: "Salva" }));
 
@@ -177,7 +177,7 @@ it("edits an instrument: ISIN and type are fixed, the rest is sent", async () =>
     ticker: "BTP-15NV32",
     name: "BTP 15/11/2032",
     bucket: "P3",
-    price_provider: "tradegate",
+    price_provider: "manual",
     price_symbol: null,
     maturity: "2032-11-15",
     coupon_rate: "0.025",

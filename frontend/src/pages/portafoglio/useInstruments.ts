@@ -11,7 +11,7 @@ export type AssetClass = Instrument["asset_class"];
 export type PriceProvider = NonNullable<Instrument["price_provider"]>;
 
 export const ASSET_CLASSES: AssetClass[] = ["equity_etf", "money_market_etf", "govt_bond"];
-export const PRICE_PROVIDERS: PriceProvider[] = ["yfinance", "tradegate", "borsa_italiana", "manual"];
+export const PRICE_PROVIDERS: PriceProvider[] = ["yfinance", "borsa_italiana", "manual"];
 
 /** Every instrument, held or on the watchlist, by name. */
 export function useInstruments() {

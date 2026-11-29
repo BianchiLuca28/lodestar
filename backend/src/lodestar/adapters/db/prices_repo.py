@@ -8,8 +8,12 @@ from decimal import Decimal
 from sqlalchemy import Engine, func
 from sqlmodel import Session, col, select
 
-from lodestar.adapters.db.tables import PriceRow, Trade
+from lodestar.adapters.db.tables import AppState, PriceRow, Trade
 from lodestar.domain.prices import replaces
+
+
+def _attempt_key(instrument_id: int) -> str:
+    return f"prices.attempted_on.{instrument_id}"
 
 
 @dataclass(frozen=True)
@@ -66,3 +70,17 @@ class PriceRepository:
             query = select(func.min(Trade.date)).where(Trade.instrument_id == instrument_id)
             first: date | None = session.exec(query).one()
             return first
+
+    def attempted_on(self, instrument_id: int) -> date | None:
+        """The day of the last successful fetch attempt (app_state), if any."""
+        with Session(self._engine) as session:
+            row = session.get(AppState, _attempt_key(instrument_id))
+            return date.fromisoformat(row.value) if row else None
+
+    def mark_attempted(self, instrument_id: int, day: date) -> None:
+        key = _attempt_key(instrument_id)
+        with Session(self._engine) as session:
+            row = session.get(AppState, key) or AppState(key=key, value="")
+            row.value = day.isoformat()
+            session.add(row)
+            session.commit()
