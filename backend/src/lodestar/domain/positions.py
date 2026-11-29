@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
+from lodestar.domain.instruments import AssetClass
 from lodestar.domain.money import quantize
 from lodestar.domain.prices import STEP
 
@@ -32,7 +33,7 @@ class Held:
     """What the position needs to know about its instrument."""
 
     name: str
-    asset_class: str
+    asset_class: AssetClass
     bucket: str
 
 
@@ -46,7 +47,7 @@ class Quote:
 class Position:
     instrument_id: int
     name: str
-    asset_class: str
+    asset_class: AssetClass
     bucket: str
     quantity: Decimal
     average_price: Decimal  # same unit as the price
