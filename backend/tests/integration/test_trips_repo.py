@@ -70,6 +70,7 @@ def test_trips_expired_before_the_upgrade_are_not_announced(tmp_path: Path) -> N
     with closing(sqlite3.connect(db)) as conn:  # the database before migration 0010
         conn.execute("ALTER TABLE trips DROP COLUMN announced_at")
         conn.execute("ALTER TABLE transactions DROP COLUMN updated_at")
+        conn.execute("DROP TABLE prices")
         conn.execute("ALTER TABLE instruments DROP COLUMN price_symbol")
         conn.execute("UPDATE alembic_version SET version_num = '0009'")
         conn.commit()
