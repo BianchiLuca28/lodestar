@@ -36,4 +36,9 @@ def settings(tmp_path: Path) -> Settings:
 
 @pytest.fixture
 def app(example_config: AppConfig, settings: Settings) -> FastAPI:
-    return create_app(example_config, settings, HashingEmbedder(), NoPrices())
+    return create_app(
+        example_config,
+        settings,
+        HashingEmbedder(),
+        {"yfinance": NoPrices(), "borsa_italiana": NoPrices()},
+    )

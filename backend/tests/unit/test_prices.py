@@ -6,7 +6,13 @@ from decimal import Decimal
 import pytest
 
 from lodestar.domain.errors import FieldError
-from lodestar.domain.prices import fetch_from, is_stale, replaces, validate_manual_price
+from lodestar.domain.prices import (
+    attempt_due,
+    fetch_from,
+    is_stale,
+    replaces,
+    validate_manual_price,
+)
 
 TODAY = date(2026, 11, 30)  # a Monday
 
@@ -52,3 +58,9 @@ def test_a_manual_price_is_positive_and_not_in_the_future() -> None:
     with pytest.raises(FieldError) as exc:
         validate_manual_price(Decimal("10"), date(2026, 12, 1), TODAY)
     assert (exc.value.field, exc.value.key) == ("date", "error.futureDate")
+
+
+def test_one_attempt_a_day_at_most() -> None:
+    assert attempt_due(None, TODAY)
+    assert attempt_due(date(2026, 11, 29), TODAY)
+    assert not attempt_due(TODAY, TODAY)
