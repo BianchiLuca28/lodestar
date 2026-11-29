@@ -749,7 +749,7 @@ export interface components {
              * @default manual
              * @enum {string}
              */
-            price_provider: "yfinance" | "tradegate" | "borsa_italiana" | "manual";
+            price_provider: "yfinance" | "borsa_italiana" | "manual";
             /** Price Symbol */
             price_symbol?: string | null;
             /** Maturity */
@@ -782,7 +782,7 @@ export interface components {
              * @default manual
              * @enum {string}
              */
-            price_provider: "yfinance" | "tradegate" | "borsa_italiana" | "manual";
+            price_provider: "yfinance" | "borsa_italiana" | "manual";
             /** Price Symbol */
             price_symbol?: string | null;
             /** Maturity */
@@ -817,7 +817,7 @@ export interface components {
             /** Bucket */
             bucket?: string | null;
             /** Price Provider */
-            price_provider?: ("yfinance" | "tradegate" | "borsa_italiana" | "manual") | null;
+            price_provider?: ("yfinance" | "borsa_italiana" | "manual") | null;
             /** Price Symbol */
             price_symbol?: string | null;
             /** Maturity */

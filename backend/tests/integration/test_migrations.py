@@ -19,7 +19,7 @@ TABLES = {
     "transaction_embeddings",
     "prices",
 }
-HEAD = "0014"
+HEAD = "0015"
 
 
 def tables(db: Path) -> set[str]:
@@ -126,3 +126,20 @@ def test_0013_makes_imported_instruments_manual_and_keeps_them(tmp_path: Path) -
         "manual",
         None,
     )
+
+
+def test_0015_moves_tradegate_instruments_to_borsa_italiana(tmp_path: Path) -> None:
+    db = tmp_path / "lodestar.db"
+    migrate(db)
+    with sqlite3.connect(db) as conn:  # set to Tradegate in #97, before 0015
+        conn.execute(
+            "INSERT INTO instruments (ticker, isin, name, asset_class, tax_rate, bucket,"
+            " price_provider) VALUES ('BTP', 'IT0005494239', 'BTP', 'govt_bond', '0.125', 'P3',"
+            " 'tradegate')"
+        )
+        conn.execute("UPDATE alembic_version SET version_num = '0014'")
+    migrate(db)
+    with sqlite3.connect(db) as conn:
+        assert conn.execute("SELECT price_provider FROM instruments").fetchone() == (
+            "borsa_italiana",
+        )

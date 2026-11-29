@@ -193,7 +193,6 @@
     },
     "priceProvider": {
       "yfinance": "yfinance",
-      "tradegate": "Tradegate",
       "borsa_italiana": "Borsa Italiana",
       "manual": "Manual"
     },

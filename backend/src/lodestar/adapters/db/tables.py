@@ -75,7 +75,7 @@ class Instrument(SQLModel, table=True):
     name: str
     asset_class: str  # equity_etf · money_market_etf · govt_bond
     tax_rate: str  # Decimal as text, e.g. "0.125"
-    price_provider: str | None = "manual"  # yfinance · tradegate · borsa_italiana · manual
+    price_provider: str | None = "manual"  # yfinance · borsa_italiana · manual
     price_symbol: str | None = None  # yfinance only, e.g. VWCE.DE
     bucket: str
     maturity: dt.date | None = None
@@ -94,7 +94,7 @@ class PriceRow(SQLModel, table=True):
     instrument_id: int = Field(foreign_key="instruments.id", index=True)
     date: dt.date
     price: str  # Decimal as text, exact
-    source: str  # yfinance · tradegate · borsa_italiana · manual
+    source: str  # yfinance · borsa_italiana · manual
 
 
 class Trade(SQLModel, table=True):
