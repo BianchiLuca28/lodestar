@@ -458,6 +458,13 @@ export interface components {
             /** Total */
             total: string;
         };
+        /** BucketOut */
+        BucketOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
         /** CategoriesOut */
         CategoriesOut: {
             /**
@@ -500,6 +507,8 @@ export interface components {
             accounts: components["schemas"]["AccountOut"][];
             /** Categories */
             categories: components["schemas"]["CategoryOut"][];
+            /** Buckets */
+            buckets: components["schemas"]["BucketOut"][];
         };
         /** DatabaseStatus */
         DatabaseStatus: {

@@ -22,6 +22,11 @@ export const CONFIG = {
     { name: "🍝 Ristoranti", discretionary: true, subcategories: ["Pizzeria"] },
     { name: "💰 Stipendio", discretionary: false, subcategories: [] },
   ],
+  buckets: [
+    { id: "P1", name: "Liquidità" },
+    { id: "P3", name: "Casa" },
+    { id: "P4", name: "Lungo termine" },
+  ],
 };
 
 type Handler = (url: URL, init?: RequestInit) => unknown;

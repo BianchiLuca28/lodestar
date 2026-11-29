@@ -123,6 +123,10 @@ A Telegram message sent when a specific rule changes status or something becomes
 **Instrument** (_Strumento_):
 A security the user can hold: ETF, government bond, money-market ETF. Has an asset class, a tax rate and a price source.
 
+**Price source** (_Fonte del prezzo_):
+Where an instrument's price comes from: yfinance (with its Yahoo symbol, e.g. VWCE.DE), Tradegate or Borsa Italiana (by ISIN), or manual entry. Imported instruments start as manual.
+_Avoid_: provider (in UI), feed
+
 **Trade** (_Operazione_):
 A buy or sell of an instrument on a date, with quantity, price and fees. Each trade has a matching cash transaction.
 

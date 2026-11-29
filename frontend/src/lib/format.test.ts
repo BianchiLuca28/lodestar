@@ -1,10 +1,14 @@
 import {
+  formatCouponDates,
   formatDate,
+  fractionToPercent,
   formatMoney,
   formatMonth,
   formatPercent,
   formatSignedMoney,
   parseAmount,
+  parseCouponDates,
+  percentToFraction,
   todayRome,
 } from "./format";
 
@@ -73,5 +77,38 @@ describe("formatMonth", () => {
   it("names the month in Italian", () => {
     expect(formatMonth("2026-03")).toBe("marzo 2026");
     expect(formatMonth("2025-12")).toBe("dicembre 2025");
+  });
+});
+
+describe("percent and fraction strings", () => {
+  it("turns a typed percentage into an exact API fraction", () => {
+    expect(percentToFraction("2,5")).toBe("0.025");
+    expect(percentToFraction("3.25")).toBe("0.0325");
+    expect(percentToFraction("12")).toBe("0.12");
+    expect(percentToFraction(" 0,125 ")).toBe("0.00125");
+    expect(percentToFraction("abc")).toBeNull();
+    expect(percentToFraction("")).toBeNull();
+  });
+
+  it("shows an API fraction as an Italian percentage for the input", () => {
+    expect(fractionToPercent("0.025")).toBe("2,5");
+    expect(fractionToPercent("0.0325")).toBe("3,25");
+    expect(fractionToPercent("0.12")).toBe("12");
+    expect(fractionToPercent("0.00125")).toBe("0,125");
+  });
+});
+
+describe("coupon dates", () => {
+  it("reads day/month pairs typed the Italian way", () => {
+    expect(parseCouponDates("15/05, 15/11")).toEqual(["05-15", "11-15"]);
+    expect(parseCouponDates("1/2")).toEqual(["02-01"]);
+    expect(parseCouponDates("")).toEqual([]);
+    expect(parseCouponDates("15-05")).toBeNull();
+    expect(parseCouponDates("15/05, maggio")).toBeNull();
+  });
+
+  it("shows API month-day pairs as day/month", () => {
+    expect(formatCouponDates(["05-15", "11-15"])).toBe("15/05, 15/11");
+    expect(formatCouponDates([])).toBe("");
   });
 });
