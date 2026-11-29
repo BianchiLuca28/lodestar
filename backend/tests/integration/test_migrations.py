@@ -104,7 +104,8 @@ def test_0013_makes_imported_instruments_manual_and_keeps_them(tmp_path: Path) -
         conn.execute("ALTER TABLE instruments DROP COLUMN price_symbol")
         conn.execute(
             "INSERT INTO instruments (ticker, isin, name, asset_class, tax_rate, bucket)"
-            " VALUES ('VWCE', 'IE00BK5BQT80', 'Vanguard FTSE All-World', 'equity_etf', '0.26', 'P4')"
+            " VALUES ('VWCE', 'IE00BK5BQT80', 'Vanguard FTSE All-World', 'equity_etf',"
+            " '0.26', 'P4')"
         )
         conn.execute("UPDATE alembic_version SET version_num = '0012'")
     migrate(db)
