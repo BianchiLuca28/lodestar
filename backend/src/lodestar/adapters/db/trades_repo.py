@@ -8,8 +8,9 @@ from sqlalchemy import Engine
 from sqlmodel import Session, col, select
 
 from lodestar.adapters.db.tables import BalanceCheck, Instrument, Trade, Transaction
-from lodestar.adapters.db.transactions_repo import new_row
+from lodestar.adapters.db.transactions_repo import edit_row, new_row
 from lodestar.domain.errors import Conflict, NotFound
+from lodestar.domain.ledger import LineInput
 from lodestar.domain.money import from_cents, to_cents
 from lodestar.domain.positions import TradeLine
 from lodestar.domain.trades import TradeLines, TradeSpec
@@ -51,17 +52,10 @@ def line_ids(row: Trade) -> list[int]:
     return [i for i in ids if i is not None]
 
 
-def write_trade(
-    session: Session, row: Trade, spec: TradeSpec, lines: TradeLines, source: str
-) -> None:
-    """Sets the trade's fields and writes the lines it owns (not committed)."""
-    written = {
-        kind: new_row(line, source)
-        for kind, line in (("cash", lines.cash), ("fees", lines.fees), ("taxes", lines.taxes))
-        if line is not None
-    }
-    session.add_all(written.values())
-    session.flush()
+KINDS = ("cash", "fees", "taxes")
+
+
+def _set_fields(row: Trade, spec: TradeSpec, ids: dict[str, int | None]) -> None:
     row.date = spec.date
     row.instrument_id = spec.instrument_id
     row.side = spec.side
@@ -71,11 +65,57 @@ def write_trade(
     row.fees_cents = to_cents(spec.fees)
     row.taxes_cents = to_cents(spec.taxes)
     row.account = spec.account
-    row.transaction_id = written["cash"].id
-    row.fees_transaction_id = written["fees"].id if "fees" in written else None
-    row.taxes_transaction_id = written["taxes"].id if "taxes" in written else None
+    row.transaction_id = ids["cash"]
+    row.fees_transaction_id = ids["fees"]
+    row.taxes_transaction_id = ids["taxes"]
     row.owns_lines = True
+
+
+def _by_kind(lines: TradeLines) -> dict[str, LineInput | None]:
+    return {"cash": lines.cash, "fees": lines.fees, "taxes": lines.taxes}
+
+
+def write_trade(
+    session: Session, row: Trade, spec: TradeSpec, lines: TradeLines, source: str
+) -> None:
+    """Sets the trade's fields and writes new lines for it (not committed)."""
+    written = {k: new_row(line, source) for k, line in _by_kind(lines).items() if line is not None}
+    session.add_all(written.values())
+    session.flush()
+    _set_fields(row, spec, {k: written[k].id if k in written else None for k in KINDS})
     session.add(row)
+
+
+def rewrite_trade(session: Session, row: Trade, spec: TradeSpec, lines: TradeLines) -> None:
+    """An edited trade: its lines change in place (same id, same creation date); a fees or
+    taxes line is added or removed only when that amount appears or goes (not committed)."""
+    current = {
+        "cash": row.transaction_id,
+        "fees": row.fees_transaction_id,
+        "taxes": row.taxes_transaction_id,
+    }
+    ids: dict[str, int | None] = {}
+    gone: list[Transaction] = []
+    for kind, line in _by_kind(lines).items():
+        old = session.get(Transaction, current[kind]) if current[kind] is not None else None
+        if line is None:
+            if old is not None:
+                gone.append(old)
+            ids[kind] = None
+        elif old is not None:
+            edit_row(old, line)
+            session.add(old)
+            ids[kind] = old.id
+        else:
+            new = new_row(line, "manual")
+            session.add(new)
+            session.flush()
+            ids[kind] = new.id
+    _set_fields(row, spec, ids)
+    session.add(row)
+    session.flush()  # the trade lets go of the lines that go
+    for old in gone:
+        session.delete(old)
 
 
 class TradeRepository:
@@ -124,13 +164,11 @@ class TradeRepository:
             return row.id
 
     def update(self, trade_id: int, spec: TradeSpec, lines: TradeLines) -> None:
-        """The trade's new fields; its old lines are replaced by the new ones, all or nothing."""
+        """The trade's new fields and its lines rewritten in place, all or nothing."""
         with Session(self._engine) as session:
             row = self._row(session, trade_id)
-            old = self._releasable(session, row)
-            write_trade(session, row, spec, lines, "manual")
-            session.flush()
-            self._delete_lines(session, old)
+            self._releasable(session, row)
+            rewrite_trade(session, row, spec, lines)
             session.commit()
 
     def delete(self, trade_id: int) -> None:

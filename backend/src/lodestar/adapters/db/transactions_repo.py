@@ -89,6 +89,12 @@ def _apply(line: LineInput, row: Transaction) -> None:
     row.exclude_from_stats = line.exclude_from_stats
 
 
+def edit_row(row: Transaction, line: LineInput) -> None:
+    """An existing line takes new values; an edit moves updated_at past created_at."""
+    _apply(line, row)
+    row.updated_at = datetime.now(UTC)
+
+
 def _filtered(filters: Filters) -> SelectOfScalar[Transaction]:
     query = select(Transaction)
     if filters.date_from:

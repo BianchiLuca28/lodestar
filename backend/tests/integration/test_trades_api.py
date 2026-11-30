@@ -251,3 +251,26 @@ def test_an_edit_is_previewed_and_checked_without_the_trade_itself(
 
 def test_editing_a_missing_trade_is_404(client: TestClient, vwce: int) -> None:
     assert client.put(f"{URL}/999", json=etf(vwce, "buy", "1")).status_code == 404
+
+
+def test_an_edit_keeps_the_lines_and_adds_or_removes_only_fees_and_taxes(
+    client: TestClient, vwce: int
+) -> None:
+    add(client, etf(vwce, "buy", "10", day="2026-10-05"))
+    sale = add(client, etf(vwce, "sell", "4", fees="2.95"))
+
+    def sale_lines() -> dict[str, dict[str, Any]]:
+        return {
+            line["subcategory"]: line for line in lines(client) if line["trade_id"] == sale["id"]
+        }
+
+    before = sale_lines()
+    assert set(before) == {"ETF", "Commissioni"}
+    edited = etf(vwce, "sell", "4", price="125", taxes="10.40")  # no fees now, taxes instead
+    assert client.put(f"{URL}/{sale['id']}", json=edited).status_code == 200
+    after = sale_lines()
+    assert set(after) == {"ETF", "Imposte"}
+    cash_before, cash_after = before["ETF"], after["ETF"]
+    assert cash_after["id"] == cash_before["id"]  # the same line, changed in place
+    assert cash_after["created_at"] == cash_before["created_at"]
+    assert cash_after["amount"] == "500.00"
