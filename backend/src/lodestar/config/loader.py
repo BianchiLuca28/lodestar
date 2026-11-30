@@ -57,6 +57,32 @@ def plan_sections(plan: str) -> set[str]:
     return set(_HEADING.findall(plan))
 
 
+def _trade_categories(cfg: AppConfig) -> Iterator[str]:
+    """The categories trades write to exist; fees and taxes count as spending (issue #102)."""
+    categories = {c.name: c for c in cfg.categories}
+    portfolio = cfg.settings.portfolio
+    cash = portfolio.trade_cash
+    where = "settings.yaml → portfolio.trade_cash"
+    if cash.category not in categories:
+        yield f"{where}.category: unknown category {cash.category!r}"
+    else:
+        known = categories[cash.category].subcategories
+        for asset_class, sub in cash.subcategories.items():
+            if sub not in known:
+                yield f"{where}.subcategories.{asset_class}: {cash.category} has no {sub!r}"
+    for field in ("trade_fees", "trade_taxes"):
+        line = getattr(portfolio, field)
+        where = f"settings.yaml → portfolio.{field}"
+        category = categories.get(line.category)
+        if category is None:
+            yield f"{where}.category: unknown category {line.category!r}"
+            continue
+        if not category.stats:
+            yield f"{where}.category: {line.category} has stats: false, but this counts as spending"
+        if line.subcategory is not None and line.subcategory not in category.subcategories:
+            yield f"{where}.subcategory: {line.category} has no {line.subcategory!r}"
+
+
 def _cross_check(cfg: AppConfig) -> Iterator[str]:
     buckets = {b.id for b in cfg.buckets}
     accounts = {a.name for a in cfg.accounts}
@@ -80,6 +106,7 @@ def _cross_check(cfg: AppConfig) -> Iterator[str]:
     trade_account = cfg.settings.portfolio.trade_account
     if trade_account not in accounts:
         yield f"settings.yaml → portfolio.trade_account: unknown account {trade_account!r}"
+    yield from _trade_categories(cfg)
     imp = cfg.settings.initial_import
     for label, mapping in [*imp.asset_classes.items(), *imp.instruments.items()]:
         if mapping.bucket not in buckets:

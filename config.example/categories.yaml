@@ -41,6 +41,9 @@ categories:
     discretionary: false
     stats: false
     subcategories: [Bond, ETF, Commissioni, Cedole]
+  - name: 🏦 Banca
+    discretionary: false
+    subcategories: [Commissioni, Imposte, Bolli]
   - name: ❓ Varie
     discretionary: false
     subcategories: []
