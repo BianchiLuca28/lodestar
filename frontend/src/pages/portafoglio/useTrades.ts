@@ -6,24 +6,14 @@ import { request, send } from "@/pages/movimenti/useTransactions";
 export type Trade = components["schemas"]["TradeOut"];
 export type TradeInput = components["schemas"]["TradeIn"];
 export type TradePreview = components["schemas"]["PreviewOut"];
-export type LinkedLine = components["schemas"]["LinkedLineOut"];
 
 /** Every trade, newest first (#102). */
 export function useTrades() {
   return useQuery({ queryKey: ["trades"], queryFn: () => request<Trade[]>("/api/trades") });
 }
 
-/** Ledger lines that could already hold a trade's cash, closest to its date first. */
-export function useLinkable(date: string, side: string, account: string, enabled: boolean) {
-  const params = new URLSearchParams({ date, side, account });
-  return useQuery({
-    queryKey: ["trades", "linkable", date, side, account],
-    queryFn: () => request<LinkedLine[]>(`/api/trades/linkable?${params.toString()}`),
-    enabled: enabled && date !== "",
-  });
-}
-
-/** Preview, add and delete. A trade moves cash, positions and buckets, so all of them reload. */
+/** Preview, add, edit and delete. A trade owns its ledger lines (ADR 0023): it moves cash,
+ * positions and buckets, so all of them reload. */
 export function useTradeMutations() {
   const client = useQueryClient();
   const onSuccess = () =>
@@ -34,11 +24,22 @@ export function useTradeMutations() {
     );
   return {
     preview: useMutation({
-      mutationFn: (input: TradeInput) =>
-        send<TradePreview>("POST", "/api/trades/preview", input),
+      mutationFn: ({ input, replacing }: { input: TradeInput; replacing?: number }) =>
+        send<TradePreview>(
+          "POST",
+          replacing === undefined
+            ? "/api/trades/preview"
+            : `/api/trades/preview?replacing=${String(replacing)}`,
+          input,
+        ),
     }),
     create: useMutation({
       mutationFn: (input: TradeInput) => send<Trade>("POST", "/api/trades", input),
+      onSuccess,
+    }),
+    update: useMutation({
+      mutationFn: ({ id, input }: { id: number; input: TradeInput }) =>
+        send<Trade>("PUT", `/api/trades/${String(id)}`, input),
       onSuccess,
     }),
     remove: useMutation({

@@ -88,7 +88,10 @@
       "csv": "CSV",
       "xlsx": "Excel"
     },
-    "sortBy": "Ordina per {{column}}"
+    "sortBy": "Ordina per {{column}}",
+    "fromTrade": "da Portafoglio",
+    "fromTradeOpen": "Movimento di un'operazione: apri Portafoglio per modificarla",
+    "fromTradeHint": "Generato da un'operazione: si modifica da Portafoglio"
   },
   "error": {
     "domain": "Operazione non valida.",
@@ -120,11 +123,10 @@
     "accruedBondsOnly": "Il rateo esiste solo per i titoli di Stato.",
     "taxesSellsOnly": "Le imposte trattenute si inseriscono solo per una vendita.",
     "unknownInstrument": "Strumento sconosciuto.",
-    "invalidLink": "Questo movimento non può contenere l'operazione: deve uscire dal conto (acquisto) o entrarvi (vendita) e non appartenere a un'altra operazione.",
-    "chooseLinkedLine": "Scegli il movimento già nel registro.",
     "tradeNeededBySell": "Una vendita successiva ha bisogno di questo acquisto: elimina prima la vendita.",
     "tradeLinkedToBalanceCheck": "Un movimento di questa operazione è usato da una verifica saldo: non può essere eliminata.",
-    "linkedToTrade": "Questo movimento appartiene a un'operazione: eliminala da Portafoglio."
+    "tradeLine": "Questo movimento appartiene a un'operazione: modificala o eliminala da Portafoglio.",
+    "tradeNotConverted": "Questa operazione importata va prima convertita: esegui una volta make own-trades."
   },
   "inbox": {
     "loading": "Caricamento…",
@@ -296,18 +298,12 @@
       "feesHint": "Commissioni e bolli, in €; contano come spesa",
       "taxes": "Imposte",
       "taxesHint": "Trattenute dal broker sulla vendita, in €",
-      "alreadyInLedger": "Il movimento è già nel registro (non scrivere nuove righe)",
-      "linkedLine": "Movimento già nel registro",
-      "linkedHint": "Righe dello stesso conto entro 7 giorni, nella direzione giusta",
-      "noLinkable": "Nessun movimento adatto entro 7 giorni.",
-      "chooseLine": "Scegli…",
       "continue": "Continua",
       "confirm": "Conferma",
       "back": "Modifica",
       "preview": "Anteprima",
       "value": "Controvalore: {{amount}}",
       "willWrite": "Salvando verranno scritte queste righe nel registro:",
-      "willLink": "Nessuna nuova riga: l'operazione si collega a",
       "kind": {
         "cash": "Movimento",
         "fees": "Commissioni",
@@ -317,11 +313,12 @@
       "out": "da {{account}}",
       "in": "su {{account}}",
       "valueColumn": "Controvalore",
-      "linkedBadge": "collegata",
       "delete": "Elimina",
       "deleteOne": "Elimina operazione {{name}} del {{date}}",
       "confirmDelete": "Eliminare l'operazione? Anche i suoi movimenti (importo, commissioni, imposte) verranno eliminati dal registro.",
-      "confirmDeleteLinked": "Eliminare l'operazione? Il movimento collegato resta nel registro."
+      "editLabel": "Modifica operazione",
+      "editOne": "Modifica operazione {{name}} del {{date}}",
+      "willRewrite": "Salvando, i movimenti dell'operazione nel registro verranno sostituiti da questi:"
     }
   }
 }

@@ -10,8 +10,8 @@ import { type Trade, useTradeMutations, useTrades } from "./useTrades";
 const cell = "py-1 pr-3";
 const number = `${cell} text-right tabular-nums`;
 
-/** Every trade, newest first; deleting one removes the lines it wrote (issue #102). */
-export function TradesLog() {
+/** Every trade, newest first; edit or delete one, and its ledger lines follow (#102, #122). */
+export function TradesLog({ onEdit }: { onEdit: (trade: Trade) => void }) {
   const { t } = useTranslation();
   const titleId = useId();
   const trades = useTrades();
@@ -57,14 +57,7 @@ export function TradesLog() {
               {trades.data.map((trade) => (
                 <tr key={trade.id} className="border-t border-gray-100">
                   <td className={`${cell} tabular-nums`}>{formatDate(trade.date)}</td>
-                  <td className={cell}>
-                    {trade.name}
-                    {!trade.owns_lines && (
-                      <span className="ml-1 rounded bg-gray-100 px-1 text-xs text-gray-600">
-                        {t("portafoglio.trades.linkedBadge")}
-                      </span>
-                    )}
-                  </td>
+                  <td className={cell}>{trade.name}</td>
                   <td className={cell}>{t(`portafoglio.trades.${trade.side}`)}</td>
                   <td className={number}>{formatQuantity(trade.quantity)}</td>
                   <td className={number}>{formatPrice(trade.price, trade.asset_class)}</td>
@@ -73,7 +66,18 @@ export function TradesLog() {
                   <td className={number}>{money(trade.fees)}</td>
                   <td className={number}>{money(trade.taxes)}</td>
                   <td className={cell}>{trade.account}</td>
-                  <td className="py-1 text-right">
+                  <td className="space-x-3 py-1 text-right whitespace-nowrap">
+                    <button
+                      type="button"
+                      aria-label={t("portafoglio.trades.editOne", {
+                        name: trade.name,
+                        date: formatDate(trade.date),
+                      })}
+                      onClick={() => onEdit(trade)}
+                      className="text-blue-700 hover:underline"
+                    >
+                      {t("portafoglio.edit")}
+                    </button>
                     <button
                       type="button"
                       aria-label={t("portafoglio.trades.deleteOne", {
@@ -94,11 +98,7 @@ export function TradesLog() {
       )}
       {deleting && (
         <ConfirmDialog
-          message={t(
-            deleting.owns_lines
-              ? "portafoglio.trades.confirmDelete"
-              : "portafoglio.trades.confirmDeleteLinked",
-          )}
+          message={t("portafoglio.trades.confirmDelete")}
           confirmLabel={t("portafoglio.trades.delete")}
           error={deleteError}
           busy={remove.isPending}

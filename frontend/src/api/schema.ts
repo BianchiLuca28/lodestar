@@ -462,7 +462,8 @@ export interface paths {
         put?: never;
         /**
          * Preview Trade
-         * @description The lines saving would write, computed and validated, nothing stored.
+         * @description The lines saving would write, computed and validated, nothing stored. `replacing`: the
+         *     trade being edited.
          */
         post: operations["preview_trade_api_trades_preview_post"];
         delete?: never;
@@ -479,34 +480,17 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
+        /**
+         * Edit Trade
+         * @description The trade changed and its lines rewritten, in one database transaction.
+         */
+        put: operations["edit_trade_api_trades__trade_id__put"];
         post?: never;
         /**
          * Delete Trade
-         * @description The trade and the lines it wrote; a linked or imported line stays in the ledger.
+         * @description The trade and its lines.
          */
         delete: operations["delete_trade_api_trades__trade_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/trades/linkable": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Linkable Lines
-         * @description Ledger lines within a week of the trade that could already hold its cash, closest first;
-         *     lines another trade wrote are left out.
-         */
-        get: operations["linkable_lines_api_trades_linkable_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -997,28 +981,6 @@ export interface components {
             /** Exclude From Stats */
             exclude_from_stats: boolean;
         };
-        /** LinkedLineOut */
-        LinkedLineOut: {
-            /** Id */
-            id: number;
-            /**
-             * Date
-             * Format: date
-             */
-            date: string;
-            /** Amount */
-            amount: string;
-            /** From Account */
-            from_account: string | null;
-            /** To Account */
-            to_account: string | null;
-            /** Category */
-            category: string;
-            /** Subcategory */
-            subcategory: string | null;
-            /** Note */
-            note: string | null;
-        };
         /** LlmStatus */
         LlmStatus: {
             /** Reachable */
@@ -1103,7 +1065,6 @@ export interface components {
             value: string;
             /** Lines */
             lines: components["schemas"]["LineOut"][];
-            linked: components["schemas"]["LinkedLineOut"] | null;
         };
         /** PriceIn */
         PriceIn: {
@@ -1212,8 +1173,6 @@ export interface components {
              * @default 0.00
              */
             taxes: number | string;
-            /** Linked Transaction Id */
-            linked_transaction_id?: number | null;
         };
         /** TradeOut */
         TradeOut: {
@@ -1249,10 +1208,6 @@ export interface components {
             taxes: string;
             /** Account */
             account: string;
-            /** Owns Lines */
-            owns_lines: boolean;
-            /** Transaction Id */
-            transaction_id: number | null;
         };
         /** TransactionIn */
         TransactionIn: {
@@ -1317,6 +1272,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Trade Id */
+            trade_id?: number | null;
         };
         /** TransactionPage */
         TransactionPage: {
@@ -2744,7 +2701,9 @@ export interface operations {
     };
     preview_trade_api_trades_preview_post: {
         parameters: {
-            query?: never;
+            query?: {
+                replacing?: number | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -2793,7 +2752,7 @@ export interface operations {
             };
         };
     };
-    delete_trade_api_trades__trade_id__delete: {
+    edit_trade_api_trades__trade_id__put: {
         parameters: {
             query?: never;
             header?: never;
@@ -2802,14 +2761,20 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TradeIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
-            204: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["TradeOut"];
+                };
             };
             /** @description Not Found */
             404: {
@@ -2840,27 +2805,23 @@ export interface operations {
             };
         };
     };
-    linkable_lines_api_trades_linkable_get: {
+    delete_trade_api_trades__trade_id__delete: {
         parameters: {
-            query: {
-                date: string;
-                side: "buy" | "sell";
-                account?: string | null;
-            };
+            query?: never;
             header?: never;
-            path?: never;
+            path: {
+                trade_id: number;
+            };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["LinkedLineOut"][];
-                };
+                content?: never;
             };
             /** @description Not Found */
             404: {
