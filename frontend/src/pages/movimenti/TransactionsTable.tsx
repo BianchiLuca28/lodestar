@@ -1,6 +1,7 @@
 import { createColumnHelper, flexRender, getCoreRowModel, useReactTable } from "@tanstack/react-table";
 import { type ReactNode, useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 
 import { formatDate, formatSignedMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -134,16 +135,37 @@ export function TransactionsTable({
       column.display({
         id: "actions",
         header: () => <span className="sr-only">{t("movimenti.actions")}</span>,
-        cell: (c) => (
-          <div className="flex justify-end gap-2 whitespace-nowrap text-xs">
-            <button type="button" className="text-blue-700" onClick={() => onEdit(c.row.original)}>
-              {t("movimenti.edit")}
-            </button>
-            <button type="button" className="text-red-700" onClick={() => onDelete(c.row.original)}>
-              {t("movimenti.delete")}
-            </button>
-          </div>
-        ),
+        cell: (c) =>
+          // A trade's lines change only through the trade, on Portafoglio (ADR 0023).
+          c.row.original.trade_id != null ? (
+            <div className="flex justify-end whitespace-nowrap text-xs">
+              <Link
+                to="/portafoglio"
+                className="rounded bg-gray-100 px-1 text-gray-700 hover:underline"
+                aria-label={t("movimenti.fromTradeOpen")}
+                title={t("movimenti.fromTradeHint")}
+              >
+                {t("movimenti.fromTrade")}
+              </Link>
+            </div>
+          ) : (
+            <div className="flex justify-end gap-2 whitespace-nowrap text-xs">
+              <button
+                type="button"
+                className="text-blue-700"
+                onClick={() => onEdit(c.row.original)}
+              >
+                {t("movimenti.edit")}
+              </button>
+              <button
+                type="button"
+                className="text-red-700"
+                onClick={() => onDelete(c.row.original)}
+              >
+                {t("movimenti.delete")}
+              </button>
+            </div>
+          ),
       }),
     ],
     [t, onEdit, onDelete],

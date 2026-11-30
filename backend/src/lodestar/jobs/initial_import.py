@@ -7,16 +7,24 @@ import argparse
 import sys
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from decimal import Decimal
 from pathlib import Path
 
 from lodestar.adapters.db.engine import db_path, make_engine, migrate
 from lodestar.adapters.db.initial_import_repo import write_import
 from lodestar.adapters.db.transactions_repo import TransactionRepository
 from lodestar.adapters.loaders.base import UnsupportedFile, loader_for
-from lodestar.config.catalog import catalog_of
+from lodestar.config.catalog import catalog_of, trade_categories_of
 from lodestar.config.loader import ConfigError, load_config
 from lodestar.domain.import_report import ImportSummary, format_report, summarize
-from lodestar.domain.portfolio import InstrumentInput, TradeInput, link_trades
+from lodestar.domain.money import quantize
+from lodestar.domain.portfolio import (
+    InstrumentInput,
+    OwnedImport,
+    TradeInput,
+    link_trades,
+    own_imported,
+)
 
 EXIT_OK, EXIT_INVALID, EXIT_NOT_EMPTY = 0, 1, 2
 
@@ -47,21 +55,29 @@ def run_import(path: Path, config_dir: Path, data_dir: Path, dry_run: bool) -> I
             )
         result = loader_for(path, config.settings).load(path, catalog)
         links = link_trades(result.trades, result.rows)
+        owned = own_imported(
+            result.rows,
+            result.trades,
+            links,
+            result.instruments,
+            trade_categories_of(config),
+            config.settings.ledger.adjustment_category,
+        )
         outcome = ImportOutcome(
             summarize([*result.rows, *result.adjustments]),
             [str(e) for e in result.errors],
-            _portfolio_notes(result.instruments, result.trades, links, result.skipped),
+            _portfolio_notes(result.instruments, result.trades, owned, result.skipped),
         )
         if not dry_run and not outcome.errors:
             created = result.created_at or [None] * len(result.rows)
             written = write_import(
                 engine,
-                result.rows,
-                created,
-                result.adjustments,
+                [result.rows[i] for i in owned.kept],
+                [created[i] for i in owned.kept],
+                [*result.adjustments, *owned.differences],
                 result.instruments,
                 result.trades,
-                links,
+                owned.trade_lines,
             )
             outcome.written = written.lines
         return outcome
@@ -72,18 +88,31 @@ def run_import(path: Path, config_dir: Path, data_dir: Path, dry_run: bool) -> I
 def _portfolio_notes(
     instruments: Sequence[InstrumentInput],
     trades: Sequence[TradeInput],
-    links: Sequence[int | None],
+    owned: OwnedImport,
     skipped: Sequence[str],
 ) -> list[str]:
     if not instruments and not trades and not skipped:
         return []
     traded = {t.ticker for t in trades}
     watchlist = sum(1 for i in instruments if i.ticker not in traded)
-    linked = sum(1 for link in links if link is not None)
+    replaced = len(trades) - len(owned.without_line)
     notes = [
         f"Strumenti: {len(instruments)} (in watchlist: {watchlist})",
-        f"Operazioni: {len(trades)} (collegate a un movimento: {linked})",
+        f"Operazioni: {len(trades)}, ognuna con i propri movimenti"
+        f" ({replaced} al posto della riga del foglio che le conteneva)",
     ]
+    if owned.differences:
+        total = quantize(sum((d.amount for d in owned.differences), Decimal(0)))
+        notes.append(
+            f"Differenze tra righe del foglio e operazioni: {len(owned.differences)}"
+            f" (totale {total} €), registrate a parte: i saldi non cambiano"
+        )
+    for i in owned.without_line:
+        t = trades[i]
+        notes.append(
+            f"- {t.date:%d/%m/%Y} {t.ticker}: nessuna riga del foglio, i suoi movimenti sono nuovi"
+            " e cambiano il saldo di " + t.account
+        )
     if skipped:
         notes += ["Non importati:", *(f"- {s}" for s in skipped)]
     return notes

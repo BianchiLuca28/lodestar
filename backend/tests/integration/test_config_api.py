@@ -23,4 +23,5 @@ def test_config_endpoint_returns_the_buckets_for_the_instrument_form(app: FastAP
 
 
 def test_config_endpoint_names_the_default_trade_account(app: FastAPI) -> None:
-    assert TestClient(app).get("/api/config").json()["trade_account"] == "Broker Orsa"
+    body = TestClient(app).get("/api/config").json()
+    assert (body["trade_account"], body["trade_category"]) == ("Broker Orsa", "📊 Investimenti")

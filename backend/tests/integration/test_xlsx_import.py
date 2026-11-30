@@ -110,8 +110,14 @@ def test_log_rows_become_transactions(sheet: Path, tmp_path: Path) -> None:
          "cena-amici", 0),
         ("2026-07-01", 65000, "Banca Aurora", "Broker Orsa", "❓ Varie", None, "Giroconto",
          None, 0),
+        # The Sheet line of the XEON purchase, now owned by its trade (ADR 0023)
         ("2026-07-29", 140000, "Broker Orsa", None, "📊 Investimenti", "ETF", "Acquisto XEON",
          None, 1),
+        # The BTP trade had no Sheet line: it gets its cash and fee lines
+        ("2026-08-01", 49250, "Broker Orsa", None, "📊 Investimenti", "Bond",
+         "Acquisto BTP-01GN31", None, 1),
+        ("2026-08-01", 295, "Broker Orsa", None, "🏦 Banca", "Commissioni",
+         "Commissioni BTP-01GN31", None, 0),
     ]  # fmt: skip
 
 
@@ -155,8 +161,11 @@ def test_trades_and_instruments(sheet: Path, tmp_path: Path) -> None:
     assert trades == [
         ("2026-07-29", "XEON", "buy", "10", "140", 0, "Broker Orsa", "Acquisto XEON"),
         # Sheet quantity is nominal ÷ 100: 5 → 500 nominal, price stays % of nominal.
-        ("2026-08-01", "BTP-01GN31", "buy", "500", "98.5", 295, "Broker Orsa", None),
-    ]
+        ("2026-08-01", "BTP-01GN31", "buy", "500", "98.5", 295, "Broker Orsa",
+         "Acquisto BTP-01GN31"),
+    ]  # fmt: skip
+    owned = rows(data, "SELECT COUNT(*) FROM trades WHERE owns_lines")
+    assert owned == [(2,)]
 
 
 def test_dry_run_reports_counts_and_skips(sheet: Path, tmp_path: Path) -> None:
@@ -165,7 +174,8 @@ def test_dry_run_reports_counts_and_skips(sheet: Path, tmp_path: Path) -> None:
     assert outcome.summary.count == 5  # 4 log rows + the adjustment
     report = "\n".join(outcome.notes)
     assert "Strumenti: 3 (in watchlist: 1)" in report
-    assert "Operazioni: 2 (collegate a un movimento: 1)" in report
+    assert "Operazioni: 2, ognuna con i propri movimenti (1 al posto della riga" in report
+    assert "01/08/2026 BTP-01GN31: nessuna riga del foglio" in report
     assert "BTC" in report  # skipped: no ISIN
     assert rows(data, "SELECT count(*) FROM transactions") == [(0,)]
     assert rows(data, "SELECT count(*) FROM trades") == [(0,)]

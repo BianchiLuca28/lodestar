@@ -34,7 +34,6 @@ const VWCE = {
 
 const PREVIEW = {
   value: "9245.00",
-  linked: null,
   lines: [
     {
       kind: "cash",
@@ -75,8 +74,6 @@ const TRADE = {
   fees: "2.95",
   taxes: "0.00",
   account: "Broker Orsa",
-  owns_lines: true,
-  transaction_id: 3,
 };
 
 afterEach(() => vi.unstubAllGlobals());
@@ -148,7 +145,6 @@ it("previews the lines computed by the backend, then confirms", async () => {
     accrued_interest: "35.12",
     fees: "2.95",
     taxes: "0.00",
-    linked_transaction_id: null,
   });
 
   fireEvent.click(within(form).getByRole("button", { name: "Conferma" }));
@@ -186,54 +182,19 @@ it("checks its own inputs before asking the backend", async () => {
   expect(fetchMock.mock.calls.some(([url]) => String(url).includes("preview"))).toBe(false);
 });
 
-it("links to a line already in the ledger instead of writing new ones", async () => {
-  const line = {
-    id: 42,
-    date: "2026-11-04",
-    amount: "122.95",
-    from_account: "Broker Orsa",
-    to_account: null,
-    category: "📊 Investimenti",
-    subcategory: "ETF",
-    note: "PAC",
-  };
-  const fetchMock = mockApi({
-    "/api/instruments": [VWCE],
-    "/api/trades/linkable": [line],
-    "POST /api/trades/preview": { value: "120.00", lines: [], linked: line },
-  });
-  renderPage(<PortafoglioPage />, "/portafoglio");
-  const form = await openForm();
-  type(form, "Data", "2026-11-03");
-  type(form, "Quote", "1");
-  type(form, "Prezzo", "120");
-  fireEvent.click(within(form).getByLabelText(/già nel registro/));
-  const select = await within(form).findByLabelText("Movimento già nel registro");
-  await within(form).findByRole("option", { name: /122,95/ });
-  fireEvent.change(select, { target: { value: "42" } });
-  fireEvent.click(within(form).getByRole("button", { name: "Continua" }));
-
-  const preview = await within(form).findByRole("region", { name: "Anteprima" });
-  expect(preview).toHaveTextContent("Nessuna nuova riga");
-  expect(plain(preview.textContent)).toContain("122,95 €");
-  expect(bodyOf(fetchMock, "/api/trades/preview").linked_transaction_id).toBe(42);
-});
-
 it("lists the trades and deletes one after confirming", async () => {
-  const linked = { ...TRADE, id: 8, owns_lines: false, name: "VWCE", asset_class: "equity_etf" };
   const fetchMock = mockApi({
     "/api/instruments": [BTP],
-    "/api/trades": [TRADE, linked],
+    "/api/trades": [TRADE],
     "DELETE /api/trades": new Reply(204),
   });
   renderPage(<PortafoglioPage />, "/portafoglio");
 
   const table = await screen.findByRole("table", { name: "Operazioni" });
-  const [, bond, etf] = within(table).getAllByRole("row");
+  const [, bond] = within(table).getAllByRole("row");
   expect(plain(bond?.textContent)).toContain("29/10/2026");
   expect(plain(bond?.textContent)).toContain("9.245,00 €");
   expect(bond).toHaveTextContent("Acquisto");
-  expect(etf).toHaveTextContent("collegata");
 
   fireEvent.click(
     within(table).getByRole("button", { name: "Elimina operazione BTP 15/11/2032 del 29/10/2026" }),
@@ -247,4 +208,46 @@ it("lists the trades and deletes one after confirming", async () => {
       ),
     ).toBe(true),
   );
+});
+
+it("edits a trade: prefilled, previewed in place of its lines, saved with PUT", async () => {
+  const fetchMock = mockApi({
+    "/api/instruments": [BTP],
+    "/api/trades": [TRADE],
+    "POST /api/trades/preview": PREVIEW,
+    "PUT /api/trades": TRADE,
+  });
+  renderPage(<PortafoglioPage />, "/portafoglio");
+
+  const table = await screen.findByRole("table", { name: "Operazioni" });
+  fireEvent.click(
+    within(table).getByRole("button", {
+      name: "Modifica operazione BTP 15/11/2032 del 29/10/2026",
+    }),
+  );
+  const form = await screen.findByRole("form", { name: "Modifica operazione" });
+  expect(within(form).getByLabelText("Data")).toHaveValue("2026-10-29");
+  expect(within(form).getByLabelText("Nominale (€)")).toHaveValue("10000");
+  expect(within(form).getByLabelText("Prezzo")).toHaveValue("92,45");
+  expect(within(form).getByLabelText("Rateo")).toHaveValue("35,12");
+  expect(within(form).getByLabelText("Commissioni")).toHaveValue("2,95");
+
+  type(form, "Prezzo", "93");
+  fireEvent.click(within(form).getByRole("button", { name: "Continua" }));
+  const preview = await within(form).findByRole("region", { name: "Anteprima" });
+  expect(preview).toHaveTextContent("verranno sostituiti");
+  expect(
+    fetchMock.mock.calls.some(([url]) => String(url) === "/api/trades/preview?replacing=7"),
+  ).toBe(true);
+
+  fireEvent.click(within(form).getByRole("button", { name: "Conferma" }));
+  await waitFor(() =>
+    expect(
+      fetchMock.mock.calls.some(
+        ([url, init]) => String(url) === "/api/trades/7" && init?.method === "PUT",
+      ),
+    ).toBe(true),
+  );
+  const put = fetchMock.mock.calls.find(([, init]) => init?.method === "PUT");
+  expect(JSON.parse(String(put?.[1]?.body))).toMatchObject({ price: "93", quantity: "10000" });
 });

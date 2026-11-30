@@ -47,6 +47,9 @@ migrate: ## Apply database migrations to data/lodestar.db (also runs at startup)
 import: ## One-time import: make import FILE=path.csv [ARGS=--dry-run] [CONFIG=config DATA=data]
 	cd $(BACKEND) && uv run python -m lodestar.jobs.initial_import "$(abspath $(FILE))" --config "$(abspath $(CONFIG))" --data "$(abspath $(DATA))" $(ARGS)
 
+own-trades: ## One-time (#122): imported trades own their ledger lines. Dry run; ARGS=--apply writes (stop the app first)
+	cd $(BACKEND) && uv run python -m lodestar.jobs.own_trades --config "$(abspath $(CONFIG))" --data "$(abspath $(DATA))" $(ARGS)
+
 demo: ## Rebuild data-demo/ from the fake persona (config.example + ledger.csv)
 	rm -rf data-demo
 	$(MAKE) import FILE=config.example/ledger.csv CONFIG=config.example DATA=data-demo

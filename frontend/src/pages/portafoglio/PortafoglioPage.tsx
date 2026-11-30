@@ -17,10 +17,11 @@ import {
   useInstruments,
 } from "./useInstruments";
 import { useShowP4 } from "./useShowP4";
-import { useTradeMutations } from "./useTrades";
+import { type Trade, useTradeMutations } from "./useTrades";
 
 type Editing =
   | { mode: "trade" }
+  | { mode: "editTrade"; trade: Trade }
   | { mode: "add" }
   | { mode: "edit"; instrument: Instrument }
   | { mode: "price"; instrument: Instrument }
@@ -62,18 +63,31 @@ export function PortafoglioPage() {
         </button>
       </div>
 
-      {editing?.mode === "trade" && config.data && instruments.data && (
-        <TradeForm
-          config={config.data}
-          instruments={instruments.data}
-          onCancel={() => setEditing(null)}
-          onPreview={(input) => trade.preview.mutateAsync(input)}
-          onSubmit={async (input) => {
-            await trade.create.mutateAsync(input);
-            setEditing(null);
-          }}
-        />
-      )}
+      {(editing?.mode === "trade" || editing?.mode === "editTrade") &&
+        config.data &&
+        instruments.data && (
+          <TradeForm
+            key={editing.mode === "editTrade" ? `trade-${String(editing.trade.id)}` : "new-trade"}
+            config={config.data}
+            instruments={instruments.data}
+            initial={editing.mode === "editTrade" ? editing.trade : undefined}
+            onCancel={() => setEditing(null)}
+            onPreview={(input) =>
+              trade.preview.mutateAsync({
+                input,
+                replacing: editing.mode === "editTrade" ? editing.trade.id : undefined,
+              })
+            }
+            onSubmit={async (input) => {
+              if (editing.mode === "editTrade") {
+                await trade.update.mutateAsync({ id: editing.trade.id, input });
+              } else {
+                await trade.create.mutateAsync(input);
+              }
+              setEditing(null);
+            }}
+          />
+        )}
 
       {editing?.mode === "price" && (
         <PriceForm
@@ -124,7 +138,7 @@ export function PortafoglioPage() {
 
       <Positions showP4={showP4} />
 
-      <TradesLog />
+      <TradesLog onEdit={(chosen) => setEditing({ mode: "editTrade", trade: chosen })} />
 
       <div className="mb-2 flex items-center justify-between">
         <h2 id={titleId} className="text-lg font-semibold">

@@ -7,13 +7,15 @@ from decimal import Decimal
 import pytest
 
 from lodestar.domain.errors import FieldError
+from lodestar.domain.ledger import LineInput
 from lodestar.domain.positions import TradeLine
 from lodestar.domain.trades import (
+    DIFFERENCE_NOTE,
     Category,
     TradeCategories,
     TradeSpec,
+    difference_line,
     first_oversold,
-    links_to,
     trade_lines,
     trade_value,
     validate_trade,
@@ -114,12 +116,6 @@ def test_an_asset_class_without_a_subcategory_gets_none() -> None:
     assert cash is not None and cash.subcategory is None
 
 
-def test_a_trade_already_in_the_ledger_writes_no_lines() -> None:
-    linked = replace(BOND_BUY, linked_transaction_id=42)
-    lines = trade_lines(linked, "BTP", "govt_bond", CATEGORIES)
-    assert (lines.value, lines.cash, lines.fees, lines.taxes) == (D("9245.00"), None, None, None)
-
-
 @pytest.mark.parametrize(
     ("change", "asset_class", "field", "key"),
     [
@@ -170,9 +166,61 @@ def test_instruments_are_counted_apart() -> None:
     assert first_oversold([line("buy", "10", 1), other]) == other
 
 
-def test_a_line_holds_a_buys_cash_when_it_leaves_the_account() -> None:
-    out = trade_lines(replace(BOND_BUY, fees=D(0)), "BTP", "govt_bond", CATEGORIES).cash
-    assert out is not None and links_to(out, BOND_BUY)
-    assert not links_to(out, ETF_SELL)
-    into = trade_lines(ETF_SELL, "VWCE", "equity_etf", CATEGORIES).cash
-    assert into is not None and links_to(into, ETF_SELL) and not links_to(into, BOND_BUY)
+def sheet_line(amount: str, into: bool = False) -> LineInput:
+    """A line as the Sheet recorded a purchase (or a sale): one amount for the day."""
+    return LineInput(
+        date=date(2026, 10, 29),
+        amount=D(amount),
+        from_account=None if into else "Broker Orsa",
+        to_account="Broker Orsa" if into else None,
+        category="📈 Investimenti",
+        subcategory=None,
+        note=None,
+        tag=None,
+        exclude_from_stats=True,
+    )
+
+
+def owned(*specs: TradeSpec) -> list:  # type: ignore[type-arg]
+    return [trade_lines(s, "BTP", "govt_bond", CATEGORIES) for s in specs]
+
+
+def test_lines_that_match_their_sheet_line_need_no_difference() -> None:
+    # 9245.00 + 35.12 accrued + 2.95 fees
+    assert (
+        difference_line(sheet_line("9283.07"), "Broker Orsa", owned(BOND_BUY), "❓ Varie") is None
+    )
+
+
+def test_fees_folded_into_a_sheet_line_become_a_difference_out_of_the_account() -> None:
+    no_fees = replace(BOND_BUY, fees=D(0))
+    line = difference_line(sheet_line("9283.07"), "Broker Orsa", owned(no_fees), "❓ Varie")
+    assert line is not None
+    assert (line.amount, line.from_account, line.to_account) == (D("2.95"), "Broker Orsa", None)
+    assert (line.category, line.note, line.exclude_from_stats) == (
+        "❓ Varie",
+        DIFFERENCE_NOTE,
+        True,
+    )
+
+
+def test_one_sheet_line_for_several_trades() -> None:
+    second = replace(BOND_BUY, quantity=D("5000"), accrued_interest=D(0), fees=D(0))
+    # 9283.07 + 4622.50, and the Sheet rounded the day's total down by 0.07
+    line = difference_line(sheet_line("13905.50"), "Broker Orsa", owned(BOND_BUY, second), "x")
+    assert line is not None
+    assert (line.amount, line.from_account, line.to_account) == (D("0.07"), None, "Broker Orsa")
+
+
+def test_a_sale_line_against_its_cash_fees_and_taxes() -> None:
+    sale = replace(BOND_BUY, side="sell", accrued_interest=D(0), fees=D("2.95"), taxes=D("10.00"))
+    # in 9245.00, out 2.95 and 10.00: the broker paid 9232.05
+    assert (
+        difference_line(sheet_line("9232.05", into=True), "Broker Orsa", owned(sale), "x") is None
+    )
+
+
+def test_a_transfer_is_never_replaced() -> None:
+    transfer = replace(sheet_line("100"), to_account="Banca Aurora")
+    with pytest.raises(ValueError, match="transfer"):
+        difference_line(transfer, "Broker Orsa", owned(BOND_BUY), "x")

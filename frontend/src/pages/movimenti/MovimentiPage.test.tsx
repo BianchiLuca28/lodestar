@@ -377,3 +377,22 @@ describe("typing in the text filters", () => {
     expect(lastCall(fetchMock, "/api/transactions").get("q")).toBeNull();
   });
 });
+
+it("a trade's lines are read-only here, with a link to Portafoglio", async () => {
+  const purchase = tx(9, { note: "Acquisto VWCE", category: "📊 Investimenti", trade_id: 4 });
+  mockApi({ "/api/transactions": { items: [tx(1), purchase], total: 2 } });
+  renderPage(<MovimentiPage />, "/movimenti");
+
+  const row = (await screen.findByText("Acquisto VWCE")).closest("tr");
+  expect(row).not.toBeNull();
+  const link = within(row as HTMLElement).getByRole("link", {
+    name: "Movimento di un'operazione: apri Portafoglio per modificarla",
+  });
+  expect(link).toHaveAttribute("href", "/portafoglio");
+  expect(link).toHaveTextContent("da Portafoglio");
+  expect(within(row as HTMLElement).queryByRole("button", { name: "Modifica" })).toBeNull();
+  expect(within(row as HTMLElement).queryByRole("button", { name: "Elimina" })).toBeNull();
+  // an ordinary line keeps its actions
+  const other = screen.getByText("Nota 1").closest("tr") as HTMLElement;
+  expect(within(other).getByRole("button", { name: "Modifica" })).toBeInTheDocument();
+});

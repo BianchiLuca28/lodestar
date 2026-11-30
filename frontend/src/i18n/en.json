@@ -68,7 +68,8 @@
       "exclude": "Exclude from stats",
       "choose": "Choose…",
       "none": "—",
-      "genericError": "Could not save. Try again."
+      "genericError": "Could not save. Try again.",
+      "tradeHint": "Buying or selling a security is recorded on Portafoglio → Add trade, so the position and its lines stay in step."
     },
     "balances": {
       "title": "Balances",
@@ -88,7 +89,10 @@
       "csv": "CSV",
       "xlsx": "Excel"
     },
-    "sortBy": "Sort by {{column}}"
+    "sortBy": "Sort by {{column}}",
+    "fromTrade": "from Portafoglio",
+    "fromTradeOpen": "A trade's line: open Portafoglio to change it",
+    "fromTradeHint": "Written by a trade: changed from Portafoglio"
   },
   "error": {
     "domain": "Invalid operation.",
@@ -120,11 +124,10 @@
     "accruedBondsOnly": "Only government bonds have accrued interest.",
     "taxesSellsOnly": "Withheld taxes apply to a sale only.",
     "unknownInstrument": "Unknown instrument.",
-    "invalidLink": "This line can't hold the trade: it must leave the account (buy) or enter it (sell), and not belong to another trade.",
-    "chooseLinkedLine": "Choose the line already in the ledger.",
     "tradeNeededBySell": "A later sell needs this buy: delete the sell first.",
     "tradeLinkedToBalanceCheck": "A line of this trade is used by a balance check: it can't be deleted.",
-    "linkedToTrade": "This line belongs to a trade: delete the trade on Portafoglio."
+    "tradeLine": "This line belongs to a trade: edit or delete it on Portafoglio.",
+    "tradeNotConverted": "This imported trade must be converted first: run make own-trades once."
   },
   "inbox": {
     "loading": "Loading…",
@@ -296,18 +299,12 @@
       "feesHint": "Commissions and stamp duty, in €; they count as spending",
       "taxes": "Taxes",
       "taxesHint": "Withheld by the broker on the sale, in €",
-      "alreadyInLedger": "The money is already in the ledger (write no new lines)",
-      "linkedLine": "Line already in the ledger",
-      "linkedHint": "Lines of the same account within 7 days, in the right direction",
-      "noLinkable": "No suitable line within 7 days.",
-      "chooseLine": "Choose…",
       "continue": "Continue",
       "confirm": "Confirm",
       "back": "Edit",
       "preview": "Preview",
       "value": "Value: {{amount}}",
       "willWrite": "Saving writes these lines to the ledger:",
-      "willLink": "No new lines: the trade links to",
       "kind": {
         "cash": "Cash",
         "fees": "Fees",
@@ -317,11 +314,12 @@
       "out": "from {{account}}",
       "in": "into {{account}}",
       "valueColumn": "Value",
-      "linkedBadge": "linked",
       "delete": "Delete",
       "deleteOne": "Delete trade {{name}} of {{date}}",
       "confirmDelete": "Delete the trade? Its lines (cash, fees, taxes) are deleted from the ledger too.",
-      "confirmDeleteLinked": "Delete the trade? The linked line stays in the ledger."
+      "editLabel": "Edit trade",
+      "editOne": "Edit trade {{name}} of {{date}}",
+      "willRewrite": "Saving replaces the trade's ledger lines with these:"
     }
   }
 }
