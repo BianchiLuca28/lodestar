@@ -176,3 +176,14 @@ def test_trade_taxes_category_must_exist(cfg_dir: Path) -> None:
         lambda d: d["portfolio"]["trade_taxes"].update(category="🧾 Tasse"),
     )
     assert "portfolio.trade_taxes.category: unknown category" in error_for(cfg_dir)
+
+
+def test_example_range_target_with_an_aim_loads(cfg_dir: Path) -> None:
+    edit(cfg_dir, "buckets.yaml", lambda d: d["buckets"][0]["target"].update(aim=2000))
+    load_config(cfg_dir)
+
+
+def test_unreadable_bucket_target_stops_startup(cfg_dir: Path) -> None:
+    edit(cfg_dir, "buckets.yaml", lambda d: d["buckets"][0].update(target={"around": 2000}))
+    message = error_for(cfg_dir)
+    assert "buckets.yaml → buckets[0].target" in message and "unknown bucket target" in message

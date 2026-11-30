@@ -145,3 +145,18 @@ def test_before_the_first_point_no_status_but_the_next_point() -> None:
 def test_a_goal_without_a_trajectory_shows_progress_only() -> None:
     check = assess("P3", D(0), D("11000"), Goal(D(22000)), TODAY)
     assert (check.status, check.progress) == (None, D("0.5000"))
+
+
+def test_a_range_may_name_the_level_to_keep() -> None:
+    target = parse_target({"min": 1500, "max": 3500, "aim": 2000})
+    assert target == Range(D(1500), D(3500), D(2000))
+    check = assess("P1", D("2600"), D(0), target, TODAY)
+    assert check.status == "ok"  # the aim is shown, the range judges
+
+
+@pytest.mark.parametrize(
+    "raw", [{"min": 3500, "max": 1500}, {"min": 1500, "max": 3500, "aim": 4000}]
+)
+def test_a_range_out_of_order_is_refused(raw: object) -> None:
+    with pytest.raises(ValueError, match="min ≤ aim ≤ max"):
+        parse_target(raw)

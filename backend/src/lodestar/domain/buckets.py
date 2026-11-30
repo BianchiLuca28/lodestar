@@ -3,7 +3,7 @@
 A bucket is worth the cash of its accounts (accounts.yaml) plus the market value of the
 positions whose instrument belongs to it. Its target in buckets.yaml takes one of three forms:
 
-- a {min, max} range (P1): below, ok or above;
+- a {min, max} range (P1), optionally with the aim inside it: below, ok or above;
 - {months_of_spending} (P2): how many months of average spending it covers;
 - an amount (P3): progress towards it, with the status coming from the plan's trajectory,
   a straight line between its points, and below when more than `warning_below` under it.
@@ -30,6 +30,7 @@ RATE = Decimal("0.0001")
 class Range:
     min: Decimal
     max: Decimal
+    aim: Decimal | None = None  # the level to keep inside the range; shown, not judged
 
 
 @dataclass(frozen=True)
@@ -46,13 +47,18 @@ Target = Range | MonthsOfSpending | Goal | None
 
 
 def parse_target(raw: Any) -> Target:
-    """buckets.yaml's `target`: a number, {min, max}, {months_of_spending} or nothing."""
+    """buckets.yaml's `target`: a number, {min, max} (with an optional aim), {months_of_spending}
+    or nothing. Checked at startup, so a target the app can't read stops it with a message."""
     if raw is None:
         return None
     if isinstance(raw, int | float | str | Decimal):
         return Goal(Decimal(str(raw)))
-    if isinstance(raw, dict) and set(raw) == {"min", "max"}:
-        return Range(Decimal(str(raw["min"])), Decimal(str(raw["max"])))
+    if isinstance(raw, dict) and set(raw) in ({"min", "max"}, {"min", "max", "aim"}):
+        low, high = Decimal(str(raw["min"])), Decimal(str(raw["max"]))
+        aim = Decimal(str(raw["aim"])) if "aim" in raw else None
+        if low > high or (aim is not None and not low <= aim <= high):
+            raise ValueError(f"min ≤ aim ≤ max expected in {raw!r}")
+        return Range(low, high, aim)
     if isinstance(raw, dict) and set(raw) == {"months_of_spending"}:
         return MonthsOfSpending(int(raw["months_of_spending"]))
     raise ValueError(f"unknown bucket target {raw!r}")

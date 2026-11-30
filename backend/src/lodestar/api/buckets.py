@@ -43,6 +43,7 @@ class TargetOut(BaseModel):
     kind: Literal["range", "months_of_spending", "goal"]
     min: Decimal | None = None  # range
     max: Decimal | None = None  # range
+    aim: Decimal | None = None  # range: the level to keep, if set
     months: int | None = None  # months of spending
     amount: Decimal | None = None  # goal
 
@@ -71,7 +72,7 @@ class BucketsOut(BaseModel):
 
 def _target(target: Range | MonthsOfSpending | Goal | None) -> TargetOut | None:
     if isinstance(target, Range):
-        return TargetOut(kind="range", min=target.min, max=target.max)
+        return TargetOut(kind="range", min=target.min, max=target.max, aim=target.aim)
     if isinstance(target, MonthsOfSpending):
         return TargetOut(kind="months_of_spending", months=target.months)
     if isinstance(target, Goal):
