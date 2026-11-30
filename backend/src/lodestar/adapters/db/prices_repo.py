@@ -9,7 +9,9 @@ from sqlalchemy import Engine, func
 from sqlmodel import Session, col, select
 
 from lodestar.adapters.db.tables import AppState, PriceRow, Trade
-from lodestar.domain.prices import replaces
+from lodestar.domain.prices import Attempt, replaces
+
+BEFORE_CLOSE = "before-close"
 
 
 def _attempt_key(instrument_id: int) -> str:
@@ -71,16 +73,20 @@ class PriceRepository:
             first: date | None = session.exec(query).one()
             return first
 
-    def attempted_on(self, instrument_id: int) -> date | None:
-        """The day of the last successful fetch attempt (app_state), if any."""
+    def attempted_on(self, instrument_id: int) -> Attempt | None:
+        """The last successful fetch attempt (app_state), if any. A plain date (written before
+        the close mattered) counts as after the close."""
         with Session(self._engine) as session:
             row = session.get(AppState, _attempt_key(instrument_id))
-            return date.fromisoformat(row.value) if row else None
+        if row is None:
+            return None
+        day, _, phase = row.value.partition(" ")
+        return Attempt(date.fromisoformat(day), phase != BEFORE_CLOSE)
 
-    def mark_attempted(self, instrument_id: int, day: date) -> None:
+    def mark_attempted(self, instrument_id: int, day: date, after_close: bool = True) -> None:
         key = _attempt_key(instrument_id)
         with Session(self._engine) as session:
             row = session.get(AppState, key) or AppState(key=key, value="")
-            row.value = day.isoformat()
+            row.value = day.isoformat() if after_close else f"{day.isoformat()} {BEFORE_CLOSE}"
             session.add(row)
             session.commit()

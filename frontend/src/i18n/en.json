@@ -269,7 +269,8 @@
       "projected": "Trajectory today: {{amount}} (margin {{margin}})",
       "nextPoint": "Next point: {{amount}} on {{date}}",
       "asOf": "Balances and last prices on {{date}}; without a price an investment is worth what it cost.",
-      "showP4": "Show P4 value and P/L"
+      "showP4": "Show P4 value and P/L",
+      "aim": "Level to keep: {{amount}}"
     },
     "trades": {
       "add": "Add trade",

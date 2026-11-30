@@ -87,8 +87,14 @@ def test_each_bucket_against_its_target(app: FastAPI, client: TestClient) -> Non
     p1, p2, p3, p4 = body["buckets"]
 
     assert (p1["id"], p1["name"], p1["value"], p1["status"]) == ("P1", "Liquidità", "1800.00", "ok")
-    assert p1["target"] == {"kind": "range", "min": "1200", "max": "2800", "months": None,
-                            "amount": None}  # fmt: skip
+    assert p1["target"] == {
+        "kind": "range",
+        "min": "1200",
+        "max": "2800",
+        "aim": None,
+        "months": None,
+        "amount": None,
+    }
 
     assert (p2["cash"], p2["investments"], p2["value"]) == ("1000.00", "1500.00", "2500.00")
     assert (p2["monthly_spending"], p2["needed"], p2["months_covered"]) == (

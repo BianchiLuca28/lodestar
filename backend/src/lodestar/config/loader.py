@@ -17,6 +17,7 @@ from lodestar.config.models import (
     RulesFile,
     SettingsFile,
 )
+from lodestar.domain.buckets import parse_target
 
 PLAN_FILE = "plan.md"
 _HEADING = re.compile(r"^#+\s+§?(\d+(?:\.\d+)*)\b", re.M)
@@ -91,6 +92,11 @@ def _cross_check(cfg: AppConfig) -> Iterator[str]:
     defaults = [a.name for a in cfg.accounts if a.is_default]
     if len(defaults) != 1:
         yield f"accounts.yaml → accounts: exactly one default account needed, found {defaults}"
+    for i, b in enumerate(cfg.buckets):
+        try:
+            parse_target(b.target)
+        except (ValueError, ArithmeticError, TypeError) as exc:
+            yield f"buckets.yaml → buckets[{i}].target: {exc}"
     for i, a in enumerate(cfg.accounts):
         if a.bucket not in buckets:
             yield f"accounts.yaml → accounts[{i}].bucket: unknown bucket {a.bucket!r}"

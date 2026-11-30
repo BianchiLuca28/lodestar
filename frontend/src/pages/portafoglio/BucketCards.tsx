@@ -18,9 +18,13 @@ function details(b: Bucket, t: (key: string, values?: Record<string, string>) =>
   const target = b.target;
   if (target === null) return [t("portafoglio.buckets.noTarget")];
   if (target.kind === "range" && target.min != null && target.max != null) {
-    return [
-      t("portafoglio.buckets.range", { min: formatMoney(target.min), max: formatMoney(target.max) }),
-    ];
+    const range = t("portafoglio.buckets.range", {
+      min: formatMoney(target.min),
+      max: formatMoney(target.max),
+    });
+    return target.aim != null
+      ? [range, t("portafoglio.buckets.aim", { amount: formatMoney(target.aim) })]
+      : [range];
   }
   if (target.kind === "months_of_spending") {
     if (b.monthly_spending === null || b.months_covered === null || b.needed === null) {

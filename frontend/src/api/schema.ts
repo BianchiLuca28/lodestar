@@ -1150,6 +1150,8 @@ export interface components {
             min?: string | null;
             /** Max */
             max?: string | null;
+            /** Aim */
+            aim?: string | null;
             /** Months */
             months?: number | null;
             /** Amount */

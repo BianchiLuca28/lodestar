@@ -25,7 +25,7 @@ const BUCKETS = {
       cash: "3100.00",
       investments: "0.00",
       value: "3100.00",
-      target: { kind: "range", min: "1200", max: "2800", months: null, amount: null },
+      target: { kind: "range", min: "1200", max: "2800", aim: "2000", months: null, amount: null },
       status: "above",
     },
     {
@@ -84,6 +84,7 @@ it("shows each bucket's value, status and the numbers behind it", async () => {
   expect(p1).toContain("3.100,00 €");
   expect(p1).toContain("Sopra");
   expect(p1).toContain("Intervallo 1.200,00 € – 2.800,00 €");
+  expect(p1).toContain("Livello da mantenere: 2.000,00 €");
 
   const p2 = await card("P2 · Fondo emergenza");
   expect(p2).toContain("Sotto");

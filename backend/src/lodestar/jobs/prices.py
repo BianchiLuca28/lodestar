@@ -12,7 +12,7 @@ from lodestar.adapters.db.instruments_repo import InstrumentRepository
 from lodestar.adapters.db.prices_repo import PriceRepository
 from lodestar.domain.instruments import InstrumentSpec
 from lodestar.domain.ports import PriceProvider
-from lodestar.domain.prices import attempt_due, fetch_from
+from lodestar.domain.prices import WITHOUT_TRADES, attempt_due, fetch_from
 
 log = logging.getLogger(__name__)
 
@@ -34,9 +34,14 @@ def refresh_prices(
     prices: PriceRepository,
     providers: Mapping[str, PriceProvider],
     today: date,
+    after_close: bool = True,
 ) -> int:
     """Fetches what is due for every instrument with an automatic price source, once a day
-    at most each; returns the days written."""
+    at most each; returns the days written.
+
+    Borsa Italiana's page shows only its latest price, the last trade: asked before the close
+    it is still moving, so the page is asked once more after it (`after_close`, from 17:45
+    Rome) and that price replaces the earlier one. yfinance gives daily closes: once a day."""
     written = 0
     for stored in instruments.all():
         spec = stored.spec
@@ -44,8 +49,13 @@ def refresh_prices(
         provider = providers.get(spec.price_provider)
         if key is None or provider is None:
             continue
-        start = fetch_from(prices.newest(stored.id), prices.first_trade(stored.id), today)
-        if start is None or not attempt_due(prices.attempted_on(stored.id), today):
+        if spec.price_provider == BORSA_ITALIANA:
+            start: date | None = today - WITHOUT_TRADES  # any day: the page has one price
+            closed = after_close
+        else:
+            start = fetch_from(prices.newest(stored.id), prices.first_trade(stored.id), today)
+            closed = True
+        if start is None or not attempt_due(prices.attempted_on(stored.id), today, closed):
             continue
         try:
             closes = provider.daily_closes(key, start, today)
@@ -58,6 +68,6 @@ def refresh_prices(
                 exc,
             )
             continue
-        prices.mark_attempted(stored.id, today)
+        prices.mark_attempted(stored.id, today, closed)
         written += prices.save(stored.id, closes, spec.price_provider)
     return written
