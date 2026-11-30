@@ -7,6 +7,7 @@ import pytest
 
 from lodestar.domain.errors import FieldError
 from lodestar.domain.prices import (
+    Attempt,
     attempt_due,
     fetch_from,
     is_stale,
@@ -62,5 +63,12 @@ def test_a_manual_price_is_positive_and_not_in_the_future() -> None:
 
 def test_one_attempt_a_day_at_most() -> None:
     assert attempt_due(None, TODAY)
-    assert attempt_due(date(2026, 11, 29), TODAY)
-    assert not attempt_due(TODAY, TODAY)
+    assert attempt_due(Attempt(date(2026, 11, 29), after_close=True), TODAY)
+    assert not attempt_due(Attempt(TODAY, after_close=True), TODAY)
+
+
+def test_one_more_attempt_after_the_close_when_the_first_came_before() -> None:
+    morning = Attempt(TODAY, after_close=False)
+    assert not attempt_due(morning, TODAY, after_close=False)  # once before the close
+    assert attempt_due(morning, TODAY, after_close=True)  # and once after
+    assert not attempt_due(Attempt(TODAY, after_close=True), TODAY, after_close=True)

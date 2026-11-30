@@ -92,9 +92,7 @@ def test_a_price_outside_a_bond_range_is_refused(price: str) -> None:
 
 @respx.mock
 def test_the_provider_returns_the_price_when_it_is_in_the_window() -> None:
-    route = respx.get(URL.format(isin=ISIN)).mock(
-        return_value=httpx.Response(200, text=page(GOOD))
-    )
+    route = respx.get(URL.format(isin=ISIN)).mock(return_value=httpx.Response(200, text=page(GOOD)))
     provider = BorsaItalianaProvider()
     assert provider.daily_closes(ISIN, date(2026, 11, 20), date(2026, 11, 30)) == [
         (date(2026, 11, 27), Decimal("97.5200"))

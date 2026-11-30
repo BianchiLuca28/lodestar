@@ -2,7 +2,7 @@
 
 import logging
 from dataclasses import replace
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -227,6 +227,43 @@ def test_a_bond_is_asked_by_isin_and_its_price_records_the_source(engine: Engine
     assert provider.asked[0][0] == BTP.isin
     last = PriceRepository(engine).latest()[bond.id]
     assert (last.price, last.source) == (Decimal("92.8900"), "borsa_italiana")
+
+
+def test_a_bond_is_asked_again_after_the_close_and_its_closing_price_replaces_the_days(
+    engine: Engine,
+) -> None:
+    bond = InstrumentRepository(engine).add(replace(BTP, price_provider="borsa_italiana"))
+    page = FakeProvider({BTP.isin: [(TODAY, Decimal("92.7000"))]})  # mid-morning last trade
+
+    def run(after_close: bool) -> None:
+        refresh_prices(
+            InstrumentRepository(engine),
+            PriceRepository(engine),
+            {"borsa_italiana": page},
+            TODAY,
+            after_close=after_close,
+        )
+
+    run(after_close=False)
+    run(after_close=False)  # the hourly cycle: once before the close
+    assert len(page.asked) == 1
+    page.closes[BTP.isin] = [(TODAY, Decimal("93.1200"))]  # 17:24, the day's last trade
+    run(after_close=True)
+    run(after_close=True)  # and once after it
+    assert len(page.asked) == 2
+    assert PriceRepository(engine).latest()[bond.id].price == Decimal("93.1200")
+
+
+def test_a_bond_priced_yesterday_is_asked_today(engine: Engine) -> None:
+    InstrumentRepository(engine).add(replace(BTP, price_provider="borsa_italiana"))
+    page = FakeProvider({BTP.isin: [(TODAY - timedelta(days=1), Decimal("92.8900"))]})
+    refresh_prices(
+        InstrumentRepository(engine), PriceRepository(engine), {"borsa_italiana": page}, TODAY
+    )
+    refresh_prices(
+        InstrumentRepository(engine), PriceRepository(engine), {"borsa_italiana": page}, NEXT_DAY
+    )
+    assert len(page.asked) == 2  # a day-old price doesn't stop the next day's last trade
 
 
 def test_a_changed_layout_logs_why_and_stores_nothing(

@@ -4,7 +4,8 @@ ETF prices are € per unit, bond prices % of nominal (design §5 `trades`). One
 instrument per day; the user's own price for a day is never overwritten by a fetched one.
 """
 
-from datetime import date, timedelta
+from dataclasses import dataclass
+from datetime import date, time, timedelta
 from decimal import Decimal
 
 from lodestar.domain.errors import FieldError
@@ -15,6 +16,7 @@ FRESH_FOR = timedelta(days=1)
 WITHOUT_TRADES = timedelta(days=30)  # watchlist: enough history for a recent price
 PLACES = 4  # bond prices like 98.4512
 STEP = Decimal(1).scaleb(-PLACES)
+MARKET_CLOSED_AT = time(17, 45)  # Rome: MOT and Xetra close at 17:30
 
 
 def fetch_from(newest: date | None, first_trade: date | None, today: date) -> date | None:
@@ -29,11 +31,19 @@ def fetch_from(newest: date | None, first_trade: date | None, today: date) -> da
     return newest + timedelta(days=1)
 
 
-def attempt_due(last_attempt: date | None, today: date) -> bool:
-    """Price pages are asked once a day at most: after a successful attempt, even one that
-    found nothing newer (a weekend), the next is tomorrow. A failed attempt isn't recorded,
-    so it is retried on the next cycle."""
-    return last_attempt is None or last_attempt < today
+@dataclass(frozen=True)
+class Attempt:
+    day: date
+    after_close: bool  # made once the market had closed: the day's price was final
+
+
+def attempt_due(last: Attempt | None, today: date, after_close: bool = True) -> bool:
+    """Price pages are asked once a day at most, plus once more after the close when the day's
+    attempt came before it (the page then showed a price still moving). An attempt that found
+    nothing newer (a weekend) still counts; a failed one isn't recorded, so it is retried."""
+    if last is None or last.day < today:
+        return True
+    return after_close and not last.after_close
 
 
 def is_stale(price_date: date, today: date) -> bool:

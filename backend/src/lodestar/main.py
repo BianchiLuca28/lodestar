@@ -41,6 +41,7 @@ from lodestar.config.loader import load_config
 from lodestar.config.models import AppConfig
 from lodestar.config.settings import Settings
 from lodestar.domain.ports import PriceProvider
+from lodestar.domain.prices import MARKET_CLOSED_AT
 from lodestar.jobs.parse_inbound import parse_pending, safe_sync
 from lodestar.jobs.prices import refresh_prices
 from lodestar.jobs.telegram_commands import announce_expired, handle_commands
@@ -90,13 +91,14 @@ def create_app(
                 id="backup",
             )
         # Prices catch up the same way: an instrument is fetched when its price is over a day
-        # old, once a day at most.
+        # old, once a day at most; Borsa Italiana once more after the close (jobs/prices.py).
         scheduler.add_job(
             lambda: refresh_prices(
                 InstrumentRepository(app.state.engine),
                 PriceRepository(app.state.engine),
                 prices_from,
                 datetime.now(rome).date(),
+                after_close=datetime.now(rome).time() >= MARKET_CLOSED_AT,
             ),
             "interval",
             hours=1,
