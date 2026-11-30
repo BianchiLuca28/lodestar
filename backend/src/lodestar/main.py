@@ -33,6 +33,7 @@ from lodestar.api import (
     instruments,
     overview,
     positions,
+    trades,
     transactions,
 )
 from lodestar.config.catalog import catalog_of
@@ -183,5 +184,6 @@ def create_app(
     app.include_router(instruments.router)
     app.include_router(positions.router)
     app.include_router(buckets.router)
+    app.include_router(trades.router)
     errors.install(app)
     return app
