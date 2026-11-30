@@ -62,11 +62,12 @@ def test_trips_expired_before_the_upgrade_are_not_announced(tmp_path: Path) -> N
     import sqlite3
     from contextlib import closing
 
-    from lodestar.adapters.db.engine import make_engine, migrate
+    from lodestar.adapters.db.engine import downgrade_to, make_engine, migrate
 
     db = tmp_path / "lodestar.db"
     migrate(db)
     TripRepository(make_engine(db)).start("Vacanza Vecchia - 2026", START, 1)
+    downgrade_to(db, "0015")  # 0016: trades' own lines
     with closing(sqlite3.connect(db)) as conn:  # the database before migration 0010
         conn.execute("ALTER TABLE trips DROP COLUMN announced_at")
         conn.execute("ALTER TABLE transactions DROP COLUMN updated_at")

@@ -104,11 +104,12 @@ def test_private_runs_read_and_write_only_git_ignored_folders() -> None:
 def test_a_private_run_migrates_the_database_before_indexing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from lodestar.adapters.db.engine import migrate
+    from lodestar.adapters.db.engine import downgrade_to, migrate
     from lodestar.ai.evals import runner
 
     db = tmp_path / "lodestar.db"
     migrate(db)
+    downgrade_to(db, "0015")  # 0016: trades' own lines
     with sqlite3.connect(db) as conn:  # a database from before the example index existed
         conn.execute("DROP TABLE transaction_embeddings")
         conn.execute("ALTER TABLE drafts DROP COLUMN telegram_sent_at")

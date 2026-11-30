@@ -217,11 +217,12 @@ def test_drafts_from_before_the_buttons_are_not_sent(tmp_path: Any) -> None:
     import sqlite3
     from contextlib import closing
 
-    from lodestar.adapters.db.engine import make_engine, migrate
+    from lodestar.adapters.db.engine import downgrade_to, make_engine, migrate
 
     db = tmp_path / "lodestar.db"
     migrate(db)
     DraftRepository(make_engine(db)).create([pizza()], "telegram", "pizza")
+    downgrade_to(db, "0015")  # 0016: trades' own lines
     with closing(sqlite3.connect(db)) as conn:  # the database as it was before migration 0006
         conn.execute("ALTER TABLE drafts DROP COLUMN telegram_sent_at")
         conn.execute("ALTER TABLE drafts DROP COLUMN telegram_closed_at")

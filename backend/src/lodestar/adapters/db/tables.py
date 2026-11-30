@@ -111,8 +111,13 @@ class Trade(SQLModel, table=True):
     price: str
     accrued_interest_cents: int = 0
     fees_cents: int = 0
+    taxes_cents: int = 0  # withheld on a sale
     account: str
+    # The cash line; for an imported or linked trade, a line already in the ledger.
     transaction_id: int | None = Field(default=None, foreign_key="transactions.id")
+    fees_transaction_id: int | None = Field(default=None, foreign_key="transactions.id")
+    taxes_transaction_id: int | None = Field(default=None, foreign_key="transactions.id")
+    owns_lines: bool = False  # the app wrote its lines: deleting the trade deletes them
 
 
 DRAFT_SOURCES = ("telegram", "receipt", "bank_xlsx")

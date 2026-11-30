@@ -46,6 +46,11 @@ def downgrade_all(db: Path) -> None:
     command.downgrade(_alembic_config(db), "base")
 
 
+def downgrade_to(db: Path, revision: str) -> None:
+    """Step the database back to `revision` (tests that rebuild an older database)."""
+    command.downgrade(_alembic_config(db), revision)
+
+
 def current_revision(db: Path) -> str | None:
     engine = make_engine(db)
     try:
