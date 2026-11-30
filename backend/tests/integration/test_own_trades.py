@@ -137,20 +137,25 @@ def test_running_it_again_converts_nothing(as_imported: Path) -> None:
     assert "Nessuna operazione da convertire" in report.lines[0]
 
 
-def test_a_transfer_line_stops_the_whole_conversion(data: Path) -> None:
+def test_a_trade_matched_to_a_giroconto_gets_its_own_lines_and_the_giroconto_stays(
+    data: Path,
+) -> None:
     engine = engine_of(data)
     with Session(engine) as session:
         line = sheet_line(session, 95000)
         session.get(Transaction, line).to_account = "Banca Aurora"  # type: ignore[union-attr]
         linked_trade(session, instrument(session, "BTPA"), "1000", line)
-        linked_trade(session, instrument(session, "BTPB"), "1000", None)
         session.commit()
     engine.dispose()
     report = run(EXAMPLE, data, apply=True)
-    assert report.errors and "transfer" in report.errors[0]
+    assert report.errors == []
+    assert any("non era l'acquisto" in line for line in report.lines)
     engine = engine_of(data)
-    with Session(engine) as session:  # all or nothing: not even the third trade
-        assert not any(t.owns_lines for t in session.exec(select(Trade)).all())
+    with Session(engine) as session:
+        transfer = session.get(Transaction, line)
+        assert transfer is not None and transfer.to_account == "Banca Aurora"  # untouched
+        [trade] = session.exec(select(Trade)).all()
+        assert trade.owns_lines and trade.transaction_id != line
     engine.dispose()
 
 

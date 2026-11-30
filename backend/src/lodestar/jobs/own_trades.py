@@ -2,9 +2,10 @@
 
 Each such trade linked to the Sheet line that held its money (one line could hold several
 trades). Here each trade gets its own lines, the Sheet line goes, and whatever it held beyond
-them becomes a difference line, so no balance moves. A trade with no Sheet line gets its lines,
-which do move its account's balance: the report lists them. All or nothing; run it once, then
-#123 removes this module.
+them becomes a difference line, so no balance moves. A trade with no Sheet line, or matched to
+a line that wasn't its purchase (a giroconto, a balance check's adjustment: the old import could
+pick those), gets its lines, which do move its account's balance: the report lists them. All or
+nothing; run it once, then #123 removes this module.
 
 Usage: python -m lodestar.jobs.own_trades [--apply] [--config DIR] [--data DIR]
 """
@@ -52,6 +53,10 @@ def _spec(row: Trade) -> TradeSpec:
     )
 
 
+def _is_transfer(row: Transaction) -> bool:
+    return row.from_account is not None and row.to_account is not None
+
+
 def _describe(line: LineInput) -> str:
     direction = f"da {line.from_account}" if line.from_account else f"su {line.to_account}"
     sub = f" › {line.subcategory}" if line.subcategory else ""
@@ -96,17 +101,18 @@ def convert(session: Session, config_dir: Path, apply: bool) -> Report:
         report.lines.append(f"{first.date:%d/%m/%Y} {first.account}: {names}")
         sheet = session.get(Transaction, key) if key > 0 else None
         gap: LineInput | None = None
-        if sheet is None:
+        if sheet is not None and (_is_transfer(sheet) or sheet.id in adjustments):
+            # The old import matched the day's largest line, even a giroconto or a balance
+            # check's adjustment: that line was never the purchase, so it stays as it is.
+            report.lines.append(
+                f"  la riga abbinata non era l'acquisto ({_describe(to_line(sheet))}):"
+                " resta com'è; movimenti nuovi, il saldo cambia"
+            )
+            sheet = None
+        elif sheet is None:
             report.lines.append("  nessuna riga del foglio: movimenti nuovi, il saldo cambia")
         else:
-            if sheet.id in adjustments:
-                report.errors.append(f"riga {sheet.id}: è la rettifica di una verifica saldo")
-                continue
-            try:
-                gap = difference_line(to_line(sheet), first.account, owned, difference_category)
-            except ValueError as exc:
-                report.errors.append(f"riga {sheet.id}: {exc}")
-                continue
+            gap = difference_line(to_line(sheet), first.account, owned, difference_category)
             report.lines.append(f"  al posto di: {_describe(to_line(sheet))}")
         for lines in owned:
             report.lines.extend(f"  + {_describe(line)}" for line in lines.all())
