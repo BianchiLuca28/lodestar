@@ -17,6 +17,7 @@ export const CONFIG = {
   accounts: [
     { name: "Banca Aurora", type: "bank", bucket: "P1", is_default: true },
     { name: "Contanti", type: "cash", bucket: "P1", is_default: false },
+    { name: "Broker Orsa", type: "broker", bucket: "P3", is_default: false },
   ],
   categories: [
     { name: "🍝 Ristoranti", discretionary: true, subcategories: ["Pizzeria"] },
@@ -27,6 +28,7 @@ export const CONFIG = {
     { id: "P3", name: "Casa" },
     { id: "P4", name: "Lungo termine" },
   ],
+  trade_account: "Broker Orsa",
 };
 
 type Handler = (url: URL, init?: RequestInit) => unknown;
@@ -50,6 +52,7 @@ export function mockApi(routes: Record<string, unknown>) {
     "/api/config": CONFIG,
     "/api/transactions": { items: [], total: 0 },
     "/api/buckets": { date: "2026-11-29", buckets: [] },
+    "/api/trades": [],
     "/api/positions": {
       positions: [],
       buckets: [],

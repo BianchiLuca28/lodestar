@@ -670,6 +670,8 @@ export interface components {
             categories: components["schemas"]["CategoryOut"][];
             /** Buckets */
             buckets: components["schemas"]["lodestar__api__config__BucketOut"][];
+            /** Trade Account */
+            trade_account: string;
         };
         /** DatabaseStatus */
         DatabaseStatus: {

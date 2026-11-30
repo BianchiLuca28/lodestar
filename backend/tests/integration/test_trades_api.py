@@ -215,7 +215,10 @@ def test_a_trade_whose_line_a_balance_check_uses_cannot_be_deleted(
             )
         )
         session.commit()
-    assert error(client.delete(f"{URL}/{trade['id']}"))[:2] == (409, "error.linkedToBalanceCheck")
+    assert error(client.delete(f"{URL}/{trade['id']}"))[:2] == (
+        409,
+        "error.tradeLinkedToBalanceCheck",
+    )
 
 
 def manual_line(client: TestClient, **change: Any) -> int:

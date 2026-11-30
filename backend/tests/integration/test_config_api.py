@@ -20,3 +20,7 @@ def test_config_endpoint_returns_the_buckets_for_the_instrument_form(app: FastAP
     body = TestClient(app).get("/api/config").json()
     assert [b["id"] for b in body["buckets"]] == ["P1", "P2", "P3", "P4"]
     assert all(b["name"] for b in body["buckets"])
+
+
+def test_config_endpoint_names_the_default_trade_account(app: FastAPI) -> None:
+    assert TestClient(app).get("/api/config").json()["trade_account"] == "Broker Orsa"

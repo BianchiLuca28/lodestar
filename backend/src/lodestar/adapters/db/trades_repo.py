@@ -165,7 +165,8 @@ class TradeRepository:
                 ).first()
             ):
                 raise Conflict(
-                    "error.linkedToBalanceCheck", "a line of this trade is used by a balance check"
+                    "error.tradeLinkedToBalanceCheck",
+                    "a line of this trade is used by a balance check",
                 )
             session.delete(row)
             session.flush()
