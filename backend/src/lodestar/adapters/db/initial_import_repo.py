@@ -8,10 +8,11 @@ from sqlalchemy import Engine
 from sqlmodel import Session
 
 from lodestar.adapters.db.tables import Instrument, Trade
+from lodestar.adapters.db.trades_repo import write_trade
 from lodestar.adapters.db.transactions_repo import new_row
 from lodestar.domain.ledger import LineInput
-from lodestar.domain.money import to_cents
 from lodestar.domain.portfolio import InstrumentInput, TradeInput
+from lodestar.domain.trades import TradeLines, TradeSpec
 
 
 @dataclass(frozen=True)
@@ -28,9 +29,9 @@ def write_import(
     adjustments: Sequence[LineInput],
     instruments: Sequence[InstrumentInput],
     trades: Sequence[TradeInput],
-    links: Sequence[int | None],
+    trade_lines: Sequence[TradeLines],
 ) -> Written:
-    """`links[i]` is the index in `lines` of the cash line trade i belongs to, if any."""
+    """`trade_lines[i]` are the lines trade i owns (ADR 0023)."""
     with Session(engine) as session:
         rows = [new_row(line, "import") for line in lines]
         for row, stamp in zip(rows, created_at, strict=False):
@@ -52,20 +53,26 @@ def write_import(
         session.add_all(by_ticker.values())
         session.flush()  # assigns ids for the trade foreign keys
         ids = {ticker: row.id for ticker, row in by_ticker.items() if row.id is not None}
-        session.add_all(
-            [
-                Trade(
-                    date=t.date,
-                    instrument_id=ids[t.ticker],
-                    side=t.side,
-                    quantity=str(t.quantity),
-                    price=str(t.price),
-                    fees_cents=to_cents(t.fees),
-                    account=t.account,
-                    transaction_id=None if link is None else rows[link].id,
-                )
-                for t, link in zip(trades, links, strict=True)
-            ]
-        )
+        for trade, owned in zip(trades, trade_lines, strict=True):
+            spec = TradeSpec(
+                trade.date,
+                ids[trade.ticker],
+                trade.side,
+                trade.quantity,
+                trade.price,
+                trade.account,
+                fees=trade.fees,
+            )
+            trade_row = Trade(
+                date=spec.date,
+                instrument_id=spec.instrument_id,
+                side=spec.side,
+                quantity=str(spec.quantity),
+                price=str(spec.price),
+                account=spec.account,
+            )
+            write_trade(session, trade_row, spec, owned, "import")
         session.commit()
-    return Written(len(lines) + len(adjustments), len(instruments), len(trades))
+    trade_line_count = sum(len(t.all()) for t in trade_lines)
+    total = len(lines) + len(adjustments) + trade_line_count
+    return Written(total, len(instruments), len(trades))

@@ -6,9 +6,9 @@ from typing import Any
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlmodel import Session, select
+from sqlmodel import Session
 
-from lodestar.adapters.db.tables import BalanceCheck, Trade, Transaction
+from lodestar.adapters.db.tables import BalanceCheck
 from lodestar.api.instruments import get_today
 
 URL = "/api/trades"
@@ -89,7 +89,6 @@ def error(response: Any) -> tuple[int, str, str | None]:
 def test_preview_shows_the_lines_and_writes_nothing(client: TestClient, btp: int) -> None:
     body = client.post(f"{URL}/preview", json=bond_buy(btp)).json()
     assert body["value"] == "9245.00"
-    assert body["linked"] is None
     cash, fees = body["lines"]
     assert cash == {
         "kind": "cash",
@@ -113,13 +112,12 @@ def test_preview_shows_the_lines_and_writes_nothing(client: TestClient, btp: int
 
 def test_a_buy_writes_the_trade_its_cash_and_fee_lines(client: TestClient, btp: int) -> None:
     trade = add(client, bond_buy(btp))
-    assert (trade["value"], trade["owns_lines"], trade["account"]) == (
-        "9245.00",
-        True,
-        "Broker Orsa",
-    )
-    written = sorted((line["amount"], line["category"]) for line in lines(client))
-    assert written == [("2.95", "🏦 Banca"), ("9280.12", "📊 Investimenti")]
+    assert (trade["value"], trade["account"]) == ("9245.00", "Broker Orsa")
+    written = sorted((line["amount"], line["category"], line["trade_id"]) for line in lines(client))
+    assert written == [
+        ("2.95", "🏦 Banca", trade["id"]),
+        ("9280.12", "📊 Investimenti", trade["id"]),
+    ]
     assert client.get("/api/positions").json()["positions"][0]["quantity"] == "10000"
 
 
@@ -192,17 +190,20 @@ def test_a_buy_a_later_sell_needs_cannot_be_deleted(client: TestClient, vwce: in
     assert error(client.delete(f"{URL}/{buy['id']}"))[:2] == (409, "error.tradeNeededBySell")
 
 
-def test_a_trade_line_cannot_be_deleted_alone_in_movimenti(client: TestClient, vwce: int) -> None:
+def test_movimenti_cannot_edit_or_delete_a_trades_line(client: TestClient, vwce: int) -> None:
     add(client, etf(vwce, "buy", "1"))
     [line] = lines(client)
-    response = client.delete(f"/api/transactions/{line['id']}")
-    assert error(response)[:2] == (409, "error.linkedToTrade")
+    assert error(client.delete(f"/api/transactions/{line['id']}"))[:2] == (409, "error.tradeLine")
+    edited = client.patch(f"/api/transactions/{line['id']}", json={"amount": "1.00"})
+    assert error(edited)[:2] == (409, "error.tradeLine")
+    assert lines(client)[0]["amount"] == "120.00"
 
 
 def test_a_trade_whose_line_a_balance_check_uses_cannot_be_deleted(
     app: FastAPI, client: TestClient, vwce: int
 ) -> None:
     trade = add(client, etf(vwce, "buy", "1"))
+    [line] = lines(client)
     with Session(app.state.engine) as session:
         session.add(
             BalanceCheck(
@@ -210,7 +211,7 @@ def test_a_trade_whose_line_a_balance_check_uses_cannot_be_deleted(
                 date=TODAY,
                 real_balance_cents=0,
                 computed_balance_cents=0,
-                adjustment_transaction_id=trade["transaction_id"],
+                adjustment_transaction_id=line["id"],
                 created_at=dt.datetime.now(dt.UTC),
             )
         )
@@ -221,80 +222,32 @@ def test_a_trade_whose_line_a_balance_check_uses_cannot_be_deleted(
     )
 
 
-def manual_line(client: TestClient, **change: Any) -> int:
-    body = {
-        "date": "2026-11-04",
-        "amount": "122.95",
-        "from_account": "Broker Orsa",
-        "category": "📊 Investimenti",
-        "subcategory": "ETF",
-    } | change
-    response = client.post("/api/transactions", json=body)
-    assert response.status_code == 201, response.text
-    line_id: int = response.json()["id"]
-    return line_id
+def test_editing_a_trade_rewrites_its_lines(client: TestClient, btp: int) -> None:
+    trade = add(client, bond_buy(btp))
+    edited = client.put(f"{URL}/{trade['id']}", json=bond_buy(btp, price="93", fees="0"))
+    assert edited.status_code == 200, edited.text
+    assert (edited.json()["id"], edited.json()["value"]) == (trade["id"], "9300.00")
+    [cash] = lines(client)  # the fee line went with the fees
+    assert (cash["amount"], cash["trade_id"]) == ("9335.12", trade["id"])
+    assert [t["price"] for t in client.get(URL).json()] == ["93"]
 
 
-def test_a_trade_already_in_the_ledger_links_and_writes_nothing(
-    app: FastAPI, client: TestClient, vwce: int
+def test_an_edit_is_previewed_and_checked_without_the_trade_itself(
+    client: TestClient, vwce: int
 ) -> None:
-    line_id = manual_line(client)
-    body = etf(vwce, "buy", "1", fees="2.95", linked_transaction_id=line_id)
-    preview = client.post(f"{URL}/preview", json=body).json()
-    assert preview["lines"] == []
-    assert (preview["linked"]["id"], preview["linked"]["amount"]) == (line_id, "122.95")
-
-    trade = add(client, body)
-    assert (trade["owns_lines"], trade["transaction_id"], trade["fees"]) == (False, line_id, "2.95")
-    assert len(lines(client)) == 1  # only the line that was already there
-
-    assert client.delete(f"{URL}/{trade['id']}").status_code == 204
-    assert [line["id"] for line in lines(client)] == [line_id]  # it stays
-
-
-def test_a_link_must_move_money_the_right_way(client: TestClient, vwce: int) -> None:
-    into = manual_line(client, from_account=None, to_account="Broker Orsa", category="💰 Stipendio",
-                       subcategory="Mensilità")  # fmt: skip
-    body = etf(vwce, "buy", "1", linked_transaction_id=into)
-    assert error(client.post(URL, json=body)) == (422, "error.invalidLink", "linked_transaction_id")
+    buy = add(client, etf(vwce, "buy", "3", day="2026-10-05"))
+    sell = add(client, etf(vwce, "sell", "3"))
+    # the sell may grow to what is held without counting its old self twice...
+    preview = client.post(
+        f"{URL}/preview", params={"replacing": sell["id"]}, json=etf(vwce, "sell", "3", price="125")
+    )
+    assert preview.status_code == 200 and preview.json()["value"] == "375.00"
+    # ...but not beyond it, and the buy can't shrink below what the sell needs
+    too_much = client.put(f"{URL}/{sell['id']}", json=etf(vwce, "sell", "4"))
+    assert error(too_much)[1] == "error.sellMoreThanHeld"
+    shrunk = client.put(f"{URL}/{buy['id']}", json=etf(vwce, "buy", "2", day="2026-10-05"))
+    assert error(shrunk)[1] == "error.sellMoreThanHeld"
 
 
-def test_lines_that_can_be_linked_closest_first(client: TestClient) -> None:
-    near = manual_line(client, date="2026-11-04")
-    far = manual_line(client, date="2026-11-09")
-    manual_line(client, date="2026-11-20")  # over a week away
-    manual_line(client, from_account="Banca Aurora")  # another account
-    found = client.get(f"{URL}/linkable", params={"date": "2026-11-03", "side": "buy"}).json()
-    assert [line["id"] for line in found] == [near, far]
-
-
-def test_deleting_an_imported_line_unlinks_its_trade(
-    app: FastAPI, client: TestClient, vwce: int
-) -> None:
-    line_id = manual_line(client)
-    with Session(app.state.engine) as session:  # as the initial import links them
-        session.add(
-            Trade(
-                date=dt.date(2026, 11, 4),
-                instrument_id=vwce,
-                side="buy",
-                quantity="1",
-                price="120",
-                account="Broker Orsa",
-                transaction_id=line_id,
-            )
-        )
-        session.commit()
-    assert client.delete(f"/api/transactions/{line_id}").status_code == 204
-    with Session(app.state.engine) as session:
-        trade = session.exec(select(Trade)).one()
-        assert trade.transaction_id is None
-        assert session.get(Transaction, line_id) is None
-
-
-def test_a_line_another_trade_wrote_cannot_be_linked(client: TestClient, vwce: int) -> None:
-    first = add(client, etf(vwce, "buy", "1"))
-    body = etf(vwce, "buy", "1", linked_transaction_id=first["transaction_id"])
-    assert error(client.post(URL, json=body))[1] == "error.invalidLink"
-    found = client.get(f"{URL}/linkable", params={"date": "2026-11-03", "side": "buy"}).json()
-    assert found == []
+def test_editing_a_missing_trade_is_404(client: TestClient, vwce: int) -> None:
+    assert client.put(f"{URL}/999", json=etf(vwce, "buy", "1")).status_code == 404

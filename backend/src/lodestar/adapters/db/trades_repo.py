@@ -1,5 +1,5 @@
-"""Trades in SQLite (design §5 `trades`): read for positions (#100), recorded and deleted with
-the ledger lines they own, in one database transaction (#102)."""
+"""Trades in SQLite (design §5 `trades`): read for positions (#100); recorded, edited and deleted
+together with the ledger lines they own, in one database transaction (#102, #122, ADR 0023)."""
 
 from dataclasses import dataclass
 from decimal import Decimal
@@ -21,10 +21,6 @@ class StoredTrade:
     spec: TradeSpec
     name: str  # the instrument's
     asset_class: str
-    transaction_id: int | None  # the cash line: written by the app, or linked
-    fees_transaction_id: int | None
-    taxes_transaction_id: int | None
-    owns_lines: bool  # deleting the trade deletes its lines
 
 
 def _line(row: Trade) -> TradeLine:
@@ -45,18 +41,41 @@ def _stored(row: Trade, instrument: Instrument) -> StoredTrade:
         accrued_interest=from_cents(row.accrued_interest_cents),
         fees=from_cents(row.fees_cents),
         taxes=from_cents(row.taxes_cents),
-        linked_transaction_id=None if row.owns_lines else row.transaction_id,
     )
-    return StoredTrade(
-        id=row.id,
-        spec=spec,
-        name=instrument.name,
-        asset_class=instrument.asset_class,
-        transaction_id=row.transaction_id,
-        fees_transaction_id=row.fees_transaction_id,
-        taxes_transaction_id=row.taxes_transaction_id,
-        owns_lines=row.owns_lines,
-    )
+    return StoredTrade(row.id, spec, instrument.name, instrument.asset_class)
+
+
+def line_ids(row: Trade) -> list[int]:
+    """The ledger lines a trade owns."""
+    ids = (row.transaction_id, row.fees_transaction_id, row.taxes_transaction_id)
+    return [i for i in ids if i is not None]
+
+
+def write_trade(
+    session: Session, row: Trade, spec: TradeSpec, lines: TradeLines, source: str
+) -> None:
+    """Sets the trade's fields and writes the lines it owns (not committed)."""
+    written = {
+        kind: new_row(line, source)
+        for kind, line in (("cash", lines.cash), ("fees", lines.fees), ("taxes", lines.taxes))
+        if line is not None
+    }
+    session.add_all(written.values())
+    session.flush()
+    row.date = spec.date
+    row.instrument_id = spec.instrument_id
+    row.side = spec.side
+    row.quantity = str(spec.quantity)
+    row.price = str(spec.price)
+    row.accrued_interest_cents = to_cents(spec.accrued_interest)
+    row.fees_cents = to_cents(spec.fees)
+    row.taxes_cents = to_cents(spec.taxes)
+    row.account = spec.account
+    row.transaction_id = written["cash"].id
+    row.fees_transaction_id = written["fees"].id if "fees" in written else None
+    row.taxes_transaction_id = written["taxes"].id if "taxes" in written else None
+    row.owns_lines = True
+    session.add(row)
 
 
 class TradeRepository:
@@ -83,95 +102,72 @@ class TradeRepository:
 
     def get(self, trade_id: int) -> StoredTrade:
         with Session(self._engine) as session:
-            row = session.get(Trade, trade_id)
-            if row is None:
-                raise NotFound(f"trade {trade_id} not found")
+            row = self._row(session, trade_id)
             instrument = session.get(Instrument, row.instrument_id)
             assert instrument is not None
             return _stored(row, instrument)
 
-    def transaction(self, transaction_id: int) -> Transaction | None:
-        with Session(self._engine) as session:
-            return session.get(Transaction, transaction_id)
-
-    def owned_lines(self) -> set[int]:
-        """Ledger lines a trade wrote: they hold that trade's money, so none can be linked."""
-        with Session(self._engine) as session:
-            rows = session.exec(select(Trade).where(col(Trade.owns_lines))).all()
-            return {
-                i
-                for r in rows
-                for i in (r.transaction_id, r.fees_transaction_id, r.taxes_transaction_id)
-                if i is not None
-            }
-
     def record(self, spec: TradeSpec, lines: TradeLines) -> int:
-        """The trade and the lines it writes, all or nothing. Returns the trade's id."""
+        """The trade and its lines, all or nothing. Returns the trade's id."""
         with Session(self._engine) as session:
-            written = {
-                name: new_row(line, "manual")
-                for name, line in (
-                    ("cash", lines.cash),
-                    ("fees", lines.fees),
-                    ("taxes", lines.taxes),
-                )
-                if line is not None
-            }
-            session.add_all(written.values())
-            session.flush()
             row = Trade(
                 date=spec.date,
                 instrument_id=spec.instrument_id,
                 side=spec.side,
                 quantity=str(spec.quantity),
                 price=str(spec.price),
-                accrued_interest_cents=to_cents(spec.accrued_interest),
-                fees_cents=to_cents(spec.fees),
-                taxes_cents=to_cents(spec.taxes),
                 account=spec.account,
-                transaction_id=written["cash"].id
-                if "cash" in written
-                else spec.linked_transaction_id,
-                fees_transaction_id=written["fees"].id if "fees" in written else None,
-                taxes_transaction_id=written["taxes"].id if "taxes" in written else None,
-                owns_lines=bool(written),
             )
-            session.add(row)
+            write_trade(session, row, spec, lines, "manual")
             session.commit()
             assert row.id is not None
             return row.id
 
-    def delete(self, trade_id: int) -> None:
-        """The trade and the lines it owns; a linked or imported line stays in the ledger."""
+    def update(self, trade_id: int, spec: TradeSpec, lines: TradeLines) -> None:
+        """The trade's new fields; its old lines are replaced by the new ones, all or nothing."""
         with Session(self._engine) as session:
-            row = session.get(Trade, trade_id)
-            if row is None:
-                raise NotFound(f"trade {trade_id} not found")
-            owned = (
-                [
-                    i
-                    for i in (row.transaction_id, row.fees_transaction_id, row.taxes_transaction_id)
-                    if i is not None
-                ]
-                if row.owns_lines
-                else []
-            )
-            if (
-                owned
-                and session.exec(
-                    select(BalanceCheck).where(
-                        col(BalanceCheck.adjustment_transaction_id).in_(owned)
-                    )
-                ).first()
-            ):
-                raise Conflict(
-                    "error.tradeLinkedToBalanceCheck",
-                    "a line of this trade is used by a balance check",
-                )
+            row = self._row(session, trade_id)
+            old = self._releasable(session, row)
+            write_trade(session, row, spec, lines, "manual")
+            session.flush()
+            self._delete_lines(session, old)
+            session.commit()
+
+    def delete(self, trade_id: int) -> None:
+        """The trade and the lines it owns."""
+        with Session(self._engine) as session:
+            row = self._row(session, trade_id)
+            old = self._releasable(session, row)
             session.delete(row)
             session.flush()
-            for transaction_id in owned:
-                line = session.get(Transaction, transaction_id)
-                if line is not None:
-                    session.delete(line)
+            self._delete_lines(session, old)
             session.commit()
+
+    @staticmethod
+    def _row(session: Session, trade_id: int) -> Trade:
+        row = session.get(Trade, trade_id)
+        if row is None:
+            raise NotFound(f"trade {trade_id} not found")
+        return row
+
+    @staticmethod
+    def _releasable(session: Session, row: Trade) -> list[int]:
+        """The trade's lines, once sure they can go: none is a balance check's adjustment,
+        and the trade owns them (the one-time conversion has run, `make own-trades`)."""
+        if not row.owns_lines:
+            raise Conflict("error.tradeNotConverted", "run `make own-trades` once first")
+        ids = line_ids(row)
+        if session.exec(
+            select(BalanceCheck).where(col(BalanceCheck.adjustment_transaction_id).in_(ids))
+        ).first():
+            raise Conflict(
+                "error.tradeLinkedToBalanceCheck", "a line of this trade is used by a balance check"
+            )
+        return ids
+
+    @staticmethod
+    def _delete_lines(session: Session, ids: list[int]) -> None:
+        for transaction_id in ids:
+            line = session.get(Transaction, transaction_id)
+            if line is not None:
+                session.delete(line)

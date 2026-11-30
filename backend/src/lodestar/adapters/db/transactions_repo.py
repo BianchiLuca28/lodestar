@@ -2,7 +2,7 @@
 
 import builtins
 import unicodedata
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from typing import Literal
@@ -132,6 +132,22 @@ def new_row(line: LineInput, source: str) -> Transaction:
     return row
 
 
+def _owning_trades(ids: Collection[int]) -> SelectOfScalar[Trade]:
+    return select(Trade).where(
+        or_(
+            col(Trade.transaction_id).in_(ids),
+            col(Trade.fees_transaction_id).in_(ids),
+            col(Trade.taxes_transaction_id).in_(ids),
+        )
+    )
+
+
+def _refuse_trade_line(session: Session, transaction_id: int) -> None:
+    """A trade's lines change only through the trade (ADR 0023)."""
+    if session.exec(_owning_trades([transaction_id])).first() is not None:
+        raise Conflict("error.tradeLine", "this line belongs to a trade: change it on Portafoglio")
+
+
 class TransactionRepository:
     def __init__(self, engine: Engine) -> None:
         self._engine = engine
@@ -213,12 +229,25 @@ class TransactionRepository:
             row = session.get(Transaction, transaction_id)
             if row is None:
                 raise NotFound(f"transaction {transaction_id} not found")
+            _refuse_trade_line(session, transaction_id)
             _apply(line, row)
             row.updated_at = datetime.now(UTC)  # an edit moves it past created_at
             session.add(row)
             session.commit()
             session.refresh(row)
         return row
+
+    def trades_of(self, ids: Collection[int]) -> dict[int, int]:
+        """For the lines among `ids` that a trade owns, that trade's id."""
+        with Session(self._engine) as session:
+            owners: dict[int, int] = {}
+            for trade in session.exec(_owning_trades(ids)).all():
+                assert trade.id is not None
+                for line in (trade.transaction_id, trade.fees_transaction_id,
+                             trade.taxes_transaction_id):  # fmt: skip
+                    if line is not None:
+                        owners[line] = trade.id
+            return owners
 
     def delete(self, transaction_id: int) -> None:
         with Session(self._engine) as session:
@@ -233,22 +262,7 @@ class TransactionRepository:
                     "error.linkedToBalanceCheck",
                     "this line is the adjustment of a balance check",
                 )
-            for trade in session.exec(
-                select(Trade).where(
-                    or_(
-                        col(Trade.transaction_id) == transaction_id,
-                        col(Trade.fees_transaction_id) == transaction_id,
-                        col(Trade.taxes_transaction_id) == transaction_id,
-                    )
-                )
-            ).all():
-                if trade.owns_lines:
-                    raise Conflict(
-                        "error.linkedToTrade",
-                        "this line belongs to a trade: delete the trade on Portafoglio",
-                    )
-                trade.transaction_id = None  # a linked line (e.g. imported): the trade stays
-                session.add(trade)
+            _refuse_trade_line(session, transaction_id)
             session.delete(row)
             session.commit()
 

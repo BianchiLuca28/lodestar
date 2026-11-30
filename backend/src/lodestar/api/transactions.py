@@ -61,6 +61,7 @@ class TransactionOut(TransactionIn):
     direction: Direction
     source: str
     created_at: dt.datetime
+    trade_id: int | None = None  # the trade that owns this line: read-only here (ADR 0023)
 
 
 class TransactionPage(BaseModel):
@@ -81,7 +82,7 @@ Repo = Annotated[TransactionRepository, Depends(get_repo)]
 Cat = Annotated[Catalog, Depends(get_catalog)]
 
 
-def to_out(row: Transaction) -> TransactionOut:
+def to_out(row: Transaction, trade_id: int | None = None) -> TransactionOut:
     assert row.id is not None
     return TransactionOut(
         id=row.id,
@@ -97,6 +98,7 @@ def to_out(row: Transaction) -> TransactionOut:
         direction=direction_of(row.from_account, row.to_account),
         source=row.source,
         created_at=row.created_at,
+        trade_id=trade_id,
     )
 
 
@@ -123,7 +125,10 @@ def list_transactions(
 ) -> TransactionPage:
     filters = Filters(date_from, date_to, account, category, tag, q)
     rows, total = repo.list(filters, limit, offset, Sort(sort, order == "desc"))
-    return TransactionPage(items=[to_out(r) for r in rows], total=total)
+    owners = repo.trades_of([r.id for r in rows if r.id is not None])
+    return TransactionPage(
+        items=[to_out(r, owners.get(r.id) if r.id else None) for r in rows], total=total
+    )
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
