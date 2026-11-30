@@ -1,7 +1,9 @@
 """Bond prices from Borsa Italiana's MOT page (design §10, issue #99), as the user's Sheet did.
 
-The page shows one dated price, in % of nominal: the "Prezzo di riferimento" with its
-"Data di riferimento", or else the "Prezzo ufficiale" with its date. It works for BTPs and
+The price is the last trade, as Fineco and the user's Sheet show it: the first row of the
+page's list of trades ("Contratti"), dated by the header's "Ultimo Contratto". Without trades,
+the "Prezzo di riferimento" with its "Data di riferimento", or else the "Prezzo ufficiale" with
+its date: these lag a trading day behind. Prices are in % of nominal. It works for BTPs and
 foreign government bonds alike (the URL redirects to the bond's `…-MOTX.html` page).
 
 A page that can't be trusted never gives a price: another bond's ISIN, an unreadable number,
@@ -30,6 +32,8 @@ PRICES = (  # label of the price, label of its date: the first pair found wins
 MAX_PRICE = Decimal(300)  # % of nominal: a government bond never trades near this
 NUMBER = re.compile(r"^\d{1,3}(\.\d{3})*(,\d+)?$|^\d+([.,]\d+)?$")
 DAY = re.compile(r"^(\d{2})/(\d{2})/(\d{2}|\d{4})$")
+LAST_TRADE_DAY = re.compile(r"Ultimo Contratto:\s*(?:<[^>]*>\s*)*(\d{2}/\d{2}/\d{2,4})")
+TRADE_TIME = re.compile(r"^\d{2}:\d{2}:\d{2}$")
 
 
 class LayoutChanged(ValueError):
@@ -70,10 +74,21 @@ NOISE = re.compile(
 )
 
 
-def _labelled(html: str) -> dict[str, str]:
+def _rows(html: str) -> list[list[str]]:
     parser = _Rows()
-    parser.feed(NOISE.sub("", html))
-    return {row[0]: row[1] for row in parser.rows if len(row) == 2 and row[0]}
+    parser.feed(html)
+    return parser.rows
+
+
+def _labelled(rows: list[list[str]]) -> dict[str, str]:
+    return {row[0]: row[1] for row in rows if len(row) == 2 and row[0]}
+
+
+def _last_trade(html: str, rows: list[list[str]]) -> tuple[str, str] | None:
+    """The newest trade's price and day as written on the page, if it lists any."""
+    day = LAST_TRADE_DAY.search(html)
+    trade = next((r for r in rows if len(r) >= 2 and TRADE_TIME.match(r[0])), None)
+    return (trade[1], day[1]) if day and trade else None
 
 
 def parse_number(text: str) -> Decimal:
@@ -102,20 +117,32 @@ def _parse_day(text: str) -> date:
 
 def parse_page(html: str, isin: str) -> tuple[date, Decimal]:
     """The page's dated price for `isin`, or LayoutChanged saying why not."""
-    values = _labelled(html)
+    clean = NOISE.sub("", html)
+    rows = _rows(clean)
+    values = _labelled(rows)
     page_isin = values.get(ISIN_LABEL)
     if page_isin is None:
         raise LayoutChanged("no ISIN in a labelled table: layout changed or page blocked")
     if page_isin != isin:
         raise LayoutChanged(f"the page is for {page_isin}, not {isin}")
-    for price_label, day_label in PRICES:
-        price_text, day_text = values.get(price_label), values.get(day_label)
-        if price_text and day_text:
-            price = parse_number(price_text)
-            if not 0 < price < MAX_PRICE:
-                raise LayoutChanged(f"price {price_text!r} out of a bond's range")
-            return _parse_day(day_text), price.quantize(STEP)
-    raise LayoutChanged("no reference nor official price: layout changed")
+    trade = _last_trade(clean, rows) or (None, None)
+    fallback = next(
+        (
+            (values[price], values[day])
+            for price, day in PRICES
+            if values.get(price) and values.get(day)
+        ),
+        (None, None),
+    )
+    found = [(_parse_day(day), price) for price, day in (trade, fallback) if price and day]
+    if not found:
+        raise LayoutChanged("no last trade, reference nor official price: layout changed")
+    # The newest wins; on the same day the last trade, which comes first (max keeps the first).
+    day, price_text = max(found, key=lambda f: f[0])
+    price = parse_number(price_text)
+    if not 0 < price < MAX_PRICE:
+        raise LayoutChanged(f"price {price_text!r} out of a bond's range")
+    return day, price.quantize(STEP)
 
 
 class BorsaItalianaProvider:
