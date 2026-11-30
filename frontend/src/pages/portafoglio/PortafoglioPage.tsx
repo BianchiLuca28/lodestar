@@ -8,6 +8,8 @@ import { BucketCards } from "./BucketCards";
 import { InstrumentForm } from "./InstrumentForm";
 import { Positions } from "./Positions";
 import { PriceForm } from "./PriceForm";
+import { TradeForm } from "./TradeForm";
+import { TradesLog } from "./TradesLog";
 import {
   type Instrument,
   type InstrumentPatch,
@@ -15,8 +17,10 @@ import {
   useInstruments,
 } from "./useInstruments";
 import { useShowP4 } from "./useShowP4";
+import { useTradeMutations } from "./useTrades";
 
 type Editing =
+  | { mode: "trade" }
   | { mode: "add" }
   | { mode: "edit"; instrument: Instrument }
   | { mode: "price"; instrument: Instrument }
@@ -28,13 +32,15 @@ function bucketLabel(config: AppConfig | undefined, id: string): string {
 }
 
 /** Portafoglio (design §8): buckets against target (#101), positions with value and P/L (#100),
- * then the instruments with their price source and last price (#97, #98). */
+ * the trades log with "Aggiungi operazione" as the primary action (#102), then the instruments
+ * with their price source and last price (#97, #98). */
 export function PortafoglioPage() {
   const { t } = useTranslation();
   const titleId = useId();
   const config = useConfig();
   const instruments = useInstruments();
   const { create, update, addPrice } = useInstrumentMutations();
+  const trade = useTradeMutations();
   const [editing, setEditing] = useState<Editing>(null);
   const [showP4, setShowP4] = useShowP4();
 
@@ -49,12 +55,25 @@ export function PortafoglioPage() {
         <h1 className="text-2xl font-semibold">{t("nav.portafoglio")}</h1>
         <button
           type="button"
-          onClick={() => setEditing({ mode: "add" })}
+          onClick={() => setEditing({ mode: "trade" })}
           className="rounded bg-blue-600 px-3 py-1.5 text-sm text-white"
         >
-          {t("portafoglio.add")}
+          {t("portafoglio.trades.add")}
         </button>
       </div>
+
+      {editing?.mode === "trade" && config.data && instruments.data && (
+        <TradeForm
+          config={config.data}
+          instruments={instruments.data}
+          onCancel={() => setEditing(null)}
+          onPreview={(input) => trade.preview.mutateAsync(input)}
+          onSubmit={async (input) => {
+            await trade.create.mutateAsync(input);
+            setEditing(null);
+          }}
+        />
+      )}
 
       {editing?.mode === "price" && (
         <PriceForm
@@ -68,7 +87,7 @@ export function PortafoglioPage() {
         />
       )}
 
-      {editing && editing.mode !== "price" && config.data && (
+      {(editing?.mode === "add" || editing?.mode === "edit") && config.data && (
         <InstrumentForm
           key={editing.mode === "edit" ? editing.instrument.id : "new"}
           config={config.data}
@@ -105,9 +124,20 @@ export function PortafoglioPage() {
 
       <Positions showP4={showP4} />
 
-      <h2 id={titleId} className="mb-2 text-lg font-semibold">
-        {t("portafoglio.instruments")}
-      </h2>
+      <TradesLog />
+
+      <div className="mb-2 flex items-center justify-between">
+        <h2 id={titleId} className="text-lg font-semibold">
+          {t("portafoglio.instruments")}
+        </h2>
+        <button
+          type="button"
+          onClick={() => setEditing({ mode: "add" })}
+          className="rounded border border-gray-300 px-3 py-1 text-sm"
+        >
+          {t("portafoglio.add")}
+        </button>
+      </div>
       {instruments.isError && <p className="text-red-700">{t("portafoglio.error")}</p>}
       {instruments.isPending && <p className="text-gray-500">{t("portafoglio.loading")}</p>}
       {instruments.data?.length === 0 && (

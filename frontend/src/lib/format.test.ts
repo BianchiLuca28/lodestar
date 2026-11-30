@@ -10,6 +10,7 @@ import {
   parseAmount,
   parseCouponDates,
   parseDecimal,
+  parseNominal,
   percentToFraction,
   todayRome,
 } from "./format";
@@ -135,5 +136,21 @@ describe("formatPrice", () => {
     expect(plain(formatPrice("150.1234", "money_market_etf"))).toBe("150,1234 €");
     expect(formatPrice("98.4512", "govt_bond")).toBe("98,4512");
     expect(formatPrice("98.7", "govt_bond")).toBe("98,70");
+  });
+});
+
+describe("parseNominal", () => {
+  it.each([
+    ["10.000", "10000"],
+    ["1.500,50", "1500.50"],
+    ["10000", "10000"],
+    ["2500,5", "2500.5"],
+    ["2.5", "2.5"],
+  ])("reads %s as %s", (input, value) => {
+    expect(parseNominal(input)).toBe(value);
+  });
+
+  it.each(["abc", "", "-1", "10.00.0"])("refuses %s", (input) => {
+    expect(parseNominal(input)).toBeNull();
   });
 });

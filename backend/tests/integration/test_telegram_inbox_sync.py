@@ -9,6 +9,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from lodestar.adapters.db.drafts_repo import DraftRepository
+from lodestar.adapters.db.engine import downgrade_to
 from lodestar.adapters.db.inbound_repo import InboundRepository
 from lodestar.adapters.telegram import Buttons, parse_update
 from lodestar.config.catalog import catalog_of
@@ -174,6 +175,7 @@ def test_drafts_decided_before_the_change_are_not_edited(tmp_path: Any) -> None:
     client = FakeClient()
     draft_id = sent_draft(old, client)
     old.reject(draft_id)  # decided in the Inbox, before migration 0009
+    downgrade_to(db, "0015")  # 0016: trades' own lines
     with closing(sqlite3.connect(db)) as conn:
         conn.execute("ALTER TABLE drafts DROP COLUMN telegram_closed_at")
         conn.execute("ALTER TABLE trips DROP COLUMN announced_at")

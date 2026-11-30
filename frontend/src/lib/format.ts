@@ -182,3 +182,15 @@ export function formatPnl(amount: string): string {
 export function formatPnlPercent(fraction: string): string {
   return `${plus(fraction)}${formatPercent(fraction)}`;
 }
+
+/**
+ * A bond's nominal typed the Italian way: dots group thousands ("10.000", "1.500,50");
+ * otherwise as parseDecimal ("10000", "2500,5"). Returns the API format or null.
+ */
+export function parseNominal(input: string): string | null {
+  const text = input.trim();
+  if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(text)) {
+    return text.replace(/\./g, "").replace(",", ".");
+  }
+  return parseDecimal(text, 2);
+}

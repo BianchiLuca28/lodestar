@@ -53,8 +53,23 @@ class LedgerConfig(Strict):
     adjustment_category: str  # category of the lines that close a balance-check gap
 
 
+class LineCategory(Strict):
+    category: str
+    subcategory: str | None = None
+
+
+class TradeCashCategory(Strict):
+    """A trade's cash line (excluded from stats): one category, the subcategory by asset class."""
+
+    category: str
+    subcategories: dict[Literal["equity_etf", "money_market_etf", "govt_bond"], str] = {}
+
+
 class PortfolioConfig(Strict):
     trade_account: str  # broker account trades settle on, unless a trade names another
+    trade_cash: TradeCashCategory  # the line moving the trade's value + accrued interest
+    trade_fees: LineCategory  # fees and stamp duty; must count in stats (spending)
+    trade_taxes: LineCategory  # taxes withheld on a sale; must count in stats
 
 
 class AssetMapping(Strict):

@@ -18,7 +18,7 @@ from fastapi.testclient import TestClient
 
 from lodestar.adapters.db.balance_checks_repo import BalanceCheckRepository
 from lodestar.adapters.db.drafts_repo import DraftRepository
-from lodestar.adapters.db.engine import make_engine, migrate
+from lodestar.adapters.db.engine import downgrade_to, make_engine, migrate
 from lodestar.adapters.db.initial_import_repo import write_import
 from lodestar.config.catalog import catalog_of
 from lodestar.domain.ledger import LineInput
@@ -136,6 +136,7 @@ def test_the_migration_fills_lines_left_empty_by_0011(tmp_path: Path) -> None:
     migrate(db)
     engine = make_engine(db)
     write_import(engine, [line("vecchia")], [datetime(2025, 12, 1, tzinfo=UTC)], [], [], [], [])
+    downgrade_to(db, "0015")  # 0016: trades' own lines
     with closing(sqlite3.connect(db)) as conn:  # the database as 0011 left it
         conn.execute("UPDATE transactions SET updated_at = NULL")
         conn.execute("DROP TABLE prices")

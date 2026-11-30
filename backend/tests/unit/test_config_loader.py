@@ -147,3 +147,32 @@ def test_trajectory_points_out_of_order_rejected(cfg_dir: Path) -> None:
     edit(cfg_dir, "rules.yaml", lambda d: _trajectory(d)["points"].reverse())
     message = error_for(cfg_dir)
     assert "rules.yaml" in message and "points" in message and "oldest first" in message
+
+
+def test_trade_fees_must_count_as_spending(cfg_dir: Path) -> None:
+    edit(
+        cfg_dir,
+        "settings.yaml",
+        lambda d: d["portfolio"]["trade_fees"].update(category="📊 Investimenti"),
+    )
+    message = error_for(cfg_dir)
+    assert "portfolio.trade_fees.category" in message and "stats: false" in message
+
+
+def test_trade_cash_subcategory_must_exist(cfg_dir: Path) -> None:
+    edit(
+        cfg_dir,
+        "settings.yaml",
+        lambda d: d["portfolio"]["trade_cash"]["subcategories"].update(govt_bond="BTP"),
+    )
+    message = error_for(cfg_dir)
+    assert "portfolio.trade_cash.subcategories.govt_bond" in message and "'BTP'" in message
+
+
+def test_trade_taxes_category_must_exist(cfg_dir: Path) -> None:
+    edit(
+        cfg_dir,
+        "settings.yaml",
+        lambda d: d["portfolio"]["trade_taxes"].update(category="🧾 Tasse"),
+    )
+    assert "portfolio.trade_taxes.category: unknown category" in error_for(cfg_dir)

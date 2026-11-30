@@ -427,6 +427,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/trades": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Trades
+         * @description Every trade, newest first.
+         */
+        get: operations["list_trades_api_trades_get"];
+        put?: never;
+        /**
+         * Add Trade
+         * @description The trade and its lines, in one database transaction.
+         */
+        post: operations["add_trade_api_trades_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/trades/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Trade
+         * @description The lines saving would write, computed and validated, nothing stored.
+         */
+        post: operations["preview_trade_api_trades_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/trades/{trade_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Trade
+         * @description The trade and the lines it wrote; a linked or imported line stays in the ledger.
+         */
+        delete: operations["delete_trade_api_trades__trade_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/trades/linkable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Linkable Lines
+         * @description Ledger lines within a week of the trade that could already hold its cash, closest first;
+         *     lines another trade wrote are left out.
+         */
+        get: operations["linkable_lines_api_trades_linkable_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -585,6 +670,8 @@ export interface components {
             categories: components["schemas"]["CategoryOut"][];
             /** Buckets */
             buckets: components["schemas"]["lodestar__api__config__BucketOut"][];
+            /** Trade Account */
+            trade_account: string;
         };
         /** DatabaseStatus */
         DatabaseStatus: {
@@ -883,6 +970,55 @@ export interface components {
             /** Coupon Dates */
             coupon_dates?: string[] | null;
         };
+        /** LineOut */
+        LineOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "cash" | "fees" | "taxes";
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Amount */
+            amount: string;
+            /** From Account */
+            from_account: string | null;
+            /** To Account */
+            to_account: string | null;
+            /** Category */
+            category: string;
+            /** Subcategory */
+            subcategory: string | null;
+            /** Note */
+            note: string | null;
+            /** Exclude From Stats */
+            exclude_from_stats: boolean;
+        };
+        /** LinkedLineOut */
+        LinkedLineOut: {
+            /** Id */
+            id: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Amount */
+            amount: string;
+            /** From Account */
+            from_account: string | null;
+            /** To Account */
+            to_account: string | null;
+            /** Category */
+            category: string;
+            /** Subcategory */
+            subcategory: string | null;
+            /** Note */
+            note: string | null;
+        };
         /** LlmStatus */
         LlmStatus: {
             /** Reachable */
@@ -961,6 +1097,14 @@ export interface components {
             buckets: components["schemas"]["BucketTotalsOut"][];
             total: components["schemas"]["TotalsOut"];
         };
+        /** PreviewOut */
+        PreviewOut: {
+            /** Value */
+            value: string;
+            /** Lines */
+            lines: components["schemas"]["LineOut"][];
+            linked: components["schemas"]["LinkedLineOut"] | null;
+        };
         /** PriceIn */
         PriceIn: {
             /**
@@ -1030,6 +1174,83 @@ export interface components {
             pnl: string;
             /** Pnl Pct */
             pnl_pct: string | null;
+        };
+        /** TradeIn */
+        TradeIn: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Instrument Id */
+            instrument_id: number;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "buy" | "sell";
+            /** Quantity */
+            quantity: number | string;
+            /** Price */
+            price: number | string;
+            /** Account */
+            account?: string | null;
+            /**
+             * Accrued Interest
+             * @default 0.00
+             */
+            accrued_interest: number | string;
+            /**
+             * Fees
+             * @default 0.00
+             */
+            fees: number | string;
+            /**
+             * Taxes
+             * @default 0.00
+             */
+            taxes: number | string;
+            /** Linked Transaction Id */
+            linked_transaction_id?: number | null;
+        };
+        /** TradeOut */
+        TradeOut: {
+            /** Id */
+            id: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Instrument Id */
+            instrument_id: number;
+            /** Name */
+            name: string;
+            /** Asset Class */
+            asset_class: string;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "buy" | "sell";
+            /** Quantity */
+            quantity: string;
+            /** Price */
+            price: string;
+            /** Value */
+            value: string;
+            /** Accrued Interest */
+            accrued_interest: string;
+            /** Fees */
+            fees: string;
+            /** Taxes */
+            taxes: string;
+            /** Account */
+            account: string;
+            /** Owns Lines */
+            owns_lines: boolean;
+            /** Transaction Id */
+            transaction_id: number | null;
         };
         /** TransactionIn */
         TransactionIn: {
@@ -2417,6 +2638,253 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BucketsOut"];
+                };
+            };
+        };
+    };
+    list_trades_api_trades_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TradeOut"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    add_trade_api_trades_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TradeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TradeOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    preview_trade_api_trades_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TradeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_trade_api_trades__trade_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trade_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    linkable_lines_api_trades_linkable_get: {
+        parameters: {
+            query: {
+                date: string;
+                side: "buy" | "sell";
+                account?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkedLineOut"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

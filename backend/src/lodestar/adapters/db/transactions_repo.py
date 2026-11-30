@@ -11,7 +11,7 @@ from sqlalchemy import Engine, func, or_
 from sqlmodel import Session, col, select
 from sqlmodel.sql.expression import SelectOfScalar
 
-from lodestar.adapters.db.tables import BalanceCheck, Transaction
+from lodestar.adapters.db.tables import BalanceCheck, Trade, Transaction
 from lodestar.domain.balances import AccountTotals
 from lodestar.domain.errors import Conflict, NotFound
 from lodestar.domain.ledger import LineInput
@@ -233,6 +233,22 @@ class TransactionRepository:
                     "error.linkedToBalanceCheck",
                     "this line is the adjustment of a balance check",
                 )
+            for trade in session.exec(
+                select(Trade).where(
+                    or_(
+                        col(Trade.transaction_id) == transaction_id,
+                        col(Trade.fees_transaction_id) == transaction_id,
+                        col(Trade.taxes_transaction_id) == transaction_id,
+                    )
+                )
+            ).all():
+                if trade.owns_lines:
+                    raise Conflict(
+                        "error.linkedToTrade",
+                        "this line belongs to a trade: delete the trade on Portafoglio",
+                    )
+                trade.transaction_id = None  # a linked line (e.g. imported): the trade stays
+                session.add(trade)
             session.delete(row)
             session.commit()
 

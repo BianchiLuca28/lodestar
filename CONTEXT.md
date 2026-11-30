@@ -137,7 +137,10 @@ _Avoid_: provider (in UI), feed
 An instrument's closing price on a day: € per unit for ETFs, % of nominal for bonds. One per day; the user's own price for a day beats a fetched one. Older than a week, it is shown as not up to date.
 
 **Trade** (_Operazione_):
-A buy or sell of an instrument on a date, with quantity, price and fees. Each trade has a matching cash transaction.
+A buy or sell of an instrument on a date, with quantity, price, accrued interest (bonds), fees and, on a sale, the taxes the broker withheld. Each trade has a matching cash line: value + accrued interest, out of the account for a buy, into it for a sale, excluded from stats. Fees and withheld taxes are separate expense lines that count as spending (categories from `settings.yaml → portfolio`). The trade owns the lines it wrote: deleting it deletes them, and Movimenti won't delete them alone.
+
+**Linked trade** (_Operazione collegata_):
+A trade whose cash is already a ledger line (imported trades, or one recorded before it was added on Portafoglio): it links to that line and writes none. Deleting it leaves the line; deleting the line in Movimenti unlinks it.
 
 **Position** (_Posizione_):
 The quantity of an instrument currently held, derived from trades (accounts added together). Fully sold, it leaves Portafoglio's positions; its trades stay. Valued at its last price; with no price yet, at cost.

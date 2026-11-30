@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from lodestar.adapters.db.engine import current_revision, downgrade_all, migrate
+from lodestar.adapters.db.engine import current_revision, downgrade_all, downgrade_to, migrate
 
 TABLES = {
     "transactions",
@@ -19,7 +19,7 @@ TABLES = {
     "transaction_embeddings",
     "prices",
 }
-HEAD = "0015"
+HEAD = "0016"
 
 
 def tables(db: Path) -> set[str]:
@@ -101,6 +101,7 @@ def test_models_match_migrations(tmp_path: Path) -> None:
 def test_0013_makes_imported_instruments_manual_and_keeps_them(tmp_path: Path) -> None:
     db = tmp_path / "lodestar.db"
     migrate(db)
+    downgrade_to(db, "0015")  # 0016: trades' own lines
     with sqlite3.connect(db) as conn:  # an instrument as the initial import left it, before 0013
         conn.execute("DROP TABLE prices")
         conn.execute("ALTER TABLE instruments DROP COLUMN price_symbol")
@@ -131,6 +132,7 @@ def test_0013_makes_imported_instruments_manual_and_keeps_them(tmp_path: Path) -
 def test_0015_moves_tradegate_instruments_to_borsa_italiana(tmp_path: Path) -> None:
     db = tmp_path / "lodestar.db"
     migrate(db)
+    downgrade_to(db, "0015")
     with sqlite3.connect(db) as conn:  # set to Tradegate in #97, before 0015
         conn.execute(
             "INSERT INTO instruments (ticker, isin, name, asset_class, tax_rate, bucket,"
@@ -143,3 +145,26 @@ def test_0015_moves_tradegate_instruments_to_borsa_italiana(tmp_path: Path) -> N
         assert conn.execute("SELECT price_provider FROM instruments").fetchone() == (
             "borsa_italiana",
         )
+
+
+def test_0016_imported_trades_own_none_of_their_lines(tmp_path: Path) -> None:
+    db = tmp_path / "lodestar.db"
+    migrate(db)
+    downgrade_to(db, "0015")
+    with sqlite3.connect(db) as conn:  # a trade as the initial import left it
+        conn.execute(
+            "INSERT INTO instruments (isin, name, asset_class, tax_rate, bucket)"
+            " VALUES ('IE00BK5BQT80', 'VWCE', 'equity_etf', '0.26', 'P4')"
+        )
+        conn.execute(
+            "INSERT INTO trades (date, instrument_id, side, quantity, price,"
+            " accrued_interest_cents, fees_cents, account)"
+            " VALUES ('2026-07-29', 1, 'buy', '3', '120', 0, 295, 'Fineco')"
+        )
+    migrate(db)
+    with sqlite3.connect(db) as conn:
+        row = conn.execute(
+            "SELECT fees_cents, taxes_cents, fees_transaction_id, taxes_transaction_id,"
+            " owns_lines FROM trades"
+        ).fetchone()
+    assert row == (295, 0, None, None, 0)
