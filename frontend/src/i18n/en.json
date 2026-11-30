@@ -68,7 +68,8 @@
       "exclude": "Exclude from stats",
       "choose": "Choose…",
       "none": "—",
-      "genericError": "Could not save. Try again."
+      "genericError": "Could not save. Try again.",
+      "tradeHint": "Buying or selling a security is recorded on Portafoglio → Add trade, so the position and its lines stay in step."
     },
     "balances": {
       "title": "Balances",

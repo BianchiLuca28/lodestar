@@ -135,3 +135,12 @@ it("prefills when editing and keeps an income an income", async () => {
   fireEvent.click(form.getByRole("button", { name: "Annulla" }));
   expect(onCancel).toHaveBeenCalled();
 });
+
+it("the trade category points to Portafoglio, where purchases are recorded", () => {
+  const { form } = setup();
+  expect(form.queryByRole("note")).toBeNull();
+  change(form.getByLabelText("Categoria"), "📊 Investimenti");
+  expect(form.getByRole("note")).toHaveTextContent("si registra da Portafoglio");
+  change(form.getByLabelText("Categoria"), "🍝 Ristoranti");
+  expect(form.queryByRole("note")).toBeNull();
+});

@@ -22,6 +22,7 @@ export const CONFIG = {
   categories: [
     { name: "🍝 Ristoranti", discretionary: true, subcategories: ["Pizzeria"] },
     { name: "💰 Stipendio", discretionary: false, subcategories: [] },
+    { name: "📊 Investimenti", discretionary: false, subcategories: ["ETF", "Bond"] },
   ],
   buckets: [
     { id: "P1", name: "Liquidità" },
@@ -29,6 +30,7 @@ export const CONFIG = {
     { id: "P4", name: "Lungo termine" },
   ],
   trade_account: "Broker Orsa",
+  trade_category: "📊 Investimenti",
 };
 
 type Handler = (url: URL, init?: RequestInit) => unknown;

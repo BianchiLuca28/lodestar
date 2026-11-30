@@ -258,6 +258,12 @@ export function TransactionForm({
         })}
       </div>
 
+      {category !== "" && category === config.trade_category && (
+        // A purchase or sale written here would leave Portafoglio unaware of it (ADR 0023).
+        <p role="note" className="mt-3 rounded bg-amber-50 px-2 py-1 text-sm text-amber-900">
+          {t("movimenti.form.tradeHint")}
+        </p>
+      )}
       <div className="mt-3 flex items-center justify-between">
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={exclude} onChange={(e) => setExclude(e.target.checked)} />

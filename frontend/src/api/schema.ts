@@ -656,6 +656,8 @@ export interface components {
             buckets: components["schemas"]["lodestar__api__config__BucketOut"][];
             /** Trade Account */
             trade_account: string;
+            /** Trade Category */
+            trade_category: string;
         };
         /** DatabaseStatus */
         DatabaseStatus: {
