@@ -111,7 +111,7 @@
     "unknownBucket": "Pilastro sconosciuto.",
     "priceSymbolRequired": "Con yfinance serve il simbolo (es. VWCE.DE).",
     "maturityRequired": "Un titolo di Stato ha bisogno della scadenza.",
-    "couponIncomplete": "Indica sia la cedola annua sia le date cedola, oppure nessuna delle due.",
+    "couponIncomplete": "Mancano dati della cedola: indica la cedola annua e le date cedola.",
     "invalidCouponRate": "Cedola non valida: una percentuale tra 0 e 20 (es. 2,5).",
     "invalidCouponDate": "Data cedola non valida.",
     "couponDatesFormat": "Scrivi le date come giorno/mese, separate da virgola (es. 15/05, 15/11).",
@@ -126,7 +126,12 @@
     "unknownInstrument": "Strumento sconosciuto.",
     "tradeNeededBySell": "Una vendita successiva ha bisogno di questo acquisto: elimina prima la vendita.",
     "tradeLinkedToBalanceCheck": "Un movimento di questa operazione è usato da una verifica saldo: non può essere eliminata.",
-    "tradeLine": "Questo movimento appartiene a un'operazione: modificala o eliminala da Portafoglio."
+    "tradeLine": "Questo movimento appartiene a un'operazione: modificala o eliminala da Portafoglio.",
+    "couponKindRequired": "Scegli il tipo di cedola prima di indicarne i dati.",
+    "notForCouponKind": "Questo dato non vale per il tipo di cedola scelto.",
+    "stepsRequired": "Uno step-up ha almeno due gradini.",
+    "duplicateStep": "Due gradini con la stessa data.",
+    "incompleteStep": "Ogni gradino ha una data e una cedola annua (es. 2,5)."
   },
   "inbox": {
     "loading": "Caricamento…",
@@ -209,6 +214,12 @@
       "borsa_italiana": "Borsa Italiana",
       "manual": "Manuale"
     },
+    "couponKind": {
+      "none": "Da completare",
+      "fixed": "Fissa",
+      "zero": "Zero coupon",
+      "step_up": "Step-up"
+    },
     "form": {
       "name": "Nome",
       "ticker": "Ticker",
@@ -223,7 +234,16 @@
       "couponRate": "Cedola annua (%)",
       "couponDates": "Date cedola",
       "couponDatesHint": "Giorno/mese, separate da virgola: 15/05, 15/11",
-      "genericError": "Salvataggio non riuscito. Riprova."
+      "genericError": "Salvataggio non riuscito. Riprova.",
+      "couponKind": "Tipo di cedola",
+      "couponKindHint": "Fissa, zero coupon o step-up: lo trovi nella scheda del titolo.",
+      "steps": "Gradini della cedola",
+      "stepsHint": "Da ogni data la cedola matura al tasso del gradino. La cedola pagata il giorno di un gradino è ancora al tasso precedente.",
+      "stepStart": "Dal (gradino {{n}})",
+      "stepRate": "Cedola annua % (gradino {{n}})",
+      "removeStep": "Rimuovi gradino {{n}}",
+      "remove": "Rimuovi",
+      "addStep": "Aggiungi gradino"
     },
     "lastPrice": "Ultimo prezzo",
     "noPrice": "Nessun prezzo",
@@ -319,6 +339,8 @@
       "editLabel": "Modifica operazione",
       "editOne": "Modifica operazione {{name}} del {{date}}",
       "willRewrite": "Salvando, i movimenti dell'operazione nel registro verranno sostituiti da questi:"
-    }
+    },
+    "coupon": "Cedola",
+    "fixedCoupon": "Fissa {{rate}}%"
   }
 }

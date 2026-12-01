@@ -1,7 +1,9 @@
-"""What makes an instrument valid (issue #97, design §5 `instruments`, CONTEXT.md → Instrument).
+"""What makes an instrument valid (issues #97, #111, design §5 `instruments`, CONTEXT.md →
+Instrument, Coupon kind).
 
 An instrument has an ISIN (checked, digit included), a bucket from config, a price source
-(CONTEXT.md → Price source) and, for government bonds only, a maturity and its coupon.
+(CONTEXT.md → Price source) and, for government bonds only, a maturity and its coupon: fixed
+(one yearly rate), zero (none) or step-up (rates rising from set dates), or not filled in yet.
 """
 
 import re
@@ -15,6 +17,7 @@ from lodestar.domain.errors import FieldError
 
 AssetClass = Literal["equity_etf", "money_market_etf", "govt_bond"]
 PriceProvider = Literal["yfinance", "borsa_italiana", "manual"]
+CouponKind = Literal["fixed", "zero", "step_up"]
 ASSET_CLASSES: tuple[AssetClass, ...] = ("equity_etf", "money_market_etf", "govt_bond")
 PRICE_PROVIDERS: tuple[PriceProvider, ...] = ("yfinance", "borsa_italiana", "manual")
 
@@ -26,6 +29,15 @@ MAX_COUPON_RATE = Decimal("0.20")
 ISIN = re.compile(r"^[A-Z]{2}[A-Z0-9]{9}[0-9]$")
 MONTH_DAY = re.compile(r"^(\d{2})-(\d{2})$")
 LEAP_YEAR = 2024  # to accept 29 February as a coupon day
+MIN_STEPS = 2
+
+
+@dataclass(frozen=True, order=True)
+class CouponStep:
+    """From `start`, a step-up bond's coupons accrue at `rate` (a yearly fraction)."""
+
+    start: date
+    rate: Decimal
 
 
 @dataclass(frozen=True)
@@ -38,8 +50,10 @@ class InstrumentSpec:
     price_provider: PriceProvider = "manual"
     price_symbol: str | None = None  # yfinance only, e.g. "VWCE.DE"
     maturity: date | None = None  # bonds only
-    coupon_rate: Decimal | None = None  # bonds only; a yearly fraction: 0.025 is 2.5%
-    coupon_dates: tuple[str, ...] = ()  # bonds only; "MM-DD", sorted
+    coupon_kind: CouponKind | None = None  # bonds only; None: not filled in yet
+    coupon_rate: Decimal | None = None  # fixed only; a yearly fraction: 0.025 is 2.5%
+    coupon_dates: tuple[str, ...] = ()  # fixed and step-up; "MM-DD", sorted
+    coupon_steps: tuple[CouponStep, ...] = ()  # step-up only; by start date
 
 
 def tax_rate_of(asset_class: AssetClass) -> Decimal:
@@ -78,25 +92,65 @@ def _coupon_dates(days: Collection[str]) -> tuple[str, ...]:
     return tuple(sorted(set(days)))
 
 
+def _refuse(spec: InstrumentSpec, fields: Collection[str], key: str, why: str) -> None:
+    for field in fields:
+        if getattr(spec, field):
+            raise FieldError(key, field, f"{field} {why}")
+
+
+def _valid_rate(rate: Decimal, field: str) -> None:
+    if not 0 < rate <= MAX_COUPON_RATE:
+        raise FieldError("error.invalidCouponRate", field, "a yearly rate up to 20%")
+
+
+def _coupon_steps(steps: Collection[CouponStep]) -> tuple[CouponStep, ...]:
+    if len(steps) < MIN_STEPS:
+        raise FieldError("error.stepsRequired", "coupon_steps", "a step-up needs two steps")
+    if len({step.start for step in steps}) != len(steps):
+        raise FieldError("error.duplicateStep", "coupon_steps", "two steps on one day")
+    for step in steps:
+        _valid_rate(step.rate, "coupon_steps")
+    return tuple(sorted(steps))
+
+
 def _bond_details(spec: InstrumentSpec) -> InstrumentSpec:
+    coupon = ("coupon_rate", "coupon_dates", "coupon_steps")
     if spec.asset_class != BOND:
-        for field, value in (
-            ("maturity", spec.maturity),
-            ("coupon_rate", spec.coupon_rate),
-            ("coupon_dates", spec.coupon_dates),
-        ):
-            if value:
-                raise FieldError("error.bondOnly", field, f"{field} is for bonds only")
+        _refuse(spec, ("maturity", "coupon_kind", *coupon), "error.bondOnly", "is for bonds only")
         return spec
     if spec.maturity is None:
         raise FieldError("error.maturityRequired", "maturity", "a bond needs its maturity")
-    if spec.coupon_rate is None and spec.coupon_dates:
-        raise FieldError("error.couponIncomplete", "coupon_rate", "coupon dates without a rate")
-    if spec.coupon_rate is not None and not spec.coupon_dates:
-        raise FieldError("error.couponIncomplete", "coupon_dates", "a rate without coupon dates")
-    if spec.coupon_rate is not None and not 0 < spec.coupon_rate <= MAX_COUPON_RATE:
-        raise FieldError("error.invalidCouponRate", "coupon_rate", "a yearly rate up to 20%")
-    return replace(spec, coupon_dates=_coupon_dates(spec.coupon_dates))
+    if spec.coupon_kind is None:
+        if any(getattr(spec, field) for field in coupon):
+            raise FieldError("error.couponKindRequired", "coupon_kind", "which coupon kind?")
+        return spec
+    if spec.coupon_kind == "zero":
+        _refuse(spec, coupon, "error.notForCouponKind", "is not for a zero-coupon bond")
+        return spec
+    if spec.coupon_kind == "fixed":
+        _refuse(spec, ("coupon_steps",), "error.notForCouponKind", "is for step-up bonds only")
+        if spec.coupon_rate is None:
+            raise FieldError("error.couponIncomplete", "coupon_rate", "a fixed coupon's rate")
+        _valid_rate(spec.coupon_rate, "coupon_rate")
+        steps: tuple[CouponStep, ...] = ()
+    else:  # step_up
+        _refuse(spec, ("coupon_rate",), "error.notForCouponKind", "is in the steps")
+        steps = _coupon_steps(spec.coupon_steps)
+    if not spec.coupon_dates:
+        raise FieldError("error.couponIncomplete", "coupon_dates", "a coupon needs its dates")
+    return replace(spec, coupon_dates=_coupon_dates(spec.coupon_dates), coupon_steps=steps)
+
+
+def coupon_rate_on(spec: InstrumentSpec, day: date) -> Decimal | None:
+    """The yearly rate of the coupon paid on `day`: none for a zero-coupon bond, a bond not
+    filled in yet, or a step-up before its first step. A coupon pays the interest accrued over
+    the period ending on its day, so a coupon on a step's start date still pays the old rate."""
+    if spec.coupon_kind == "fixed":
+        return spec.coupon_rate
+    if spec.coupon_kind == "step_up":
+        accrued = [step.rate for step in spec.coupon_steps if step.start < day]
+        return accrued[-1] if accrued else None
+    return None
 
 
 def validate_instrument(spec: InstrumentSpec, buckets: Collection[str]) -> InstrumentSpec:

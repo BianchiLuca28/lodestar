@@ -13,9 +13,11 @@ export type BucketsOut = components["schemas"]["BucketsOut"];
 export type Bucket = BucketsOut["buckets"][number];
 export type AssetClass = Instrument["asset_class"];
 export type PriceProvider = NonNullable<Instrument["price_provider"]>;
+export type CouponKind = NonNullable<Instrument["coupon_kind"]>;
 
 export const ASSET_CLASSES: AssetClass[] = ["equity_etf", "money_market_etf", "govt_bond"];
 export const PRICE_PROVIDERS: PriceProvider[] = ["yfinance", "borsa_italiana", "manual"];
+export const COUPON_KINDS: CouponKind[] = ["fixed", "zero", "step_up"];
 
 /** Every instrument, held or on the watchlist, by name. */
 export function useInstruments() {

@@ -111,7 +111,7 @@
     "unknownBucket": "Unknown bucket.",
     "priceSymbolRequired": "yfinance needs the symbol (e.g. VWCE.DE).",
     "maturityRequired": "A government bond needs its maturity.",
-    "couponIncomplete": "Give both the yearly coupon and the coupon dates, or neither.",
+    "couponIncomplete": "Coupon details missing: enter the yearly coupon and the coupon dates.",
     "invalidCouponRate": "Invalid coupon: a percentage between 0 and 20 (e.g. 2.5).",
     "invalidCouponDate": "Invalid coupon date.",
     "couponDatesFormat": "Write the dates as day/month, comma-separated (e.g. 15/05, 15/11).",
@@ -126,7 +126,12 @@
     "unknownInstrument": "Unknown instrument.",
     "tradeNeededBySell": "A later sell needs this buy: delete the sell first.",
     "tradeLinkedToBalanceCheck": "A line of this trade is used by a balance check: it can't be deleted.",
-    "tradeLine": "This line belongs to a trade: edit or delete it on Portafoglio."
+    "tradeLine": "This line belongs to a trade: edit or delete it on Portafoglio.",
+    "couponKindRequired": "Choose the coupon kind before entering its details.",
+    "notForCouponKind": "This detail doesn't apply to the chosen coupon kind.",
+    "stepsRequired": "A step-up has at least two steps.",
+    "duplicateStep": "Two steps on the same date.",
+    "incompleteStep": "Each step has a date and a yearly coupon (e.g. 2.5)."
   },
   "inbox": {
     "loading": "Loading…",
@@ -209,6 +214,12 @@
       "borsa_italiana": "Borsa Italiana",
       "manual": "Manual"
     },
+    "couponKind": {
+      "none": "To complete",
+      "fixed": "Fixed",
+      "zero": "Zero coupon",
+      "step_up": "Step-up"
+    },
     "form": {
       "name": "Name",
       "ticker": "Ticker",
@@ -223,7 +234,16 @@
       "couponRate": "Yearly coupon (%)",
       "couponDates": "Coupon dates",
       "couponDatesHint": "Day/month, comma-separated: 15/05, 15/11",
-      "genericError": "Could not save. Try again."
+      "genericError": "Could not save. Try again.",
+      "couponKind": "Coupon kind",
+      "couponKindHint": "Fixed, zero coupon or step-up: see the bond's factsheet.",
+      "steps": "Coupon steps",
+      "stepsHint": "From each date the coupon accrues at the step's rate. The coupon paid on a step's date still pays the previous rate.",
+      "stepStart": "From (step {{n}})",
+      "stepRate": "Yearly coupon % (step {{n}})",
+      "removeStep": "Remove step {{n}}",
+      "remove": "Remove",
+      "addStep": "Add step"
     },
     "lastPrice": "Last price",
     "noPrice": "No price",
@@ -319,6 +339,8 @@
       "editLabel": "Edit trade",
       "editOne": "Edit trade {{name}} of {{date}}",
       "willRewrite": "Saving replaces the trade's ledger lines with these:"
-    }
+    },
+    "coupon": "Coupon",
+    "fixedCoupon": "Fixed {{rate}}%"
   }
 }

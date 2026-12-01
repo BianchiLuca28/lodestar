@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { formatDate, formatPrice } from "@/lib/format";
+import { formatDate, formatPrice, fractionToPercent } from "@/lib/format";
 import { type AppConfig, useConfig } from "@/pages/movimenti/useTransactions";
 
 import { BucketCards } from "./BucketCards";
@@ -48,6 +48,14 @@ export function PortafoglioPage() {
   const source = (i: Instrument) => {
     const name = t(`portafoglio.priceProvider.${i.price_provider ?? "manual"}`);
     return i.price_symbol ? `${name} (${i.price_symbol})` : name;
+  };
+
+  /** A bond's coupon kind ("Fissa 2,5%", "Zero coupon", "Da completare"); — for ETFs. */
+  const coupon = (i: Instrument) => {
+    if (i.asset_class !== "govt_bond") return "—";
+    if (i.coupon_kind === "fixed" && i.coupon_rate)
+      return t("portafoglio.fixedCoupon", { rate: fractionToPercent(i.coupon_rate) });
+    return t(`portafoglio.couponKind.${i.coupon_kind ?? "none"}`);
   };
 
   return (
@@ -117,8 +125,10 @@ export function PortafoglioPage() {
                 price_provider: input.price_provider,
                 price_symbol: input.price_symbol,
                 maturity: input.maturity,
+                coupon_kind: input.coupon_kind,
                 coupon_rate: input.coupon_rate,
                 coupon_dates: input.coupon_dates,
+                coupon_steps: input.coupon_steps,
               };
               await update.mutateAsync({ id: editing.instrument.id, patch });
             } else {
@@ -169,6 +179,7 @@ export function PortafoglioPage() {
                 <th className="py-1 pr-3 font-normal">{t("portafoglio.form.bucket")}</th>
                 <th className="py-1 pr-3 font-normal">{t("portafoglio.form.priceProvider")}</th>
                 <th className="py-1 pr-3 font-normal">{t("portafoglio.form.maturity")}</th>
+                <th className="py-1 pr-3 font-normal">{t("portafoglio.coupon")}</th>
                 <th className="py-1 pr-3 text-right font-normal">{t("portafoglio.lastPrice")}</th>
                 <th className="py-1 font-normal">
                   <span className="sr-only">{t("portafoglio.actions")}</span>
@@ -187,6 +198,7 @@ export function PortafoglioPage() {
                   <td className="py-1 pr-3 tabular-nums">
                     {i.maturity ? formatDate(i.maturity) : "—"}
                   </td>
+                  <td className="py-1 pr-3">{coupon(i)}</td>
                   <td className="py-1 pr-3 text-right tabular-nums">
                     {i.last_price ? (
                       <span className="flex flex-col items-end">

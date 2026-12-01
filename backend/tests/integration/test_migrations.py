@@ -25,7 +25,7 @@ TABLES = {
     "transaction_embeddings",
     "prices",
 }
-HEAD = "0017"
+HEAD = "0018"
 
 
 def tables(db: Path) -> set[str]:
@@ -200,7 +200,7 @@ def trade_columns(db: Path) -> list[str]:
 
 def test_0017_drops_owns_lines_once_every_trade_owns_its_lines(tmp_path: Path) -> None:
     db = trade_at_0016(tmp_path, owns_lines=True)
-    migrate(db)
+    upgrade_to(db, "0017")
     assert current_revision(db) == "0017"
     assert "owns_lines" not in trade_columns(db)
     with sqlite3.connect(db) as conn:
@@ -217,7 +217,29 @@ def test_0017_refuses_while_a_trade_does_not_own_its_lines(tmp_path: Path) -> No
 
 def test_0017_downgrade_marks_every_trade_as_owning_its_lines(tmp_path: Path) -> None:
     db = trade_at_0016(tmp_path, owns_lines=True)
-    migrate(db)
+    upgrade_to(db, "0017")
     downgrade_to(db, "0016")
     with sqlite3.connect(db) as conn:
         assert conn.execute("SELECT owns_lines FROM trades").fetchall() == [(1,)]
+
+
+def test_0018_bonds_with_a_rate_become_fixed_the_rest_stay_to_complete(tmp_path: Path) -> None:
+    db = tmp_path / "lodestar.db"
+    upgrade_to(db, "0017")
+    with sqlite3.connect(db) as conn:
+        conn.executemany(
+            "INSERT INTO instruments (isin, name, asset_class, tax_rate, bucket, maturity,"
+            " coupon_rate, coupon_dates) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            [
+                ("IT0005494239", "BTP", "govt_bond", "0.125", "P3", "2032-11-15", "0.025",
+                 "05-15,11-15"),
+                ("DE0001102580", "Bund", "govt_bond", "0.125", "P3", "2032-02-15", None, None),
+                ("IE00BK5BQT80", "VWCE", "equity_etf", "0.26", "P4", None, None, None),
+            ],
+        )  # fmt: skip
+    migrate(db)
+    with sqlite3.connect(db) as conn:
+        rows = conn.execute(
+            "SELECT name, coupon_kind, coupon_steps FROM instruments ORDER BY id"
+        ).fetchall()
+    assert rows == [("BTP", "fixed", None), ("Bund", None, None), ("VWCE", None, None)]

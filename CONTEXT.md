@@ -151,6 +151,10 @@ Value is quantity × last price (bonds: nominal × price ÷ 100); P/L is value m
 **Coupon** (_Cedola_):
 Periodic interest paid by a bond, received net of tax as an income to the broker account, excluded from stats. Coupons in P3 are never spent; they go into the next quarterly order.
 
+**Coupon kind** (_Tipo di cedola_):
+How a bond pays its coupons: **fixed** (one yearly rate on set dates), **zero** (no coupons: BOT, CTZ, zero-coupon Bund; the return is the gap between price and 100) or **step-up** (rates rising from set dates). Not filled in yet, a bond is "to complete" (_da completare_); a zero-coupon bond never is. A step-up coupon pays the rate accrued over its period, so the coupon paid on a step's date still pays the previous rate.
+_Avoid_: coupon type (in code), rate 0 for zero-coupon
+
 **Accrued interest** (_Rateo_):
 Interest built up since a bond's last coupon, paid to the seller on purchase and recovered with the next coupon. Stored on the trade.
 
