@@ -35,5 +35,5 @@ def test_a_sell_links_to_money_coming_into_the_broker() -> None:
     assert link_trades([trade(DAY, "sell")], lines) == [1]
 
 
-def test_no_matching_line_leaves_the_trade_unlinked() -> None:
+def test_a_trade_with_no_matching_line_finds_no_sheet_line() -> None:
     assert link_trades([trade(DAY)], [line(DAY, "10.00", "Banca Aurora", None)]) == [None]

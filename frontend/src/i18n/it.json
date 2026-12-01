@@ -126,8 +126,7 @@
     "unknownInstrument": "Strumento sconosciuto.",
     "tradeNeededBySell": "Una vendita successiva ha bisogno di questo acquisto: elimina prima la vendita.",
     "tradeLinkedToBalanceCheck": "Un movimento di questa operazione è usato da una verifica saldo: non può essere eliminata.",
-    "tradeLine": "Questo movimento appartiene a un'operazione: modificala o eliminala da Portafoglio.",
-    "tradeNotConverted": "Questa operazione importata va prima convertita: esegui una volta make own-trades."
+    "tradeLine": "Questo movimento appartiene a un'operazione: modificala o eliminala da Portafoglio."
   },
   "inbox": {
     "loading": "Caricamento…",

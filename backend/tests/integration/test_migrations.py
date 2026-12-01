@@ -3,7 +3,13 @@ from pathlib import Path
 
 import pytest
 
-from lodestar.adapters.db.engine import current_revision, downgrade_all, downgrade_to, migrate
+from lodestar.adapters.db.engine import (
+    current_revision,
+    downgrade_all,
+    downgrade_to,
+    migrate,
+    upgrade_to,
+)
 
 TABLES = {
     "transactions",
@@ -19,7 +25,7 @@ TABLES = {
     "transaction_embeddings",
     "prices",
 }
-HEAD = "0016"
+HEAD = "0017"
 
 
 def tables(db: Path) -> set[str]:
@@ -161,10 +167,57 @@ def test_0016_imported_trades_own_none_of_their_lines(tmp_path: Path) -> None:
             " accrued_interest_cents, fees_cents, account)"
             " VALUES ('2026-07-29', 1, 'buy', '3', '120', 0, 295, 'Fineco')"
         )
-    migrate(db)
+    upgrade_to(db, "0016")
     with sqlite3.connect(db) as conn:
         row = conn.execute(
             "SELECT fees_cents, taxes_cents, fees_transaction_id, taxes_transaction_id,"
             " owns_lines FROM trades"
         ).fetchone()
     assert row == (295, 0, None, None, 0)
+
+
+def trade_at_0016(tmp_path: Path, owns_lines: bool) -> Path:
+    """A database at 0016 holding one trade, converted by `make own-trades` (#122) or not."""
+    db = tmp_path / "lodestar.db"
+    upgrade_to(db, "0016")
+    with sqlite3.connect(db) as conn:
+        conn.execute(
+            "INSERT INTO instruments (isin, name, asset_class, tax_rate, bucket)"
+            " VALUES ('IE00BK5BQT80', 'VWCE', 'equity_etf', '0.26', 'P4')"
+        )
+        conn.execute(
+            "INSERT INTO trades (date, instrument_id, side, quantity, price,"
+            " accrued_interest_cents, fees_cents, account, owns_lines)"
+            f" VALUES ('2026-07-29', 1, 'buy', '3', '120', 0, 295, 'Fineco', {int(owns_lines)})"
+        )
+    return db
+
+
+def trade_columns(db: Path) -> list[str]:
+    with sqlite3.connect(db) as conn:
+        return [row[1] for row in conn.execute("PRAGMA table_info(trades)")]
+
+
+def test_0017_drops_owns_lines_once_every_trade_owns_its_lines(tmp_path: Path) -> None:
+    db = trade_at_0016(tmp_path, owns_lines=True)
+    migrate(db)
+    assert current_revision(db) == "0017"
+    assert "owns_lines" not in trade_columns(db)
+    with sqlite3.connect(db) as conn:
+        assert conn.execute("SELECT fees_cents FROM trades").fetchall() == [(295,)]
+
+
+def test_0017_refuses_while_a_trade_does_not_own_its_lines(tmp_path: Path) -> None:
+    db = trade_at_0016(tmp_path, owns_lines=False)
+    with pytest.raises(RuntimeError, match="make own-trades"):
+        migrate(db)
+    assert current_revision(db) == "0016"
+    assert "owns_lines" in trade_columns(db)
+
+
+def test_0017_downgrade_marks_every_trade_as_owning_its_lines(tmp_path: Path) -> None:
+    db = trade_at_0016(tmp_path, owns_lines=True)
+    migrate(db)
+    downgrade_to(db, "0016")
+    with sqlite3.connect(db) as conn:
+        assert conn.execute("SELECT owns_lines FROM trades").fetchall() == [(1,)]

@@ -68,7 +68,6 @@ def _set_fields(row: Trade, spec: TradeSpec, ids: dict[str, int | None]) -> None
     row.transaction_id = ids["cash"]
     row.fees_transaction_id = ids["fees"]
     row.taxes_transaction_id = ids["taxes"]
-    row.owns_lines = True
 
 
 def _by_kind(lines: TradeLines) -> dict[str, LineInput | None]:
@@ -190,10 +189,7 @@ class TradeRepository:
 
     @staticmethod
     def _releasable(session: Session, row: Trade) -> list[int]:
-        """The trade's lines, once sure they can go: none is a balance check's adjustment,
-        and the trade owns them (the one-time conversion has run, `make own-trades`)."""
-        if not row.owns_lines:
-            raise Conflict("error.tradeNotConverted", "run `make own-trades` once first")
+        """The trade's lines, once sure they can go: none is a balance check's adjustment."""
         ids = line_ids(row)
         if session.exec(
             select(BalanceCheck).where(col(BalanceCheck.adjustment_transaction_id).in_(ids))
