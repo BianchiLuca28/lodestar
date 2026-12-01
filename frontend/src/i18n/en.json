@@ -131,7 +131,8 @@
     "notForCouponKind": "This detail doesn't apply to the chosen coupon kind.",
     "stepsRequired": "A step-up has at least two steps.",
     "duplicateStep": "Two steps on the same date.",
-    "incompleteStep": "Each step has a date and a yearly coupon (e.g. 2.5)."
+    "incompleteStep": "Each step has a date and a yearly coupon (e.g. 2.5).",
+    "invalidDate": "Invalid date: write dd/mm/yyyy (e.g. 14/03/2026)."
   },
   "inbox": {
     "loading": "Loading…",
@@ -190,7 +191,11 @@
     "total": "Total",
     "netWorth": "Cash net worth",
     "netWorthTitle": "How did cash net worth change?",
-    "noLedger": "No transactions to show yet."
+    "noLedger": "No transactions to show yet.",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "monthName": "Month name",
+    "year": "Year"
   },
   "portafoglio": {
     "add": "Add instrument",
@@ -367,5 +372,10 @@
       "daysLeft_one": "in {{count}} day",
       "daysLeft_other": "in {{count}} days"
     }
+  },
+  "dateField": {
+    "placeholder": "dd/mm/yyyy",
+    "pick": "Pick from the calendar",
+    "calendar": "Calendar"
   }
 }
