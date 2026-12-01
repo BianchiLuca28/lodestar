@@ -659,6 +659,26 @@ export interface components {
             /** Trade Category */
             trade_category: string;
         };
+        /** CouponStepIO */
+        "CouponStepIO-Input": {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /** Rate */
+            rate: number | string;
+        };
+        /** CouponStepIO */
+        "CouponStepIO-Output": {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /** Rate */
+            rate: string;
+        };
         /** DatabaseStatus */
         DatabaseStatus: {
             /** Reachable */
@@ -883,6 +903,8 @@ export interface components {
             price_symbol?: string | null;
             /** Maturity */
             maturity?: string | null;
+            /** Coupon Kind */
+            coupon_kind?: ("fixed" | "zero" | "step_up") | null;
             /** Coupon Rate */
             coupon_rate?: number | string | null;
             /**
@@ -890,6 +912,11 @@ export interface components {
              * @default []
              */
             coupon_dates: string[];
+            /**
+             * Coupon Steps
+             * @default []
+             */
+            coupon_steps: components["schemas"]["CouponStepIO-Input"][];
         };
         /** InstrumentOut */
         InstrumentOut: {
@@ -916,6 +943,8 @@ export interface components {
             price_symbol?: string | null;
             /** Maturity */
             maturity?: string | null;
+            /** Coupon Kind */
+            coupon_kind?: ("fixed" | "zero" | "step_up") | null;
             /** Coupon Rate */
             coupon_rate?: string | null;
             /**
@@ -923,6 +952,11 @@ export interface components {
              * @default []
              */
             coupon_dates: string[];
+            /**
+             * Coupon Steps
+             * @default []
+             */
+            coupon_steps: components["schemas"]["CouponStepIO-Output"][];
             /** Id */
             id: number;
             /** Tax Rate */
@@ -951,10 +985,14 @@ export interface components {
             price_symbol?: string | null;
             /** Maturity */
             maturity?: string | null;
+            /** Coupon Kind */
+            coupon_kind?: ("fixed" | "zero" | "step_up") | null;
             /** Coupon Rate */
             coupon_rate?: number | string | null;
             /** Coupon Dates */
             coupon_dates?: string[] | null;
+            /** Coupon Steps */
+            coupon_steps?: components["schemas"]["CouponStepIO-Input"][] | null;
         };
         /** LineOut */
         LineOut: {

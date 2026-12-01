@@ -14,8 +14,10 @@ const BTP = {
   price_provider: "borsa_italiana",
   price_symbol: null,
   maturity: "2032-11-15",
+  coupon_kind: "fixed",
   coupon_rate: "0.025",
   coupon_dates: ["05-15", "11-15"],
+  coupon_steps: [],
   tax_rate: "0.125",
   last_price: { date: "2026-11-27", price: "98.4512", source: "manual" },
   stale: false,
@@ -31,8 +33,10 @@ const VWCE = {
   price_provider: "yfinance",
   price_symbol: "VWCE.DE",
   maturity: null,
+  coupon_kind: null,
   coupon_rate: null,
   coupon_dates: [],
+  coupon_steps: [],
   tax_rate: "0.26",
   last_price: { date: "2026-11-10", price: "142.35", source: "yfinance" },
   stale: true,
@@ -107,8 +111,10 @@ it("adds an ETF priced by yfinance; bond fields stay hidden", async () => {
     price_provider: "yfinance",
     price_symbol: "VWCE.DE",
     maturity: null,
+    coupon_kind: null,
     coupon_rate: null,
     coupon_dates: [],
+    coupon_steps: [],
   });
 });
 
@@ -123,6 +129,7 @@ it("a bond shows maturity and coupon, typed the Italian way", async () => {
   fireEvent.change(within(f).getByLabelText("ISIN"), { target: { value: "IT0005494239" } });
   fireEvent.change(within(f).getByLabelText("Pilastro"), { target: { value: "P3" } });
   fireEvent.change(within(f).getByLabelText("Scadenza"), { target: { value: "2032-11-15" } });
+  fireEvent.change(within(f).getByLabelText("Tipo di cedola"), { target: { value: "fixed" } });
   fireEvent.change(within(f).getByLabelText("Cedola annua (%)"), { target: { value: "2,5" } });
   fireEvent.change(within(f).getByLabelText("Date cedola"), {
     target: { value: "15/05, 15/11" },
@@ -133,9 +140,131 @@ it("a bond shows maturity and coupon, typed the Italian way", async () => {
   expect(bodyOf(fetchMock, "POST")).toMatchObject({
     asset_class: "govt_bond",
     maturity: "2032-11-15",
+    coupon_kind: "fixed",
     coupon_rate: "0.025",
     coupon_dates: ["05-15", "11-15"],
+    coupon_steps: [],
   });
+});
+
+/** A new bond, filled in up to its maturity. */
+async function newBond() {
+  fireEvent.click(await screen.findByRole("button", { name: "Aggiungi strumento" }));
+  const f = await openForm();
+  fireEvent.change(within(f).getByLabelText("Tipo"), { target: { value: "govt_bond" } });
+  fireEvent.change(within(f).getByLabelText("Nome"), { target: { value: "Bund 2032" } });
+  fireEvent.change(within(f).getByLabelText("ISIN"), { target: { value: "DE0001102580" } });
+  fireEvent.change(within(f).getByLabelText("Scadenza"), { target: { value: "2032-02-15" } });
+  return f;
+}
+
+function step(f: HTMLElement, n: number, start: string, rate: string) {
+  fireEvent.change(within(f).getByLabelText(`Dal (gradino ${n})`), { target: { value: start } });
+  fireEvent.change(within(f).getByLabelText(`Cedola annua % (gradino ${n})`), {
+    target: { value: rate },
+  });
+}
+
+it("a bond's coupon starts to complete, with no rate or dates to fill in", async () => {
+  const fetchMock = mockApi({ "/api/instruments": [], "POST /api/instruments": BTP });
+  renderPage(<PortafoglioPage />, "/portafoglio");
+  const f = await newBond();
+  expect(within(f).getByLabelText("Tipo di cedola")).toHaveValue("");
+  expect(within(f).queryByLabelText("Cedola annua (%)")).toBeNull();
+  fireEvent.click(within(f).getByRole("button", { name: "Salva" }));
+  await waitFor(() => expect(screen.queryByRole("form", { name: "Strumento" })).toBeNull());
+  expect(bodyOf(fetchMock, "POST")).toMatchObject({
+    coupon_kind: null,
+    coupon_rate: null,
+    coupon_dates: [],
+    coupon_steps: [],
+  });
+});
+
+it("a zero-coupon bond has no rate, dates or steps", async () => {
+  const fetchMock = mockApi({ "/api/instruments": [], "POST /api/instruments": BTP });
+  renderPage(<PortafoglioPage />, "/portafoglio");
+  const f = await newBond();
+  fireEvent.change(within(f).getByLabelText("Tipo di cedola"), { target: { value: "zero" } });
+  expect(within(f).queryByLabelText("Cedola annua (%)")).toBeNull();
+  expect(within(f).queryByLabelText("Date cedola")).toBeNull();
+  fireEvent.click(within(f).getByRole("button", { name: "Salva" }));
+  await waitFor(() => expect(screen.queryByRole("form", { name: "Strumento" })).toBeNull());
+  expect(bodyOf(fetchMock, "POST")).toMatchObject({
+    coupon_kind: "zero",
+    coupon_rate: null,
+    coupon_dates: [],
+    coupon_steps: [],
+  });
+});
+
+it("a step-up bond takes its dates and one row per step", async () => {
+  const fetchMock = mockApi({ "/api/instruments": [], "POST /api/instruments": BTP });
+  renderPage(<PortafoglioPage />, "/portafoglio");
+  const f = await newBond();
+  fireEvent.change(within(f).getByLabelText("Tipo di cedola"), { target: { value: "step_up" } });
+  expect(within(f).queryByLabelText("Cedola annua (%)")).toBeNull();
+  fireEvent.change(within(f).getByLabelText("Date cedola"), { target: { value: "15/02, 15/08" } });
+  step(f, 1, "2026-02-15", "2");
+  step(f, 2, "2029-02-15", "2,75");
+  fireEvent.click(within(f).getByRole("button", { name: "Aggiungi gradino" }));
+  step(f, 3, "2031-02-15", "3,5");
+  fireEvent.click(within(f).getByRole("button", { name: "Salva" }));
+  await waitFor(() => expect(screen.queryByRole("form", { name: "Strumento" })).toBeNull());
+  expect(bodyOf(fetchMock, "POST")).toMatchObject({
+    coupon_kind: "step_up",
+    coupon_rate: null,
+    coupon_dates: ["02-15", "08-15"],
+    coupon_steps: [
+      { start: "2026-02-15", rate: "0.02" },
+      { start: "2029-02-15", rate: "0.0275" },
+      { start: "2031-02-15", rate: "0.035" },
+    ],
+  });
+});
+
+it("an incomplete step is caught before sending, and a step can be removed", async () => {
+  const fetchMock = mockApi({ "/api/instruments": [] });
+  renderPage(<PortafoglioPage />, "/portafoglio");
+  const f = await newBond();
+  fireEvent.change(within(f).getByLabelText("Tipo di cedola"), { target: { value: "step_up" } });
+  fireEvent.click(within(f).getByRole("button", { name: "Aggiungi gradino" }));
+  fireEvent.click(within(f).getByRole("button", { name: "Rimuovi gradino 3" }));
+  expect(within(f).queryByLabelText("Dal (gradino 3)")).toBeNull();
+  fireEvent.change(within(f).getByLabelText("Dal (gradino 1)"), {
+    target: { value: "2026-02-15" },
+  });
+  fireEvent.click(within(f).getByRole("button", { name: "Salva" }));
+  expect(await within(f).findByText(/Ogni gradino/)).toBeInTheDocument();
+  expect(fetchMock.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
+});
+
+it("editing a step-up bond shows its steps", async () => {
+  const stepUp = {
+    ...BTP,
+    coupon_kind: "step_up",
+    coupon_rate: null,
+    coupon_steps: [
+      { start: "2026-11-15", rate: "0.02" },
+      { start: "2029-11-15", rate: "0.03" },
+    ],
+  };
+  mockApi({ "/api/instruments": [stepUp] });
+  renderPage(<PortafoglioPage />, "/portafoglio");
+  fireEvent.click(await screen.findByRole("button", { name: "Modifica BTP 15/11/2032" }));
+  const f = await openForm();
+  expect(within(f).getByLabelText("Tipo di cedola")).toHaveValue("step_up");
+  expect(within(f).getByLabelText("Dal (gradino 2)")).toHaveValue("2029-11-15");
+  expect(within(f).getByLabelText("Cedola annua % (gradino 2)")).toHaveValue("3");
+});
+
+it("the list shows each bond's coupon kind", async () => {
+  const zero = { ...BTP, id: 3, name: "Bund 2032", coupon_kind: "zero", coupon_rate: null };
+  mockApi({ "/api/instruments": [BTP, zero, VWCE] });
+  renderPage(<PortafoglioPage />, "/portafoglio");
+  const cell = await screen.findByText("Fissa 2,5%");
+  expect(cell.closest("tr")).toHaveTextContent("BTP 15/11/2032");
+  expect(screen.getByText("Zero coupon").closest("tr")).toHaveTextContent("Bund 2032");
 });
 
 it("unreadable coupon dates are caught before sending", async () => {
@@ -180,8 +309,10 @@ it("edits an instrument: ISIN and type are fixed, the rest is sent", async () =>
     price_provider: "manual",
     price_symbol: null,
     maturity: "2032-11-15",
+    coupon_kind: "fixed",
     coupon_rate: "0.025",
     coupon_dates: ["05-15", "11-15"],
+    coupon_steps: [],
   });
 });
 

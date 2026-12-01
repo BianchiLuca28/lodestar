@@ -12,6 +12,8 @@ import { ApiError, type AppConfig } from "@/pages/movimenti/useTransactions";
 import {
   ASSET_CLASSES,
   type AssetClass,
+  COUPON_KINDS,
+  type CouponKind,
   type Instrument,
   type InstrumentInput,
   PRICE_PROVIDERS,
@@ -27,15 +29,23 @@ type FieldName =
   | "price_provider"
   | "price_symbol"
   | "maturity"
+  | "coupon_kind"
   | "coupon_rate"
-  | "coupon_dates";
+  | "coupon_dates"
+  | "coupon_steps";
 type FormError = { field: FieldName | null; key: string };
 
 const control = "rounded border border-gray-300 px-2 py-1 text-sm disabled:bg-gray-100";
 
+/** A step-up row as typed: an ISO date and a percentage ("2,5"). */
+type StepRow = { start: string; rate: string };
+const emptyStep = (): StepRow => ({ start: "", rate: "" });
+
 /**
- * Add or edit an instrument (issue #97). The ISIN and the type are fixed once it exists;
- * maturity and coupon appear for government bonds only, the symbol for yfinance only.
+ * Add or edit an instrument (issues #97, #111). The ISIN and the type are fixed once it
+ * exists; maturity and coupon appear for government bonds only, the symbol for yfinance only.
+ * The coupon kind decides the rest: a rate and dates (fixed), nothing (zero), dates and one
+ * row per step (step-up), or nothing yet (to complete).
  */
 export function InstrumentForm({
   config,
@@ -63,22 +73,56 @@ export function InstrumentForm({
     initial?.coupon_rate ? fractionToPercent(initial.coupon_rate) : "",
   );
   const [couponDates, setCouponDates] = useState(formatCouponDates(initial?.coupon_dates ?? []));
+  const [couponKind, setCouponKind] = useState<CouponKind | "">(initial?.coupon_kind ?? "");
+  const [steps, setSteps] = useState<StepRow[]>(
+    (initial?.coupon_steps ?? []).map((step) => ({
+      start: step.start,
+      rate: fractionToPercent(step.rate),
+    })),
+  );
   const [error, setError] = useState<FormError | null>(null);
   const [saving, setSaving] = useState(false);
 
   const bond = assetClass === "govt_bond";
+  const kind = bond && couponKind ? couponKind : null;
   const errorId = (field: FieldName) => `${ids}-${field}-error`;
+
+  function chooseKind(value: CouponKind | "") {
+    setCouponKind(value);
+    if (value === "step_up" && steps.length === 0) setSteps([emptyStep(), emptyStep()]);
+  }
+
+  function editStep(index: number, change: Partial<StepRow>) {
+    setSteps((rows) => rows.map((row, i) => (i === index ? { ...row, ...change } : row)));
+  }
+
+  /** The typed steps for the API; empty rows are skipped, half-filled ones are an error. */
+  function readSteps(): { start: string; rate: string }[] | null {
+    const read: { start: string; rate: string }[] = [];
+    for (const row of steps) {
+      if (!row.start && !row.rate.trim()) continue;
+      const rate = percentToFraction(row.rate);
+      if (!row.start || rate === null) return null;
+      read.push({ start: row.start, rate });
+    }
+    return read;
+  }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    const rate = bond && couponRate.trim() ? percentToFraction(couponRate) : null;
-    if (bond && couponRate.trim() && rate === null) {
+    const rate = kind === "fixed" && couponRate.trim() ? percentToFraction(couponRate) : null;
+    if (kind === "fixed" && couponRate.trim() && rate === null) {
       setError({ field: "coupon_rate", key: "error.invalidCouponRate" });
       return;
     }
-    const days = bond ? parseCouponDates(couponDates) : [];
+    const days = kind === "fixed" || kind === "step_up" ? parseCouponDates(couponDates) : [];
     if (days === null) {
       setError({ field: "coupon_dates", key: "error.couponDatesFormat" });
+      return;
+    }
+    const stepsRead = kind === "step_up" ? readSteps() : [];
+    if (stepsRead === null) {
+      setError({ field: "coupon_steps", key: "error.incompleteStep" });
       return;
     }
     setError(null);
@@ -93,8 +137,10 @@ export function InstrumentForm({
         price_provider: provider,
         price_symbol: provider === "yfinance" ? symbol.trim() || null : null,
         maturity: bond ? maturity || null : null,
+        coupon_kind: kind,
         coupon_rate: rate,
         coupon_dates: days,
+        coupon_steps: stepsRead,
       });
     } catch (err) {
       if (err instanceof ApiError) setError({ field: err.field as FieldName | null, key: err.key });
@@ -262,31 +308,112 @@ export function InstrumentForm({
             ),
           })}
           {Field({
-            name: "coupon_rate",
-            label: t("portafoglio.form.couponRate"),
+            name: "coupon_kind",
+            label: t("portafoglio.form.couponKind"),
+            hint: couponKind === "" ? t("portafoglio.form.couponKindHint") : undefined,
             children: (p) => (
-              <input
-                {...p}
-                inputMode="decimal"
-                className={control}
-                value={couponRate}
-                onChange={(e) => setCouponRate(e.target.value)}
-              />
-            ),
-          })}
-          {Field({
-            name: "coupon_dates",
-            label: t("portafoglio.form.couponDates"),
-            hint: t("portafoglio.form.couponDatesHint"),
-            children: (p) => (
-              <input
+              <select
                 {...p}
                 className={control}
-                value={couponDates}
-                onChange={(e) => setCouponDates(e.target.value)}
-              />
+                value={couponKind}
+                onChange={(e) => chooseKind(e.target.value as CouponKind | "")}
+              >
+                <option value="">{t("portafoglio.couponKind.none")}</option>
+                {COUPON_KINDS.map((value) => (
+                  <option key={value} value={value}>
+                    {t(`portafoglio.couponKind.${value}`)}
+                  </option>
+                ))}
+              </select>
             ),
           })}
+          {couponKind === "fixed" &&
+            Field({
+              name: "coupon_rate",
+              label: t("portafoglio.form.couponRate"),
+              children: (p) => (
+                <input
+                  {...p}
+                  inputMode="decimal"
+                  className={control}
+                  value={couponRate}
+                  onChange={(e) => setCouponRate(e.target.value)}
+                />
+              ),
+            })}
+          {(couponKind === "fixed" || couponKind === "step_up") &&
+            Field({
+              name: "coupon_dates",
+              label: t("portafoglio.form.couponDates"),
+              hint: t("portafoglio.form.couponDatesHint"),
+              children: (p) => (
+                <input
+                  {...p}
+                  className={control}
+                  value={couponDates}
+                  onChange={(e) => setCouponDates(e.target.value)}
+                />
+              ),
+            })}
+        </fieldset>
+      )}
+
+      {bond && couponKind === "step_up" && (
+        <fieldset
+          className="mt-3 flex flex-col gap-2 text-xs text-gray-600"
+          aria-describedby={error?.field === "coupon_steps" ? errorId("coupon_steps") : undefined}
+        >
+          <legend className="mb-1 font-semibold text-gray-700">
+            {t("portafoglio.form.steps")}
+          </legend>
+          <p className="text-gray-500">{t("portafoglio.form.stepsHint")}</p>
+          {steps.map((row, index) => {
+            const n = index + 1;
+            return (
+              <div key={index} className="flex flex-wrap items-end gap-3">
+                <label className="flex flex-col gap-1">
+                  {t("portafoglio.form.stepStart", { n })}
+                  <input
+                    type="date"
+                    className={control}
+                    value={row.start}
+                    onChange={(e) => editStep(index, { start: e.target.value })}
+                  />
+                </label>
+                <label className="flex flex-col gap-1">
+                  {t("portafoglio.form.stepRate", { n })}
+                  <input
+                    inputMode="decimal"
+                    className={control}
+                    value={row.rate}
+                    onChange={(e) => editStep(index, { rate: e.target.value })}
+                  />
+                </label>
+                <button
+                  type="button"
+                  aria-label={t("portafoglio.form.removeStep", { n })}
+                  onClick={() => setSteps((rows) => rows.filter((_, i) => i !== index))}
+                  className="rounded border border-gray-300 px-2 py-1 text-sm"
+                >
+                  {t("portafoglio.form.remove")}
+                </button>
+              </div>
+            );
+          })}
+          {error?.field === "coupon_steps" && (
+            <span id={errorId("coupon_steps")} className="text-red-700">
+              {t(error.key)}
+            </span>
+          )}
+          <div>
+            <button
+              type="button"
+              onClick={() => setSteps((rows) => [...rows, emptyStep()])}
+              className="rounded border border-gray-300 px-2 py-1 text-sm"
+            >
+              {t("portafoglio.form.addStep")}
+            </button>
+          </div>
         </fieldset>
       )}
 
