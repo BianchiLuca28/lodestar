@@ -81,6 +81,26 @@ const romeDay = new Intl.DateTimeFormat("en-CA", {
   day: "2-digit",
 });
 
+const ITALIAN_DATE = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})$/;
+
+/**
+ * A date typed the Italian way as an ISO date for the API: "14/03/2026" → "2026-03-14".
+ * Also "14/3/26" (a two-digit year is 20xx) and dots or dashes as separators. Null when it
+ * isn't a real day (31/04, 29/02 outside leap years) or not a date at all.
+ */
+export function parseItalianDate(input: string): string | null {
+  const match = ITALIAN_DATE.exec(input.trim());
+  if (!match) return null;
+  const day = Number(match[1]);
+  const month = Number(match[2]);
+  const year = Number(match[3]) + ((match[3] ?? "").length === 2 ? 2000 : 0);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1) return null;
+  if (date.getUTCDate() !== day) return null;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${String(year)}-${pad(month)}-${pad(day)}`;
+}
+
 /** Today's date in Rome as yyyy-MM-dd. */
 export function todayRome(now: Date = new Date()): string {
   return romeDay.format(now);

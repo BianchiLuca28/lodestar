@@ -10,6 +10,7 @@ import {
   parseAmount,
   parseCouponDates,
   parseDecimal,
+  parseItalianDate,
   parseNominal,
   percentToFraction,
   todayRome,
@@ -152,5 +153,33 @@ describe("parseNominal", () => {
 
   it.each(["abc", "", "-1", "10.00.0"])("refuses %s", (input) => {
     expect(parseNominal(input)).toBeNull();
+  });
+});
+
+describe("parseItalianDate", () => {
+  it("reads day/month/year as an ISO date", () => {
+    expect(parseItalianDate("14/03/2026")).toBe("2026-03-14");
+    expect(parseItalianDate(" 1/3/2026 ")).toBe("2026-03-01");
+  });
+  it("takes a two-digit year as 20xx", () => {
+    expect(parseItalianDate("14/3/26")).toBe("2026-03-14");
+  });
+  it("takes dots and dashes as separators too", () => {
+    expect(parseItalianDate("14.03.2026")).toBe("2026-03-14");
+    expect(parseItalianDate("14-03-2026")).toBe("2026-03-14");
+  });
+  it("refuses days that do not exist", () => {
+    expect(parseItalianDate("31/04/2026")).toBeNull();
+    expect(parseItalianDate("30/02/2026")).toBeNull();
+    expect(parseItalianDate("00/01/2026")).toBeNull();
+    expect(parseItalianDate("12/13/2026")).toBeNull();
+  });
+  it("accepts 29 February only in leap years", () => {
+    expect(parseItalianDate("29/02/2028")).toBe("2028-02-29");
+    expect(parseItalianDate("29/02/2027")).toBeNull();
+  });
+  it("refuses anything else", () => {
+    for (const text of ["", "14/03", "2026-03-14", "14/03/202", "quattordici", "14/03/2026x"])
+      expect(parseItalianDate(text)).toBeNull();
   });
 });
