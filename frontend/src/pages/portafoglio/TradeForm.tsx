@@ -1,6 +1,7 @@
 import { type FormEvent, type ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { DateField } from "@/components/DateField";
 import {
   formatDate,
   formatMoney,
@@ -72,7 +73,7 @@ export function TradeForm({
   const ids = useId();
 
   const start = initial ?? prefill;
-  const [date, setDate] = useState(start?.date ?? todayRome());
+  const [date, setDate] = useState<string | null>(start?.date ?? todayRome());
   const [instrumentId, setInstrumentId] = useState(
     String(start?.instrument_id ?? instruments[0]?.id ?? ""),
   );
@@ -102,6 +103,7 @@ export function TradeForm({
   }
 
   function read(): TradeInput | FormError {
+    if (!date) return { field: "date", key: "error.invalidDate" };
     const parsedQuantity = bond ? parseNominal(quantity) : parseDecimal(quantity, PLACES);
     if (parsedQuantity === null) return { field: "quantity", key: "error.invalidQuantity" };
     const parsedPrice = parseDecimal(price, PLACES);
@@ -217,13 +219,7 @@ export function TradeForm({
           name: "date",
           label: t("portafoglio.trades.date"),
           children: (p) => (
-            <input
-              {...p}
-              type="date"
-              className={control}
-              value={date}
-              onChange={(e) => edit(setDate)(e.target.value)}
-            />
+            <DateField {...p} value={date ?? ""} onChange={edit(setDate)} />
           ),
         })}
         {Field({

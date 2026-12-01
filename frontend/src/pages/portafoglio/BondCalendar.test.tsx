@@ -119,7 +119,7 @@ it("a matured bond opens a sale at 100 of what the account holds, on its maturit
     }),
   );
   const f = await screen.findByRole("form", { name: "Operazione" });
-  expect(within(f).getByLabelText("Data")).toHaveValue("2026-08-01");
+  expect(within(f).getByLabelText("Data")).toHaveValue("01/08/2026");
   expect(within(f).getByLabelText("Strumento")).toHaveValue("3");
   expect(within(f).getByLabelText("Vendita")).toBeChecked();
   expect(within(f).getByLabelText("Nominale (€)")).toHaveValue("1000");
