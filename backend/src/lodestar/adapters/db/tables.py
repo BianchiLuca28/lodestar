@@ -79,8 +79,10 @@ class Instrument(SQLModel, table=True):
     price_symbol: str | None = None  # yfinance only, e.g. VWCE.DE
     bucket: str
     maturity: dt.date | None = None
-    coupon_rate: str | None = None  # Decimal as text, e.g. "0.0325"
+    coupon_kind: str | None = None  # fixed · zero · step_up; None: not filled in yet
+    coupon_rate: str | None = None  # fixed only; Decimal as text, e.g. "0.0325"
     coupon_dates: str | None = None  # e.g. "05-15,11-15"
+    coupon_steps: str | None = None  # step-up only, e.g. "2026-11-15:0.02,2029-11-15:0.03"
 
 
 class PriceRow(SQLModel, table=True):

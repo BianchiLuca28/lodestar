@@ -1,5 +1,6 @@
 """Instruments in SQLite (design §5 `instruments`, issue #97)."""
 
+import datetime as dt
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import cast
@@ -9,7 +10,14 @@ from sqlmodel import Session, col, select
 
 from lodestar.adapters.db.tables import Instrument
 from lodestar.domain.errors import Conflict, NotFound
-from lodestar.domain.instruments import AssetClass, InstrumentSpec, PriceProvider, tax_rate_of
+from lodestar.domain.instruments import (
+    AssetClass,
+    CouponKind,
+    CouponStep,
+    InstrumentSpec,
+    PriceProvider,
+    tax_rate_of,
+)
 
 
 @dataclass(frozen=True)
@@ -17,6 +25,14 @@ class StoredInstrument:
     id: int
     spec: InstrumentSpec
     tax_rate: Decimal
+
+
+def _steps(text: str | None) -> tuple[CouponStep, ...]:
+    """'2026-11-15:0.02,2029-11-15:0.03' as steps; the order they were written in."""
+    if not text:
+        return ()
+    pairs = (item.split(":") for item in text.split(","))
+    return tuple(CouponStep(dt.date.fromisoformat(day), Decimal(rate)) for day, rate in pairs)
 
 
 def _stored(row: Instrument) -> StoredInstrument:
@@ -30,8 +46,10 @@ def _stored(row: Instrument) -> StoredInstrument:
         price_provider=cast(PriceProvider, row.price_provider or "manual"),
         price_symbol=row.price_symbol,
         maturity=row.maturity,
+        coupon_kind=cast(CouponKind | None, row.coupon_kind),
         coupon_rate=Decimal(row.coupon_rate) if row.coupon_rate else None,
         coupon_dates=tuple(row.coupon_dates.split(",")) if row.coupon_dates else (),
+        coupon_steps=_steps(row.coupon_steps),
     )
     return StoredInstrument(row.id, spec, Decimal(row.tax_rate))
 
@@ -44,8 +62,11 @@ def _write(row: Instrument, spec: InstrumentSpec) -> None:
     row.price_provider = spec.price_provider
     row.price_symbol = spec.price_symbol
     row.maturity = spec.maturity
+    row.coupon_kind = spec.coupon_kind
     row.coupon_rate = str(spec.coupon_rate) if spec.coupon_rate is not None else None
     row.coupon_dates = ",".join(spec.coupon_dates) or None
+    steps = (f"{step.start.isoformat()}:{step.rate}" for step in spec.coupon_steps)
+    row.coupon_steps = ",".join(steps) or None
 
 
 class InstrumentRepository:
