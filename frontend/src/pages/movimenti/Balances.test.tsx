@@ -59,7 +59,7 @@ it("previews the gap, then confirms and reloads", async () => {
   await screen.findByRole("listitem", { name: "Banca Aurora" });
   fireEvent.click(card("Banca Aurora").getByRole("button", { name: "Verifica saldo" }));
   const dialog = within(await screen.findByRole("dialog"));
-  fireEvent.change(dialog.getByLabelText("Data"), { target: { value: "2026-03-10" } });
+  fireEvent.change(dialog.getByLabelText("Data"), { target: { value: "10/03/2026" } });
   fireEvent.change(dialog.getByLabelText("Saldo reale"), { target: { value: "1.300,00" } });
   fireEvent.click(dialog.getByRole("button", { name: "Calcola differenza" }));
 
@@ -110,4 +110,17 @@ it("flags an unreadable balance without calling the API", async () => {
   fireEvent.click(dialog.getByRole("button", { name: "Calcola differenza" }));
   expect(await dialog.findByText(/Importo non valido/)).toBeInTheDocument();
   expect(sent(fetchMock, "POST", "/api/balance-checks")).toHaveLength(0);
+});
+
+it("an unreadable date is caught before previewing", async () => {
+  const fetchMock = mockApi({ "/api/accounts/balances": BALANCES, "GET /api/balance-checks": [] });
+  renderPage(<Balances />, "/movimenti");
+  await screen.findByRole("listitem", { name: "Banca Aurora" });
+  fireEvent.click(card("Banca Aurora").getByRole("button", { name: "Verifica saldo" }));
+  const dialog = within(await screen.findByRole("dialog"));
+  fireEvent.change(dialog.getByLabelText("Data"), { target: { value: "29/02/2027" } });
+  fireEvent.change(dialog.getByLabelText("Saldo reale"), { target: { value: "1.300,00" } });
+  fireEvent.click(dialog.getByRole("button", { name: "Calcola differenza" }));
+  expect(await dialog.findByText(/Data non valida/)).toBeInTheDocument();
+  expect(sent(fetchMock, "POST", "/api/balance-checks/preview")).toEqual([]);
 });

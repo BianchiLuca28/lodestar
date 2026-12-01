@@ -100,7 +100,7 @@ it("changing a filter updates the URL and the query, and resets the page", async
   const category = await screen.findByLabelText("Categoria");
   await screen.findByRole("option", { name: "💰 Stipendio" });
   fireEvent.change(category, { target: { value: "💰 Stipendio" } });
-  fireEvent.change(screen.getByLabelText("Dal"), { target: { value: "2026-02-01" } });
+  fireEvent.change(screen.getByLabelText("Dal"), { target: { value: "01/02/2026" } });
   fireEvent.change(screen.getByLabelText("Tag"), { target: { value: "lisbona" } });
 
   await waitFor(() => {
@@ -395,4 +395,15 @@ it("a trade's lines are read-only here, with a link to Portafoglio", async () =>
   // an ordinary line keeps its actions
   const other = screen.getByText("Nota 1").closest("tr") as HTMLElement;
   expect(within(other).getByRole("button", { name: "Modifica" })).toBeInTheDocument();
+});
+
+it("an unreadable filter date is shown once the field is left, and doesn't filter", async () => {
+  const fetchMock = mockApi({ "/api/transactions": PAGE });
+  renderPage(<MovimentiPage />, "/movimenti");
+  const from = await screen.findByLabelText("Dal");
+  fireEvent.change(from, { target: { value: "32/01/2026" } });
+  expect(screen.queryByText(/Data non valida/)).toBeNull(); // not while typing
+  fireEvent.blur(from);
+  expect(await screen.findByText(/Data non valida/)).toBeInTheDocument();
+  expect(lastCall(fetchMock, "/api/transactions").get("date_from")).toBeNull();
 });
