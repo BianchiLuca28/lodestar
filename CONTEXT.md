@@ -149,7 +149,11 @@ A position's weighted average purchase price, fees and accrued interest excluded
 Value is quantity × last price (bonds: nominal × price ÷ 100); P/L is value minus cost at average cost, in € and as a % of cost. Unrealized only: gains on past sells and taxes are not included. P4's value and P/L can be hidden in Portafoglio.
 
 **Coupon** (_Cedola_):
-Periodic interest paid by a bond, received net of tax as an income to the broker account, excluded from stats. Coupons in P3 are never spent; they go into the next quarterly order.
+Periodic interest paid by a bond, received net of tax as an income to the broker account, excluded from stats. Coupons in P3 are never spent; they go into the next quarterly order. Gross = nominal × the coupon's yearly rate ÷ payments per year; net = gross minus the instrument's tax (12.5% for government bonds).
+
+**Bond calendar** (_Scadenze e cedole_):
+Portafoglio's forecast for the bonds held: each one's maturity and the coupons due in the next 12 months, gross and net. Not a record: a coupon received is entered as a ledger line. A bond still held after its maturity is "matured" (_scaduto_) until its redemption, a sale at 100, is recorded.
+_Avoid_: coupon schedule (that is the bond's coupon dates)
 
 **Coupon kind** (_Tipo di cedola_):
 How a bond pays its coupons: **fixed** (one yearly rate on set dates), **zero** (no coupons: BOT, CTZ, zero-coupon Bund; the return is the gap between price and 100) or **step-up** (rates rising from set dates). Not filled in yet, a bond is "to complete" (_da completare_); a zero-coupon bond never is. A step-up coupon pays the rate accrued over its period, so the coupon paid on a step's date still pays the previous rate.
