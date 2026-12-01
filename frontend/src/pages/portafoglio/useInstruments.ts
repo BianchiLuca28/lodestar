@@ -11,6 +11,9 @@ export type PositionsOut = components["schemas"]["PositionsOut"];
 export type Position = PositionsOut["positions"][number];
 export type BucketsOut = components["schemas"]["BucketsOut"];
 export type Bucket = BucketsOut["buckets"][number];
+export type BondCalendarOut = components["schemas"]["BondCalendarOut"];
+export type BondMaturity = BondCalendarOut["maturities"][number];
+export type BondHolding = BondMaturity["holdings"][number];
 export type AssetClass = Instrument["asset_class"];
 export type PriceProvider = NonNullable<Instrument["price_provider"]>;
 export type CouponKind = NonNullable<Instrument["coupon_kind"]>;
@@ -43,13 +46,22 @@ export function useBuckets() {
   });
 }
 
+/** The held bonds' maturities and next 12 months of coupons, gross and net (#103). */
+export function useBondCalendar() {
+  return useQuery({
+    queryKey: ["bonds"],
+    queryFn: () => request<BondCalendarOut>("/api/bonds/calendar"),
+  });
+}
+
 /** Add and edit; each reloads the list when it succeeds. */
 export function useInstrumentMutations() {
   const client = useQueryClient();
-  // A new price or bucket changes the positions and the buckets' values too.
+  // A new price or bucket changes the positions and the buckets' values too; a coupon or a
+  // maturity changes the bond calendar.
   const onSuccess = () =>
     Promise.all(
-      ["instruments", "positions", "buckets"].map((key) =>
+      ["instruments", "positions", "buckets", "bonds"].map((key) =>
         client.invalidateQueries({ queryKey: [key] }),
       ),
     );

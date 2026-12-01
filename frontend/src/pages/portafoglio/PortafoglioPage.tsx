@@ -4,11 +4,12 @@ import { useTranslation } from "react-i18next";
 import { formatDate, formatPrice, fractionToPercent } from "@/lib/format";
 import { type AppConfig, useConfig } from "@/pages/movimenti/useTransactions";
 
+import { BondCalendar } from "./BondCalendar";
 import { BucketCards } from "./BucketCards";
 import { InstrumentForm } from "./InstrumentForm";
 import { Positions } from "./Positions";
 import { PriceForm } from "./PriceForm";
-import { TradeForm } from "./TradeForm";
+import { TradeForm, type TradePrefill } from "./TradeForm";
 import { TradesLog } from "./TradesLog";
 import {
   type Instrument,
@@ -20,7 +21,7 @@ import { useShowP4 } from "./useShowP4";
 import { type Trade, useTradeMutations } from "./useTrades";
 
 type Editing =
-  | { mode: "trade" }
+  | { mode: "trade"; prefill?: TradePrefill }
   | { mode: "editTrade"; trade: Trade }
   | { mode: "add" }
   | { mode: "edit"; instrument: Instrument }
@@ -75,10 +76,15 @@ export function PortafoglioPage() {
         config.data &&
         instruments.data && (
           <TradeForm
-            key={editing.mode === "editTrade" ? `trade-${String(editing.trade.id)}` : "new-trade"}
+            key={
+              editing.mode === "editTrade"
+                ? `trade-${String(editing.trade.id)}`
+                : `new-trade-${editing.prefill ? `${String(editing.prefill.instrument_id)}-${editing.prefill.account}` : ""}`
+            }
             config={config.data}
             instruments={instruments.data}
             initial={editing.mode === "editTrade" ? editing.trade : undefined}
+            prefill={editing.mode === "trade" ? editing.prefill : undefined}
             onCancel={() => setEditing(null)}
             onPreview={(input) =>
               trade.preview.mutateAsync({
@@ -147,6 +153,27 @@ export function PortafoglioPage() {
       <BucketCards showP4={showP4} />
 
       <Positions showP4={showP4} />
+
+      <BondCalendar
+        onComplete={(id) => {
+          const bond = instruments.data?.find((i) => i.id === id);
+          if (bond) setEditing({ mode: "edit", instrument: bond });
+        }}
+        onRedeem={(maturity, holding) => {
+          setEditing({
+            mode: "trade",
+            prefill: {
+              date: maturity.date,
+              instrument_id: maturity.instrument_id,
+              side: "sell",
+              quantity: holding.nominal,
+              price: "100",
+              account: holding.account,
+            },
+          });
+          window.scrollTo({ top: 0 });
+        }}
+      />
 
       <TradesLog onEdit={(chosen) => setEditing({ mode: "editTrade", trade: chosen })} />
 

@@ -427,6 +427,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bonds/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Calendar
+         * @description The held bonds' maturities and their coupons over the next 12 months, gross and net.
+         */
+        get: operations["calendar_api_bonds_calendar_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/trades": {
         parameters: {
             query?: never;
@@ -587,6 +607,19 @@ export interface components {
             /** Total */
             total: string;
         };
+        /** BondCalendarOut */
+        BondCalendarOut: {
+            /** Coupons */
+            coupons: components["schemas"]["CouponOut"][];
+            /** Maturities */
+            maturities: components["schemas"]["MaturityOut"][];
+            /** Incomplete */
+            incomplete: components["schemas"]["IncompleteOut"][];
+            /** Gross Total */
+            gross_total: string;
+            /** Net Total */
+            net_total: string;
+        };
         /** BucketTotalsOut */
         BucketTotalsOut: {
             /** Cost */
@@ -658,6 +691,26 @@ export interface components {
             trade_account: string;
             /** Trade Category */
             trade_category: string;
+        };
+        /** CouponOut */
+        CouponOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Instrument Id */
+            instrument_id: number;
+            /** Name */
+            name: string;
+            /** Nominal */
+            nominal: string;
+            /** Rate */
+            rate: string;
+            /** Gross */
+            gross: string;
+            /** Net */
+            net: string;
         };
         /** CouponStepIO */
         "CouponStepIO-Input": {
@@ -878,6 +931,20 @@ export interface components {
             backup: components["schemas"]["BackupStatus"];
             telegram: components["schemas"]["TelegramStatus"];
         };
+        /** HoldingOut */
+        HoldingOut: {
+            /** Account */
+            account: string;
+            /** Nominal */
+            nominal: string;
+        };
+        /** IncompleteOut */
+        IncompleteOut: {
+            /** Instrument Id */
+            instrument_id: number;
+            /** Name */
+            name: string;
+        };
         /** InstrumentIn */
         InstrumentIn: {
             /** Ticker */
@@ -1027,6 +1094,24 @@ export interface components {
             reachable: boolean;
             /** Base Url */
             base_url: string;
+        };
+        /** MaturityOut */
+        MaturityOut: {
+            /** Instrument Id */
+            instrument_id: number;
+            /** Name */
+            name: string;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Days Left */
+            days_left: number;
+            /** Matured */
+            matured: boolean;
+            /** Holdings */
+            holdings: components["schemas"]["HoldingOut"][];
         };
         /** MonthSummaryOut */
         MonthSummaryOut: {
@@ -2637,6 +2722,53 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BucketsOut"];
+                };
+            };
+        };
+    };
+    calendar_api_bonds_calendar_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BondCalendarOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

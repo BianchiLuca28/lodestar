@@ -338,9 +338,34 @@
       "confirmDelete": "Delete the trade? Its lines (cash, fees, taxes) are deleted from the ledger too.",
       "editLabel": "Edit trade",
       "editOne": "Edit trade {{name}} of {{date}}",
-      "willRewrite": "Saving replaces the trade's ledger lines with these:"
+      "willRewrite": "Saving replaces the trade's ledger lines with these:",
+      "redemptionHint": "Redemption at maturity: a sale at 100 of the whole nominal. Check the taxes the broker withheld and enter them before confirming."
     },
     "coupon": "Coupon",
-    "fixedCoupon": "Fixed {{rate}}%"
+    "fixedCoupon": "Fixed {{rate}}%",
+    "bonds": {
+      "title": "Maturities and coupons",
+      "error": "Couldn't load maturities and coupons.",
+      "empty": "No government bonds held.",
+      "incomplete": "Bonds without a coupon kind: complete them to see their coupons.",
+      "complete": "complete",
+      "completeOne": "Complete the details of {{name}}",
+      "coupons": "Next coupons",
+      "noCoupons": "No coupons in the next 12 months.",
+      "date": "Date",
+      "nominal": "Nominal",
+      "rate": "Yearly coupon",
+      "gross": "Gross",
+      "net": "Net",
+      "total": "12-month total",
+      "netHint": "Net: after the instrument's tax (12.5% for government bonds). A coupon received is entered in Movimenti.",
+      "maturities": "Maturities",
+      "when": "When",
+      "matured": "Matured",
+      "redeem": "Record the redemption",
+      "redeemOne": "Record the redemption of {{name}} on {{account}}",
+      "daysLeft_one": "in {{count}} day",
+      "daysLeft_other": "in {{count}} days"
+    }
   }
 }
