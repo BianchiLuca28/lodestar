@@ -338,9 +338,34 @@
       "confirmDelete": "Eliminare l'operazione? Anche i suoi movimenti (importo, commissioni, imposte) verranno eliminati dal registro.",
       "editLabel": "Modifica operazione",
       "editOne": "Modifica operazione {{name}} del {{date}}",
-      "willRewrite": "Salvando, i movimenti dell'operazione nel registro verranno sostituiti da questi:"
+      "willRewrite": "Salvando, i movimenti dell'operazione nel registro verranno sostituiti da questi:",
+      "redemptionHint": "Rimborso a scadenza: una vendita a 100 di tutto il nominale. Controlla le imposte trattenute dal broker e inseriscile prima di confermare."
     },
     "coupon": "Cedola",
-    "fixedCoupon": "Fissa {{rate}}%"
+    "fixedCoupon": "Fissa {{rate}}%",
+    "bonds": {
+      "title": "Scadenze e cedole",
+      "error": "Impossibile caricare scadenze e cedole.",
+      "empty": "Nessun titolo di Stato in portafoglio.",
+      "incomplete": "Titoli senza tipo di cedola: completa i dati per vederne le cedole.",
+      "complete": "completa",
+      "completeOne": "Completa i dati di {{name}}",
+      "coupons": "Prossime cedole",
+      "noCoupons": "Nessuna cedola nei prossimi 12 mesi.",
+      "date": "Data",
+      "nominal": "Nominale",
+      "rate": "Cedola annua",
+      "gross": "Lorda",
+      "net": "Netta",
+      "total": "Totale 12 mesi",
+      "netHint": "Netta: dopo l'imposta dello strumento (12,5% per i titoli di Stato). Una cedola ricevuta si registra in Movimenti.",
+      "maturities": "Scadenze",
+      "when": "Quando",
+      "matured": "Scaduto",
+      "redeem": "Registra il rimborso",
+      "redeemOne": "Registra il rimborso di {{name}} su {{account}}",
+      "daysLeft_one": "tra {{count}} giorno",
+      "daysLeft_other": "tra {{count}} giorni"
+    }
   }
 }

@@ -26,6 +26,12 @@ type FieldName =
   | "account";
 type FormError = { field: FieldName | null; key: string };
 
+/** A new trade filled in ahead, e.g. a bond's redemption: a sale at 100 on its maturity. */
+export type TradePrefill = Pick<TradeInput, "date" | "instrument_id" | "side" | "account"> & {
+  quantity: string; // as the API gives it: "1000"
+  price: string;
+};
+
 const control = "rounded border border-gray-300 px-2 py-1 text-sm disabled:bg-gray-100";
 const PLACES = 4; // quantities like 12,5 units; bond prices like 98,4512
 
@@ -49,6 +55,7 @@ export function TradeForm({
   config,
   instruments,
   initial,
+  prefill,
   onPreview,
   onSubmit,
   onCancel,
@@ -56,6 +63,7 @@ export function TradeForm({
   config: AppConfig;
   instruments: Instrument[];
   initial?: Trade;
+  prefill?: TradePrefill;
   onPreview: (input: TradeInput) => Promise<TradePreview>;
   onSubmit: (input: TradeInput) => Promise<unknown>;
   onCancel: () => void;
@@ -63,17 +71,18 @@ export function TradeForm({
   const { t } = useTranslation();
   const ids = useId();
 
-  const [date, setDate] = useState(initial?.date ?? todayRome());
+  const start = initial ?? prefill;
+  const [date, setDate] = useState(start?.date ?? todayRome());
   const [instrumentId, setInstrumentId] = useState(
-    String(initial?.instrument_id ?? instruments[0]?.id ?? ""),
+    String(start?.instrument_id ?? instruments[0]?.id ?? ""),
   );
-  const [side, setSide] = useState<"buy" | "sell">(initial?.side ?? "buy");
-  const [quantity, setQuantity] = useState(forInput(initial?.quantity));
-  const [price, setPrice] = useState(forInput(initial?.price));
+  const [side, setSide] = useState<"buy" | "sell">(start?.side ?? "buy");
+  const [quantity, setQuantity] = useState(forInput(start?.quantity));
+  const [price, setPrice] = useState(forInput(start?.price));
   const [accrued, setAccrued] = useState(forInput(initial?.accrued_interest, true));
   const [fees, setFees] = useState(forInput(initial?.fees, true));
   const [taxes, setTaxes] = useState(forInput(initial?.taxes, true));
-  const [account, setAccount] = useState(initial?.account ?? config.trade_account);
+  const [account, setAccount] = useState(start?.account ?? config.trade_account);
   const [error, setError] = useState<FormError | null>(null);
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState<{ input: TradeInput; result: TradePreview } | null>(
@@ -200,6 +209,9 @@ export function TradeForm({
         {t(initial ? "portafoglio.trades.editLabel" : "portafoglio.trades.formLabel")}
       </p>
       {error?.field === null && <p className="mb-3 text-sm text-red-700">{t(error.key)}</p>}
+      {prefill && !initial && (
+        <p className="mb-3 text-sm text-gray-700">{t("portafoglio.trades.redemptionHint")}</p>
+      )}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {Field({
           name: "date",

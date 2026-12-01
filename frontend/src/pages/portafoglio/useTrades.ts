@@ -18,7 +18,7 @@ export function useTradeMutations() {
   const client = useQueryClient();
   const onSuccess = () =>
     Promise.all(
-      ["trades", "positions", "buckets", "transactions", "overview"].map((key) =>
+      ["trades", "positions", "buckets", "bonds", "transactions", "overview"].map((key) =>
         client.invalidateQueries({ queryKey: [key] }),
       ),
     );
