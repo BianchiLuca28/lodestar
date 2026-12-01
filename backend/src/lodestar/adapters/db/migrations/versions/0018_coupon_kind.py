@@ -27,9 +27,7 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     # A step-up's schedule has nowhere to go before 0018: its bond goes back to not filled in.
-    op.execute(
-        "UPDATE instruments SET coupon_dates = NULL WHERE coupon_kind = 'step_up'"
-    )
+    op.execute("UPDATE instruments SET coupon_dates = NULL WHERE coupon_kind = 'step_up'")
     with op.batch_alter_table("instruments") as batch:
         batch.drop_column("coupon_steps")
         batch.drop_column("coupon_kind")

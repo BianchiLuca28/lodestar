@@ -15,6 +15,8 @@ from lodestar.api.transactions import ERRORS
 from lodestar.config.models import AppConfig
 from lodestar.domain.instruments import (
     AssetClass,
+    CouponKind,
+    CouponStep,
     InstrumentSpec,
     PriceProvider,
     validate_instrument,
@@ -22,6 +24,11 @@ from lodestar.domain.instruments import (
 from lodestar.domain.prices import MANUAL, is_stale, validate_manual_price
 
 router = APIRouter(prefix="/api/instruments", tags=["instruments"], responses=ERRORS)
+
+
+class CouponStepIO(BaseModel):
+    start: dt.date  # from this day the coupon accrues at `rate`
+    rate: Decimal  # a yearly fraction: 0.025 is 2.5%
 
 
 class InstrumentIn(BaseModel):
@@ -33,8 +40,10 @@ class InstrumentIn(BaseModel):
     price_provider: PriceProvider = "manual"
     price_symbol: str | None = None  # yfinance only, e.g. VWCE.DE
     maturity: dt.date | None = None  # bonds only
-    coupon_rate: Decimal | None = None  # bonds only; a yearly fraction: 0.025 is 2.5%
-    coupon_dates: list[str] = []  # bonds only; "MM-DD"
+    coupon_kind: CouponKind | None = None  # bonds only: fixed · zero · step_up; None: to complete
+    coupon_rate: Decimal | None = None  # fixed only; a yearly fraction: 0.025 is 2.5%
+    coupon_dates: list[str] = []  # fixed and step-up; "MM-DD"
+    coupon_steps: list[CouponStepIO] = []  # step-up only
 
 
 class InstrumentPatch(BaseModel):
@@ -48,8 +57,10 @@ class InstrumentPatch(BaseModel):
     price_provider: PriceProvider | None = None
     price_symbol: str | None = None
     maturity: dt.date | None = None
+    coupon_kind: CouponKind | None = None
     coupon_rate: Decimal | None = None
     coupon_dates: list[str] | None = None
+    coupon_steps: list[CouponStepIO] | None = None
 
 
 class PriceOut(BaseModel):
@@ -97,7 +108,11 @@ Today = Annotated[dt.date, Depends(get_today)]
 def _out(
     stored: StoredInstrument, last: StoredPrice | None = None, today: dt.date | None = None
 ) -> InstrumentOut:
-    fields = asdict(stored.spec) | {"coupon_dates": list(stored.spec.coupon_dates)}
+    spec = stored.spec
+    fields = asdict(spec) | {
+        "coupon_dates": list(spec.coupon_dates),
+        "coupon_steps": [CouponStepIO(start=s.start, rate=s.rate) for s in spec.coupon_steps],
+    }
     price = PriceOut(date=last.date, price=last.price, source=last.source) if last else None
     stale = last is not None and today is not None and is_stale(last.date, today)
     return InstrumentOut(
@@ -105,8 +120,16 @@ def _out(
     )
 
 
+def _steps(steps: list[CouponStepIO] | None) -> tuple[CouponStep, ...]:
+    return tuple(CouponStep(step.start, step.rate) for step in steps or ())
+
+
 def _spec(data: InstrumentIn) -> InstrumentSpec:
-    return InstrumentSpec(**(data.model_dump() | {"coupon_dates": tuple(data.coupon_dates)}))
+    fields = data.model_dump() | {
+        "coupon_dates": tuple(data.coupon_dates),
+        "coupon_steps": _steps(data.coupon_steps),
+    }
+    return InstrumentSpec(**fields)
 
 
 @router.get("")
@@ -134,6 +157,8 @@ def edit_instrument(
     changes = patch.model_dump(exclude_unset=True)
     if "coupon_dates" in changes:
         changes["coupon_dates"] = tuple(changes["coupon_dates"] or ())
+    if "coupon_steps" in changes:
+        changes["coupon_steps"] = _steps(patch.coupon_steps)
     spec = validate_instrument(replace(current, **changes), buckets)
     return _out(repo.update(instrument_id, spec), prices.latest().get(instrument_id), today)
 

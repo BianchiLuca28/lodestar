@@ -30,9 +30,12 @@ BTP: dict[str, Any] = {
     "bucket": "P3",
     "price_provider": "borsa_italiana",
     "maturity": "2032-11-15",
+    "coupon_kind": "fixed",
     "coupon_rate": "0.025",
     "coupon_dates": ["11-15", "05-15"],
 }
+
+STEPS = [{"start": "2029-11-15", "rate": "0.03"}, {"start": "2026-11-15", "rate": "0.02"}]
 
 
 @pytest.fixture
@@ -60,8 +63,10 @@ def test_add_and_list(client: TestClient) -> None:
         "id": etf["id"],
         "tax_rate": "0.26",
         "maturity": None,
+        "coupon_kind": None,
         "coupon_rate": None,
         "coupon_dates": [],
+        "coupon_steps": [],
         "last_price": None,
         "stale": False,
     }
@@ -83,10 +88,11 @@ def test_imported_instruments_are_listed_with_a_manual_price(
 
 
 def test_edit_the_editable_fields(client: TestClient) -> None:
-    bond = add(client, BTP | {"coupon_rate": None, "coupon_dates": []})
+    bond = add(client, BTP | {"coupon_kind": None, "coupon_rate": None, "coupon_dates": []})
     patch = {
         "name": "BTP 2,5% 15/11/2032",
         "price_provider": "manual",
+        "coupon_kind": "fixed",
         "coupon_rate": "0.025",
         "coupon_dates": ["05-15", "11-15"],
     }
@@ -140,6 +146,51 @@ def test_editing_into_an_invalid_state_is_422_and_changes_nothing(client: TestCl
     response = client.patch(f"{URL}/{bond['id']}", json={"coupon_dates": ["02-30"]})
     assert error(response) == (422, "error.invalidCouponDate", "coupon_dates")
     assert client.get(URL).json() == [bond]
+
+
+def test_a_step_up_bond_keeps_its_steps_by_date(client: TestClient) -> None:
+    body = BTP | {"coupon_kind": "step_up", "coupon_rate": None, "coupon_steps": STEPS}
+    bond = add(client, body)
+    assert bond["coupon_steps"] == [
+        {"start": "2026-11-15", "rate": "0.02"},
+        {"start": "2029-11-15", "rate": "0.03"},
+    ]
+    assert client.get(URL).json()[0]["coupon_steps"] == bond["coupon_steps"]
+
+
+def test_a_bond_becomes_zero_coupon(client: TestClient) -> None:
+    bond = add(client, BTP)
+    patch = {"coupon_kind": "zero", "coupon_rate": None, "coupon_dates": []}
+    response = client.patch(f"{URL}/{bond['id']}", json=patch)
+    assert response.status_code == 200, response.text
+    assert response.json()["coupon_kind"] == "zero"
+
+
+@pytest.mark.parametrize(
+    ("change", "key", "field"),
+    [
+        ({"coupon_kind": "zero"}, "error.notForCouponKind", "coupon_rate"),
+        ({"coupon_kind": None}, "error.couponKindRequired", "coupon_kind"),
+        (
+            {"coupon_kind": "step_up", "coupon_rate": None, "coupon_steps": STEPS[:1]},
+            "error.stepsRequired",
+            "coupon_steps",
+        ),
+    ],
+)
+def test_invalid_coupons_are_422_on_the_field(
+    client: TestClient, change: dict[str, Any], key: str, field: str
+) -> None:
+    assert error(client.post(URL, json=BTP | change)) == (422, key, field)
+
+
+def test_an_unknown_coupon_kind_is_422(client: TestClient) -> None:
+    assert client.post(URL, json=BTP | {"coupon_kind": "bullet"}).status_code == 422
+
+
+def test_a_coupon_kind_on_an_etf_is_422(client: TestClient) -> None:
+    response = client.post(URL, json=VWCE | {"coupon_kind": "fixed"})
+    assert error(response) == (422, "error.bondOnly", "coupon_kind")
 
 
 def test_editing_a_missing_instrument_is_404(client: TestClient) -> None:
