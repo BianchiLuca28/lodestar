@@ -22,6 +22,7 @@ A new feature becomes a section of one of these pages.
 - **API types** are generated from the backend's OpenAPI schema (`pnpm gen:api`); never hand-write request or response types.
 - **Strings** go through `t('page.key')`; `src/i18n/it.json` is the default, `en.json` mirrors it.
 - **Money and dates** go through `src/lib/format.ts` (`Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' })`, `dd/MM/yyyy`).
+- **Date inputs** use `src/components/DateField.tsx` (typed `dd/mm/yyyy`, calendar in Italian), never `<input type="date">` or `type="month"`: those follow the browser's language. A test fails if one appears.
 - **Each page has one primary action**, placed top right.
 - **Charts** answer one question each, stated in the chart title as a sentence.
 - Server state lives in TanStack Query; local UI state in components. No global store until a real need appears.
