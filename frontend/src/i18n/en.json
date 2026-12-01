@@ -126,8 +126,7 @@
     "unknownInstrument": "Unknown instrument.",
     "tradeNeededBySell": "A later sell needs this buy: delete the sell first.",
     "tradeLinkedToBalanceCheck": "A line of this trade is used by a balance check: it can't be deleted.",
-    "tradeLine": "This line belongs to a trade: edit or delete it on Portafoglio.",
-    "tradeNotConverted": "This imported trade must be converted first: run make own-trades once."
+    "tradeLine": "This line belongs to a trade: edit or delete it on Portafoglio."
   },
   "inbox": {
     "loading": "Loading…",

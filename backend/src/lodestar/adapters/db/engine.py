@@ -46,6 +46,12 @@ def downgrade_all(db: Path) -> None:
     command.downgrade(_alembic_config(db), "base")
 
 
+def upgrade_to(db: Path, revision: str) -> None:
+    """Bring the database up to `revision` only (tests that stop before a later migration)."""
+    db.parent.mkdir(parents=True, exist_ok=True)
+    command.upgrade(_alembic_config(db), revision)
+
+
 def downgrade_to(db: Path, revision: str) -> None:
     """Step the database back to `revision` (tests that rebuild an older database)."""
     command.downgrade(_alembic_config(db), revision)

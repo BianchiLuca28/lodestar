@@ -164,8 +164,12 @@ def test_trades_and_instruments(sheet: Path, tmp_path: Path) -> None:
         ("2026-08-01", "BTP-01GN31", "buy", "500", "98.5", 295, "Broker Orsa",
          "Acquisto BTP-01GN31"),
     ]  # fmt: skip
-    owned = rows(data, "SELECT COUNT(*) FROM trades WHERE owns_lines")
-    assert owned == [(2,)]
+    fees = rows(
+        data,
+        "SELECT tx.amount_cents FROM trades t JOIN transactions tx"
+        " ON tx.id = t.fees_transaction_id",
+    )
+    assert fees == [(295,)]  # the trade's own fees line, next to its cash line
 
 
 def test_dry_run_reports_counts_and_skips(sheet: Path, tmp_path: Path) -> None:

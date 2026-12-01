@@ -16,7 +16,7 @@ Movimenti could still edit those lines. The same purchase lived in two places th
 - **Movimenti:** shows these lines like any other, because they are real money on the account. Balances, balance checks, statistics and net worth keep summing the ledger unchanged. Movimenti refuses to edit or delete them (`error.tradeLine`) and links to Portafoglio.
 - **No linking:** a trade can't point at a line it didn't write.
 - **The Sheet import:** each trade gets its own lines in place of the Sheet line that held its money. What that line held beyond them (fees folded in, rounding) becomes a visible line in the adjustment category, excluded from stats, so no balance moves.
-- **Existing databases:** they are converted once with `make own-trades` (dry run, then `--apply`), and #123 removes the conversion afterwards.
+- **Existing databases:** they were converted once with `make own-trades` (#122). #123 then removed the conversion and the `owns_lines` flag; migration 0017 refuses a database that still has an unconverted trade.
 
 This is how brokers and portfolio tools work: Fineco's execution produces both the securities record and the cash debit, and Portfolio Performance books a buy's cash movement automatically, editable only through the buy. In double-entry terms, a trade is one event with several postings.
 
