@@ -1,4 +1,4 @@
-"""Instrument rules (issue #97): ISIN, price source, bond details."""
+"""Instrument rules (issues #97, #111): ISIN, price source, bond details, coupon kinds."""
 
 from dataclasses import replace
 from datetime import date
@@ -8,7 +8,9 @@ import pytest
 
 from lodestar.domain.errors import FieldError
 from lodestar.domain.instruments import (
+    CouponStep,
     InstrumentSpec,
+    coupon_rate_on,
     is_valid_isin,
     tax_rate_of,
     validate_instrument,
@@ -34,8 +36,29 @@ BTP = InstrumentSpec(
     bucket="P3",
     price_provider="borsa_italiana",
     maturity=date(2032, 11, 15),
+    coupon_kind="fixed",
     coupon_rate=Decimal("0.025"),
     coupon_dates=("05-15", "11-15"),
+)
+
+BUND_ZERO = InstrumentSpec(
+    ticker="GERMANY-15FB32",
+    isin="DE0001102580",
+    name="Germany 15/02/2032",
+    asset_class="govt_bond",
+    bucket="P3",
+    maturity=date(2032, 2, 15),
+    coupon_kind="zero",
+)
+
+STEP_UP = replace(
+    BTP,
+    coupon_kind="step_up",
+    coupon_rate=None,
+    coupon_steps=(
+        CouponStep(date(2026, 11, 15), Decimal("0.02")),
+        CouponStep(date(2029, 11, 15), Decimal("0.03")),
+    ),
 )
 
 
@@ -83,7 +106,7 @@ def test_a_bond_needs_a_maturity() -> None:
 
 
 def test_coupon_rate_and_dates_go_together() -> None:
-    no_coupon = replace(BTP, coupon_rate=None, coupon_dates=())
+    no_coupon = replace(BTP, coupon_kind=None, coupon_rate=None, coupon_dates=())
     assert validate_instrument(no_coupon, BUCKETS) == no_coupon  # not filled in yet
     assert field_of(replace(BTP, coupon_dates=())) == "coupon_dates:error.couponIncomplete"
     assert field_of(replace(BTP, coupon_rate=None)) == "coupon_rate:error.couponIncomplete"
@@ -113,6 +136,73 @@ def test_bond_details_on_an_etf_are_refused() -> None:
     assert field_of(replace(VWCE, maturity=date(2030, 1, 1))) == "maturity:error.bondOnly"
     spec = replace(VWCE, coupon_rate=Decimal("0.02"), coupon_dates=("01-01",))
     assert field_of(spec) == "coupon_rate:error.bondOnly"
+    assert field_of(replace(VWCE, coupon_kind="fixed")) == "coupon_kind:error.bondOnly"
+    assert field_of(replace(VWCE, coupon_steps=STEP_UP.coupon_steps)) == (
+        "coupon_steps:error.bondOnly"
+    )
+
+
+def test_a_bond_to_complete_has_no_coupon_details() -> None:
+    to_complete = replace(BTP, coupon_kind=None)
+    assert field_of(to_complete) == "coupon_kind:error.couponKindRequired"
+
+
+def test_a_zero_coupon_bond_has_no_rate_dates_or_steps() -> None:
+    assert validate_instrument(BUND_ZERO, BUCKETS) == BUND_ZERO
+    rate = replace(BUND_ZERO, coupon_rate=Decimal("0.02"))
+    assert field_of(rate) == "coupon_rate:error.notForCouponKind"
+    assert field_of(replace(BUND_ZERO, coupon_dates=("02-15",))) == (
+        "coupon_dates:error.notForCouponKind"
+    )
+    assert field_of(replace(BUND_ZERO, coupon_steps=STEP_UP.coupon_steps)) == (
+        "coupon_steps:error.notForCouponKind"
+    )
+
+
+def test_a_fixed_bond_has_no_steps() -> None:
+    spec = replace(BTP, coupon_steps=STEP_UP.coupon_steps)
+    assert field_of(spec) == "coupon_steps:error.notForCouponKind"
+
+
+def test_a_step_up_bond_has_steps_and_dates_but_no_single_rate() -> None:
+    reversed_steps = replace(STEP_UP, coupon_steps=tuple(reversed(STEP_UP.coupon_steps)))
+    assert validate_instrument(reversed_steps, BUCKETS) == STEP_UP  # steps sorted
+    with_rate = replace(STEP_UP, coupon_rate=Decimal("0.02"))
+    assert field_of(with_rate) == "coupon_rate:error.notForCouponKind"
+    assert field_of(replace(STEP_UP, coupon_dates=())) == "coupon_dates:error.couponIncomplete"
+    one_step = replace(STEP_UP, coupon_steps=STEP_UP.coupon_steps[:1])
+    assert field_of(one_step) == "coupon_steps:error.stepsRequired"
+    same_day = replace(STEP_UP, coupon_steps=(STEP_UP.coupon_steps[0],) * 2)
+    assert field_of(same_day) == "coupon_steps:error.duplicateStep"
+    too_high = (STEP_UP.coupon_steps[0], CouponStep(date(2029, 11, 15), Decimal("0.25")))
+    assert field_of(replace(STEP_UP, coupon_steps=too_high)) == (
+        "coupon_steps:error.invalidCouponRate"
+    )
+
+
+def test_a_fixed_coupon_pays_its_rate() -> None:
+    assert coupon_rate_on(BTP, date(2027, 5, 15)) == Decimal("0.025")
+
+
+def test_a_zero_coupon_or_incomplete_bond_pays_no_coupon() -> None:
+    assert coupon_rate_on(BUND_ZERO, date(2027, 2, 15)) is None
+    incomplete = replace(BTP, coupon_kind=None, coupon_rate=None, coupon_dates=())
+    assert coupon_rate_on(incomplete, date(2027, 5, 15)) is None
+
+
+def test_a_step_up_coupon_pays_the_rate_in_force_over_its_period() -> None:
+    assert coupon_rate_on(STEP_UP, date(2027, 5, 15)) == Decimal("0.02")
+    assert coupon_rate_on(STEP_UP, date(2030, 5, 15)) == Decimal("0.03")
+
+
+def test_the_coupon_on_a_step_date_still_pays_the_old_rate() -> None:
+    # it pays the interest accrued up to that day; the new rate starts accruing from it
+    assert coupon_rate_on(STEP_UP, date(2029, 11, 15)) == Decimal("0.02")
+    assert coupon_rate_on(STEP_UP, date(2029, 11, 16)) == Decimal("0.03")
+
+
+def test_no_rate_before_the_first_step() -> None:
+    assert coupon_rate_on(STEP_UP, date(2026, 11, 15)) is None
 
 
 def test_the_tax_rate_follows_the_asset_class() -> None:
