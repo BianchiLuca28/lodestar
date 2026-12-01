@@ -49,7 +49,7 @@ Read the report:
 - [ ] **No "Righe non valide".** Each line names the sheet row and the field; fix the Sheet or `config/` and download again.
 - [ ] **Counts and period** match the Sheet ("Righe valide" = your rows + the adjustment).
 - [ ] **Per-account in/out totals** look right.
-- [ ] **"Operazioni"**: every trade "collegata a un movimento"; an unlinked trade means its cash line has a different date or account.
+- [ ] **"Operazioni"**: each trade gets its own lines in place of the Sheet line that held its money (ADR 0023). A trade with "nessuna riga del foglio" moves its account's balance: its Sheet line has a different date or account. Each "Differenza" is what a Sheet line held beyond its trades (fees folded in, rounding).
 - [ ] **"Non importati"**: only what you meant to leave out (zero-amount rows, crypto, positions outside the watchlist).
 
 The dry run writes nothing.
