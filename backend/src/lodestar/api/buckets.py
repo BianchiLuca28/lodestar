@@ -28,6 +28,7 @@ from lodestar.domain.buckets import (
     cash_by_bucket,
     parse_target,
 )
+from lodestar.domain.money import quantize
 
 router = APIRouter(prefix="/api/buckets", tags=["buckets"])
 
@@ -63,6 +64,7 @@ class BucketOut(BaseModel):
     projected: Decimal | None  # goal: the plan's trajectory today
     warning_below: Decimal | None  # goal: how far under the trajectory is still ok
     next_point: PointOut | None  # goal: the trajectory's next point
+    monthly_contribution: Decimal  # the plan's monthly contribution (buckets.yaml)
 
 
 class BucketsOut(BaseModel):
@@ -128,6 +130,7 @@ def list_buckets(
             BucketOut(
                 id=bucket.id,
                 name=bucket.name,
+                monthly_contribution=quantize(bucket.monthly_contribution),
                 cash=check.cash,
                 investments=check.investments,
                 value=check.value,

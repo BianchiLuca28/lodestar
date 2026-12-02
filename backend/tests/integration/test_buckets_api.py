@@ -115,3 +115,13 @@ def test_with_an_empty_ledger_nothing_to_compare_for_p2(client: TestClient) -> N
     p1, p2, _, _ = client.get("/api/buckets").json()["buckets"]
     assert (p1["value"], p1["status"]) == ("0.00", "below")
     assert (p2["status"], p2["monthly_spending"]) == (None, None)
+
+
+def test_each_bucket_has_its_planned_monthly_contribution(client: TestClient) -> None:
+    buckets = client.get("/api/buckets").json()["buckets"]
+    assert {b["id"]: b["monthly_contribution"] for b in buckets} == {
+        "P1": "0.00",
+        "P2": "0.00",
+        "P3": "350.00",
+        "P4": "300.00",
+    }
