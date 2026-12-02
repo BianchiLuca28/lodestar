@@ -250,3 +250,41 @@ def test_balances_at_the_month_end_with_the_total(client: TestClient) -> None:
         "Broker Orsa",
         "Libretto Postale",
     ]  # in config order
+
+
+SAVINGS = "/api/overview/savings-rate"
+
+
+def test_the_savings_rate_of_each_month_against_the_target(client: TestClient) -> None:
+    salary = {"from_account": None, "to_account": "Banca Aurora", "category": "💰 Stipendio"}
+    add(client, date="2026-01-27", amount="2000.00", **salary, subcategory="Mensilità")
+    add(client, date="2026-01-09", amount="400.00")  # 80% saved
+    add(client, date="2026-03-27", amount="2000.00", **salary, subcategory="Mensilità")
+    add(client)  # 60 at a restaurant in March
+    add(client, date="2026-03-12", amount="1600.00")  # 17% saved: below the 30% target
+    assert client.get(SAVINGS, params={"month": "2026-03"}).json() == {
+        "target": "0.3000",
+        "months": [
+            {"month": "2026-01", "rate": "0.8000", "below": False},
+            {"month": "2026-02", "rate": None, "below": False},  # no income
+            {"month": "2026-03", "rate": "0.1700", "below": True},
+        ],
+    }
+
+
+def test_without_a_savings_rate_rule_there_is_no_target(app: FastAPI, client: TestClient) -> None:
+    config: AppConfig = app.state.config
+    app.state.config = config.model_copy(
+        update={"rules": [r for r in config.rules if r.kind != "savings_rate"]}
+    )
+    salary = {"from_account": None, "to_account": "Banca Aurora", "category": "💰 Stipendio"}
+    add(client, date="2026-03-27", amount="2000.00", **salary, subcategory="Mensilità")
+    body = client.get(SAVINGS, params={"month": "2026-03"}).json()
+    assert body == {
+        "target": None,
+        "months": [{"month": "2026-03", "rate": "1.0000", "below": False}],
+    }
+
+
+def test_the_savings_rate_of_an_empty_ledger(client: TestClient) -> None:
+    assert client.get(SAVINGS).json() == {"target": "0.3000", "months": []}
