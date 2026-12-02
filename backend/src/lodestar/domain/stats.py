@@ -103,6 +103,26 @@ def month_summary(
     )
 
 
+def savings_rate_by_month(
+    lines: Iterable[LineInput], last_month: date, uncounted_categories: Collection[str] = ()
+) -> list[tuple[date, Decimal | None]]:
+    """The savings rate of each month (its first day) from the first ledger month to
+    `last_month`, counted as the month summary counts it; None for a month without income
+    (issue #116)."""
+    end = _next_month(last_month.replace(day=1))
+    all_lines = [line for line in lines if line.date < end]
+    if not all_lines:
+        return []
+    month = min(line.date for line in all_lines).replace(day=1)
+    rates = []
+    while month < end:
+        following = _next_month(month)
+        income, expenses = _totals(_counted(all_lines, month, following, uncounted_categories))
+        rates.append((month, _rate(income, expenses)))
+        month = following
+    return rates
+
+
 @dataclass(frozen=True)
 class CategorySpending:
     category: str

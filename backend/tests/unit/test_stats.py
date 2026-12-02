@@ -7,6 +7,7 @@ from lodestar.domain.stats import (
     TripTotal,
     month_summary,
     months_back,
+    savings_rate_by_month,
     spending_by_category,
     trip_totals,
 )
@@ -244,3 +245,39 @@ def test_trip_totals_leave_out_transfers_and_excluded_lines() -> None:
     assert trip_totals(lines) == [
         TripTotal(ZANTE, Decimal("100.00"), date(2026, 8, 3), date(2026, 8, 3))
     ]
+
+
+def test_the_savings_rate_of_each_month_up_to_the_chosen_one() -> None:
+    lines = [
+        income(date(2026, 1, 27), "2000.00"),
+        line(date(2026, 1, 9), "500.00"),
+        income(date(2026, 3, 27), "2000.00"),
+        line(date(2026, 3, 9), "1500.00"),
+        income(date(2026, 4, 27), "2000.00"),  # after the chosen month
+    ]
+    assert savings_rate_by_month(lines, MARCH) == [
+        (date(2026, 1, 1), Decimal("0.7500")),
+        (date(2026, 2, 1), None),  # no income: no rate
+        (MARCH, Decimal("0.2500")),
+    ]
+
+
+def test_a_month_spending_more_than_it_earns_has_a_negative_rate() -> None:
+    lines = [income(date(2026, 3, 1), "1000.00"), line(date(2026, 3, 2), "1500.00")]
+    assert savings_rate_by_month(lines, MARCH) == [(MARCH, Decimal("-0.5000"))]
+
+
+def test_the_monthly_rates_ignore_transfers_excluded_lines_and_uncounted_categories() -> None:
+    lines = [
+        income(date(2026, 3, 1), "2000.00"),
+        line(date(2026, 3, 2), "600.00", to_account=BROKER),  # a transfer
+        line(date(2026, 3, 3), "700.00", excluded=True),
+        line(date(2026, 3, 4), "800.00", "📊 Investimenti"),  # a stats-false category
+        line(date(2026, 3, 5), "200.00"),
+    ]
+    rates = savings_rate_by_month(lines, MARCH, uncounted_categories={"📊 Investimenti"})
+    assert rates == [(MARCH, Decimal("0.9000"))]
+
+
+def test_an_empty_ledger_has_no_monthly_rates() -> None:
+    assert savings_rate_by_month([], MARCH) == []
