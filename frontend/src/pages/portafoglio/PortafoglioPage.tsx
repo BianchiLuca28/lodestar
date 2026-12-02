@@ -6,6 +6,7 @@ import { type AppConfig, useConfig } from "@/pages/movimenti/useTransactions";
 
 import { BondCalendar } from "./BondCalendar";
 import { BucketCards } from "./BucketCards";
+import { BucketSplit } from "./BucketSplit";
 import { InstrumentForm } from "./InstrumentForm";
 import { Positions } from "./Positions";
 import { PriceForm } from "./PriceForm";
@@ -151,6 +152,8 @@ export function PortafoglioPage() {
       </label>
 
       <BucketCards showP4={showP4} />
+
+      <BucketSplit showP4={showP4} />
 
       <Positions showP4={showP4} />
 
