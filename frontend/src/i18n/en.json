@@ -189,13 +189,17 @@
     "balances": "Balances",
     "balancesAt": "Balances on {{date}}",
     "total": "Total",
-    "netWorth": "Cash net worth",
-    "netWorthTitle": "How did cash net worth change?",
+    "netWorth": "Net worth",
+    "netWorthTitle": "How did net worth change?",
     "noLedger": "No transactions to show yet.",
     "previousMonth": "Previous month",
     "nextMonth": "Next month",
     "monthName": "Month name",
-    "year": "Year"
+    "year": "Year",
+    "cash": "Cash",
+    "investments": "Investments",
+    "showP4": "Show P4's value",
+    "atCost": "Some investments had no price yet and are valued at their purchase price: {{months}}."
   },
   "portafoglio": {
     "add": "Add instrument",

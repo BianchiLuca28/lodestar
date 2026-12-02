@@ -17,7 +17,7 @@ import {
   useInstrumentMutations,
   useInstruments,
 } from "./useInstruments";
-import { useShowP4 } from "./useShowP4";
+import { useShowP4 } from "@/lib/useShowP4";
 import { type Trade, useTradeMutations } from "./useTrades";
 
 type Editing =

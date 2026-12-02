@@ -212,9 +212,20 @@ const BALANCES = {
 };
 
 const NET_WORTH = [
-  { month: "2026-01", value: "2000.00" },
-  { month: "2026-02", value: "2000.00" },
-  { month: "2026-03", value: "2440.00" },
+  { month: "2026-01", cash: "2000.00", positions: [] },
+  {
+    month: "2026-02",
+    cash: "1000.00",
+    positions: [{ bucket: "P4", value: "1050.00", at_cost: false }],
+  },
+  {
+    month: "2026-03",
+    cash: "510.00",
+    positions: [
+      { bucket: "P3", value: "490.00", at_cost: true },
+      { bucket: "P4", value: "1200.00", at_cost: false },
+    ],
+  },
 ];
 
 const ALL_ROUTES = {
@@ -237,21 +248,48 @@ it("shows every account's balance at the month's end, with the total", async () 
   );
 });
 
-it("charts the cash net worth month by month up to the chosen month", async () => {
+afterEach(() => localStorage.clear());
+
+/** The chart's rows, read from its table for screen readers. */
+async function netWorthRows() {
+  const chart = await screen.findByRole("region", { name: "Come è cambiato il patrimonio?" });
+  const table = await within(chart).findByRole("table");
+  return { chart, rows: () => within(table).getAllByRole("row").map((r) => plain(r.textContent)) };
+}
+
+it("charts cash and investments month by month up to the chosen month", async () => {
   const fetchMock = mockApi(ALL_ROUTES);
   renderPage(<PanoramicaPage />, "/?month=2026-03");
-
-  const chart = await screen.findByRole("region", {
-    name: "Come è cambiato il patrimonio liquido?",
-  });
+  const { rows } = await netWorthRows();
   expect(lastCall(fetchMock, "/api/overview/net-worth").get("month")).toBe("2026-03");
-  const table = await within(chart).findByRole("table");
-  const rows = within(table).getAllByRole("row").slice(1);
-  expect(rows.map((r) => plain(r.textContent))).toEqual([
-    expect.stringMatching(/gennaio 2026.*2\.000,00 €/),
-    expect.stringMatching(/febbraio 2026.*2\.000,00 €/),
-    expect.stringMatching(/marzo 2026.*2\.440,00 €/),
+  expect(rows()[0]).toMatch(/Mese.*Liquidità.*Investimenti.*Totale/);
+  expect(rows().slice(1)).toEqual([
+    expect.stringMatching(/gennaio 2026.*2\.000,00 €.*0,00 €.*2\.000,00 €/),
+    expect.stringMatching(/febbraio 2026.*1\.000,00 €.*1\.050,00 €.*2\.050,00 €/),
+    expect.stringMatching(/marzo 2026.*510,00 €.*1\.690,00 €.*2\.200,00 €/),
   ]);
+});
+
+it("says which months value some investments at their purchase price", async () => {
+  mockApi(ALL_ROUTES);
+  renderPage(<PanoramicaPage />, "/?month=2026-03");
+  const { chart } = await netWorthRows();
+  expect(plain(within(chart).getByText(/prezzo di acquisto/).textContent)).toContain("mar 26");
+});
+
+it("hides P4's investments with the P4 toggle, shared with Portafoglio", async () => {
+  mockApi(ALL_ROUTES);
+  renderPage(<PanoramicaPage />, "/?month=2026-03");
+  const { chart, rows } = await netWorthRows();
+  const toggle = within(chart).getByRole("checkbox", { name: "Mostra il valore di P4" });
+  expect(toggle).toBeChecked();
+  fireEvent.click(toggle);
+  expect(rows().slice(1)).toEqual([
+    expect.stringMatching(/gennaio 2026.*2\.000,00 €.*0,00 €.*2\.000,00 €/),
+    expect.stringMatching(/febbraio 2026.*1\.000,00 €.*0,00 €.*1\.000,00 €/),
+    expect.stringMatching(/marzo 2026.*510,00 €.*490,00 €.*1\.000,00 €/),
+  ]);
+  expect(localStorage.getItem("lodestar.portafoglio.showP4")).toBe("false");
 });
 
 it("an empty ledger has no net worth chart yet", async () => {

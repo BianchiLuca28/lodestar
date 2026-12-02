@@ -13,9 +13,13 @@ from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel
 
 from lodestar.adapters.db.transactions_repo import Filters, TransactionRepository, to_line
+from lodestar.api.instruments import Prices, Repo
+from lodestar.api.positions import Trades
 from lodestar.config.models import AppConfig, DiscretionaryCap
 from lodestar.domain.balances import balance_of, net_worth_by_month
 from lodestar.domain.money import quantize
+from lodestar.domain.net_worth import net_worth_by_month as worth_by_month
+from lodestar.domain.positions import Held, Quote
 from lodestar.domain.stats import (
     YEAR,
     month_summary,
@@ -59,9 +63,16 @@ class TripTotalOut(BaseModel):
     last_day: dt.date
 
 
+class BucketWorthOut(BaseModel):
+    bucket: str
+    value: Decimal  # the bucket's positions at the month end
+    at_cost: bool  # some position had no price yet: valued at its purchase price
+
+
 class NetWorthPointOut(BaseModel):
-    month: str  # YYYY-MM; the value is at the month's end
-    value: Decimal
+    month: str  # YYYY-MM; the values are at the month's end
+    cash: Decimal  # every account's balance (cash net worth)
+    positions: list[BucketWorthOut]  # by bucket; only buckets holding something
 
 
 class AccountBalanceOut(BaseModel):
@@ -186,13 +197,30 @@ def balances(
 def net_worth(
     config: Annotated[AppConfig, Depends(get_config)],
     ledger: Annotated[TransactionRepository, Depends(get_ledger)],
+    instruments: Repo,
+    trades: Trades,
+    prices: Prices,
     month: MonthParam = None,
 ) -> list[NetWorthPointOut]:
-    """Cash net worth at each month end, from the first ledger month to the chosen one."""
+    """Net worth at each month end, from the first ledger month to the chosen one: the cash,
+    and the positions held then by bucket, at the newest price on or before the month end."""
     first = _first_day(config, month)
     until = months_back(first, -1) - dt.timedelta(days=1)
     lines = [to_line(r) for r in ledger.all_matching(Filters(date_to=until))]
+    held = {i.id: Held(i.spec.name, i.spec.asset_class, i.spec.bucket) for i in instruments.all()}
+    history = {
+        instrument_id: [Quote(p.date, p.price) for p in stored]
+        for instrument_id, stored in prices.history(until).items()
+    }
+    points = worth_by_month(net_worth_by_month(lines, first), trades.all(), held, history)
     return [
-        NetWorthPointOut(month=p.month.strftime("%Y-%m"), value=p.value)
-        for p in net_worth_by_month(lines, first)
+        NetWorthPointOut(
+            month=p.month.strftime("%Y-%m"),
+            cash=p.cash,
+            positions=[
+                BucketWorthOut(bucket=b.bucket, value=b.value, at_cost=b.at_cost)
+                for b in p.positions
+            ],
+        )
+        for p in points
     ]

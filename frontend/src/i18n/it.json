@@ -189,13 +189,17 @@
     "balances": "Saldi",
     "balancesAt": "Saldi al {{date}}",
     "total": "Totale",
-    "netWorth": "Patrimonio liquido",
-    "netWorthTitle": "Come è cambiato il patrimonio liquido?",
+    "netWorth": "Patrimonio",
+    "netWorthTitle": "Come è cambiato il patrimonio?",
     "noLedger": "Ancora nessun movimento da mostrare.",
     "previousMonth": "Mese precedente",
     "nextMonth": "Mese successivo",
     "monthName": "Nome del mese",
-    "year": "Anno"
+    "year": "Anno",
+    "cash": "Liquidità",
+    "investments": "Investimenti",
+    "showP4": "Mostra il valore di P4",
+    "atCost": "Alcuni investimenti non avevano ancora un prezzo e sono valutati al prezzo di acquisto: {{months}}."
   },
   "portafoglio": {
     "add": "Aggiungi strumento",

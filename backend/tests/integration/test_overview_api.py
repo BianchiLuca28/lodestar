@@ -153,9 +153,57 @@ def test_net_worth_by_month_up_to_the_chosen_month(client: TestClient) -> None:
     )  # a transfer
     add(client, date="2026-04-02", amount="9.00")  # after the chosen month
     assert client.get(NET_WORTH, params={"month": "2026-03"}).json() == [
-        {"month": "2026-01", "value": "2000.00"},
-        {"month": "2026-02", "value": "2000.00"},
-        {"month": "2026-03", "value": "1940.00"},
+        {"month": "2026-01", "cash": "2000.00", "positions": []},
+        {"month": "2026-02", "cash": "2000.00", "positions": []},
+        {"month": "2026-03", "cash": "1940.00", "positions": []},
+    ]
+
+
+def test_net_worth_adds_the_positions_held_at_each_month_end(client: TestClient) -> None:
+    salary = {"from_account": None, "to_account": "Broker Orsa", "category": "💰 Stipendio"}
+    add(client, date="2026-01-27", amount="2000.00", **salary, subcategory="Mensilità")
+    etf = client.post(
+        "/api/instruments",
+        json={"isin": "IE00BK5BQT80", "name": "VWCE", "asset_class": "equity_etf", "bucket": "P4"},
+    ).json()["id"]
+    bond = client.post(
+        "/api/instruments",
+        json={
+            "isin": "IT0005494239",
+            "name": "BTP 15/11/2032",
+            "asset_class": "govt_bond",
+            "bucket": "P3",
+            "maturity": "2032-11-15",
+        },
+    ).json()["id"]
+    for body in (
+        {"date": "2026-02-10", "instrument_id": etf, "side": "buy", "quantity": "10",
+         "price": "100", "account": "Broker Orsa"},
+        {"date": "2026-03-04", "instrument_id": bond, "side": "buy", "quantity": "500",
+         "price": "98", "account": "Broker Orsa"},
+    ):  # fmt: skip
+        assert client.post("/api/trades", json=body).status_code == 201
+    for day, price in (("2026-02-27", "105"), ("2026-03-31", "120")):
+        prices = f"/api/instruments/{etf}/prices"
+        assert client.post(prices, json={"date": day, "price": price}).status_code == 201
+
+    assert client.get(NET_WORTH, params={"month": "2026-03"}).json() == [
+        {"month": "2026-01", "cash": "2000.00", "positions": []},
+        # the ETF's cash left the broker; it is worth 10 × 105 at February's end
+        {
+            "month": "2026-02",
+            "cash": "1000.00",
+            "positions": [{"bucket": "P4", "value": "1050.00", "at_cost": False}],
+        },
+        # the bond has no price yet: valued at what it cost, and flagged
+        {
+            "month": "2026-03",
+            "cash": "510.00",
+            "positions": [
+                {"bucket": "P3", "value": "490.00", "at_cost": True},
+                {"bucket": "P4", "value": "1200.00", "at_cost": False},
+            ],
+        },
     ]
 
 
