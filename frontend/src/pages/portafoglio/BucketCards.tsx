@@ -120,6 +120,13 @@ export function BucketCards({ showP4 }: { showP4: boolean }) {
                     </ul>
                   </>
                 )}
+                {Number(b.monthly_contribution) > 0 && (
+                  <p className="mt-2 border-t border-gray-100 pt-1 text-xs text-gray-600 tabular-nums">
+                    {t("portafoglio.buckets.contribution", {
+                      amount: formatMoney(b.monthly_contribution),
+                    })}
+                  </p>
+                )}
               </article>
             );
           })}

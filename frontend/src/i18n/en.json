@@ -301,7 +301,8 @@
       "nextPoint": "Next point: {{amount}} on {{date}}",
       "asOf": "Balances and last prices on {{date}}; without a price an investment is worth what it cost.",
       "showP4": "Show P4 value and P/L",
-      "aim": "Level to keep: {{amount}}"
+      "aim": "Level to keep: {{amount}}",
+      "contribution": "Monthly contribution: {{amount}}"
     },
     "trades": {
       "add": "Add trade",
