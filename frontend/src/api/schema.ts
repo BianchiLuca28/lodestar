@@ -1498,6 +1498,8 @@ export interface components {
             /** Warning Below */
             warning_below: string | null;
             next_point: components["schemas"]["PointOut"] | null;
+            /** Monthly Contribution */
+            monthly_contribution: string;
         };
         /** BucketOut */
         lodestar__api__config__BucketOut: {

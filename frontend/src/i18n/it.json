@@ -301,7 +301,8 @@
       "nextPoint": "Prossimo punto: {{amount}} al {{date}}",
       "asOf": "Saldi e ultimi prezzi al {{date}}; senza prezzo un investimento vale quanto è costato.",
       "showP4": "Mostra valore e P/L di P4",
-      "aim": "Livello da mantenere: {{amount}}"
+      "aim": "Livello da mantenere: {{amount}}",
+      "contribution": "Versamento mensile: {{amount}}"
     },
     "trades": {
       "add": "Aggiungi operazione",

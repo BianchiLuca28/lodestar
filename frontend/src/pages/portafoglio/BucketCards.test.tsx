@@ -21,6 +21,7 @@ const BUCKETS = {
     {
       ...none,
       id: "P1",
+      monthly_contribution: "0.00",
       name: "Liquidità",
       cash: "3100.00",
       investments: "0.00",
@@ -31,6 +32,7 @@ const BUCKETS = {
     {
       ...none,
       id: "P2",
+      monthly_contribution: "0.00",
       name: "Fondo emergenza",
       cash: "1000.00",
       investments: "1500.00",
@@ -44,6 +46,7 @@ const BUCKETS = {
     {
       ...none,
       id: "P3",
+      monthly_contribution: "350.00",
       name: "Casa",
       cash: "0.00",
       investments: "1920.00",
@@ -58,6 +61,7 @@ const BUCKETS = {
     {
       ...none,
       id: "P4",
+      monthly_contribution: "300.00",
       name: "Lungo termine",
       cash: "0.00",
       investments: "4730.00",
@@ -111,6 +115,23 @@ it("says when the average spending isn't available yet", async () => {
   mockApi({ "/api/buckets": { ...BUCKETS, buckets: [bare] } });
   renderPage(<BucketCards showP4 />, "/portafoglio");
   expect(await card("P2 · Fondo emergenza")).toContain("Spesa media non ancora disponibile");
+});
+
+it("shows the planned monthly contribution, only when there is one", async () => {
+  mockApi({ "/api/buckets": BUCKETS });
+  renderPage(<BucketCards showP4 />, "/portafoglio");
+  expect(await card("P3 · Casa")).toContain("Versamento mensile: 350,00 €");
+  expect(await card("P4 · Lungo termine")).toContain("Versamento mensile: 300,00 €");
+  expect(await card("P1 · Liquidità")).not.toContain("Versamento mensile");
+  expect(await card("P2 · Fondo emergenza")).not.toContain("Versamento mensile");
+});
+
+it("keeps the contribution with P4's value hidden: it is the plan, not the value", async () => {
+  mockApi({ "/api/buckets": BUCKETS });
+  renderPage(<BucketCards showP4={false} />, "/portafoglio");
+  const p4 = await card("P4 · Lungo termine");
+  expect(p4).not.toContain("4.730,00 €");
+  expect(p4).toContain("Versamento mensile: 300,00 €");
 });
 
 describe("the P4 toggle on Portafoglio", () => {
