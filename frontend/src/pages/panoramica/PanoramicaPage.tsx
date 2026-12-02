@@ -6,6 +6,7 @@ import { formatMoney, formatPercent, todayRome } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 import { AccountBalances } from "./AccountBalances";
+import { MonthPicker } from "./MonthPicker";
 import { NetWorthChart } from "./NetWorthChart";
 import { SpendingByCategory } from "./SpendingByCategory";
 import { TripTotals } from "./TripTotals";
@@ -88,7 +89,6 @@ export function PanoramicaPage() {
   const month = MONTH.test(chosen) ? chosen : todayRome().slice(0, 7);
   const period: Period = search.get("period") === "year" ? "year" : "month";
   const summary = useMonthSummary(month);
-  const pickerId = useId();
 
   const pick = (value: string) =>
     setSearch((prev) => {
@@ -110,16 +110,11 @@ export function PanoramicaPage() {
     <section>
       <div className="mb-4 flex items-center justify-between">
         <h1 className="text-2xl font-semibold">{t("nav.panoramica")}</h1>
-        <label htmlFor={pickerId} className="flex items-center gap-2 text-sm text-gray-600">
-          {t("panoramica.month")}
-          <input
-            id={pickerId}
-            type="month"
-            className="rounded border border-gray-300 px-2 py-1 text-sm text-gray-900"
-            value={month}
-            onChange={(e) => pick(e.target.value)}
-          />
-        </label>
+        <MonthPicker
+          month={month}
+          lastYear={Number(todayRome().slice(0, 4)) + 1}
+          onChange={pick}
+        />
       </div>
 
       {summary.isError && <p className="text-red-700">{t("panoramica.error")}</p>}

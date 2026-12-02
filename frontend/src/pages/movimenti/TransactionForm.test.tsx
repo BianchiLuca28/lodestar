@@ -31,7 +31,7 @@ it("starts as an expense from the default account, dated today", () => {
   expect(form.getByRole("radio", { name: "Uscita" })).toBeChecked();
   expect(form.getByLabelText("Da")).toHaveValue("Banca Aurora");
   expect(form.queryByLabelText("Verso")).toBeNull();
-  expect(form.getByLabelText("Data")).toHaveValue("2026-11-05");
+  expect(form.getByLabelText("Data")).toHaveValue("05/11/2026");
 });
 
 it("the type decides which accounts are shown", () => {
@@ -143,4 +143,14 @@ it("the trade category points to Portafoglio, where purchases are recorded", () 
   expect(form.getByRole("note")).toHaveTextContent("si registra da Portafoglio");
   change(form.getByLabelText("Categoria"), "🍝 Ristoranti");
   expect(form.queryByRole("note")).toBeNull();
+});
+
+it("an unreadable date is caught under the field before sending", async () => {
+  const { form, onSubmit } = setup();
+  change(form.getByLabelText("Data"), "31/04/2026");
+  change(form.getByLabelText("Importo"), "12,50");
+  fireEvent.click(form.getByRole("button", { name: "Salva" }));
+  expect(await form.findByText(/Data non valida/)).toBeInTheDocument();
+  expect(form.getByLabelText("Data")).toHaveAccessibleDescription(/Data non valida/);
+  expect(onSubmit).not.toHaveBeenCalled();
 });

@@ -128,7 +128,7 @@ it("a bond shows maturity and coupon, typed the Italian way", async () => {
   fireEvent.change(within(f).getByLabelText("Nome"), { target: { value: "BTP 15/11/2032" } });
   fireEvent.change(within(f).getByLabelText("ISIN"), { target: { value: "IT0005494239" } });
   fireEvent.change(within(f).getByLabelText("Pilastro"), { target: { value: "P3" } });
-  fireEvent.change(within(f).getByLabelText("Scadenza"), { target: { value: "2032-11-15" } });
+  fireEvent.change(within(f).getByLabelText("Scadenza"), { target: { value: "15/11/2032" } });
   fireEvent.change(within(f).getByLabelText("Tipo di cedola"), { target: { value: "fixed" } });
   fireEvent.change(within(f).getByLabelText("Cedola annua (%)"), { target: { value: "2,5" } });
   fireEvent.change(within(f).getByLabelText("Date cedola"), {
@@ -154,7 +154,7 @@ async function newBond() {
   fireEvent.change(within(f).getByLabelText("Tipo"), { target: { value: "govt_bond" } });
   fireEvent.change(within(f).getByLabelText("Nome"), { target: { value: "Bund 2032" } });
   fireEvent.change(within(f).getByLabelText("ISIN"), { target: { value: "DE0001102580" } });
-  fireEvent.change(within(f).getByLabelText("Scadenza"), { target: { value: "2032-02-15" } });
+  fireEvent.change(within(f).getByLabelText("Scadenza"), { target: { value: "15/02/2032" } });
   return f;
 }
 
@@ -205,10 +205,10 @@ it("a step-up bond takes its dates and one row per step", async () => {
   fireEvent.change(within(f).getByLabelText("Tipo di cedola"), { target: { value: "step_up" } });
   expect(within(f).queryByLabelText("Cedola annua (%)")).toBeNull();
   fireEvent.change(within(f).getByLabelText("Date cedola"), { target: { value: "15/02, 15/08" } });
-  step(f, 1, "2026-02-15", "2");
-  step(f, 2, "2029-02-15", "2,75");
+  step(f, 1, "15/02/2026", "2");
+  step(f, 2, "15/02/2029", "2,75");
   fireEvent.click(within(f).getByRole("button", { name: "Aggiungi gradino" }));
-  step(f, 3, "2031-02-15", "3,5");
+  step(f, 3, "15/02/2031", "3,5");
   fireEvent.click(within(f).getByRole("button", { name: "Salva" }));
   await waitFor(() => expect(screen.queryByRole("form", { name: "Strumento" })).toBeNull());
   expect(bodyOf(fetchMock, "POST")).toMatchObject({
@@ -232,7 +232,7 @@ it("an incomplete step is caught before sending, and a step can be removed", asy
   fireEvent.click(within(f).getByRole("button", { name: "Rimuovi gradino 3" }));
   expect(within(f).queryByLabelText("Dal (gradino 3)")).toBeNull();
   fireEvent.change(within(f).getByLabelText("Dal (gradino 1)"), {
-    target: { value: "2026-02-15" },
+    target: { value: "15/02/2026" },
   });
   fireEvent.click(within(f).getByRole("button", { name: "Salva" }));
   expect(await within(f).findByText(/Ogni gradino/)).toBeInTheDocument();
@@ -254,7 +254,7 @@ it("editing a step-up bond shows its steps", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "Modifica BTP 15/11/2032" }));
   const f = await openForm();
   expect(within(f).getByLabelText("Tipo di cedola")).toHaveValue("step_up");
-  expect(within(f).getByLabelText("Dal (gradino 2)")).toHaveValue("2029-11-15");
+  expect(within(f).getByLabelText("Dal (gradino 2)")).toHaveValue("15/11/2029");
   expect(within(f).getByLabelText("Cedola annua % (gradino 2)")).toHaveValue("3");
 });
 
@@ -374,7 +374,7 @@ it("enters a bond price by hand, in % of nominal", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "Inserisci prezzo BTP 15/11/2032" }));
   const f = await screen.findByRole("form", { name: "Prezzo di BTP 15/11/2032" });
   expect(within(f).getByText(/% del nominale/)).toBeInTheDocument();
-  fireEvent.change(within(f).getByLabelText("Data"), { target: { value: "2026-11-30" } });
+  fireEvent.change(within(f).getByLabelText("Data"), { target: { value: "30/11/2026" } });
   fireEvent.change(within(f).getByLabelText("Prezzo"), { target: { value: "98,70" } });
   fireEvent.click(within(f).getByRole("button", { name: "Salva" }));
 
@@ -395,5 +395,27 @@ it("an unreadable price is caught before sending", async () => {
   fireEvent.change(within(f).getByLabelText("Prezzo"), { target: { value: "12,345678" } });
   fireEvent.click(within(f).getByRole("button", { name: "Salva" }));
   expect(await within(f).findByText(/Prezzo non valido/)).toBeInTheDocument();
+  expect(fetchMock.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
+});
+
+it("an unreadable price date is caught before sending", async () => {
+  const fetchMock = mockApi({ "/api/instruments": [BTP] });
+  renderPage(<PortafoglioPage />, "/portafoglio");
+  fireEvent.click(await screen.findByRole("button", { name: "Inserisci prezzo BTP 15/11/2032" }));
+  const f = await screen.findByRole("form", { name: "Prezzo di BTP 15/11/2032" });
+  fireEvent.change(within(f).getByLabelText("Data"), { target: { value: "30/13/2026" } });
+  fireEvent.change(within(f).getByLabelText("Prezzo"), { target: { value: "98,70" } });
+  fireEvent.click(within(f).getByRole("button", { name: "Salva" }));
+  expect(await within(f).findByText(/Data non valida/)).toBeInTheDocument();
+  expect(fetchMock.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
+});
+
+it("an unreadable maturity is caught before sending", async () => {
+  const fetchMock = mockApi({ "/api/instruments": [] });
+  renderPage(<PortafoglioPage />, "/portafoglio");
+  const f = await newBond();
+  fireEvent.change(within(f).getByLabelText("Scadenza"), { target: { value: "15/02/32x" } });
+  fireEvent.click(within(f).getByRole("button", { name: "Salva" }));
+  expect(await within(f).findByText(/Data non valida/)).toBeInTheDocument();
   expect(fetchMock.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
 });

@@ -1,6 +1,8 @@
 import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { DateField } from "@/components/DateField";
+
 import type { AppConfig } from "./useTransactions";
 
 export type FilterKey = "date_from" | "date_to" | "account" | "category" | "tag" | "q";
@@ -57,6 +59,47 @@ function DebouncedInput({
   );
 }
 
+/**
+ * A date bound of the filters, typed dd/mm/yyyy (#112). A readable date (or an emptied field)
+ * filters at once; an unreadable one is shown as such once the user leaves the field, and the
+ * filter keeps its last date.
+ */
+function DateFilter({
+  label,
+  value,
+  onCommit,
+}: {
+  label: string;
+  value: string;
+  onCommit: (value: string) => void;
+}) {
+  const { t } = useTranslation();
+  const id = useId();
+  const [unreadable, setUnreadable] = useState(false);
+  const [left, setLeft] = useState(false);
+  return (
+    <div className={field}>
+      <label htmlFor={id}>{label}</label>
+      <DateField
+        id={id}
+        aria-describedby={unreadable && left ? `${id}-error` : undefined}
+        value={value}
+        onBlur={() => setLeft(true)}
+        onChange={(iso) => {
+          setLeft(false);
+          setUnreadable(iso === null);
+          if (iso !== null && iso !== value) onCommit(iso);
+        }}
+      />
+      {unreadable && left && (
+        <span id={`${id}-error`} className="text-red-700">
+          {t("error.invalidDate")}
+        </span>
+      )}
+    </div>
+  );
+}
+
 export function Filters({
   values,
   config,
@@ -69,30 +112,20 @@ export function Filters({
   onClear: () => void;
 }) {
   const { t } = useTranslation();
-  const ids = { from: useId(), to: useId(), account: useId(), category: useId() };
+  const ids = { account: useId(), category: useId() };
 
   return (
     <div className="mb-4 flex flex-wrap items-end gap-3">
-      <label htmlFor={ids.from} className={field}>
-        {t("movimenti.filters.dateFrom")}
-        <input
-          id={ids.from}
-          type="date"
-          className={control}
-          value={values.date_from ?? ""}
-          onChange={(e) => onChange("date_from", e.target.value)}
-        />
-      </label>
-      <label htmlFor={ids.to} className={field}>
-        {t("movimenti.filters.dateTo")}
-        <input
-          id={ids.to}
-          type="date"
-          className={control}
-          value={values.date_to ?? ""}
-          onChange={(e) => onChange("date_to", e.target.value)}
-        />
-      </label>
+      <DateFilter
+        label={t("movimenti.filters.dateFrom")}
+        value={values.date_from ?? ""}
+        onCommit={(value) => onChange("date_from", value)}
+      />
+      <DateFilter
+        label={t("movimenti.filters.dateTo")}
+        value={values.date_to ?? ""}
+        onCommit={(value) => onChange("date_to", value)}
+      />
       <label htmlFor={ids.account} className={field}>
         {t("movimenti.filters.account")}
         <select

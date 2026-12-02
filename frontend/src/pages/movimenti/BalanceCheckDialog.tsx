@@ -1,6 +1,7 @@
 import { type FormEvent, useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { DateField } from "@/components/DateField";
 import { formatMoney, parseAmount, todayRome } from "@/lib/format";
 
 import { usePreviewBalanceCheck, useCreateBalanceCheck } from "./useBalances";
@@ -26,7 +27,7 @@ export function BalanceCheckDialog({
 }) {
   const { t } = useTranslation();
   const ids = useId();
-  const [date, setDate] = useState(todayRome());
+  const [date, setDate] = useState<string | null>(todayRome());
   const [real, setReal] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
   const preview = usePreviewBalanceCheck();
@@ -41,6 +42,10 @@ export function BalanceCheckDialog({
   }, [onClose]);
 
   function input() {
+    if (!date) {
+      setLocalError(t("error.invalidDate"));
+      return null;
+    }
     const parsed = parseBalance(real);
     if (parsed === null) {
       setLocalError(t("error.invalidAmount"));
@@ -79,19 +84,17 @@ export function BalanceCheckDialog({
           {t("movimenti.balances.dialogTitle", { account })}
         </h2>
         <form onSubmit={calculate} className="flex flex-col gap-3">
-          <label htmlFor={`${ids}-date`} className="flex flex-col gap-1 text-xs text-gray-600">
-            {t("movimenti.form.date")}
-            <input
+          <div className="flex flex-col gap-1 text-xs text-gray-600">
+            <label htmlFor={`${ids}-date`}>{t("movimenti.form.date")}</label>
+            <DateField
               id={`${ids}-date`}
-              type="date"
-              className={control}
-              value={date}
-              onChange={(e) => {
-                setDate(e.target.value);
+              value={date ?? ""}
+              onChange={(iso) => {
+                setDate(iso);
                 preview.reset();
               }}
             />
-          </label>
+          </div>
           <label htmlFor={`${ids}-real`} className="flex flex-col gap-1 text-xs text-gray-600">
             {t("movimenti.balances.real")}
             <input

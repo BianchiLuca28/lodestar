@@ -1,6 +1,7 @@
 import { type FormEvent, type ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { DateField } from "@/components/DateField";
 import { amountForInput, parseAmount } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -44,7 +45,7 @@ export function TransactionForm({
   const fallback = defaultAccount(config);
 
   const [kind, setKind] = useState<Kind>(initial?.direction ?? "expense");
-  const [date, setDate] = useState(initial?.date ?? today);
+  const [date, setDate] = useState<string | null>(initial?.date ?? today);
   const [amount, setAmount] = useState(initial ? amountForInput(initial.amount) : "");
   const [from, setFrom] = useState(initial?.from_account ?? fallback);
   const [to, setTo] = useState(
@@ -72,6 +73,10 @@ export function TransactionForm({
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (!date) {
+      setError({ field: "date", key: "error.invalidDate" });
+      return;
+    }
     const parsed = parseAmount(amount);
     if (parsed === null) {
       setError({ field: "amount", key: "error.invalidAmount" });
@@ -157,7 +162,7 @@ export function TransactionForm({
           name: "date",
           label: t("movimenti.form.date"),
           children: (p) => (
-            <input {...p} type="date" className={control} value={date} onChange={(e) => setDate(e.target.value)} />
+            <DateField {...p} value={date ?? ""} onChange={setDate} />
           ),
         })}
         {Field({

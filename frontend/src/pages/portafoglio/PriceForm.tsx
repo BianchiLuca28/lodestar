@@ -1,6 +1,7 @@
 import { type FormEvent, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { DateField } from "@/components/DateField";
 import { parseDecimal, todayRome } from "@/lib/format";
 import { ApiError } from "@/pages/movimenti/useTransactions";
 
@@ -23,7 +24,7 @@ export function PriceForm({
 }) {
   const { t } = useTranslation();
   const ids = useId();
-  const [date, setDate] = useState(todayRome());
+  const [date, setDate] = useState<string | null>(todayRome());
   const [price, setPrice] = useState("");
   const [error, setError] = useState<FormError | null>(null);
   const [saving, setSaving] = useState(false);
@@ -31,6 +32,10 @@ export function PriceForm({
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (!date) {
+      setError({ field: "date", key: "error.invalidDate" });
+      return;
+    }
     const parsed = parseDecimal(price, PLACES);
     if (parsed === null) {
       setError({ field: "price", key: "error.invalidPrice" });
@@ -65,13 +70,11 @@ export function PriceForm({
       <div className="flex flex-wrap items-start gap-3">
         <div className="flex flex-col gap-1 text-xs text-gray-600">
           <label htmlFor={`${ids}-date`}>{t("portafoglio.price.date")}</label>
-          <input
+          <DateField
             id={`${ids}-date`}
-            type="date"
-            className={control}
-            value={date}
+            value={date ?? ""}
             aria-describedby={describe("date")}
-            onChange={(e) => setDate(e.target.value)}
+            onChange={setDate}
           />
           {error?.field === "date" && (
             <span id={`${ids}-date-error`} className="text-red-700">

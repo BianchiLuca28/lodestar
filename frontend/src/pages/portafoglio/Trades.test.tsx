@@ -122,7 +122,7 @@ it("previews the lines computed by the backend, then confirms", async () => {
   });
   renderPage(<PortafoglioPage />, "/portafoglio");
   const form = await openForm();
-  type(form, "Data", "2026-10-29");
+  type(form, "Data", "29/10/2026");
   type(form, "Nominale (€)", "10.000");
   type(form, "Prezzo", "92,45");
   type(form, "Rateo", "35,12");
@@ -226,7 +226,7 @@ it("edits a trade: prefilled, previewed in place of its lines, saved with PUT", 
     }),
   );
   const form = await screen.findByRole("form", { name: "Modifica operazione" });
-  expect(within(form).getByLabelText("Data")).toHaveValue("2026-10-29");
+  expect(within(form).getByLabelText("Data")).toHaveValue("29/10/2026");
   expect(within(form).getByLabelText("Nominale (€)")).toHaveValue("10000");
   expect(within(form).getByLabelText("Prezzo")).toHaveValue("92,45");
   expect(within(form).getByLabelText("Rateo")).toHaveValue("35,12");
@@ -250,4 +250,16 @@ it("edits a trade: prefilled, previewed in place of its lines, saved with PUT", 
   );
   const put = fetchMock.mock.calls.find(([, init]) => init?.method === "PUT");
   expect(JSON.parse(String(put?.[1]?.body))).toMatchObject({ price: "93", quantity: "10000" });
+});
+
+it("an unreadable date is caught before the preview", async () => {
+  const fetchMock = mockApi({ "/api/instruments": [BTP, VWCE] });
+  renderPage(<PortafoglioPage />, "/portafoglio");
+  const form = await openForm();
+  type(form, "Data", "29/10");
+  type(form, "Nominale (€)", "10.000");
+  type(form, "Prezzo", "92,45");
+  fireEvent.click(within(form).getByRole("button", { name: "Continua" }));
+  expect(await within(form).findByText(/Data non valida/)).toBeInTheDocument();
+  expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/preview"))).toBe(false);
 });

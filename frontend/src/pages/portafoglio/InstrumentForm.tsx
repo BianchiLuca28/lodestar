@@ -1,6 +1,7 @@
 import { type FormEvent, type ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { DateField } from "@/components/DateField";
 import {
   formatCouponDates,
   fractionToPercent,
@@ -37,8 +38,8 @@ type FormError = { field: FieldName | null; key: string };
 
 const control = "rounded border border-gray-300 px-2 py-1 text-sm disabled:bg-gray-100";
 
-/** A step-up row as typed: an ISO date and a percentage ("2,5"). */
-type StepRow = { start: string; rate: string };
+/** A step-up row as typed: an ISO date ("" empty, null unreadable) and a percentage ("2,5"). */
+type StepRow = { start: string | null; rate: string };
 const emptyStep = (): StepRow => ({ start: "", rate: "" });
 
 /**
@@ -68,7 +69,7 @@ export function InstrumentForm({
   const [bucket, setBucket] = useState(initial?.bucket ?? config.buckets[0]?.id ?? "");
   const [provider, setProvider] = useState<PriceProvider>(initial?.price_provider ?? "manual");
   const [symbol, setSymbol] = useState(initial?.price_symbol ?? "");
-  const [maturity, setMaturity] = useState(initial?.maturity ?? "");
+  const [maturity, setMaturity] = useState<string | null>(initial?.maturity ?? "");
   const [couponRate, setCouponRate] = useState(
     initial?.coupon_rate ? fractionToPercent(initial.coupon_rate) : "",
   );
@@ -100,7 +101,7 @@ export function InstrumentForm({
   function readSteps(): { start: string; rate: string }[] | null {
     const read: { start: string; rate: string }[] = [];
     for (const row of steps) {
-      if (!row.start && !row.rate.trim()) continue;
+      if (row.start === "" && !row.rate.trim()) continue;
       const rate = percentToFraction(row.rate);
       if (!row.start || rate === null) return null;
       read.push({ start: row.start, rate });
@@ -110,6 +111,10 @@ export function InstrumentForm({
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (bond && maturity === null) {
+      setError({ field: "maturity", key: "error.invalidDate" });
+      return;
+    }
     const rate = kind === "fixed" && couponRate.trim() ? percentToFraction(couponRate) : null;
     if (kind === "fixed" && couponRate.trim() && rate === null) {
       setError({ field: "coupon_rate", key: "error.invalidCouponRate" });
@@ -298,13 +303,7 @@ export function InstrumentForm({
             name: "maturity",
             label: t("portafoglio.form.maturity"),
             children: (p) => (
-              <input
-                {...p}
-                type="date"
-                className={control}
-                value={maturity}
-                onChange={(e) => setMaturity(e.target.value)}
-              />
+              <DateField {...p} value={maturity ?? ""} onChange={setMaturity} />
             ),
           })}
           {Field({
@@ -371,15 +370,16 @@ export function InstrumentForm({
             const n = index + 1;
             return (
               <div key={index} className="flex flex-wrap items-end gap-3">
-                <label className="flex flex-col gap-1">
-                  {t("portafoglio.form.stepStart", { n })}
-                  <input
-                    type="date"
-                    className={control}
-                    value={row.start}
-                    onChange={(e) => editStep(index, { start: e.target.value })}
+                <div className="flex flex-col gap-1">
+                  <label htmlFor={`${ids}-step-${String(n)}`}>
+                    {t("portafoglio.form.stepStart", { n })}
+                  </label>
+                  <DateField
+                    id={`${ids}-step-${String(n)}`}
+                    value={row.start ?? ""}
+                    onChange={(iso) => editStep(index, { start: iso })}
                   />
-                </label>
+                </div>
                 <label className="flex flex-col gap-1">
                   {t("portafoglio.form.stepRate", { n })}
                   <input

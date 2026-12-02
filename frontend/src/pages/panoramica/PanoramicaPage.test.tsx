@@ -95,14 +95,29 @@ it("a month without income shows no rate", async () => {
 it("changing the month asks for it and keeps it in the URL", async () => {
   const fetchMock = mockApi({ "/api/overview/month": MARCH });
   renderPage(<PanoramicaPage />, "/?month=2026-03");
-  const picker = await screen.findByLabelText("Mese");
-  expect(picker).toHaveValue("2026-03");
+  const picker = await screen.findByRole("group", { name: "Mese" });
+  const monthName = within(picker).getByLabelText("Nome del mese");
+  expect(monthName).toHaveValue("03");
+  expect(within(monthName).getByRole("option", { selected: true })).toHaveTextContent("marzo");
+  expect(within(picker).getByLabelText("Anno")).toHaveValue("2026");
 
-  fireEvent.change(picker, { target: { value: "2026-02" } });
+  fireEvent.change(monthName, { target: { value: "02" } });
   await waitFor(() =>
     expect(lastCall(fetchMock, "/api/overview/month").get("month")).toBe("2026-02"),
   );
   expect(screen.getByTestId("location").textContent).toContain("month=2026-02");
+});
+
+it("the arrows step across years, and the year can be picked", async () => {
+  mockApi({ "/api/overview/month": MARCH });
+  renderPage(<PanoramicaPage />, "/?month=2026-01");
+  const picker = await screen.findByRole("group", { name: "Mese" });
+  fireEvent.click(within(picker).getByRole("button", { name: "Mese precedente" }));
+  await waitFor(() => expect(screen.getByTestId("location").textContent).toContain("month=2025-12"));
+  fireEvent.click(within(picker).getByRole("button", { name: "Mese successivo" }));
+  await waitFor(() => expect(screen.getByTestId("location").textContent).toContain("month=2026-01"));
+  fireEvent.change(within(picker).getByLabelText("Anno"), { target: { value: "2024" } });
+  await waitFor(() => expect(screen.getByTestId("location").textContent).toContain("month=2024-01"));
 });
 
 it("without a month in the URL it asks for the current one", async () => {

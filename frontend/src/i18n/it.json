@@ -131,7 +131,8 @@
     "notForCouponKind": "Questo dato non vale per il tipo di cedola scelto.",
     "stepsRequired": "Uno step-up ha almeno due gradini.",
     "duplicateStep": "Due gradini con la stessa data.",
-    "incompleteStep": "Ogni gradino ha una data e una cedola annua (es. 2,5)."
+    "incompleteStep": "Ogni gradino ha una data e una cedola annua (es. 2,5).",
+    "invalidDate": "Data non valida: scrivi gg/mm/aaaa (es. 14/03/2026)."
   },
   "inbox": {
     "loading": "Caricamento…",
@@ -190,7 +191,11 @@
     "total": "Totale",
     "netWorth": "Patrimonio liquido",
     "netWorthTitle": "Come è cambiato il patrimonio liquido?",
-    "noLedger": "Ancora nessun movimento da mostrare."
+    "noLedger": "Ancora nessun movimento da mostrare.",
+    "previousMonth": "Mese precedente",
+    "nextMonth": "Mese successivo",
+    "monthName": "Nome del mese",
+    "year": "Anno"
   },
   "portafoglio": {
     "add": "Aggiungi strumento",
@@ -367,5 +372,10 @@
       "daysLeft_one": "tra {{count}} giorno",
       "daysLeft_other": "tra {{count}} giorni"
     }
+  },
+  "dateField": {
+    "placeholder": "gg/mm/aaaa",
+    "pick": "Scegli dal calendario",
+    "calendar": "Calendario"
   }
 }
