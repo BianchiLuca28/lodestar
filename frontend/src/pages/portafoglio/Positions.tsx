@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import { type AppConfig, useConfig } from "@/pages/movimenti/useTransactions";
 
 import { usePositions } from "./useInstruments";
-import { HIDDEN_BUCKET } from "./useShowP4";
+import { HIDDEN_BUCKET } from "@/lib/useShowP4";
 
 function bucketLabel(config: AppConfig | undefined, id: string): string {
   const bucket = config?.buckets.find((b) => b.id === id);

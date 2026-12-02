@@ -5,7 +5,7 @@ import { formatDate, formatMoney, formatNumber, formatPercent } from "@/lib/form
 import { cn } from "@/lib/utils";
 
 import { type Bucket, useBuckets } from "./useInstruments";
-import { HIDDEN_BUCKET } from "./useShowP4";
+import { HIDDEN_BUCKET } from "@/lib/useShowP4";
 
 const BADGE: Record<NonNullable<Bucket["status"]>, string> = {
   ok: "bg-green-100 text-green-800",
