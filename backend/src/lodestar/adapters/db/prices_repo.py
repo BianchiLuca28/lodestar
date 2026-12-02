@@ -62,6 +62,19 @@ class PriceRepository:
             rows = session.exec(select(PriceRow).order_by(col(PriceRow.date))).all()
         return {r.instrument_id: StoredPrice(r.date, Decimal(r.price), r.source) for r in rows}
 
+    def history(self, until: date) -> dict[int, list[StoredPrice]]:
+        """Every price on or before `until`, per instrument, oldest first (net worth, #104)."""
+        with Session(self._engine) as session:
+            rows = session.exec(
+                select(PriceRow).where(PriceRow.date <= until).order_by(col(PriceRow.date))
+            ).all()
+        history: dict[int, list[StoredPrice]] = {}
+        for r in rows:
+            history.setdefault(r.instrument_id, []).append(
+                StoredPrice(r.date, Decimal(r.price), r.source)
+            )
+        return history
+
     def count(self, instrument_id: int) -> int:
         with Session(self._engine) as session:
             query = select(func.count()).where(PriceRow.instrument_id == instrument_id)
