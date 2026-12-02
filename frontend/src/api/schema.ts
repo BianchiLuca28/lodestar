@@ -1500,6 +1500,8 @@ export interface components {
             next_point: components["schemas"]["PointOut"] | null;
             /** Monthly Contribution */
             monthly_contribution: string;
+            /** Share */
+            share?: string | null;
         };
         /** BucketOut */
         lodestar__api__config__BucketOut: {

@@ -376,6 +376,14 @@
       "redeemOne": "Registra il rimborso di {{name}} su {{account}}",
       "daysLeft_one": "tra {{count}} giorno",
       "daysLeft_other": "tra {{count}} giorni"
+    },
+    "split": {
+      "title": "Come sono divisi i soldi tra i pilastri?",
+      "bucket": "Pilastro",
+      "value": "Valore",
+      "share": "Quota",
+      "empty": "Nessun valore da dividere tra i pilastri.",
+      "hidden": "Nascosto: la quota di P4 ne rivelerebbe il valore. Mostra il valore di P4 per vedere la divisione."
     }
   },
   "dateField": {

@@ -376,6 +376,14 @@
       "redeemOne": "Record the redemption of {{name}} on {{account}}",
       "daysLeft_one": "in {{count}} day",
       "daysLeft_other": "in {{count}} days"
+    },
+    "split": {
+      "title": "How is the money split across the pillars?",
+      "bucket": "Pillar",
+      "value": "Value",
+      "share": "Share",
+      "empty": "No value to split across the pillars.",
+      "hidden": "Hidden: P4's share would reveal its value. Show P4's value to see the split."
     }
   },
   "dateField": {
