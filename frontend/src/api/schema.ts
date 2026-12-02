@@ -330,6 +330,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/overview/savings-rate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Savings Rate
+         * @description The savings rate of each month up to the chosen one, against the plan's target (#116).
+         */
+        get: operations["savings_rate_api_overview_savings_rate_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/instruments": {
         parameters: {
             query?: never;
@@ -1123,6 +1143,15 @@ export interface components {
             /** Holdings */
             holdings: components["schemas"]["HoldingOut"][];
         };
+        /** MonthRateOut */
+        MonthRateOut: {
+            /** Month */
+            month: string;
+            /** Rate */
+            rate: string | null;
+            /** Below */
+            below: boolean;
+        };
         /** MonthSummaryOut */
         MonthSummaryOut: {
             /** Month */
@@ -1236,6 +1265,13 @@ export interface components {
             price: string;
             /** Stale */
             stale: boolean;
+        };
+        /** SavingsRateOut */
+        SavingsRateOut: {
+            /** Target */
+            target: string | null;
+            /** Months */
+            months: components["schemas"]["MonthRateOut"][];
         };
         /** TargetOut */
         TargetOut: {
@@ -2458,6 +2494,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NetWorthPointOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    savings_rate_api_overview_savings_rate_get: {
+        parameters: {
+            query?: {
+                month?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavingsRateOut"];
                 };
             };
             /** @description Validation Error */

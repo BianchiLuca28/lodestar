@@ -199,7 +199,17 @@
     "cash": "Liquidità",
     "investments": "Investimenti",
     "showP4": "Mostra il valore di P4",
-    "atCost": "Alcuni investimenti non avevano ancora un prezzo e sono valutati al prezzo di acquisto: {{months}}."
+    "atCost": "Alcuni investimenti non avevano ancora un prezzo e sono valutati al prezzo di acquisto: {{months}}.",
+    "chart": "Grafico",
+    "charts": {
+      "worth": "Patrimonio",
+      "savings": "Risparmio"
+    },
+    "savingsTitle": "Quanto ho risparmiato ogni mese?",
+    "savingsTarget": "Obiettivo: {{target}} (linea tratteggiata); i mesi sotto sono in rosso.",
+    "savingsNoTarget": "Nessun obiettivo: aggiungi la regola savings_rate in rules.yaml per vedere la linea.",
+    "savingsVsTarget": "Rispetto all'obiettivo",
+    "belowTarget": "sotto l'obiettivo"
   },
   "portafoglio": {
     "add": "Aggiungi strumento",

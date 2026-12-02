@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { AccountBalances } from "./AccountBalances";
 import { MonthPicker } from "./MonthPicker";
 import { NetWorthChart } from "./NetWorthChart";
+import { SavingsRateChart } from "./SavingsRateChart";
 import { SpendingByCategory } from "./SpendingByCategory";
 import { TripTotals } from "./TripTotals";
 import { type MonthSummary, useMonthSummary } from "./useMonthSummary";
@@ -81,6 +82,35 @@ function Discretionary({ summary }: { summary: MonthSummary }) {
   );
 }
 
+type Chart = "worth" | "savings";
+
+/** Which of the two charts sharing the space is shown; kept in the URL (?chart=savings). */
+function ChartChooser({ chart, onChange }: { chart: Chart; onChange: (c: Chart) => void }) {
+  const { t } = useTranslation();
+  return (
+    <div
+      role="group"
+      aria-label={t("panoramica.chart")}
+      className="flex self-end overflow-hidden rounded border border-gray-300 text-sm"
+    >
+      {(["worth", "savings"] as const).map((c) => (
+        <button
+          key={c}
+          type="button"
+          aria-pressed={chart === c}
+          onClick={() => onChange(c)}
+          className={cn(
+            "px-3 py-1",
+            chart === c ? "bg-gray-900 text-white" : "text-gray-700 hover:bg-gray-100",
+          )}
+        >
+          {t(`panoramica.charts.${c}`)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** How the chosen month went (design §8, F10). The numbers are computed by the backend. */
 export function PanoramicaPage() {
   const { t } = useTranslation();
@@ -88,6 +118,7 @@ export function PanoramicaPage() {
   const chosen = search.get("month") ?? "";
   const month = MONTH.test(chosen) ? chosen : todayRome().slice(0, 7);
   const period: Period = search.get("period") === "year" ? "year" : "month";
+  const chart: Chart = search.get("chart") === "savings" ? "savings" : "worth";
   const summary = useMonthSummary(month);
 
   const pick = (value: string) =>
@@ -95,6 +126,14 @@ export function PanoramicaPage() {
       const next = new URLSearchParams(prev);
       if (MONTH.test(value)) next.set("month", value);
       else next.delete("month");
+      return next;
+    });
+
+  const chooseChart = (value: Chart) =>
+    setSearch((prev) => {
+      const next = new URLSearchParams(prev);
+      if (value === "savings") next.set("chart", "savings");
+      else next.delete("chart");
       return next;
     });
 
@@ -147,7 +186,14 @@ export function PanoramicaPage() {
 
       <div className="mt-6 grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <AccountBalances month={month} />
-        <NetWorthChart month={month} />
+        <div className="flex flex-col gap-2">
+          <ChartChooser chart={chart} onChange={chooseChart} />
+          {chart === "savings" ? (
+            <SavingsRateChart month={month} />
+          ) : (
+            <NetWorthChart month={month} />
+          )}
+        </div>
       </div>
 
       <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">

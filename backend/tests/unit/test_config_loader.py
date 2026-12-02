@@ -2,6 +2,7 @@
 
 import shutil
 from collections.abc import Callable
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -44,7 +45,7 @@ def test_example_config_loads() -> None:
     assert cfg.default_account.name == "Banca Aurora"
     assert {b.id for b in cfg.buckets} == {"P1", "P2", "P3", "P4"}
     assert cfg.bucket("P3").expected_house_date is not None
-    assert len({r.kind for r in cfg.rules}) == 12
+    assert len({r.kind for r in cfg.rules}) == 13
     assert "## 5 Rules" in cfg.plan
 
 
@@ -187,3 +188,21 @@ def test_unreadable_bucket_target_stops_startup(cfg_dir: Path) -> None:
     edit(cfg_dir, "buckets.yaml", lambda d: d["buckets"][0].update(target={"around": 2000}))
     message = error_for(cfg_dir)
     assert "buckets.yaml → buckets[0].target" in message and "unknown bucket target" in message
+
+
+def _savings_rate(d: dict) -> dict:  # type: ignore[type-arg]
+    rule: dict = next(r for r in d["rules"] if r["kind"] == "savings_rate")  # type: ignore[type-arg]
+    return rule
+
+
+def test_example_has_a_savings_rate_target() -> None:
+    config = load_config(EXAMPLE)
+    [rule] = [r for r in config.rules if r.kind == "savings_rate"]
+    assert rule.min == Decimal("0.30")
+
+
+@pytest.mark.parametrize("bad", [0, -0.1, 1.2])
+def test_a_savings_rate_target_outside_0_to_1_is_rejected(cfg_dir: Path, bad: float) -> None:
+    edit(cfg_dir, "rules.yaml", lambda d: _savings_rate(d).update(min=bad))
+    message = error_for(cfg_dir)
+    assert "rules.yaml" in message and "min" in message

@@ -15,15 +15,17 @@ from pydantic import BaseModel
 from lodestar.adapters.db.transactions_repo import Filters, TransactionRepository, to_line
 from lodestar.api.instruments import Prices, Repo
 from lodestar.api.positions import Trades
-from lodestar.config.models import AppConfig, DiscretionaryCap
+from lodestar.config.models import AppConfig, DiscretionaryCap, SavingsRate
 from lodestar.domain.balances import balance_of, net_worth_by_month
 from lodestar.domain.money import quantize
 from lodestar.domain.net_worth import net_worth_by_month as worth_by_month
 from lodestar.domain.positions import Held, Quote
 from lodestar.domain.stats import (
+    RATE,
     YEAR,
     month_summary,
     months_back,
+    savings_rate_by_month,
     spending_by_category,
     trip_totals,
 )
@@ -61,6 +63,17 @@ class TripTotalOut(BaseModel):
     spent: Decimal
     first_day: dt.date
     last_day: dt.date
+
+
+class MonthRateOut(BaseModel):
+    month: str  # YYYY-MM
+    rate: Decimal | None  # (income − expenses) ÷ income; None without income
+    below: bool  # under the savings_rate target
+
+
+class SavingsRateOut(BaseModel):
+    target: Decimal | None  # the savings_rate rule's min; None without the rule
+    months: list[MonthRateOut]  # from the first ledger month to the chosen one
 
 
 class BucketWorthOut(BaseModel):
@@ -224,3 +237,28 @@ def net_worth(
         )
         for p in points
     ]
+
+
+@router.get("/savings-rate")
+def savings_rate(
+    config: Annotated[AppConfig, Depends(get_config)],
+    ledger: Annotated[TransactionRepository, Depends(get_ledger)],
+    month: MonthParam = None,
+) -> SavingsRateOut:
+    """The savings rate of each month up to the chosen one, against the plan's target (#116)."""
+    first = _first_day(config, month)
+    until = months_back(first, -1) - dt.timedelta(days=1)
+    lines = [to_line(r) for r in ledger.all_matching(Filters(date_to=until))]
+    rule = next((r for r in config.rules if isinstance(r, SavingsRate)), None)
+    target = rule.min.quantize(RATE) if rule else None
+    return SavingsRateOut(
+        target=target,
+        months=[
+            MonthRateOut(
+                month=day.strftime("%Y-%m"),
+                rate=rate,
+                below=target is not None and rate is not None and rate < target,
+            )
+            for day, rate in savings_rate_by_month(lines, first, uncounted_categories(config))
+        ],
+    )

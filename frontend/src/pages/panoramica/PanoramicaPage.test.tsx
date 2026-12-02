@@ -228,10 +228,20 @@ const NET_WORTH = [
   },
 ];
 
+const SAVINGS = {
+  target: "0.3000",
+  months: [
+    { month: "2026-01", rate: "0.8000", below: false },
+    { month: "2026-02", rate: null, below: false },
+    { month: "2026-03", rate: "0.1700", below: true },
+  ],
+};
+
 const ALL_ROUTES = {
   ...ROUTES,
   "/api/overview/balances": BALANCES,
   "/api/overview/net-worth": NET_WORTH,
+  "/api/overview/savings-rate": SAVINGS,
 };
 
 it("shows every account's balance at the month's end, with the total", async () => {
@@ -297,3 +307,45 @@ it("an empty ledger has no net worth chart yet", async () => {
   renderPage(<PanoramicaPage />, "/?month=2026-03");
   await screen.findByText("Ancora nessun movimento da mostrare.");
 });
+
+// Savings rate by month against the target (issue #116)
+
+it("switches between net worth and savings rate, keeping the choice in the URL", async () => {
+  mockApi(ALL_ROUTES);
+  renderPage(<PanoramicaPage />, "/?month=2026-03");
+  await screen.findByRole("region", { name: "Come è cambiato il patrimonio?" });
+  const chooser = screen.getByRole("group", { name: "Grafico" });
+  expect(within(chooser).getByRole("button", { name: "Patrimonio" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  fireEvent.click(within(chooser).getByRole("button", { name: "Risparmio" }));
+  await screen.findByRole("region", { name: "Quanto ho risparmiato ogni mese?" });
+  expect(screen.queryByRole("region", { name: "Come è cambiato il patrimonio?" })).toBeNull();
+  expect(screen.getByTestId("location").textContent).toContain("chart=savings");
+});
+
+it("charts each month's savings rate with the months below target marked", async () => {
+  const fetchMock = mockApi(ALL_ROUTES);
+  renderPage(<PanoramicaPage />, "/?month=2026-03&chart=savings");
+  const chart = await screen.findByRole("region", { name: "Quanto ho risparmiato ogni mese?" });
+  expect(lastCall(fetchMock, "/api/overview/savings-rate").get("month")).toBe("2026-03");
+  expect(plain((await within(chart).findByText(/Obiettivo:/)).textContent)).toContain("30,0%");
+  const table = await within(chart).findByRole("table");
+  const rows = within(table).getAllByRole("row").map((r) => plain(r.textContent));
+  expect(rows.slice(1)).toEqual([
+    expect.stringMatching(/gennaio 2026.*80,0%/),
+    expect.stringMatching(/febbraio 2026.*—/),
+    expect.stringMatching(/marzo 2026.*17,0%.*sotto l'obiettivo/),
+  ]);
+  expect(rows[1]).not.toContain("sotto");
+});
+
+it("without a target there is no target line, and the chart says how to set one", async () => {
+  mockApi({ ...ALL_ROUTES, "/api/overview/savings-rate": { ...SAVINGS, target: null } });
+  renderPage(<PanoramicaPage />, "/?month=2026-03&chart=savings");
+  const chart = await screen.findByRole("region", { name: "Quanto ho risparmiato ogni mese?" });
+  expect(await within(chart).findByText(/savings_rate/)).toBeInTheDocument();
+  expect(within(chart).queryByText(/Obiettivo:/)).toBeNull();
+});
+

@@ -21,6 +21,7 @@ export function useCategories(month: string, period: Period) {
 
 export type Balances = components["schemas"]["BalancesOut"];
 export type NetWorthPoint = components["schemas"]["NetWorthPointOut"];
+export type SavingsRate = components["schemas"]["SavingsRateOut"];
 
 /** Every account's balance at the month's end, with the total. */
 export function useBalances(month: string) {
@@ -39,6 +40,18 @@ export function useNetWorth(month: string) {
     queryFn: () =>
       request<NetWorthPoint[]>(
         `/api/overview/net-worth?${new URLSearchParams({ month }).toString()}`,
+      ),
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** Each month's savings rate up to the month, against the plan's target (#116). */
+export function useSavingsRate(month: string) {
+  return useQuery({
+    queryKey: ["overview", "savings-rate", month],
+    queryFn: () =>
+      request<SavingsRate>(
+        `/api/overview/savings-rate?${new URLSearchParams({ month }).toString()}`,
       ),
     placeholderData: keepPreviousData,
   });

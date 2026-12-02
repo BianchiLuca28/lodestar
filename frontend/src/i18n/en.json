@@ -199,7 +199,17 @@
     "cash": "Cash",
     "investments": "Investments",
     "showP4": "Show P4's value",
-    "atCost": "Some investments had no price yet and are valued at their purchase price: {{months}}."
+    "atCost": "Some investments had no price yet and are valued at their purchase price: {{months}}.",
+    "chart": "Chart",
+    "charts": {
+      "worth": "Net worth",
+      "savings": "Savings"
+    },
+    "savingsTitle": "How much did I save each month?",
+    "savingsTarget": "Target: {{target}} (dashed line); months below it are red.",
+    "savingsNoTarget": "No target: add the savings_rate rule to rules.yaml to see the line.",
+    "savingsVsTarget": "Against the target",
+    "belowTarget": "below target"
   },
   "portafoglio": {
     "add": "Add instrument",
