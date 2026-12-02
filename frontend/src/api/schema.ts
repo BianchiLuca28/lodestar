@@ -318,7 +318,8 @@ export interface paths {
         };
         /**
          * Net Worth
-         * @description Cash net worth at each month end, from the first ledger month to the chosen one.
+         * @description Net worth at each month end, from the first ledger month to the chosen one: the cash,
+         *     and the positions held then by bucket, at the newest price on or before the month end.
          */
         get: operations["net_worth_api_overview_net_worth_get"];
         put?: never;
@@ -632,6 +633,15 @@ export interface components {
             pnl_pct: string | null;
             /** Bucket */
             bucket: string;
+        };
+        /** BucketWorthOut */
+        BucketWorthOut: {
+            /** Bucket */
+            bucket: string;
+            /** Value */
+            value: string;
+            /** At Cost */
+            at_cost: boolean;
         };
         /** BucketsOut */
         BucketsOut: {
@@ -1136,8 +1146,10 @@ export interface components {
         NetWorthPointOut: {
             /** Month */
             month: string;
-            /** Value */
-            value: string;
+            /** Cash */
+            cash: string;
+            /** Positions */
+            positions: components["schemas"]["BucketWorthOut"][];
         };
         /** PointOut */
         PointOut: {
