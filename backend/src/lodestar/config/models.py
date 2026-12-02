@@ -274,6 +274,13 @@ class NeverTouch(RuleBase):
     buckets: list[str] = Field(min_length=1)
 
 
+class SavingsRate(RuleBase):
+    """The monthly savings rate to stay at or above (issue #116): a fraction, 0.50 is 50%."""
+
+    kind: Literal["savings_rate"]
+    min: Decimal = Field(gt=0, le=1, decimal_places=4)
+
+
 class P4ReviewThreshold(RuleBase):
     kind: Literal["p4_review_threshold"]
     bucket: str
@@ -292,6 +299,7 @@ Rule = Annotated[
     | Trajectory
     | EmergencyFund
     | NeverTouch
+    | SavingsRate
     | P4ReviewThreshold,
     Field(discriminator="kind"),
 ]
