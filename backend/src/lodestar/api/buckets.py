@@ -27,6 +27,7 @@ from lodestar.domain.buckets import (
     average_monthly_spending,
     cash_by_bucket,
     parse_target,
+    shares,
 )
 from lodestar.domain.money import quantize
 
@@ -65,6 +66,7 @@ class BucketOut(BaseModel):
     warning_below: Decimal | None  # goal: how far under the trajectory is still ok
     next_point: PointOut | None  # goal: the trajectory's next point
     monthly_contribution: Decimal  # the plan's monthly contribution (buckets.yaml)
+    share: Decimal | None = None  # of the total, a fraction; None when worth zero or less
 
 
 class BucketsOut(BaseModel):
@@ -149,4 +151,7 @@ def list_buckets(
                 ),
             )
         )
-    return BucketsOut(date=today, buckets=result)
+    split = shares({b.id: b.value for b in result})
+    return BucketsOut(
+        date=today, buckets=[b.model_copy(update={"share": split[b.id]}) for b in result]
+    )

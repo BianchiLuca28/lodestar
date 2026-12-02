@@ -16,6 +16,7 @@ from lodestar.domain.buckets import (
     cash_by_bucket,
     parse_target,
     projection,
+    shares,
 )
 from lodestar.domain.ledger import LineInput
 
@@ -160,3 +161,29 @@ def test_a_range_may_name_the_level_to_keep() -> None:
 def test_a_range_out_of_order_is_refused(raw: object) -> None:
     with pytest.raises(ValueError, match="min ≤ aim ≤ max"):
         parse_target(raw)
+
+
+def test_shares_of_the_total_add_up_to_one() -> None:
+    values = {"P1": Decimal("1000.00"), "P2": Decimal("1000.00"), "P3": Decimal("1000.00")}
+    result = shares(values)
+    # a third each would be 0.3333 three times; the largest remainder gets the last 0.0001
+    assert sorted(result.values()) == [Decimal("0.3333"), Decimal("0.3333"), Decimal("0.3334")]
+    assert sum(result.values(), Decimal(0)) == Decimal(1)
+
+
+def test_shares_are_fractions_with_four_decimals() -> None:
+    values = {"P1": Decimal("1800.00"), "P3": Decimal("4730.00"), "P4": Decimal("3470.00")}
+    assert shares(values) == {
+        "P1": Decimal("0.1800"),
+        "P3": Decimal("0.4730"),
+        "P4": Decimal("0.3470"),
+    }
+
+
+def test_a_pillar_at_zero_or_below_gets_no_share() -> None:
+    values = {"P1": Decimal("-50.00"), "P2": Decimal("0.00"), "P3": Decimal("2000.00")}
+    assert shares(values) == {"P1": None, "P2": None, "P3": Decimal("1.0000")}
+
+
+def test_with_nothing_to_split_no_pillar_gets_a_share() -> None:
+    assert shares({"P1": Decimal("0.00"), "P2": Decimal("-10.00")}) == {"P1": None, "P2": None}

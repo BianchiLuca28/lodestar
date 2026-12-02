@@ -110,11 +110,15 @@ def test_each_bucket_against_its_target(app: FastAPI, client: TestClient) -> Non
 
     assert (p4["value"], p4["target"], p4["status"]) == ("0.00", None, None)
 
+    # each pillar's share of the total (#120): P4 is worth nothing, so it has none
+    assert [b["share"] for b in (p1, p2, p3, p4)] == ["0.2894", "0.4019", "0.3087", None]
+
 
 def test_with_an_empty_ledger_nothing_to_compare_for_p2(client: TestClient) -> None:
     p1, p2, _, _ = client.get("/api/buckets").json()["buckets"]
     assert (p1["value"], p1["status"]) == ("0.00", "below")
     assert (p2["status"], p2["monthly_spending"]) == (None, None)
+    assert {b["share"] for b in client.get("/api/buckets").json()["buckets"]} == {None}
 
 
 def test_each_bucket_has_its_planned_monthly_contribution(client: TestClient) -> None:

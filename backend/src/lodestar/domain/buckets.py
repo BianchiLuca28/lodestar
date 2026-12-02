@@ -180,3 +180,24 @@ def cash_by_bucket(
         bucket = account_buckets[account]
         result[bucket] = result.get(bucket, Decimal(0)) + balance
     return result
+
+
+def shares(values: Mapping[str, Decimal]) -> dict[str, Decimal | None]:
+    """Each bucket's share of the total, as a fraction to 4 places (#120). Only buckets worth
+    more than zero take part; the rest get None. Rounded by largest remainder, so the shares
+    add up to exactly 1."""
+    positive = {bucket: value for bucket, value in values.items() if value > 0}
+    result: dict[str, Decimal | None] = {bucket: None for bucket in values}
+    total = sum(positive.values(), Decimal(0))
+    if not total:
+        return result
+    units = int(1 / RATE)  # 10,000 steps of 0.0001
+    exact = {bucket: value * units / total for bucket, value in positive.items()}
+    floors = {bucket: int(share) for bucket, share in exact.items()}
+    left = units - sum(floors.values())
+    by_remainder = sorted(exact, key=lambda b: (exact[b] - floors[b], b), reverse=True)
+    for bucket in by_remainder[:left]:
+        floors[bucket] += 1
+    for bucket, steps in floors.items():
+        result[bucket] = (Decimal(steps) * RATE).quantize(RATE)
+    return result
