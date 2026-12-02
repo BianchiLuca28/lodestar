@@ -49,8 +49,12 @@ The one-time seeding of an empty ledger from a file (the 7-sheet XLSX or a flat 
 _Avoid_: sync, re-import
 
 **Cash net worth** (_Patrimonio liquido_):
-The sum of all account balances on a date, from the ledger only: transfers leave it unchanged, excluded lines and adjustments move it. Shown at each month end on Panoramica; investment positions at market value are added on top later (net worth).
+The sum of all account balances on a date, from the ledger only: transfers leave it unchanged, excluded lines and adjustments move it. The cash part of net worth.
 _Avoid_: wealth, assets
+
+**Net worth** (_Patrimonio_):
+Cash net worth plus the positions held on a date, each at its newest price on or before that date (bonds at nominal × price ÷ 100); a position with no price yet counts at its purchase price, and the chart says so. Shown at each month end on Panoramica as cash and investments stacked; P4's investments follow the P4 toggle. Buying a position moves money from cash to investments: only price changes move the total.
+_Avoid_: wealth, assets, portfolio value (that is the positions alone)
 
 **Balance check** (_Verifica saldo_):
 The user's real balance of one account on one date, compared with the balance computed from the ledger.
