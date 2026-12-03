@@ -5,14 +5,19 @@ import { todayRome } from "@/lib/format";
 import { useConfig } from "@/pages/movimenti/useTransactions";
 
 import { BankImportDialog } from "./BankImportDialog";
+import { BankImportGroup } from "./BankImportGroup";
 import { DraftCard } from "./DraftCard";
 import {
   type BankImport,
+  type Draft,
   hasDuplicate,
+  type ImportApproval,
   isComplete,
+  useApproveImport,
   useBankImport,
   useDraftMutations,
   usePendingDrafts,
+  usePendingImports,
 } from "./useDrafts";
 
 /** Skip reasons that mean "already recorded" (#135): counted in the report, not listed. */
@@ -24,6 +29,9 @@ export function InboxPage() {
   const config = useConfig();
   const { edit, approve, reject, approveMany } = useDraftMutations();
   const bankImport = useBankImport();
+  const imports = usePendingImports();
+  const approveImport = useApproveImport();
+  const [approval, setApproval] = useState<ImportApproval | null>(null);
   const [skipped, setSkipped] = useState<number | null>(null);
   const [importing, setImporting] = useState(false);
   const [report, setReport] = useState<BankImport | null>(null);
@@ -31,12 +39,41 @@ export function InboxPage() {
   // Rows already recorded are counted; the others the bank couldn't give are listed.
   const problems = (report?.skipped ?? []).filter((s) => !RECORDED.includes(s.reason));
   const items = drafts.data ?? [];
+  // Drafts of a bank import still listed go under it (#136); the rest stay in one list.
+  const grouped = new Set((imports.data ?? []).map((i) => i.id));
+  const loose = items.filter((d) => d.bank_import_id == null || !grouped.has(d.bank_import_id));
   // A draft with a line to categorise, or a possible duplicate, needs a look first.
-  const clean = items.filter((d) => isComplete(d) && !hasDuplicate(d));
-  const busy = approve.isPending || reject.isPending || approveMany.isPending;
+  const clean = loose.filter((d) => isComplete(d) && !hasDuplicate(d));
+  const busy =
+    approve.isPending || reject.isPending || approveMany.isPending || approveImport.isPending;
+  // Why the drafts an import approval left behind stayed: counted by reason.
+  const left = approval?.left ?? [];
+  const noCategory = left.filter((l) => l.reason === "noCategory").length;
+  const duplicates = left.filter((l) => l.reason === "possibleDuplicate").length;
+  const leftParts = [
+    [noCategory, "inbox.group.noCategory"],
+    [duplicates, "inbox.group.duplicate"],
+    [left.length - noCategory - duplicates, "inbox.group.invalid"],
+  ]
+    .filter(([count]) => Number(count) > 0)
+    .map(([count, key]) => t(String(key), { count: Number(count) }));
+
+  const card = (draft: Draft) =>
+    config.data && (
+      <DraftCard
+        key={draft.id}
+        draft={draft}
+        config={config.data}
+        today={todayRome()}
+        busy={busy}
+        onEdit={(lines) => edit.mutateAsync({ id: draft.id, lines })}
+        onApprove={() => approve.mutate(draft.id)}
+        onReject={() => reject.mutate(draft.id)}
+      />
+    );
 
   function approveAll() {
-    setSkipped(items.length - clean.length);
+    setSkipped(loose.length - clean.length);
     approveMany.mutate(clean.map((d) => d.id));
   }
 
@@ -119,20 +156,43 @@ export function InboxPage() {
         <p className="text-sm text-gray-500">{t("inbox.empty")}</p>
       )}
 
+      {approval && (
+        <section
+          role="status"
+          aria-label={t("inbox.group.result")}
+          className="mb-4 rounded border border-green-200 bg-green-50 p-3 text-sm"
+        >
+          {t("inbox.group.approved", { count: approval.approved.length })}
+          {approval.left.length > 0 && (
+            <>
+              {" · "}
+              {t("inbox.group.left", { count: approval.left.length })}
+              {": "}
+              {leftParts.join(", ")}
+            </>
+          )}
+        </section>
+      )}
+
       {config.data && (
         <div className="flex flex-col gap-3">
-          {items.map((draft) => (
-            <DraftCard
-              key={draft.id}
-              draft={draft}
-              config={config.data}
-              today={todayRome()}
-              busy={busy}
-              onEdit={(lines) => edit.mutateAsync({ id: draft.id, lines })}
-              onApprove={() => approve.mutate(draft.id)}
-              onReject={() => reject.mutate(draft.id)}
-            />
-          ))}
+          {loose.map(card)}
+          {(imports.data ?? []).map((imp) => {
+            const own = items.filter((d) => d.bank_import_id === imp.id);
+            return own.length === 0 ? null : (
+              <BankImportGroup
+                key={imp.id}
+                bankImport={imp}
+                drafts={own}
+                busy={busy}
+                onApproveAll={() =>
+                  approveImport.mutate(imp.id, { onSuccess: (result) => setApproval(result) })
+                }
+              >
+                {own.map(card)}
+              </BankImportGroup>
+            );
+          })}
         </div>
       )}
     </section>
