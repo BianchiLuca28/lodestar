@@ -15,7 +15,7 @@ from lodestar.adapters import bank_xlsx
 from lodestar.adapters.db.bank_imports_repo import BankImportRepository, StoredImport
 from lodestar.api.balances import Config
 from lodestar.api.transactions import ERRORS
-from lodestar.domain.bank_formats import read_statement
+from lodestar.domain.bank_formats import read_statement, reconcile
 from lodestar.domain.errors import FieldError
 
 router = APIRouter(prefix="/api/bank-imports", tags=["bank-imports"], responses=ERRORS)
@@ -25,7 +25,8 @@ MAX_BYTES = 10 * 1024 * 1024  # a year of movements is well under 1 MB
 
 class SkippedOut(BaseModel):
     row: int  # as the spreadsheet numbers it
-    reason: str  # notBooked · zeroAmount · badDate · badAmount
+    reason: str  # notBooked · zeroAmount · badDate · badAmount · inLedger · inInbox
+    ref: int | None = None  # inLedger: the ledger line's id; inInbox: the draft's
 
 
 class BankImportOut(BaseModel):
@@ -36,6 +37,7 @@ class BankImportOut(BaseModel):
     created_at: dt.datetime
     rows_read: int
     drafts_created: int
+    to_check: int  # new drafts near a ledger line, flagged "possibile duplicato"
     skipped: list[SkippedOut]
 
 
@@ -55,7 +57,8 @@ def _out(stored: StoredImport) -> BankImportOut:
         created_at=stored.created_at,
         rows_read=stored.rows_read,
         drafts_created=stored.drafts_created,
-        skipped=[SkippedOut(row=s.row, reason=s.reason) for s in stored.skipped],
+        to_check=stored.to_check,
+        skipped=[SkippedOut(row=s.row, reason=s.reason, ref=s.ref) for s in stored.skipped],
     )
 
 
@@ -86,4 +89,12 @@ async def import_statement(
         raise FieldError("error.notXlsx", "file", "empty or larger than 10 MB")
     workbook = bank_xlsx.read(content)
     statement = read_statement(workbook.rows, workbook.format, account)
-    return _out(repo.record(account, workbook.format, file_name, statement))
+    if statement.lines:  # what is already in the ledger or the Inbox is not drafted again
+        days = [line.day for line in statement.lines]
+        ledger, inbox = repo.known(account, min(days), max(days))
+        found = reconcile(statement.lines, ledger, inbox, account)
+        lines, skipped, to_check = found.new, statement.skipped + found.skipped, found.to_check
+    else:
+        lines, skipped, to_check = [], statement.skipped, 0
+    skipped = sorted(skipped, key=lambda s: s.row)
+    return _out(repo.record(account, workbook.format, file_name, lines, skipped, to_check))

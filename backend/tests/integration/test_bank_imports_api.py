@@ -34,7 +34,7 @@ def test_an_intesa_statement_becomes_one_draft_per_movement(client: TestClient) 
         "lista_operazioni.xlsx",
     )
     assert (report["rows_read"], report["drafts_created"]) == (15, 14)
-    assert report["skipped"] == [{"row": 20, "reason": "notBooked"}]  # the 20/11 Coop, pending
+    assert report["skipped"] == [{"row": 20, "reason": "notBooked", "ref": None}]  # pending
 
     drafts = client.get("/api/drafts", params={"status": "pending"}).json()
     assert len(drafts) == 14 and {d["source"] for d in drafts} == {"bank_xlsx"}
@@ -96,3 +96,81 @@ def test_bank_drafts_are_not_sent_to_telegram(app: FastAPI, client: TestClient) 
 
     upload(client, INTESA.read_bytes())
     assert DraftRepository(app.state.engine).unsent_telegram() == []
+
+
+# De-duplication (issue #135)
+
+
+def add_line(client: TestClient, **kw: Any) -> int:
+    body = {
+        "date": "2026-10-21",
+        "amount": "48.14",
+        "from_account": "Banca Aurora",
+        "category": "🥦 Spesa",
+        "subcategory": "Supermercato",
+    } | kw
+    response = client.post("/api/transactions", json=body)
+    assert response.status_code == 201, response.text
+    line_id: int = response.json()["id"]
+    return line_id
+
+
+def test_movements_already_in_the_ledger_are_skipped(client: TestClient) -> None:
+    coop = add_line(client)  # 21/10 Coop 48,14, as the sample has it
+    salary = add_line(
+        client,
+        date="2026-10-27",
+        amount="2150.00",
+        from_account=None,
+        to_account="Banca Aurora",
+        category="💰 Stipendio",
+        subcategory="Mensilità",
+    )
+    report = upload(client, INTESA.read_bytes()).json()
+    assert {"row": 32, "reason": "inLedger", "ref": coop} in report["skipped"]
+    assert {"row": 31, "reason": "inLedger", "ref": salary} in report["skipped"]
+    assert report["drafts_created"] == 12 and report["to_check"] == 0
+    notes = [d["lines"][0]["amount"] for d in client.get("/api/drafts").json()]
+    assert "48.14" not in notes and "2150.00" not in notes
+
+
+def test_uploading_the_same_file_twice_adds_nothing(client: TestClient) -> None:
+    first = upload(client, INTESA.read_bytes()).json()
+    second = upload(client, INTESA.read_bytes()).json()
+    assert second["drafts_created"] == 0
+    assert sum(s["reason"] == "inInbox" for s in second["skipped"]) == first["drafts_created"]
+    assert len(client.get("/api/drafts").json()) == first["drafts_created"]
+
+
+def test_a_rejected_movement_stays_rejected_on_a_new_upload(client: TestClient) -> None:
+    upload(client, INTESA.read_bytes())
+    drafts = client.get("/api/drafts", params={"status": "pending"}).json()
+    cash = next(d for d in drafts if d["lines"][0]["amount"] == "100.00")  # the withdrawal
+    assert client.post(f"/api/drafts/{cash['id']}/reject").status_code == 200
+    again = upload(client, INTESA.read_bytes()).json()
+    assert again["drafts_created"] == 0
+    assert {"row": 26, "reason": "inInbox", "ref": cash["id"]} in again["skipped"]
+
+
+def test_a_pending_telegram_draft_absorbs_its_movement(client: TestClient) -> None:
+    line = {
+        "date": "2026-11-15",
+        "amount": "38.50",
+        "from_account": "Banca Aurora",
+        "category": "🍝 Ristoranti",
+        "subcategory": "Pizzeria",
+    }
+    telegram = client.post("/api/drafts", json={"source": "telegram", "lines": [line]}).json()
+    report = upload(client, INTESA.read_bytes()).json()  # the trattoria, booked on 16/11
+    assert {"row": 22, "reason": "inInbox", "ref": telegram["id"]} in report["skipped"]
+
+
+def test_an_unclear_match_is_drafted_and_counted_to_check(client: TestClient) -> None:
+    add_line(client, date="2026-11-11", amount="61.27")
+    add_line(client, date="2026-11-13", amount="61.27")  # two Coop lines of 61,27 near 12/11
+    report = upload(client, INTESA.read_bytes()).json()
+    assert report["to_check"] == 1
+    flagged = next(
+        d for d in client.get("/api/drafts").json() if d["lines"][0]["amount"] == "61.27"
+    )
+    assert len(flagged["lines"][0]["possible_duplicates"]) == 2

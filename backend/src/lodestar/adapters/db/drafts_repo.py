@@ -25,7 +25,7 @@ def dump_lines(lines: Sequence[LineInput]) -> str:
     return json.dumps([row(line) for line in lines], ensure_ascii=False)
 
 
-def _load(text: str) -> list[LineInput]:
+def load_lines(text: str) -> list[LineInput]:
     return [
         LineInput(**(d | {"date": date.fromisoformat(d["date"]), "amount": Decimal(d["amount"])}))
         for d in json.loads(text)
@@ -60,7 +60,9 @@ class DraftRepository:
             .order_by(col(DraftVersion.version))
         ).all()
         return [
-            StoredVersion(r.version, _load(r.lines), r.author, r.created_at, r.telegram_message_id)
+            StoredVersion(
+                r.version, load_lines(r.lines), r.author, r.created_at, r.telegram_message_id
+            )
             for r in rows
         ]
 
