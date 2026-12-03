@@ -1,4 +1,5 @@
-"""Generate the synthetic bank exports in config.example/bank/ (issue #133).
+"""Generate the synthetic bank exports in config.example/bank/ (issue #133): Intesa Sanpaolo
+and Fineco.
 
 Fake movements of the fake persona (config.example) laid out exactly like a real bank export,
 for the demo and the parser tests. Intesa Sanpaolo's "Lista operazioni" export: one sheet,
@@ -186,7 +187,8 @@ def _preamble(sheet: Worksheet, count: int, start: str, end: str) -> None:
 
 
 def _reproducible(raw: bytes) -> bytes:
-    """The same workbook as bytes that never change: fixed zip times and document dates."""
+    """The same workbook as bytes that never change, on any OS: fixed zip times, document dates
+    and "made by" field, and entries stored uncompressed (zlib builds compress differently)."""
     stamp = FIXED.strftime("%Y-%m-%dT%H:%M:%SZ")
     out = io.BytesIO()
     with zipfile.ZipFile(io.BytesIO(raw)) as source, zipfile.ZipFile(out, "w") as target:
@@ -197,7 +199,9 @@ def _reproducible(raw: bytes) -> bytes:
                     rb"(<dcterms:(?:created|modified)[^>]*>)[^<]*", rb"\g<1>" + stamp.encode(), data
                 )
             info = zipfile.ZipInfo(item.filename, date_time=FIXED.timetuple()[:6])
-            info.compress_type = zipfile.ZIP_DEFLATED
+            info.compress_type = zipfile.ZIP_STORED  # no zlib: its output varies by build
+            info.create_system = 3  # "made by Unix", whatever OS runs this: same bytes everywhere
+            info.external_attr = 0o644 << 16
             target.writestr(info, data)
     return out.getvalue()
 
@@ -225,9 +229,94 @@ def intesa() -> bytes:
     return _reproducible(raw.getvalue())
 
 
+# Fineco's "Movimenti" export: one sheet, 12 preamble rows (account, holder, period, the final
+# balance and notes), the header on row 13, money in and out in separate columns (Uscite negative),
+# newest first. Investment movements sit in the same list as transfers.
+FINECO_HEADER = ["Data_Operazione", "Data_Valuta", "Entrate", "Uscite", "Descrizione",
+                 "Descrizione_Completa", "Stato"]  # fmt: skip
+
+
+@dataclass(frozen=True)
+class FinecoMovement:
+    day: datetime
+    value_day: datetime
+    amount: float  # negative: money out
+    description: str
+    full: str
+
+
+def _transfer(day: datetime, purpose: str) -> str:
+    return (
+        "Ordinante: ROSSI MARIO Beneficiario: ROSSI MARIO Banca Ordinante: BANCA AURORA SPA "
+        f"Data accredito: {day:%d/%m/%Y} Causale: {purpose}"
+    )
+
+
+FINECO_MOVEMENTS = [
+    FinecoMovement(d(11, 16), d(11, 15), -3.91, "Ritenuta su Cedole",
+                   "Rit.ced.su 2.500,000 BTP-15NV32 2,5%"),
+    FinecoMovement(d(11, 16), d(11, 15), 31.25, "Stacco Cedole Italia",
+                   "Ced.su 2.500,000 BTP-15NV32 2,5%"),
+    FinecoMovement(d(11, 3), d(11, 3), 650.00, "Bonifico Istantaneo",
+                   _transfer(d(11, 3), "Versamento mensile Broker Orsa")),
+    FinecoMovement(d(10, 9), d(10, 9), -362.40, "Compravendita Titoli",
+                   "Compravendita Titoli VANGUARD FTSE ALL-WORLD UCITS ETF Qta/Val.nom. 3,000000"),
+    FinecoMovement(d(10, 7), d(10, 7), -4.00, "Imposta bollo dossier titoli",
+                   "Addebito imposta di bollo Dossier: 0000001"),
+    FinecoMovement(d(10, 2), d(10, 2), 650.00, "Bonifico Istantaneo",
+                   _transfer(d(10, 2), "Bonifico mensile al broker")),
+    FinecoMovement(d(10, 1), d(9, 30), -8.55, "Imposta bollo conto corrente",
+                   "Imposta di bollo di conto corrente del 30.09.2026"),
+]  # fmt: skip
+
+FINECO_PREAMBLE = [
+    "Conto Corrente: 0000001",
+    "Intestazione Conto Corrente: ROSSI MARIO",
+    "Periodo Dal: 01/10/2026 Al: 20/11/2026",
+    None,
+    "Saldo Finale: 2.346,80",
+    "Nota: Il saldo finale del periodo temporale selezionato considera solo i movimenti "
+    "contabilizzati sul conto corrente. Non vengono considerati eventuali movimenti generati "
+    "dalle carte di credito e ricaricabili e i movimenti non contabilizzati della carta di debito.",
+    None,
+    "Nota: Per le carte di credito la data valuta è quella di registrazione contabile "
+    "dell'operazione e non quella di addebito sul conto corrente.",
+    "Nota: Per le carte di debito la data operazione non è quella in cui il pagamento è stato "
+    "effettuato ed autorizzato (pari alla data valuta) ma il giorno in cui il movimento è stato "
+    "contabilizzato.",
+    None,
+    "Risultati Ricerca",
+    None,
+]
+
+
+def fineco() -> bytes:
+    workbook = openpyxl.Workbook()
+    sheet = workbook.create_sheet("Movimenti")
+    workbook.remove(workbook.worksheets[0])  # the default, empty sheet
+    workbook.properties.creator = "Lodestar sample"
+    workbook.properties.created = workbook.properties.modified = FIXED
+    for row, text in enumerate(FINECO_PREAMBLE, start=1):
+        if text is not None:
+            sheet.cell(row, 1, text)
+    for column, title in enumerate(FINECO_HEADER, start=1):
+        sheet.cell(13, column, title)
+    for row, m in enumerate(FINECO_MOVEMENTS, start=14):
+        sheet.cell(row, 1, m.day).number_format = "DD/MM/YYYY"
+        sheet.cell(row, 2, m.value_day).number_format = "DD/MM/YYYY"
+        sheet.cell(row, 3 if m.amount > 0 else 4, m.amount)
+        sheet.cell(row, 5, m.description)
+        sheet.cell(row, 6, m.full)
+        sheet.cell(row, 7, "Contabilizzato")
+    raw = io.BytesIO()
+    workbook.save(raw)
+    return _reproducible(raw.getvalue())
+
+
 def main() -> None:
     OUTPUT.mkdir(parents=True, exist_ok=True)
     (OUTPUT / "intesa_lista_operazioni.xlsx").write_bytes(intesa())
+    (OUTPUT / "fineco_movimenti.xlsx").write_bytes(fineco())
 
 
 if __name__ == "__main__":
