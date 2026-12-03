@@ -23,6 +23,7 @@ evals/results/*_fake_*.json
 *.xls
 *.ods
 !**/fixtures/**/*.xlsx
+!config.example/bank/*.xlsx
 
 # ── Python ───────────────────────────────────────────────
 __pycache__/
