@@ -140,7 +140,7 @@ The PC pulls from Telegram (v0.2) or the relay (later phase); nothing on the int
 
 3.  **Ask a question:** React chat → FastAPI → LangGraph agent with tools (ledger queries, rules, portfolio, knowledge search) → cited answer.
 
-4.  **Bank reconciliation:** upload XLSX in the Inbox and pick the account → format recognised from the header → rows read through its column map (ADR 0024), exact to the cent; not-yet-booked rows skipped → de-duplication against the ledger → one draft per movement, tied to its import, with a report of what was read and skipped.
+4.  **Bank reconciliation:** upload XLSX in the Inbox and pick the account → format recognised from the header → rows read through its column map (ADR 0024), exact to the cent; not-yet-booked rows skipped → de-duplication (#135): a movement is skipped when exactly one ledger line has its account, amount and direction within ±2 days and no other movement of the file took it, or else when a pending draft (any source) or a rejected imported draft does; each recorded line absorbs one movement at most → one draft per remaining movement, tied to its import (those still near a ledger line are flagged “possibile duplicato”) → a report: read, già nel registro, già in Inbox, new drafts and how many to check, rows the bank couldn't give.
 
 5.  **Backup:** daily catch-up SQLite snapshot → local folder.
 
