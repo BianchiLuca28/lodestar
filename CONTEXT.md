@@ -89,6 +89,14 @@ The words of a message that say when something happened ("ieri", "giovedì", "il
 Embeddings of past transactions' notes, searched to give the parser the 5 most similar past transactions as few-shot examples. A rebuildable cache of the ledger: filled from existing transactions and kept in step with every approval and every later edit, so corrections become the parser's habits.
 _Avoid_: memory, training data
 
+**Bank import** (_Importazione estratto conto_):
+An XLSX statement uploaded in the Inbox for one account: each movement in it becomes a draft (source `bank_xlsx`) tied to the import, and a report says what was read and what was skipped and why (e.g. not booked yet). The file itself is not kept.
+_Avoid_: initial import (that is the one-time seeding from the Sheet), sync
+
+**Bank format** (_Formato banca_):
+How one bank lays out its export, written as a column map: the header that identifies it, the date column, the amount (one signed column, or money in and money out), the note and details, and the values that make a row one to skip. Read by code; the LLM never reads amounts (ADR 0024).
+_Avoid_: parser, template
+
 **Possible duplicate** (_Possibile duplicato_):
 A draft whose line resembles an existing transaction (same account and amount, close date) and needs an explicit decision.
 
