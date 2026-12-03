@@ -203,6 +203,12 @@ Once the import is committed, the database is the only copy that matters (ADR 00
 
 - Adds the 01/03/2026 “Riallineamento saldi” adjustment the plan requires (€7,747.57), configured in `settings.yaml → initial_import.adjustment`. The balance check per account against the Sheet's last balances is done by hand at cutover, with Verifica saldo.
 
+**Bank exports (v0.4).** Structure checked with `make inspect-xlsx FILE=…`, which prints sheets, header and column types but never a value; the synthetic samples in `config.example/bank/` (`make bank-samples`) copy each layout for the demo and the tests.
+
+- **Intesa Sanpaolo, “Lista operazioni”** (`.xlsx`): one sheet, “Lista Operazione”; 18 preamble rows (account and card, filters, “I movimenti selezionati sono: N”, “Data inizio/fine periodo” as dd/mm/yyyy text); the header on row 19; then one row per movement, newest first, then empty rows. Columns: Data (a date), Operazione (short description, e.g. the merchant), Dettagli (long text: card, time, IBAN, transaction codes), Conto o carta, Contabilizzazione (SI = booked, NO = still pending, its amount or date may change), Categoria (the bank's own category; the header is written “Categoria ” with a trailing space), Valuta (EUR), Importo (a signed number: negative = money out of the account, positive = into it).
+
+- **Fineco**: to be inspected in #138.
+
 ## 6. AI design
 
 **All AI runs locally through Ollama's OpenAI-compatible API and is orchestrated with LangGraph.** Each task has its own model in config, so it can be swapped without code changes and compared on the eval set.
@@ -590,7 +596,7 @@ Each phase becomes a GitHub milestone; each item below becomes an issue.
 
 - When to build the AWS relay; until then Lodestar must run at least once every 24 h.
 
-- Exact format of Intesa and Fineco XLSX exports (sample files needed in v0.4).
+- Exact format of the Fineco XLSX export (Intesa's is in §5 → Bank exports; Fineco's in #138).
 
 - Web search for the chat (ADR 0021): a new outbound destination outside invariant 4; for example, an opt-in self-hosted SearXNG with queries stripped of personal data. Decide before v0.6.
 
