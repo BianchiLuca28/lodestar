@@ -468,6 +468,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bank-imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Statement
+         * @description Read the statement and create one pending draft per movement, with the report.
+         */
+        post: operations["import_statement_api_bank_imports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/trades": {
         parameters: {
             query?: never;
@@ -627,6 +647,28 @@ export interface components {
             accounts: components["schemas"]["AccountBalanceOut"][];
             /** Total */
             total: string;
+        };
+        /** BankImportOut */
+        BankImportOut: {
+            /** Id */
+            id: number;
+            /** Account */
+            account: string;
+            /** Format */
+            format: string;
+            /** File Name */
+            file_name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Rows Read */
+            rows_read: number;
+            /** Drafts Created */
+            drafts_created: number;
+            /** Skipped */
+            skipped: components["schemas"]["SkippedOut"][];
         };
         /** BondCalendarOut */
         BondCalendarOut: {
@@ -803,6 +845,8 @@ export interface components {
             created_at: string;
             /** Decided At */
             decided_at: string | null;
+            /** Bank Import Id */
+            bank_import_id?: number | null;
             /** Lines */
             lines: components["schemas"]["DraftLineOut"][];
             /** Versions */
@@ -913,6 +957,8 @@ export interface components {
             created_at: string;
             /** Decided At */
             decided_at: string | null;
+            /** Bank Import Id */
+            bank_import_id?: number | null;
             /** Lines */
             lines: components["schemas"]["DraftLineOut"][];
         };
@@ -1272,6 +1318,13 @@ export interface components {
             target: string | null;
             /** Months */
             months: components["schemas"]["MonthRateOut"][];
+        };
+        /** SkippedOut */
+        SkippedOut: {
+            /** Row */
+            row: number;
+            /** Reason */
+            reason: string;
         };
         /** TargetOut */
         TargetOut: {
@@ -2825,6 +2878,60 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BondCalendarOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    import_statement_api_bank_imports_post: {
+        parameters: {
+            query: {
+                account: string;
+                file_name: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankImportOut"];
                 };
             };
             /** @description Not Found */

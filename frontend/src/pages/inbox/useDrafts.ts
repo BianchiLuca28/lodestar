@@ -5,6 +5,7 @@ import { request, send, type TransactionInput } from "@/pages/movimenti/useTrans
 
 export type Draft = components["schemas"]["DraftOut"];
 export type DraftLine = components["schemas"]["DraftLineOut"];
+export type BankImport = components["schemas"]["BankImportOut"];
 
 const PENDING = ["drafts", "pending"];
 
@@ -42,6 +43,24 @@ export function useDraftMutations() {
       onSettled: reloadAll,
     }),
   };
+}
+
+/** Upload a bank statement: its file's bytes as the body (#134). */
+export function useBankImport() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ account, file }: { account: string; file: File }) =>
+      request<BankImport>(
+        `/api/bank-imports?${new URLSearchParams({ account, file_name: file.name }).toString()}`,
+        { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: file },
+      ),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["drafts"] }),
+  });
+}
+
+/** Every line has a category: the draft can be approved as it is. */
+export function isComplete(draft: Draft): boolean {
+  return draft.lines.every((l) => l.category !== "");
 }
 
 export function hasDuplicate(draft: Draft): boolean {

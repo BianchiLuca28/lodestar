@@ -132,7 +132,9 @@
     "stepsRequired": "A step-up has at least two steps.",
     "duplicateStep": "Two steps on the same date.",
     "incompleteStep": "Each step has a date and a yearly coupon (e.g. 2.5).",
-    "invalidDate": "Invalid date: write dd/mm/yyyy (e.g. 14/03/2026)."
+    "invalidDate": "Invalid date: write dd/mm/yyyy (e.g. 14/03/2026).",
+    "notXlsx": "The file is not a readable XLSX.",
+    "unknownBankFormat": "Format not recognised: for now Lodestar reads Intesa Sanpaolo's statement (Lista operazioni)."
   },
   "inbox": {
     "loading": "Loading…",
@@ -155,7 +157,28 @@
       "receipt": "Receipt",
       "bank_xlsx": "Bank statement"
     },
-    "reviewNote": "Needs review: the model could not propose valid lines."
+    "reviewNote": "Needs review: the model could not propose valid lines.",
+    "chooseCategory": "Choose the category",
+    "import": {
+      "title": "Import bank statement",
+      "account": "Account",
+      "file": "File (XLSX)",
+      "hint": "The bank's export of movements: Intesa Sanpaolo (Lista operazioni).",
+      "submit": "Import",
+      "cancel": "Cancel",
+      "noFile": "Choose the file to import.",
+      "failed": "Import failed. Try again.",
+      "report": "Import result",
+      "done": "{{format}} statement imported into {{account}}",
+      "counts": "{{read}} movements read, {{drafts}} drafts created: choose the category and approve.",
+      "skippedRow": "Row {{row}}: {{reason}}",
+      "reason": {
+        "notBooked": "not booked yet, it will come with the next statement",
+        "zeroAmount": "zero amount",
+        "badDate": "unreadable date",
+        "badAmount": "unreadable amount"
+      }
+    }
   },
   "panoramica": {
     "month": "Month",

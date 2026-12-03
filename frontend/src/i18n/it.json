@@ -132,7 +132,9 @@
     "stepsRequired": "Uno step-up ha almeno due gradini.",
     "duplicateStep": "Due gradini con la stessa data.",
     "incompleteStep": "Ogni gradino ha una data e una cedola annua (es. 2,5).",
-    "invalidDate": "Data non valida: scrivi gg/mm/aaaa (es. 14/03/2026)."
+    "invalidDate": "Data non valida: scrivi gg/mm/aaaa (es. 14/03/2026).",
+    "notXlsx": "Il file non è un XLSX leggibile.",
+    "unknownBankFormat": "Formato non riconosciuto: per ora Lodestar legge l'estratto conto di Intesa Sanpaolo (Lista operazioni)."
   },
   "inbox": {
     "loading": "Caricamento…",
@@ -155,7 +157,28 @@
       "receipt": "Scontrino",
       "bank_xlsx": "Estratto conto"
     },
-    "reviewNote": "Da controllare: il modello non è riuscito a proporre righe valide."
+    "reviewNote": "Da controllare: il modello non è riuscito a proporre righe valide.",
+    "chooseCategory": "Scegli la categoria",
+    "import": {
+      "title": "Importa estratto conto",
+      "account": "Conto",
+      "file": "File (XLSX)",
+      "hint": "L'esportazione dei movimenti dalla banca: Intesa Sanpaolo (Lista operazioni).",
+      "submit": "Importa",
+      "cancel": "Annulla",
+      "noFile": "Scegli il file da importare.",
+      "failed": "Importazione non riuscita. Riprova.",
+      "report": "Esito importazione",
+      "done": "Estratto conto {{format}} importato su {{account}}",
+      "counts": "{{read}} movimenti letti, {{drafts}} bozze create: scegli la categoria e approva.",
+      "skippedRow": "Riga {{row}}: {{reason}}",
+      "reason": {
+        "notBooked": "non ancora contabilizzato, arriverà con il prossimo estratto",
+        "zeroAmount": "importo zero",
+        "badDate": "data non leggibile",
+        "badAmount": "importo non leggibile"
+      }
+    }
   },
   "panoramica": {
     "month": "Mese",
