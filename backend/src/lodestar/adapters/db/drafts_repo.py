@@ -18,7 +18,7 @@ from lodestar.domain.ledger import Catalog, LineInput, validate_line
 from lodestar.domain.money import from_cents
 
 
-def _dump(lines: Sequence[LineInput]) -> str:
+def dump_lines(lines: Sequence[LineInput]) -> str:
     def row(line: LineInput) -> dict[str, Any]:
         return asdict(line) | {"date": line.date.isoformat(), "amount": str(line.amount)}
 
@@ -108,7 +108,11 @@ class DraftRepository:
             assert draft.id is not None
             session.add(
                 DraftVersion(
-                    draft_id=draft.id, version=1, lines=_dump(lines), author=author, created_at=now
+                    draft_id=draft.id,
+                    version=1,
+                    lines=dump_lines(lines),
+                    author=author,
+                    created_at=now,
                 )
             )
             return self._save(session, draft)
@@ -147,7 +151,7 @@ class DraftRepository:
                 DraftVersion(
                     draft_id=draft_id,
                     version=draft.version,
-                    lines=_dump(lines),
+                    lines=dump_lines(lines),
                     author=author,
                     created_at=datetime.now(UTC),
                 )

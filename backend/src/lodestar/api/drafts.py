@@ -44,6 +44,7 @@ class DraftOut(BaseModel):
     review_note: str | None
     created_at: dt.datetime
     decided_at: dt.datetime | None
+    bank_import_id: int | None = None  # the statement it was read from (#134)
     lines: list[DraftLineOut]
 
 
@@ -86,6 +87,7 @@ def _out(stored: StoredDraft, repo: DraftRepository) -> DraftOut:
         review_note=d.review_note,
         created_at=d.created_at,
         decided_at=d.decided_at,
+        bank_import_id=d.bank_import_id,
         lines=[
             DraftLineOut(
                 **_line_in(line).model_dump(),
