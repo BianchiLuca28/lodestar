@@ -5,7 +5,7 @@ FRONTEND := frontend
 CONFIG ?= config
 DATA ?= data
 
-.PHONY: help dev test test-backend test-frontend lint lint-backend lint-frontend gen-api fake-ledger eval eval-gen-private migrate import demo dev-demo backup restore
+.PHONY: help dev test test-backend test-frontend lint lint-backend lint-frontend gen-api fake-ledger bank-samples inspect-xlsx eval eval-gen-private migrate import demo dev-demo backup restore
 
 help: ## List every target
 	@uv run --no-project python -c "import re; [print(f'  {m[1]:<14} {m[2]}') for m in re.finditer(r'^([a-z-]+):.*?## (.*)$$', open('Makefile', encoding='utf-8').read(), re.M)]"
@@ -34,6 +34,12 @@ gen-api: ## Regenerate frontend API types from the backend OpenAPI schema
 
 fake-ledger: ## Regenerate config.example/ledger.csv (seeded, deterministic)
 	cd $(BACKEND) && uv run python scripts/gen_fake_ledger.py
+
+bank-samples: ## Regenerate the synthetic bank exports in config.example/bank/ (seeded, deterministic)
+	cd $(BACKEND) && uv run python scripts/gen_bank_samples.py
+
+inspect-xlsx: ## Print a bank export's structure (sheets, header, column types), never its values: FILE=path
+	cd $(BACKEND) && uv run python -m lodestar.jobs.inspect_xlsx "$(abspath $(FILE))"
 
 eval: ## Run the parsing eval set (ARGS=--compare for before/after)
 	cd $(BACKEND) && uv run python -m lodestar.ai.evals.runner $(ARGS)
