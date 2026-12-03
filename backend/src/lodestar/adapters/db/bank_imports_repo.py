@@ -4,16 +4,29 @@ import json
 from dataclasses import asdict, dataclass
 from datetime import UTC, date, datetime
 
-from sqlalchemy import Engine, and_, or_
+from sqlalchemy import Engine, and_, func, or_
 from sqlmodel import Session, col, select
 
 from lodestar.adapters.db.drafts_repo import dump_lines, load_lines
 from lodestar.adapters.db.tables import BankImport, Draft, DraftVersion, Transaction
 from lodestar.domain.bank_formats import BankLine, ColumnMap, Known, Skipped
 from lodestar.domain.drafts import DUPLICATE_WINDOW
+from lodestar.domain.errors import NotFound
 from lodestar.domain.money import from_cents
 
 SOURCE = "bank_xlsx"
+
+
+@dataclass(frozen=True)
+class PendingImport:
+    """An import that still has drafts to review (#136)."""
+
+    id: int
+    account: str
+    format: str  # the format's name, e.g. "intesa"
+    file_name: str
+    created_at: datetime
+    pending: int
 
 
 @dataclass(frozen=True)
@@ -135,3 +148,33 @@ class BankImportRepository:
                 to_check=to_check,
                 skipped=list(skipped),
             )
+
+    def with_pending(self) -> list[PendingImport]:
+        """Imports that still have pending drafts, newest first."""
+        pending = func.count(col(Draft.id))
+        with Session(self._engine) as session:
+            rows = session.exec(
+                select(BankImport, pending)
+                .join(Draft, col(Draft.bank_import_id) == col(BankImport.id))
+                .where(col(Draft.status) == "pending")
+                .group_by(col(BankImport.id))
+                .order_by(col(BankImport.created_at).desc(), col(BankImport.id).desc())
+            ).all()
+        return [
+            PendingImport(b.id, b.account, b.format, b.file_name, b.created_at, count)
+            for b, count in rows
+            if b.id is not None
+        ]
+
+    def pending_drafts(self, import_id: int) -> list[int]:
+        """The ids of the import's pending drafts, in the statement's order; NotFound if the
+        import doesn't exist."""
+        with Session(self._engine) as session:
+            if session.get(BankImport, import_id) is None:
+                raise NotFound(f"bank import {import_id} not found")
+            ids = session.exec(
+                select(Draft.id)
+                .where(col(Draft.bank_import_id) == import_id, col(Draft.status) == "pending")
+                .order_by(col(Draft.id))
+            ).all()
+        return [i for i in ids if i is not None]

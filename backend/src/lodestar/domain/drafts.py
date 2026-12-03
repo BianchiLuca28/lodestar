@@ -38,3 +38,13 @@ def possible_duplicates(line: LineInput, candidates: Iterable[Existing]) -> list
 def ensure_pending(status: str) -> None:
     if status != "pending":
         raise Conflict("error.draftNotPending", f"the draft is already {status}")
+
+
+def held_back(lines: Iterable[LineInput], duplicates: Iterable[Iterable[int]]) -> str | None:
+    """Why a draft can't be approved in bulk as it is (#136): a line still to categorise, or a
+    possible duplicate the user should look at. None when it can go."""
+    if any(not line.category for line in lines):
+        return "noCategory"
+    if any(list(ids) for ids in duplicates):
+        return "possibleDuplicate"
+    return None
