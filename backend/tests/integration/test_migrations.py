@@ -24,8 +24,9 @@ TABLES = {
     "trips",
     "transaction_embeddings",
     "prices",
+    "bank_imports",
 }
-HEAD = "0018"
+HEAD = "0019"
 
 
 def tables(db: Path) -> set[str]:
@@ -243,3 +244,31 @@ def test_0018_bonds_with_a_rate_become_fixed_the_rest_stay_to_complete(tmp_path:
             "SELECT name, coupon_kind, coupon_steps FROM instruments ORDER BY id"
         ).fetchall()
     assert rows == [("BTP", "fixed", None), ("Bund", None, None), ("VWCE", None, None)]
+
+
+def test_0019_drafts_belong_to_a_bank_import(tmp_path: Path) -> None:
+    db = tmp_path / "lodestar.db"
+    upgrade_to(db, "0018")
+    with sqlite3.connect(db) as conn:  # a draft and its version, as a real database has them
+        conn.execute("PRAGMA foreign_keys=ON")
+        conn.execute(
+            "INSERT INTO drafts (status, version, source, created_at)"
+            " VALUES ('pending', 1, 'telegram', '2026-11-30 10:00:00')"
+        )
+        conn.execute(
+            "INSERT INTO draft_versions (draft_id, version, lines, author, created_at)"
+            " VALUES (1, 1, '[]', 'ai', '2026-11-30 10:00:00')"
+        )
+    migrate(db)
+    with sqlite3.connect(db) as conn:
+        assert conn.execute("SELECT id, bank_import_id FROM drafts").fetchall() == [(1, None)]
+        columns = {row[1] for row in conn.execute("PRAGMA table_info(drafts)")}
+        imports = {row[1] for row in conn.execute("PRAGMA table_info(bank_imports)")}
+    assert "bank_import_id" in columns
+    assert {"account", "format", "file_name", "created_at", "rows_read", "skipped"} <= imports
+    downgrade_to(db, "0018")
+    with sqlite3.connect(db) as conn:
+        columns = {row[1] for row in conn.execute("PRAGMA table_info(drafts)")}
+        assert conn.execute("SELECT COUNT(*) FROM draft_versions").fetchone() == (1,)
+    assert "bank_import_id" not in columns
+    assert "bank_imports" not in tables(db)
