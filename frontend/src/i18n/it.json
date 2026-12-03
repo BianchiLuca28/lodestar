@@ -170,14 +170,24 @@
       "failed": "Importazione non riuscita. Riprova.",
       "report": "Esito importazione",
       "done": "Estratto conto {{format}} importato su {{account}}",
-      "counts": "{{read}} movimenti letti, {{drafts}} bozze create: scegli la categoria e approva.",
+      "counts": "{{read}} movimenti letti",
       "skippedRow": "Riga {{row}}: {{reason}}",
       "reason": {
         "notBooked": "non ancora contabilizzato, arriverà con il prossimo estratto",
         "zeroAmount": "importo zero",
         "badDate": "data non leggibile",
-        "badAmount": "importo non leggibile"
-      }
+        "badAmount": "importo non leggibile",
+        "inLedger": "già nel registro",
+        "inInbox": "già in Inbox"
+      },
+      "inLedger_one": "{{count}} già nel registro",
+      "inLedger_other": "{{count}} già nel registro",
+      "inInbox_one": "{{count}} già in Inbox",
+      "inInbox_other": "{{count}} già in Inbox",
+      "created_one": "{{count}} bozza nuova",
+      "created_other": "{{count}} bozze nuove",
+      "toCheck_one": "{{count}} da verificare (possibile duplicato)",
+      "toCheck_other": "{{count}} da verificare (possibili duplicati)"
     }
   },
   "panoramica": {

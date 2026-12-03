@@ -667,6 +667,8 @@ export interface components {
             rows_read: number;
             /** Drafts Created */
             drafts_created: number;
+            /** To Check */
+            to_check: number;
             /** Skipped */
             skipped: components["schemas"]["SkippedOut"][];
         };
@@ -1325,6 +1327,8 @@ export interface components {
             row: number;
             /** Reason */
             reason: string;
+            /** Ref */
+            ref?: number | null;
         };
         /** TargetOut */
         TargetOut: {
