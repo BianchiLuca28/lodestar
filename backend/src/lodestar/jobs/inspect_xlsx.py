@@ -20,8 +20,9 @@ from pathlib import Path
 import openpyxl
 from openpyxl.utils import get_column_letter
 
+from lodestar.domain.bank_formats import find_header
+
 EXIT_OK, EXIT_INVALID = 0, 1
-MIN_HEADER_CELLS = 3
 KINDS = ("data", "numero", "testo")
 
 
@@ -52,21 +53,8 @@ def _kind(value: object) -> str:
     return "testo"
 
 
-def _header_index(rows: Sequence[Sequence[object]]) -> int | None:
-    """The first row whose filled cells are all text and are at least 3, and at least as many
-    as the widest row's filled cells minus a few: the column titles of a table."""
-    widest = max((sum(map(_filled, row)) for row in rows), default=0)
-    for index, row in enumerate(rows):
-        cells = [c for c in row if _filled(c)]
-        if len(cells) >= max(MIN_HEADER_CELLS, widest - 2) and all(
-            isinstance(c, str) for c in cells
-        ):
-            return index
-    return None
-
-
 def _sheet(name: str, rows: list[tuple[object, ...]]) -> Sheet:
-    index = _header_index(rows)
+    index = find_header(rows)
     if index is None:
         return Sheet(name, None, (), 0)
     header = rows[index]

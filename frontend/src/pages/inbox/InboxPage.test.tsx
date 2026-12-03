@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 
 import { Nav } from "@/components/Nav";
-import { mockApi, renderPage, sent } from "@/test-utils";
+import { mockApi, renderPage, Reply, sent } from "@/test-utils";
 
 import { InboxPage } from "./InboxPage";
 
@@ -122,4 +122,79 @@ it("shows the pending count in the nav", async () => {
   renderPage(<Nav />, "/");
   const link = await screen.findByRole("link", { name: /Inbox/ });
   await waitFor(() => expect(link.textContent).toContain("2"));
+});
+
+// Bank statements (issue #134)
+
+const REPORT = {
+  id: 1,
+  account: "Banca Aurora",
+  format: "Intesa Sanpaolo",
+  file_name: "lista_operazioni.xlsx",
+  created_at: "2026-12-03T10:00:00Z",
+  rows_read: 15,
+  drafts_created: 14,
+  skipped: [{ row: 20, reason: "notBooked" }],
+};
+
+async function openImport() {
+  fireEvent.click(await screen.findByRole("button", { name: "Importa estratto conto" }));
+  return within(await screen.findByRole("dialog", { name: "Importa estratto conto" }));
+}
+
+function chooseFile(dialog: ReturnType<typeof within>, name = "lista_operazioni.xlsx") {
+  const file = new File(["fake xlsx"], name, {
+    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  });
+  fireEvent.change(dialog.getByLabelText("File (XLSX)"), { target: { files: [file] } });
+  return file;
+}
+
+it("imports a statement into the chosen account and shows the report", async () => {
+  const fetchMock = mockApi({ "/api/drafts": [], "POST /api/bank-imports": REPORT });
+  renderPage(<InboxPage />, "/inbox");
+  const dialog = await openImport();
+  expect(dialog.getByLabelText("Conto")).toHaveValue("Banca Aurora"); // the default account
+  const file = chooseFile(dialog);
+  fireEvent.click(dialog.getByRole("button", { name: "Importa" }));
+
+  const report = await screen.findByRole("status", { name: "Esito importazione" });
+  expect(nbsp(report.textContent)).toContain("Intesa Sanpaolo");
+  expect(nbsp(report.textContent)).toContain("15 movimenti letti, 14 bozze create");
+  expect(nbsp(report.textContent)).toContain("Riga 20: non ancora contabilizzato");
+  const call = fetchMock.mock.calls.find(([, init]) => init?.method === "POST");
+  const url = new URL(String(call?.[0]), "http://localhost");
+  expect(url.pathname).toBe("/api/bank-imports");
+  expect(url.searchParams.get("account")).toBe("Banca Aurora");
+  expect(url.searchParams.get("file_name")).toBe("lista_operazioni.xlsx");
+  expect(call?.[1]?.body).toBe(file);
+});
+
+it("a file in an unknown format is refused with a message", async () => {
+  mockApi({
+    "/api/drafts": [],
+    "POST /api/bank-imports": new Reply(422, {
+      key: "error.unknownBankFormat",
+      field: "file",
+      detail: "no sheet in a known bank format",
+    }),
+  });
+  renderPage(<InboxPage />, "/inbox");
+  const dialog = await openImport();
+  chooseFile(dialog, "altro.xlsx");
+  fireEvent.click(dialog.getByRole("button", { name: "Importa" }));
+  expect(await dialog.findByText(/formato non riconosciuto/i)).toBeInTheDocument();
+  expect(screen.queryByRole("status", { name: "Esito importazione" })).toBeNull();
+});
+
+it("a line without a category asks for one and is left out of Approva tutte", async () => {
+  const toCategorise = draft(5, [line({ category: "", subcategory: null, note: "Coop" })], {
+    source: "bank_xlsx",
+    bank_import_id: 1,
+  });
+  mockApi({ "/api/drafts": [draft(1), toCategorise] });
+  renderPage(<InboxPage />, "/inbox");
+  await waitFor(() => expect(cards()).toHaveLength(2));
+  expect(within(cards()[1] as HTMLElement).getByText("Scegli la categoria")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Approva tutte (1)" })).toBeInTheDocument();
 });

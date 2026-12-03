@@ -4,18 +4,30 @@ import { useTranslation } from "react-i18next";
 import { todayRome } from "@/lib/format";
 import { useConfig } from "@/pages/movimenti/useTransactions";
 
+import { BankImportDialog } from "./BankImportDialog";
 import { DraftCard } from "./DraftCard";
-import { hasDuplicate, useDraftMutations, usePendingDrafts } from "./useDrafts";
+import {
+  type BankImport,
+  hasDuplicate,
+  isComplete,
+  useBankImport,
+  useDraftMutations,
+  usePendingDrafts,
+} from "./useDrafts";
 
 export function InboxPage() {
   const { t } = useTranslation();
   const drafts = usePendingDrafts();
   const config = useConfig();
   const { edit, approve, reject, approveMany } = useDraftMutations();
+  const bankImport = useBankImport();
   const [skipped, setSkipped] = useState<number | null>(null);
+  const [importing, setImporting] = useState(false);
+  const [report, setReport] = useState<BankImport | null>(null);
 
   const items = drafts.data ?? [];
-  const clean = items.filter((d) => !hasDuplicate(d));
+  // A draft with a line to categorise, or a possible duplicate, needs a look first.
+  const clean = items.filter((d) => isComplete(d) && !hasDuplicate(d));
   const busy = approve.isPending || reject.isPending || approveMany.isPending;
 
   function approveAll() {
@@ -27,7 +39,15 @@ export function InboxPage() {
     <section className="p-6">
       <header className="mb-4 flex items-center justify-between">
         <h1 className="text-xl font-semibold">{t("nav.inbox")}</h1>
-        {clean.length > 0 && (
+        <div className="flex gap-2">
+          <button
+            type="button"
+            className="rounded border border-gray-300 px-3 py-2 text-sm hover:bg-gray-50"
+            onClick={() => setImporting(true)}
+          >
+            {t("inbox.import.title")}
+          </button>
+          {clean.length > 0 && (
           <button
             type="button"
             disabled={busy}
@@ -36,8 +56,48 @@ export function InboxPage() {
           >
             {t("inbox.approveAll", { count: clean.length })}
           </button>
-        )}
+          )}
+        </div>
       </header>
+
+      {importing && config.data && (
+        <BankImportDialog
+          config={config.data}
+          onClose={() => setImporting(false)}
+          onImport={async (account, file) => {
+            const result = await bankImport.mutateAsync({ account, file });
+            setReport(result);
+            setImporting(false);
+            return result;
+          }}
+        />
+      )}
+      {report && (
+        <section
+          role="status"
+          aria-label={t("inbox.import.report")}
+          className="mb-4 rounded border border-blue-200 bg-blue-50 p-3 text-sm"
+        >
+          <p className="font-semibold">
+            {t("inbox.import.done", { format: report.format, account: report.account })}
+          </p>
+          <p>
+            {t("inbox.import.counts", { read: report.rows_read, drafts: report.drafts_created })}
+          </p>
+          {report.skipped.length > 0 && (
+            <ul className="mt-1 list-disc pl-5 text-gray-700">
+              {report.skipped.map((s) => (
+                <li key={s.row}>
+                  {t("inbox.import.skippedRow", {
+                    row: s.row,
+                    reason: t(`inbox.import.reason.${s.reason}`),
+                  })}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       {skipped !== null && skipped > 0 && (
         <p className="mb-3 text-sm text-amber-800">{t("inbox.skipped", { count: skipped })}</p>

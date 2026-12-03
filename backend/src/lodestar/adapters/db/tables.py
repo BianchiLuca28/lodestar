@@ -124,6 +124,21 @@ class Trade(SQLModel, table=True):
 DRAFT_SOURCES = ("telegram", "receipt", "bank_xlsx")
 
 
+class BankImport(SQLModel, table=True):
+    """One uploaded bank statement (issue #134): its account, format and report. The file
+    itself is not kept."""
+
+    __tablename__: ClassVar[str] = "bank_imports"
+
+    id: int | None = Field(default=None, primary_key=True)
+    account: str
+    format: str  # a ColumnMap's name, e.g. "intesa"
+    file_name: str
+    created_at: dt.datetime  # UTC
+    rows_read: int  # movements below the header, drafted or skipped
+    skipped: str  # JSON list of {row, reason}
+
+
 class Draft(SQLModel, table=True):
     """Proposed lines waiting for approval; their history lives in draft_versions."""
 
@@ -145,6 +160,9 @@ class Draft(SQLModel, table=True):
     decided_at: dt.datetime | None = None
     telegram_sent_at: dt.datetime | None = None  # UTC; sent with ✅/❌ buttons (design §7)
     telegram_closed_at: dt.datetime | None = None  # UTC; its message shows the outcome (ADR 0022)
+    # The statement it was read from (#134); bank drafts are never sent to Telegram.
+    # No foreign key: migration 0019 adds the column without rebuilding drafts.
+    bank_import_id: int | None = Field(default=None, index=True)
 
 
 class DraftVersion(SQLModel, table=True):
