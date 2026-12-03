@@ -475,13 +475,38 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * List Imports
+         * @description The imports that still have drafts to review, newest first (#136).
+         */
+        get: operations["list_imports_api_bank_imports_get"];
         put?: never;
         /**
          * Import Statement
          * @description Read the statement and create one pending draft per movement, with the report.
          */
         post: operations["import_statement_api_bank_imports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bank-imports/{import_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve Import
+         * @description Approve every pending draft of the import that can go as it is (#136): each through the
+         *     one approval path, in its own transaction, so a failure leaves the others approved.
+         */
+        post: operations["approve_import_api_bank_imports__import_id__approve_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -588,6 +613,13 @@ export interface components {
             bucket: string;
             /** Is Default */
             is_default: boolean;
+        };
+        /** ApprovedOut */
+        ApprovedOut: {
+            /** Approved */
+            approved: number[];
+            /** Left */
+            left: components["schemas"]["LeftOut"][];
         };
         /** BackupStatus */
         BackupStatus: {
@@ -1139,6 +1171,13 @@ export interface components {
             /** Coupon Steps */
             coupon_steps?: components["schemas"]["CouponStepIO-Input"][] | null;
         };
+        /** LeftOut */
+        LeftOut: {
+            /** Draft Id */
+            draft_id: number;
+            /** Reason */
+            reason: string;
+        };
         /** LineOut */
         LineOut: {
             /**
@@ -1227,6 +1266,24 @@ export interface components {
             cash: string;
             /** Positions */
             positions: components["schemas"]["BucketWorthOut"][];
+        };
+        /** PendingImportOut */
+        PendingImportOut: {
+            /** Id */
+            id: number;
+            /** Account */
+            account: string;
+            /** Format */
+            format: string;
+            /** File Name */
+            file_name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Pending */
+            pending: number;
         };
         /** PointOut */
         PointOut: {
@@ -2913,6 +2970,53 @@ export interface operations {
             };
         };
     };
+    list_imports_api_bank_imports_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PendingImportOut"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     import_statement_api_bank_imports_post: {
         parameters: {
             query: {
@@ -2936,6 +3040,55 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BankImportOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    approve_import_api_bank_imports__import_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                import_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovedOut"];
                 };
             };
             /** @description Not Found */

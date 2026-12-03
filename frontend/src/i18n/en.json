@@ -188,6 +188,24 @@
       "created_other": "{{count}} new drafts",
       "toCheck_one": "{{count}} to check (possible duplicate)",
       "toCheck_other": "{{count}} to check (possible duplicates)"
+    },
+    "group": {
+      "title": "{{file}} ({{format}})",
+      "pending_one": "{{count}} pending",
+      "pending_other": "{{count}} pending",
+      "stay_one": "{{count}} left to complete",
+      "stay_other": "{{count}} left to complete",
+      "result": "Approval result",
+      "approved_one": "{{count}} approved",
+      "approved_other": "{{count}} approved",
+      "left_one": "{{count}} left",
+      "left_other": "{{count}} left",
+      "noCategory_one": "{{count}} without a category",
+      "noCategory_other": "{{count}} without a category",
+      "duplicate_one": "{{count}} possible duplicate",
+      "duplicate_other": "{{count}} possible duplicates",
+      "invalid_one": "{{count}} not valid",
+      "invalid_other": "{{count}} not valid"
     }
   },
   "panoramica": {

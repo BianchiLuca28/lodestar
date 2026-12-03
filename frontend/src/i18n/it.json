@@ -188,6 +188,24 @@
       "created_other": "{{count}} bozze nuove",
       "toCheck_one": "{{count}} da verificare (possibile duplicato)",
       "toCheck_other": "{{count}} da verificare (possibili duplicati)"
+    },
+    "group": {
+      "title": "{{file}} ({{format}})",
+      "pending_one": "{{count}} in attesa",
+      "pending_other": "{{count}} in attesa",
+      "stay_one": "{{count}} resta da completare",
+      "stay_other": "{{count}} restano da completare",
+      "result": "Esito approvazione",
+      "approved_one": "{{count}} approvata",
+      "approved_other": "{{count}} approvate",
+      "left_one": "{{count}} resta",
+      "left_other": "{{count}} restano",
+      "noCategory_one": "{{count}} senza categoria",
+      "noCategory_other": "{{count}} senza categoria",
+      "duplicate_one": "{{count}} possibile duplicato",
+      "duplicate_other": "{{count}} possibili duplicati",
+      "invalid_one": "{{count}} non valida",
+      "invalid_other": "{{count}} non valide"
     }
   },
   "panoramica": {

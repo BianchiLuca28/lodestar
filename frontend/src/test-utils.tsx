@@ -55,6 +55,7 @@ export function mockApi(routes: Record<string, unknown>) {
     "/api/transactions": { items: [], total: 0 },
     "/api/buckets": { date: "2026-11-29", buckets: [] },
     "/api/trades": [],
+    "/api/bank-imports": [],
     "/api/bonds/calendar": {
       coupons: [],
       maturities: [],

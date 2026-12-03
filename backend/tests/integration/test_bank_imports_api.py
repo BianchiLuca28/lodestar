@@ -1,5 +1,6 @@
 """Upload a bank statement: every movement becomes a draft to review (issue #134)."""
 
+import sqlite3
 from pathlib import Path
 from typing import Any
 
@@ -174,3 +175,82 @@ def test_an_unclear_match_is_drafted_and_counted_to_check(client: TestClient) ->
         d for d in client.get("/api/drafts").json() if d["lines"][0]["amount"] == "61.27"
     )
     assert len(flagged["lines"][0]["possible_duplicates"]) == 2
+
+
+# Bulk approval of an import (issue #136)
+
+
+def drafts_of(client: TestClient) -> list[dict[str, Any]]:
+    drafts: list[dict[str, Any]] = client.get("/api/drafts", params={"status": "pending"}).json()
+    return drafts
+
+
+def categorise(client: TestClient, draft: dict[str, Any], category: str, sub: str | None) -> None:
+    [line] = draft["lines"]
+    edited = {k: v for k, v in line.items() if k != "possible_duplicates"}
+    edited |= {"category": category, "subcategory": sub}
+    response = client.put(f"/api/drafts/{draft['id']}/lines", json={"lines": [edited]})
+    assert response.status_code == 200, response.text
+
+
+def by_amount(client: TestClient, amount: str) -> dict[str, Any]:
+    return next(d for d in drafts_of(client) if d["lines"][0]["amount"] == amount)
+
+
+def test_the_imports_with_drafts_to_review_are_listed(client: TestClient) -> None:
+    report = upload(client, INTESA.read_bytes(), name="lista.xlsx").json()
+    [listed] = client.get(URL).json()
+    assert (listed["id"], listed["file_name"], listed["account"], listed["format"]) == (
+        report["id"],
+        "lista.xlsx",
+        "Banca Aurora",
+        "Intesa Sanpaolo",
+    )
+    assert listed["pending"] == 14
+    for draft in drafts_of(client):
+        client.post(f"/api/drafts/{draft['id']}/reject")
+    assert client.get(URL).json() == []  # nothing left to review
+
+
+def test_approve_all_approves_only_what_can_be_approved_as_it_is(
+    app: FastAPI, client: TestClient
+) -> None:
+    report = upload(client, INTESA.read_bytes()).json()
+    coop = by_amount(client, "61.27")
+    categorise(client, coop, "🥦 Spesa", "Supermercato")
+    fuel = by_amount(client, "45.00")
+    categorise(client, fuel, "❓ Varie", None)
+    # A ledger line near the trattoria: its draft becomes a possible duplicate.
+    add_line(
+        client, date="2026-11-15", amount="38.50", category="🍝 Ristoranti", subcategory="Pizzeria"
+    )
+    trattoria = by_amount(client, "38.50")
+    categorise(client, trattoria, "🍝 Ristoranti", "Pizzeria")
+    # Since the edit, the user's config changed: fuel's category is gone (a failure to report).
+    config = app.state.config
+    app.state.config = config.model_copy(
+        update={"categories": [c for c in config.categories if c.name != "❓ Varie"]}
+    )
+
+    response = client.post(f"{URL}/{report['id']}/approve")
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result["approved"] == [coop["id"]]
+    left = {item["draft_id"]: item["reason"] for item in result["left"]}
+    assert left[trattoria["id"]] == "possibleDuplicate"
+    assert left[fuel["id"]] == "error.unknownCategory"
+    assert sum(reason == "noCategory" for reason in left.values()) == 11
+    assert len(drafts_of(client)) == 13  # only the Coop left the Inbox
+
+    rows = client.get("/api/transactions").json()["items"]
+    coop_row = next(r for r in rows if r["amount"] == "61.27")
+    assert coop_row["source"] == "bank_xlsx"
+    with sqlite3.connect(app.state.examples.db) as conn:  # the parser learns the approved line
+        embedded = {
+            row[0] for row in conn.execute("SELECT transaction_id FROM transaction_embeddings")
+        }
+    assert coop_row["id"] in embedded
+
+
+def test_approving_an_unknown_import_is_404(client: TestClient) -> None:
+    assert client.post(f"{URL}/999/approve").status_code == 404

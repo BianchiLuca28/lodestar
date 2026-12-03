@@ -226,3 +226,60 @@ it("the report says what was already recorded and what to check", async () => {
   expect(text).not.toContain("Riga 31"); // recorded rows are counted, not listed
 });
 
+
+// Bulk approval of an import (issue #136)
+
+const IMPORT = {
+  id: 1,
+  account: "Banca Aurora",
+  format: "Intesa Sanpaolo",
+  file_name: "lista_operazioni.xlsx",
+  created_at: "2026-12-03T10:00:00Z",
+  pending: 2,
+};
+
+const imported = (id: number, category: string) =>
+  draft(id, [line({ category, subcategory: null, note: `Movimento ${id}` })], {
+    source: "bank_xlsx",
+    bank_import_id: 1,
+  });
+
+it("an import's drafts are grouped under it, with its own Approva tutte and what stays", async () => {
+  mockApi({
+    "/api/drafts": [draft(1), imported(5, "🥦 Spesa"), imported(6, "")],
+    "/api/bank-imports": [IMPORT],
+  });
+  renderPage(<InboxPage />, "/inbox");
+  const group = await screen.findByRole("region", { name: /lista_operazioni\.xlsx/ });
+  expect(nbsp(group.textContent)).toContain("Banca Aurora");
+  expect(nbsp(group.textContent)).toContain("03/12/2026");
+  expect(nbsp(group.textContent)).toContain("2 in attesa");
+  expect(within(group).getAllByRole("article")).toHaveLength(2);
+  expect(within(group).getByRole("button", { name: "Approva tutte (1)" })).toBeInTheDocument();
+  expect(nbsp(group.textContent)).toContain("1 resta da completare");
+  // the general button covers only the drafts outside imports
+  const general = screen.getAllByRole("button", { name: /Approva tutte/ });
+  expect(general).toHaveLength(2);
+});
+
+it("approving an import shows what was approved and what stays", async () => {
+  const fetchMock = mockApi({
+    "/api/drafts": [imported(5, "🥦 Spesa"), imported(6, "")],
+    "/api/bank-imports": [IMPORT],
+    "POST /api/bank-imports/1/approve": {
+      approved: [5],
+      left: [{ draft_id: 6, reason: "noCategory" }],
+    },
+  });
+  renderPage(<InboxPage />, "/inbox");
+  const group = await screen.findByRole("region", { name: /lista_operazioni\.xlsx/ });
+  fireEvent.click(within(group).getByRole("button", { name: "Approva tutte (1)" }));
+  const status = await screen.findByRole("status", { name: "Esito approvazione" });
+  expect(nbsp(status.textContent)).toContain("1 approvata");
+  expect(nbsp(status.textContent)).toContain("1 resta: 1 senza categoria");
+  expect(
+    fetchMock.mock.calls.some(
+      ([url, init]) => String(url) === "/api/bank-imports/1/approve" && init?.method === "POST",
+    ),
+  ).toBe(true);
+});

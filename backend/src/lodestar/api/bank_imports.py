@@ -13,10 +13,13 @@ from pydantic import BaseModel
 
 from lodestar.adapters import bank_xlsx
 from lodestar.adapters.db.bank_imports_repo import BankImportRepository, StoredImport
+from lodestar.adapters.db.drafts_repo import DraftRepository
 from lodestar.api.balances import Config
-from lodestar.api.transactions import ERRORS
-from lodestar.domain.bank_formats import read_statement, reconcile
-from lodestar.domain.errors import FieldError
+from lodestar.api.transactions import ERRORS, Cat
+from lodestar.domain.bank_formats import FORMATS, read_statement, reconcile
+from lodestar.domain.drafts import held_back, possible_duplicates
+from lodestar.domain.errors import DomainError, FieldError
+from lodestar.jobs.parse_inbound import safe_sync
 
 router = APIRouter(prefix="/api/bank-imports", tags=["bank-imports"], responses=ERRORS)
 
@@ -39,6 +42,28 @@ class BankImportOut(BaseModel):
     drafts_created: int
     to_check: int  # new drafts near a ledger line, flagged "possibile duplicato"
     skipped: list[SkippedOut]
+
+
+class PendingImportOut(BaseModel):
+    id: int
+    account: str
+    format: str  # the bank's name, e.g. "Intesa Sanpaolo"
+    file_name: str
+    created_at: dt.datetime
+    pending: int  # drafts still to review
+
+
+class LeftOut(BaseModel):
+    draft_id: int
+    reason: str  # noCategory · possibleDuplicate · an error key from validation
+
+
+class ApprovedOut(BaseModel):
+    approved: list[int]  # draft ids, now in the ledger
+    left: list[LeftOut]  # still pending, and why
+
+
+LABELS = {f.name: f.label for f in FORMATS}
 
 
 def get_repo(request: Request) -> BankImportRepository:
@@ -98,3 +123,43 @@ async def import_statement(
         lines, skipped, to_check = [], statement.skipped, 0
     skipped = sorted(skipped, key=lambda s: s.row)
     return _out(repo.record(account, workbook.format, file_name, lines, skipped, to_check))
+
+
+@router.get("")
+def list_imports(repo: Repo) -> list[PendingImportOut]:
+    """The imports that still have drafts to review, newest first (#136)."""
+    return [
+        PendingImportOut(
+            id=i.id,
+            account=i.account,
+            format=LABELS.get(i.format, i.format),
+            file_name=i.file_name,
+            created_at=i.created_at,
+            pending=i.pending,
+        )
+        for i in repo.with_pending()
+    ]
+
+
+@router.post("/{import_id}/approve")
+def approve_import(import_id: int, request: Request, repo: Repo, catalog: Cat) -> ApprovedOut:
+    """Approve every pending draft of the import that can go as it is (#136): each through the
+    one approval path, in its own transaction, so a failure leaves the others approved."""
+    drafts = DraftRepository(request.app.state.engine)
+    approved: list[int] = []
+    left: list[LeftOut] = []
+    for draft_id in repo.pending_drafts(import_id):
+        lines = drafts.get(draft_id).lines
+        reason = held_back(lines, [possible_duplicates(line, drafts.near(line)) for line in lines])
+        if reason is not None:
+            left.append(LeftOut(draft_id=draft_id, reason=reason))
+            continue
+        try:
+            drafts.approve(draft_id, catalog)
+        except DomainError as exc:
+            left.append(LeftOut(draft_id=draft_id, reason=exc.key))
+            continue
+        approved.append(draft_id)
+    if approved:
+        safe_sync(request.app.state.examples)  # the parser learns from what was approved
+    return ApprovedOut(approved=approved, left=left)

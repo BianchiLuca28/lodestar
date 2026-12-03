@@ -6,6 +6,31 @@ import { request, send, type TransactionInput } from "@/pages/movimenti/useTrans
 export type Draft = components["schemas"]["DraftOut"];
 export type DraftLine = components["schemas"]["DraftLineOut"];
 export type BankImport = components["schemas"]["BankImportOut"];
+export type PendingImport = components["schemas"]["PendingImportOut"];
+export type ImportApproval = components["schemas"]["ApprovedOut"];
+
+/** The bank imports that still have drafts to review (#136). */
+export function usePendingImports() {
+  return useQuery({
+    queryKey: ["bank-imports"],
+    queryFn: () => request<PendingImport[]>("/api/bank-imports"),
+    refetchInterval: 30_000,
+  });
+}
+
+/** Approve an import's drafts that can go as they are; the server reports the others. */
+export function useApproveImport() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) =>
+      send<ImportApproval>("POST", `/api/bank-imports/${String(id)}/approve`),
+    onSettled: async () => {
+      for (const key of ["drafts", "bank-imports", "transactions"]) {
+        await client.invalidateQueries({ queryKey: [key] });
+      }
+    },
+  });
+}
 
 const PENDING = ["drafts", "pending"];
 
@@ -54,7 +79,10 @@ export function useBankImport() {
         `/api/bank-imports?${new URLSearchParams({ account, file_name: file.name }).toString()}`,
         { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: file },
       ),
-    onSuccess: () => client.invalidateQueries({ queryKey: ["drafts"] }),
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: ["drafts"] });
+      await client.invalidateQueries({ queryKey: ["bank-imports"] });
+    },
   });
 }
 
