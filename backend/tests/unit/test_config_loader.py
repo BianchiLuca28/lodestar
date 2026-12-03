@@ -111,7 +111,9 @@ def test_policy_unknown_bucket_rejected(cfg_dir: Path) -> None:
 
 
 def test_no_pension_fund_in_example() -> None:
-    for path in EXAMPLE.iterdir():
+    texts = [p for p in EXAMPLE.iterdir() if p.is_file() and p.suffix in {".yaml", ".md", ".csv"}]
+    assert len(texts) >= 8  # the persona's config files, the plan and the ledger
+    for path in texts:
         text = path.read_text(encoding="utf-8").lower()
         for word in ("pension", "fondo pensione", "previdenz"):
             assert word not in text, f"{path.name} mentions {word!r} (ADR 0017)"
