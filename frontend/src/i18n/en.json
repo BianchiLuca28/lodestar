@@ -170,14 +170,24 @@
       "failed": "Import failed. Try again.",
       "report": "Import result",
       "done": "{{format}} statement imported into {{account}}",
-      "counts": "{{read}} movements read, {{drafts}} drafts created: choose the category and approve.",
+      "counts": "{{read}} movements read",
       "skippedRow": "Row {{row}}: {{reason}}",
       "reason": {
         "notBooked": "not booked yet, it will come with the next statement",
         "zeroAmount": "zero amount",
         "badDate": "unreadable date",
-        "badAmount": "unreadable amount"
-      }
+        "badAmount": "unreadable amount",
+        "inLedger": "already in the ledger",
+        "inInbox": "already in the Inbox"
+      },
+      "inLedger_one": "{{count}} already in the ledger",
+      "inLedger_other": "{{count}} already in the ledger",
+      "inInbox_one": "{{count}} already in the Inbox",
+      "inInbox_other": "{{count}} already in the Inbox",
+      "created_one": "{{count}} new draft",
+      "created_other": "{{count}} new drafts",
+      "toCheck_one": "{{count}} to check (possible duplicate)",
+      "toCheck_other": "{{count}} to check (possible duplicates)"
     }
   },
   "panoramica": {

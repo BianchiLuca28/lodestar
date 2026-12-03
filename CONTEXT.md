@@ -90,7 +90,7 @@ Embeddings of past transactions' notes, searched to give the parser the 5 most s
 _Avoid_: memory, training data
 
 **Bank import** (_Importazione estratto conto_):
-An XLSX statement uploaded in the Inbox for one account: each movement in it becomes a draft (source `bank_xlsx`) tied to the import, and a report says what was read and what was skipped and why (e.g. not booked yet). The file itself is not kept.
+An XLSX statement uploaded in the Inbox for one account: each movement not already recorded becomes a draft (source `bank_xlsx`) tied to the import, and a report says what was read and what was skipped and why (already in the ledger, already in the Inbox, not booked yet). Already recorded means: the same account, amount and direction within ±2 days, in the ledger, in a pending draft, or in an imported draft the user rejected. Uploading the same file twice adds nothing. The file itself is not kept.
 _Avoid_: initial import (that is the one-time seeding from the Sheet), sync
 
 **Bank format** (_Formato banca_):

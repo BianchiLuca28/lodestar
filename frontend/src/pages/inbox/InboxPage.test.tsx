@@ -134,7 +134,8 @@ const REPORT = {
   created_at: "2026-12-03T10:00:00Z",
   rows_read: 15,
   drafts_created: 14,
-  skipped: [{ row: 20, reason: "notBooked" }],
+  to_check: 0,
+  skipped: [{ row: 20, reason: "notBooked", ref: null }],
 };
 
 async function openImport() {
@@ -160,7 +161,7 @@ it("imports a statement into the chosen account and shows the report", async () 
 
   const report = await screen.findByRole("status", { name: "Esito importazione" });
   expect(nbsp(report.textContent)).toContain("Intesa Sanpaolo");
-  expect(nbsp(report.textContent)).toContain("15 movimenti letti, 14 bozze create");
+  expect(nbsp(report.textContent)).toContain("15 movimenti letti · 14 bozze nuove");
   expect(nbsp(report.textContent)).toContain("Riga 20: non ancora contabilizzato");
   const call = fetchMock.mock.calls.find(([, init]) => init?.method === "POST");
   const url = new URL(String(call?.[0]), "http://localhost");
@@ -198,3 +199,30 @@ it("a line without a category asks for one and is left out of Approva tutte", as
   expect(within(cards()[1] as HTMLElement).getByText("Scegli la categoria")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Approva tutte (1)" })).toBeInTheDocument();
 });
+
+it("the report says what was already recorded and what to check", async () => {
+  const report = {
+    ...REPORT,
+    drafts_created: 10,
+    to_check: 1,
+    skipped: [
+      { row: 20, reason: "notBooked", ref: null },
+      { row: 31, reason: "inLedger", ref: 12 },
+      { row: 32, reason: "inLedger", ref: 13 },
+      { row: 22, reason: "inInbox", ref: 4 },
+    ],
+  };
+  mockApi({ "/api/drafts": [], "POST /api/bank-imports": report });
+  renderPage(<InboxPage />, "/inbox");
+  const dialog = await openImport();
+  chooseFile(dialog);
+  fireEvent.click(dialog.getByRole("button", { name: "Importa" }));
+  const status = await screen.findByRole("status", { name: "Esito importazione" });
+  const text = nbsp(status.textContent);
+  expect(text).toContain("2 già nel registro");
+  expect(text).toContain("1 già in Inbox");
+  expect(text).toContain("10 bozze nuove, 1 da verificare");
+  expect(text).toContain("Riga 20: non ancora contabilizzato");
+  expect(text).not.toContain("Riga 31"); // recorded rows are counted, not listed
+});
+

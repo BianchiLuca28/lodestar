@@ -15,6 +15,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 
+from lodestar.domain.drafts import DUPLICATE_WINDOW
 from lodestar.domain.ledger import LineInput
 from lodestar.domain.money import CENT
 
@@ -97,7 +98,8 @@ class BankLine:
 @dataclass(frozen=True)
 class Skipped:
     row: int
-    reason: str  # notBooked · zeroAmount · badDate · badAmount (i18n keys)
+    reason: str  # notBooked · zeroAmount · badDate · badAmount · inLedger · inInbox (i18n keys)
+    ref: int | None = None  # inLedger: the ledger line; inInbox: the draft
 
 
 @dataclass(frozen=True)
@@ -225,3 +227,75 @@ def read_statement(rows: Sequence[Row], fmt: ColumnMap, account: str) -> Stateme
             )
         )
     return Statement(lines, skipped)
+
+
+@dataclass(frozen=True)
+class Known:
+    """A movement already recorded: a ledger line, or a line of a draft in the Inbox."""
+
+    id: int  # the transaction's, or the draft's
+    day: dt.date
+    amount: Decimal
+    from_account: str | None
+    to_account: str | None
+
+
+@dataclass(frozen=True)
+class Reconciled:
+    new: list[BankLine]  # to draft
+    to_check: int  # of those, how many look like a ledger line ("possibile duplicato")
+    skipped: list[Skipped]  # already in the ledger or in the Inbox
+
+
+def _same_side(line: BankLine, known: Known, account: str) -> bool:
+    """The known line moves money the same way through the account: out of it, or into it."""
+    if line.from_account == account:
+        return known.from_account == account
+    return known.to_account == account
+
+
+def _close(line: BankLine, known: Known) -> bool:
+    return known.amount == line.amount and abs(known.day - line.day) <= DUPLICATE_WINDOW
+
+
+def _touches(known: Known, account: str) -> bool:
+    return account in (known.from_account, known.to_account)
+
+
+def reconcile(
+    lines: Sequence[BankLine], ledger: Sequence[Known], inbox: Sequence[Known], account: str
+) -> Reconciled:
+    """Which movements are already recorded (issue #135; ADR 0010: same account, same amount,
+    date within ±2 days). A movement is skipped when exactly one ledger line moves the same money
+    the same way and no other movement of this file took it; otherwise, when a draft in the
+    Inbox does (closest date first); otherwise it is drafted. Each recorded line absorbs one
+    movement at most. A drafted movement still near a ledger line (two candidates, the other
+    direction, or a line another movement took) counts as to check: the Inbox flags it."""
+    taken_ledger: set[int] = set()
+    taken_inbox: set[int] = set()
+    new: list[BankLine] = []
+    skipped: list[Skipped] = []
+    for line in lines:
+        candidates = [
+            k for k in ledger
+            if k.id not in taken_ledger and _close(line, k) and _same_side(line, k, account)
+        ]  # fmt: skip
+        if len(candidates) == 1:
+            taken_ledger.add(candidates[0].id)
+            skipped.append(Skipped(line.row, "inLedger", candidates[0].id))
+            continue
+        if not candidates:
+            drafts = sorted(
+                (k for k in inbox
+                 if k.id not in taken_inbox and _close(line, k) and _same_side(line, k, account)),
+                key=lambda k: (abs(k.day - line.day), k.id),
+            )  # fmt: skip
+            if drafts:
+                taken_inbox.add(drafts[0].id)
+                skipped.append(Skipped(line.row, "inInbox", drafts[0].id))
+                continue
+        new.append(line)
+    to_check = sum(
+        1 for line in new if any(_close(line, k) and _touches(k, account) for k in ledger)
+    )
+    return Reconciled(new, to_check, skipped)

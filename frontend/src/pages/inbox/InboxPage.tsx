@@ -15,6 +15,9 @@ import {
   usePendingDrafts,
 } from "./useDrafts";
 
+/** Skip reasons that mean "already recorded" (#135): counted in the report, not listed. */
+const RECORDED = ["inLedger", "inInbox"];
+
 export function InboxPage() {
   const { t } = useTranslation();
   const drafts = usePendingDrafts();
@@ -25,6 +28,8 @@ export function InboxPage() {
   const [importing, setImporting] = useState(false);
   const [report, setReport] = useState<BankImport | null>(null);
 
+  // Rows already recorded are counted; the others the bank couldn't give are listed.
+  const problems = (report?.skipped ?? []).filter((s) => !RECORDED.includes(s.reason));
   const items = drafts.data ?? [];
   // A draft with a line to categorise, or a possible duplicate, needs a look first.
   const clean = items.filter((d) => isComplete(d) && !hasDuplicate(d));
@@ -82,11 +87,17 @@ export function InboxPage() {
             {t("inbox.import.done", { format: report.format, account: report.account })}
           </p>
           <p>
-            {t("inbox.import.counts", { read: report.rows_read, drafts: report.drafts_created })}
+            {t("inbox.import.counts", { read: report.rows_read })}
+            {RECORDED.map((reason) => {
+              const count = report.skipped.filter((s) => s.reason === reason).length;
+              return count > 0 ? ` · ${t(`inbox.import.${reason}`, { count })}` : "";
+            })}
+            {` · ${t("inbox.import.created", { count: report.drafts_created })}`}
+            {report.to_check > 0 && `, ${t("inbox.import.toCheck", { count: report.to_check })}`}
           </p>
-          {report.skipped.length > 0 && (
+          {problems.length > 0 && (
             <ul className="mt-1 list-disc pl-5 text-gray-700">
-              {report.skipped.map((s) => (
+              {problems.map((s) => (
                 <li key={s.row}>
                   {t("inbox.import.skippedRow", {
                     row: s.row,

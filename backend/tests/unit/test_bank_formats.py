@@ -139,3 +139,76 @@ def test_a_line_becomes_a_draft_line_to_categorise() -> None:
         "Coop",
         False,
     )
+
+
+# De-duplication (issue #135)
+
+from lodestar.domain.bank_formats import Known, reconcile  # noqa: E402
+
+DAY = dt.date(2026, 11, 12)
+
+
+def bank(amount: str, day: dt.date = DAY, out: bool = True, row: int = 20) -> BankLine:
+    return BankLine(row, day, Decimal(amount), ACCOUNT if out else None,
+                    None if out else ACCOUNT, "Coop", None)  # fmt: skip
+
+
+def known(
+    id_: int, amount: str, day: dt.date = DAY, out: bool = True, other: str | None = None
+) -> Known:
+    if out:
+        return Known(id_, day, Decimal(amount), ACCOUNT, other)
+    return Known(id_, day, Decimal(amount), other, ACCOUNT)
+
+
+def test_one_clear_match_in_the_ledger_is_skipped() -> None:
+    result = reconcile([bank("61.27")], ledger=[known(7, "61.27")], inbox=[], account=ACCOUNT)
+    assert (result.new, result.skipped) == ([], [Skipped(20, "inLedger", 7)])
+
+
+def test_the_match_is_within_two_days_either_way() -> None:
+    near = [known(1, "61.27", DAY - dt.timedelta(days=2))]
+    far = [known(1, "61.27", DAY + dt.timedelta(days=3))]
+    assert reconcile([bank("61.27")], near, [], ACCOUNT).skipped == [Skipped(20, "inLedger", 1)]
+    assert reconcile([bank("61.27")], far, [], ACCOUNT).new == [bank("61.27")]
+
+
+def test_direction_matters_and_a_reverse_match_is_to_check() -> None:
+    refund = [known(3, "61.27", out=False)]  # money in, same amount: not this expense
+    result = reconcile([bank("61.27")], refund, [], ACCOUNT)
+    assert result.new == [bank("61.27")] and result.to_check == 1
+
+
+def test_a_ledger_line_absorbs_one_movement_only() -> None:
+    twice = [bank("3.20", row=20), bank("3.20", row=21)]  # two coffees, one in the ledger
+    result = reconcile(twice, [known(9, "3.20")], [], ACCOUNT)
+    assert result.skipped == [Skipped(20, "inLedger", 9)]
+    assert result.new == [bank("3.20", row=21)] and result.to_check == 1
+
+
+def test_two_candidates_are_unclear_and_to_check() -> None:
+    result = reconcile([bank("10.00")], [known(1, "10.00"), known(2, "10.00")], [], ACCOUNT)
+    assert result.new == [bank("10.00")] and result.to_check == 1 and result.skipped == []
+
+
+def test_a_transfer_in_the_ledger_matches_the_movement_out_of_its_source() -> None:
+    transfer = [known(4, "650.00", other="Broker Orsa")]  # Banca Aurora → Broker Orsa
+    result = reconcile([bank("650.00")], transfer, [], ACCOUNT)
+    assert result.skipped == [Skipped(20, "inLedger", 4)]
+
+
+def test_a_movement_already_in_the_inbox_is_skipped() -> None:
+    pending = [known(31, "61.27"), known(32, "61.27", DAY + dt.timedelta(days=1))]
+    result = reconcile([bank("61.27"), bank("61.27", row=21)], [], pending, ACCOUNT)
+    assert result.new == []
+    assert result.skipped == [Skipped(20, "inInbox", 31), Skipped(21, "inInbox", 32)]
+
+
+def test_the_ledger_comes_before_the_inbox() -> None:
+    result = reconcile([bank("61.27")], [known(7, "61.27")], [known(31, "61.27")], ACCOUNT)
+    assert result.skipped == [Skipped(20, "inLedger", 7)]
+
+
+def test_a_new_movement_is_drafted_and_not_to_check() -> None:
+    result = reconcile([bank("61.27")], [known(1, "5.00")], [], ACCOUNT)
+    assert (result.new, result.to_check, result.skipped) == ([bank("61.27")], 0, [])
