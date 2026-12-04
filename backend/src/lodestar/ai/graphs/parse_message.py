@@ -109,7 +109,7 @@ class State(TypedDict, total=False):
     attempts: int
 
 
-def _examples_block(examples: Sequence[Example], catalog: Catalog) -> str:
+def examples_block(examples: Sequence[Example], catalog: Catalog) -> str:
     if not examples:
         return "No past examples are available."
     rows = [
@@ -125,7 +125,7 @@ def _examples_block(examples: Sequence[Example], catalog: Catalog) -> str:
     return "\n".join(rows)
 
 
-def _store_rules(ctx: ParseContext) -> str:
+def store_rules(ctx: ParseContext) -> str:
     """The user's rule (14/11/2026): whatever is bought on Amazon goes under the Amazon category."""
     amazon = next((name for name, _ in ctx.categories if "amazon" in name.lower()), None)
     if amazon is None:
@@ -154,8 +154,8 @@ def _system_prompt(ctx: ParseContext, today: date, examples: Sequence[Example] =
             for name, subs in ctx.categories
         ),
         trip=trip,
-        examples=_examples_block(examples, ctx.catalog),
-        store_rules=_store_rules(ctx),
+        examples=examples_block(examples, ctx.catalog),
+        store_rules=store_rules(ctx),
     )
 
 
