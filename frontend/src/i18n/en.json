@@ -159,6 +159,7 @@
     },
     "reviewNote": "Needs review: the model could not propose valid lines.",
     "chooseCategory": "Choose the category",
+    "categorising": "Category on its way…",
     "import": {
       "title": "Import bank statement",
       "account": "Account",
@@ -205,7 +206,9 @@
       "duplicate_one": "{{count}} possible duplicate",
       "duplicate_other": "{{count}} possible duplicates",
       "invalid_one": "{{count}} not valid",
-      "invalid_other": "{{count}} not valid"
+      "invalid_other": "{{count}} not valid",
+      "categorising_one": "{{count}} being categorised",
+      "categorising_other": "{{count}} being categorised"
     }
   },
   "panoramica": {

@@ -27,6 +27,7 @@ export function BankImportGroup({
   const titleId = useId();
   const ready = drafts.filter((d) => isComplete(d) && !hasDuplicate(d)).length;
   const stay = drafts.length - ready;
+  const categorising = drafts.filter((d) => d.categorising).length;
 
   return (
     <section
@@ -44,6 +45,7 @@ export function BankImportGroup({
           <p className="text-xs text-gray-600">
             {bankImport.account} · {formatDate(bankImport.created_at.slice(0, 10))} ·{" "}
             {t("inbox.group.pending", { count: bankImport.pending })}
+            {categorising > 0 && ` · ${t("inbox.group.categorising", { count: categorising })}`}
           </p>
         </div>
         {ready > 0 && (

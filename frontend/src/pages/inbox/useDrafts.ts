@@ -38,7 +38,8 @@ export function usePendingDrafts() {
   return useQuery({
     queryKey: PENDING,
     queryFn: () => request<Draft[]>("/api/drafts?status=pending"),
-    refetchInterval: 30_000,
+    // While the model is suggesting categories (#137), drafts fill in every few seconds.
+    refetchInterval: (query) => (query.state.data?.some((d) => d.categorising) ? 3_000 : 30_000),
   });
 }
 

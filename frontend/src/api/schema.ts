@@ -483,7 +483,8 @@ export interface paths {
         put?: never;
         /**
          * Import Statement
-         * @description Read the statement and create one pending draft per movement, with the report.
+         * @description Read the statement and create one pending draft per movement, with the report; their
+         *     categories are suggested in the background.
          */
         post: operations["import_statement_api_bank_imports_post"];
         delete?: never;
@@ -881,6 +882,11 @@ export interface components {
             decided_at: string | null;
             /** Bank Import Id */
             bank_import_id?: number | null;
+            /**
+             * Categorising
+             * @default false
+             */
+            categorising: boolean;
             /** Lines */
             lines: components["schemas"]["DraftLineOut"][];
             /** Versions */
@@ -993,6 +999,11 @@ export interface components {
             decided_at: string | null;
             /** Bank Import Id */
             bank_import_id?: number | null;
+            /**
+             * Categorising
+             * @default false
+             */
+            categorising: boolean;
             /** Lines */
             lines: components["schemas"]["DraftLineOut"][];
         };
