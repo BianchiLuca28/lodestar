@@ -72,6 +72,14 @@ CARD_DETAILS = (
         ),
         # No details: the operation itself.
         ("Stipendio O Pensione", None, "Stipendio O Pensione"),
+        # A payment service in front of the merchant says nothing about what was bought.
+        ("Sumup *Banco 12 Erbe", None, "Banco Erbe"),
+        ("Paypal *Ticketone", None, "Ticketone"),
+        (
+            "Pagamento Satispay",
+            "Satispay Europe Pagamento a Forno Bianchi",
+            "Forno Bianchi",
+        ),
     ],
 )
 def test_a_bank_line_is_searched_by_what_it_was_for(

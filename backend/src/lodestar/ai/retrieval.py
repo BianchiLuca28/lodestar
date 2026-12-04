@@ -61,6 +61,9 @@ _BANK_PHRASES = (
     r"\bpagamento effettuato su pos(?: estero)?\b",
     r"\bbonifico(?: istantaneo)?(?: eseguito)?(?: disposto)?(?: a favore di)?\b",
     r"\bwww\.",
+    # Payment services in front of the merchant: "Sumup *Banco Erbe", "Satispay … a Forno".
+    r"\b(?:sumup|paypal|sq|zettle_?)\s*\*",
+    r"\bsatispay(?: europe)?(?: pagamento a)?\b",
 )
 _GENERIC_OPERATION = r"^(?:pagamento|bonifico|addebito|prelievo|accredito|commissioni)\b"
 
