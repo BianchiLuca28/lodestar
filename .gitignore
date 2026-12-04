@@ -8,6 +8,7 @@ knowledge/*
 evals/data/private/
 evals/results/private/
 evals/results/*_fake_*.json
+evals/results/bank/*_fake_*.json
 .env
 .env.*
 !.env.example

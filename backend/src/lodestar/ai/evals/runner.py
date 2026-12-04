@@ -1,7 +1,10 @@
 """Run the parsing eval set and save the metrics per model and prompt version.
 
-Usage: uv run python -m lodestar.ai.evals.runner [--dataset PATH] [--results DIR] [--compare]
-       [--live [--private] [--config DIR] [--model NAME] [--no-examples]]
+Usage: uv run python -m lodestar.ai.evals.runner [--task parse|bank] [--dataset PATH]
+       [--results DIR] [--compare]
+       [--live [--private] [--config DIR] [--model NAME] [--no-examples] [--no-hint]]
+
+--task parse (default) runs the Telegram parsing set; --task bank the imported bank lines (#137).
 
 Without --live the scripted fake answers (CI); with --live the real graph calls the LLM.
 """
@@ -185,7 +188,12 @@ def main() -> None:
     parser.add_argument(
         "--no-examples", action="store_true", help="parse without few-shot retrieval"
     )
+    parser.add_argument("--task", choices=("parse", "bank"), default="parse")
+    parser.add_argument("--no-hint", action="store_true", help="bank: hide the bank's own category")
     args = parser.parse_args()
+    if args.task == "bank":
+        run_bank_task(args)
+        return
     dataset, results, config = paths(args.private)
     dataset, results, config = (
         args.dataset or dataset,
@@ -209,6 +217,30 @@ def main() -> None:
     print(table)
     if misses is not None:
         print(f"\nMisses report (stays on this PC): {misses}")
+    print(f"\nSaved {path}")
+
+
+def run_bank_task(args: argparse.Namespace) -> None:
+    from lodestar.ai.evals import bank
+
+    if args.private:
+        raise SystemExit("--task bank has no private set: the fake cases are the eval set")
+    cases = bank.load_bank_cases(args.dataset or bank.DEFAULT_DATASET)
+    config = args.config or DEFAULT_CONFIG
+    predictor: bank.BankPredictor = bank.ScriptedBankPredictor.from_cases(cases)
+    with tempfile.TemporaryDirectory() as work_dir:
+        if args.live:
+            from lodestar.config.catalog import catalog_of
+            from lodestar.config.loader import load_config
+
+            predictor = bank.live_predictor(
+                config, args.model, not args.no_examples, Path(work_dir), not args.no_hint
+            )
+            cases = bank.with_subcategory_rule(cases, catalog_of(load_config(config)))
+        path, table = bank.run_bank(
+            cases, predictor, args.results or bank.DEFAULT_RESULTS, date.today(), args.compare
+        )
+    print(table)
     print(f"\nSaved {path}")
 
 
