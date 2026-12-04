@@ -704,6 +704,7 @@ export interface components {
             to_check: number;
             /** Skipped */
             skipped: components["schemas"]["SkippedOut"][];
+            final_balance?: components["schemas"]["FinalBalanceOut"] | null;
         };
         /** BondCalendarOut */
         BondCalendarOut: {
@@ -1032,6 +1033,19 @@ export interface components {
             field?: string | null;
             /** Message */
             message: string;
+        };
+        /**
+         * FinalBalanceOut
+         * @description The balance the bank states at the end of the export's period (#138).
+         */
+        FinalBalanceOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Amount */
+            amount: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {

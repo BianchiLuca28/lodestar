@@ -20,15 +20,19 @@ function parseBalance(input: string): string | null {
 
 export function BalanceCheckDialog({
   account,
+  initialDate,
+  initialReal = "",
   onClose,
 }: {
   account: string;
+  initialDate?: string; // ISO; an import's final balance fills these in (#138)
+  initialReal?: string;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
   const ids = useId();
-  const [date, setDate] = useState<string | null>(todayRome());
-  const [real, setReal] = useState("");
+  const [date, setDate] = useState<string | null>(initialDate ?? todayRome());
+  const [real, setReal] = useState(initialReal);
   const [localError, setLocalError] = useState<string | null>(null);
   const preview = usePreviewBalanceCheck();
   const create = useCreateBalanceCheck();

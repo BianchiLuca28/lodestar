@@ -164,7 +164,7 @@
       "title": "Importa estratto conto",
       "account": "Conto",
       "file": "File (XLSX)",
-      "hint": "L'esportazione dei movimenti dalla banca: Intesa Sanpaolo (Lista operazioni).",
+      "hint": "L'esportazione dei movimenti dalla banca: Intesa Sanpaolo (Lista operazioni) o Fineco (Movimenti).",
       "submit": "Importa",
       "cancel": "Annulla",
       "noFile": "Scegli il file da importare.",
@@ -179,7 +179,8 @@
         "badDate": "data non leggibile",
         "badAmount": "importo non leggibile",
         "inLedger": "già nel registro",
-        "inInbox": "già in Inbox"
+        "inInbox": "già in Inbox",
+        "securities": "movimento titoli"
       },
       "inLedger_one": "{{count}} già nel registro",
       "inLedger_other": "{{count}} già nel registro",
@@ -188,7 +189,11 @@
       "created_one": "{{count}} bozza nuova",
       "created_other": "{{count}} bozze nuove",
       "toCheck_one": "{{count}} da verificare (possibile duplicato)",
-      "toCheck_other": "{{count}} da verificare (possibili duplicati)"
+      "toCheck_other": "{{count}} da verificare (possibili duplicati)",
+      "securities_one": "{{count}} movimento titoli",
+      "securities_other": "{{count}} movimenti titoli",
+      "finalBalance": "Saldo finale secondo {{format}} al {{date}}: {{amount}}.",
+      "checkBalance": "Verifica saldo"
     },
     "group": {
       "title": "{{file}} ({{format}})",
