@@ -50,3 +50,38 @@ def search_text(message: str, accounts: Iterable[str] = ()) -> str:
     text = re.sub(r"(?:\s\d+)+\s*$", " ", f" {text}")  # a trailing bare number is the amount
     text = re.sub(r"\s+", " ", text).strip()
     return text if re.search(r"[^\W\d_]", text) else message.strip()
+
+
+# A bank's wording around what was bought (issue #137): card payment preambles, operation
+# names and transfer phrases say nothing about the category, and numbers are card digits,
+# times, dates and references.
+_CARD_PREAMBLE = r"^effettuato il .*? presso\s+"
+_BANK_PHRASES = (
+    r"\baddebito(?: diretto)? sdd\b",
+    r"\bpagamento effettuato su pos(?: estero)?\b",
+    r"\bbonifico(?: istantaneo)?(?: eseguito)?(?: disposto)?(?: a favore di)?\b",
+    r"\bwww\.",
+)
+_GENERIC_OPERATION = r"^(?:pagamento|bonifico|addebito|prelievo|accredito|commissioni)\b"
+
+
+def _clean_bank_text(text: str) -> str:
+    text = re.sub(_CARD_PREAMBLE, "", text.strip(), flags=re.IGNORECASE)
+    text = re.sub(r"\S*\d\S*", " ", text)
+    text = re.sub(r"\s+", " ", text)
+    for pattern in _BANK_PHRASES:
+        text = re.sub(pattern, " ", text, flags=re.IGNORECASE)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def bank_search_text(note: str, details: str | None) -> str:
+    """What a bank line was for, to search the example index with: the merchant of a card
+    payment, the details of a generic operation ("Pagamento … Pos", "Bonifico …"), or the
+    operation with whatever the details add."""
+    clean_note = _clean_bank_text(note) or note.strip()
+    extra = _clean_bank_text(details or "")
+    if re.match(_GENERIC_OPERATION, note.strip(), flags=re.IGNORECASE):
+        return extra or clean_note
+    if not extra or clean_note.lower() in extra.lower() or extra.lower() in clean_note.lower():
+        return clean_note
+    return f"{clean_note} {extra}"

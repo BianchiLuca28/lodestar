@@ -41,6 +41,7 @@ class ColumnMap:
     money_in: str | None = None  # or two columns, one filled per row
     money_out: str | None = None
     details: str | None = None  # long text kept as the draft's origin
+    hint: str | None = None  # the bank's own category: a hint for the suggestion (#137)
     skip: Mapping[str, frozenset[str]] = field(default_factory=dict)  # column → values to skip
     skip_reason: str = "notBooked"
 
@@ -62,6 +63,7 @@ INTESA = ColumnMap(
     note="Operazione",
     amount="Importo",
     details="Dettagli",
+    hint="Categoria",
     skip={"Contabilizzazione": frozenset({"NO"})},  # not booked yet: amount or date may change
 )
 
@@ -79,6 +81,7 @@ class BankLine:
     to_account: str | None  # money into it
     note: str
     details: str | None
+    hint: str | None = None  # the bank's own category, e.g. "Ristoranti e bar"
 
     def to_line(self) -> LineInput:
         """A draft line with no category yet: the user (or a suggestion, #137) picks it."""
@@ -224,6 +227,7 @@ def read_statement(rows: Sequence[Row], fmt: ColumnMap, account: str) -> Stateme
                 to_account=None if out else account,
                 note=_text(cells.get(fmt.note)),
                 details=_text(cells.get(fmt.details)) or None if fmt.details else None,
+                hint=_text(cells.get(fmt.hint)) or None if fmt.hint else None,
             )
         )
     return Statement(lines, skipped)

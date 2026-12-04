@@ -1,6 +1,6 @@
 import pytest
 
-from lodestar.ai.retrieval import search_text
+from lodestar.ai.retrieval import bank_search_text, search_text
 
 
 @pytest.mark.parametrize(
@@ -45,3 +45,36 @@ def test_account_words_are_left_out_of_the_search(message: str, expected: str) -
 
 def test_a_message_of_only_an_account_keeps_its_text() -> None:
     assert search_text("contanti 50", ACCOUNTS) == "contanti 50"
+
+
+CARD_DETAILS = (
+    "Effettuato Il 16/11/2026 Alle Ore 2015 Mediante La Carta 5167 Xxxx Xxxx Xx01"
+    " Presso Trattoria Da Nello Bologna"
+)
+
+
+@pytest.mark.parametrize(
+    ("note", "details", "expected"),
+    [
+        # A card payment: the merchant, once, without card number, date and time.
+        ("Trattoria Da Nello Bologna", CARD_DETAILS, "Trattoria Da Nello Bologna"),
+        # A generic operation: what the details say it was for.
+        ("Pagamento Effettuato Su Pos Estero", "Www.libreria-online.eu", "libreria-online.eu"),
+        (
+            "Addebito Diretto Sdd",
+            "Addebito SDD Luce e Gas Felsina Fattura 2026/0000123",
+            "Luce e Gas Felsina Fattura",
+        ),
+        (
+            "Bonifico Da Voi Disposto",
+            "Bonifico disposto a favore di PROPRIETARIO FAKE Affitto novembre via Saragozza",
+            "PROPRIETARIO FAKE Affitto novembre via Saragozza",
+        ),
+        # No details: the operation itself.
+        ("Stipendio O Pensione", None, "Stipendio O Pensione"),
+    ],
+)
+def test_a_bank_line_is_searched_by_what_it_was_for(
+    note: str, details: str | None, expected: str
+) -> None:
+    assert bank_search_text(note, details) == expected
