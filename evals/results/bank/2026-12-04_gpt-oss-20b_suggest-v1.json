@@ -4,9 +4,9 @@
   "prompt_version": "suggest-v1",
   "cases": 36,
   "metrics": {
-    "category_accuracy": 0.9444444444444444,
-    "subcategory_accuracy": 0.8611111111111112,
+    "category_accuracy": 0.9722222222222222,
+    "subcategory_accuracy": 0.8888888888888888,
     "suggested_rate": 1.0,
-    "seconds_per_case": 1.3275011083331063
+    "seconds_per_case": 1.2631976916664927
   }
 }
