@@ -44,6 +44,11 @@ class ColumnMap:
     hint: str | None = None  # the bank's own category: a hint for the suggestion (#137)
     skip: Mapping[str, frozenset[str]] = field(default_factory=dict)  # column → values to skip
     skip_reason: str = "notBooked"
+    booked: tuple[str, str] | None = None  # (column, value): any other value is not booked yet
+    # (column, starts): investment movements, set aside until they are drafted as trades (#139)
+    securities: tuple[str, tuple[str, ...]] | None = None
+    balance_label: str | None = None  # the preamble cell with the final balance, "Saldo Finale"
+    period_end: str | None = None  # a pattern for the period's last day in the preamble
 
 
 INTESA = ColumnMap(
@@ -67,7 +72,43 @@ INTESA = ColumnMap(
     skip={"Contabilizzazione": frozenset({"NO"})},  # not booked yet: amount or date may change
 )
 
-FORMATS: tuple[ColumnMap, ...] = (INTESA,)
+FINECO = ColumnMap(
+    name="fineco",
+    label="Fineco",
+    header=(
+        "Data_Operazione",
+        "Data_Valuta",
+        "Entrate",
+        "Uscite",
+        "Descrizione",
+        "Descrizione_Completa",
+        "Stato",
+    ),  # fmt: skip
+    date="Data_Operazione",
+    note="Descrizione",
+    money_in="Entrate",
+    money_out="Uscite",
+    details="Descrizione_Completa",
+    booked=("Stato", "Contabilizzato"),
+    # The current account's own stamp duty ("Imposta bollo conto corrente") is a bank cost,
+    # drafted like any fee (the user's decision, 04/12/2026); the securities account's is not.
+    securities=(
+        "Descrizione",
+        (
+            "Compravendita Titoli",
+            "Stacco Cedole",
+            "Ritenuta su Cedole",
+            "Imposta bollo dossier titoli",
+            "Rimborso Titoli",
+            "Dividendi",
+            "Ritenuta su Dividendi",
+        ),
+    ),
+    balance_label="Saldo Finale",
+    period_end=r"\bAl:\s*(\d{1,2}/\d{1,2}/\d{4})",
+)
+
+FORMATS: tuple[ColumnMap, ...] = (INTESA, FINECO)
 
 
 @dataclass(frozen=True)
@@ -101,14 +142,24 @@ class BankLine:
 @dataclass(frozen=True)
 class Skipped:
     row: int
-    reason: str  # notBooked · zeroAmount · badDate · badAmount · inLedger · inInbox (i18n keys)
+    # notBooked · zeroAmount · badDate · badAmount · securities · inLedger · inInbox (i18n keys)
+    reason: str
     ref: int | None = None  # inLedger: the ledger line; inInbox: the draft
+
+
+@dataclass(frozen=True)
+class FinalBalance:
+    """The balance the bank states at the end of the export's period (#138)."""
+
+    day: dt.date
+    amount: Decimal  # signed: an overdraft is negative
 
 
 @dataclass(frozen=True)
 class Statement:
     lines: list[BankLine]
     skipped: list[Skipped]
+    final_balance: FinalBalance | None = None
 
 
 def _filled(value: Cell) -> bool:
@@ -191,8 +242,34 @@ def _signed(cells: Mapping[str, Cell], fmt: ColumnMap) -> Decimal | None:
     return -abs(amount) if amount is not None else None
 
 
+def _final_balance(preamble: Sequence[Row], fmt: ColumnMap) -> FinalBalance | None:
+    """The final balance and the period's last day, both written in the preamble's text."""
+    if fmt.balance_label is None or fmt.period_end is None:
+        return None
+    texts = [_text(c) for row in preamble for c in row if isinstance(c, str)]
+    amount = day = None
+    for text in texts:
+        if text.startswith(fmt.balance_label):
+            value = text.removeprefix(fmt.balance_label).lstrip(" :").replace("−", "-")
+            negative = value.startswith("-")
+            money = _money(value.lstrip("-"))
+            amount = -money if negative and money is not None else money
+        if (match := re.search(fmt.period_end, text)) is not None:
+            day = _date(match[1])
+    return FinalBalance(day, amount) if amount is not None and day is not None else None
+
+
+def _is_securities(cells: Mapping[str, Cell], fmt: ColumnMap) -> bool:
+    if fmt.securities is None:
+        return False
+    column, starts = fmt.securities
+    text = _text(cells.get(column)).lower()
+    return any(text.startswith(start.lower()) for start in starts)
+
+
 def read_statement(rows: Sequence[Row], fmt: ColumnMap, account: str) -> Statement:
-    """Every movement below the header, as lines of `account`, and the rows skipped and why."""
+    """Every movement below the header, as lines of `account`, the rows skipped and why, and
+    the final balance when the bank states one."""
     index = find_header(rows)
     if index is None:
         return Statement([], [])
@@ -205,6 +282,12 @@ def read_statement(rows: Sequence[Row], fmt: ColumnMap, account: str) -> Stateme
         cells = {title: row[i] for i, title in enumerate(titles) if title and i < len(row)}
         if any(_text(cells.get(column)) in values for column, values in fmt.skip.items()):
             skipped.append(Skipped(offset, fmt.skip_reason))
+            continue
+        if fmt.booked is not None and _text(cells.get(fmt.booked[0])) != fmt.booked[1]:
+            skipped.append(Skipped(offset, "notBooked"))
+            continue
+        if _is_securities(cells, fmt):  # drafted as trades in a later slice (#139)
+            skipped.append(Skipped(offset, "securities"))
             continue
         day = _date(cells.get(fmt.date))
         if day is None:
@@ -230,7 +313,7 @@ def read_statement(rows: Sequence[Row], fmt: ColumnMap, account: str) -> Stateme
                 hint=_text(cells.get(fmt.hint)) or None if fmt.hint else None,
             )
         )
-    return Statement(lines, skipped)
+    return Statement(lines, skipped, _final_balance(rows[:index], fmt))
 
 
 @dataclass(frozen=True)

@@ -3,11 +3,15 @@
 import datetime as dt
 from decimal import Decimal
 
+import pytest
+
 from lodestar.domain.bank_formats import (
+    FINECO,
     FORMATS,
     INTESA,
     BankLine,
     ColumnMap,
+    FinalBalance,
     Skipped,
     find_header,
     read_statement,
@@ -229,3 +233,95 @@ def test_a_format_without_a_hint_column_gives_none() -> None:
     rows = [("Data", "Nota", "Importo"), (dt.datetime(2026, 11, 3), "Coop", -5.0)]
     [line] = read_statement(rows, plain, ACCOUNT).lines
     assert line.hint is None
+
+
+# Fineco (#138): money in and out in two columns, investment movements set aside.
+
+FINECO_HEADER = ("Data_Operazione", "Data_Valuta", "Entrate", "Uscite", "Descrizione",
+                 "Descrizione_Completa", "Stato")  # fmt: skip
+BROKER = "Broker Orsa"
+
+
+def fineco(*rows: tuple[object, ...]) -> list[tuple[object, ...]]:
+    preamble: list[tuple[object, ...]] = [
+        ("Conto Corrente: 0000001",),
+        ("Intestazione Conto Corrente: ROSSI MARIO",),
+        ("Periodo Dal: 01/10/2026 Al: 20/11/2026",),
+        (None,),
+        ("Saldo Finale: 2.346,80",),
+        ("Nota: Il saldo finale del periodo temporale selezionato considera solo i movimenti",),
+        ("Risultati Ricerca",),
+    ]
+    return [*preamble, FINECO_HEADER, *rows]
+
+
+def frow(
+    day: int, amount: float, kind: str, full: str = "", state: str = "Contabilizzato"
+) -> tuple[object, ...]:
+    on = dt.datetime(2026, 11, day)
+    money_in, money_out = (amount, None) if amount > 0 else (None, amount)
+    return (on, on, money_in, money_out, kind, full or f"{kind} completa", state)
+
+
+def test_a_fineco_export_is_recognised_and_read_from_two_money_columns() -> None:
+    rows = fineco(
+        frow(3, 650.0, "Bonifico Istantaneo", "Causale: Versamento mensile"),
+        frow(5, -12.5, "Pagamento Visa Debit", "Pagamento Visa Debit Libreria Rossi"),
+    )
+    assert recognise(rows) == FINECO
+    assert FINECO in FORMATS
+    result = read_statement(rows, FINECO, BROKER)
+    assert [
+        (line.day.day, line.amount, line.from_account, line.to_account, line.note)
+        for line in result.lines
+    ] == [
+        (3, Decimal("650.00"), None, BROKER, "Bonifico Istantaneo"),
+        (5, Decimal("12.50"), BROKER, None, "Pagamento Visa Debit"),
+    ]
+    assert result.lines[0].details == "Causale: Versamento mensile"
+    assert result.lines[0].hint is None  # Fineco has no category of its own
+
+
+def test_a_fineco_row_not_yet_booked_is_skipped() -> None:
+    rows = fineco(frow(5, -12.5, "Pagamento Visa Debit", state="Non Contabilizzato"))
+    assert read_statement(rows, FINECO, BROKER).skipped == [Skipped(9, "notBooked")]
+
+
+@pytest.mark.parametrize(
+    ("amount", "kind"),
+    [
+        (-362.4, "Compravendita Titoli"),  # a purchase
+        (1010.0, "Compravendita Titoli"),  # a sale
+        (31.25, "Stacco Cedole Italia"),
+        (12.0, "Stacco Cedole Estero"),
+        (-3.91, "Ritenuta su Cedole"),
+        (-4.0, "Imposta bollo dossier titoli"),
+        (2500.0, "Rimborso Titoli"),
+        (8.4, "Dividendi"),
+        (-2.1, "Ritenuta su Dividendi"),
+    ],
+)
+def test_investment_movements_are_set_aside(amount: float, kind: str) -> None:
+    result = read_statement(fineco(frow(9, amount, kind)), FINECO, BROKER)
+    assert result.lines == []
+    assert result.skipped == [Skipped(9, "securities")]
+
+
+def test_the_current_account_s_stamp_duty_is_an_ordinary_line() -> None:
+    """The user's decision (04/12/2026): a bank cost like any other fee, drafted."""
+    result = read_statement(fineco(frow(1, -8.55, "Imposta bollo conto corrente")), FINECO, BROKER)
+    assert [line.note for line in result.lines] == ["Imposta bollo conto corrente"]
+
+
+def test_the_final_balance_is_read_from_the_preamble_with_the_period_s_end() -> None:
+    result = read_statement(fineco(), FINECO, BROKER)
+    assert result.final_balance == FinalBalance(dt.date(2026, 11, 20), Decimal("2346.80"))
+
+
+def test_a_negative_final_balance_and_a_format_without_one() -> None:
+    rows = fineco()
+    rows[4] = ("Saldo Finale: -12,30",)
+    assert read_statement(rows, FINECO, BROKER).final_balance == FinalBalance(
+        dt.date(2026, 11, 20), Decimal("-12.30")
+    )
+    assert read_statement(intesa(), INTESA, ACCOUNT).final_balance is None
