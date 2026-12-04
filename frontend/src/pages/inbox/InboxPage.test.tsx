@@ -283,3 +283,22 @@ it("approving an import shows what was approved and what stays", async () => {
     ),
   ).toBe(true);
 });
+
+// Category suggestions (issue #137)
+
+it("a line still being categorised says so, and its import counts it", async () => {
+  mockApi({
+    "/api/drafts": [
+      imported(5, "🥦 Spesa"),
+      { ...imported(6, ""), categorising: true },
+      { ...imported(7, ""), categorising: true },
+    ],
+    "/api/bank-imports": [{ ...IMPORT, pending: 3 }],
+  });
+  renderPage(<InboxPage />, "/inbox");
+  const group = await screen.findByRole("region", { name: /lista_operazioni\.xlsx/ });
+  expect(nbsp(group.textContent)).toContain("2 in categorizzazione");
+  const [, waiting] = within(group).getAllByRole("article") as [HTMLElement, HTMLElement];
+  expect(waiting.textContent).toContain("Categoria in arrivo…");
+  expect(waiting.textContent).not.toContain("Scegli la categoria");
+});

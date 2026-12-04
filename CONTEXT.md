@@ -97,6 +97,10 @@ _Avoid_: initial import (that is the one-time seeding from the Sheet), sync
 How one bank lays out its export, written as a column map: the header that identifies it, the date column, the amount (one signed column, or money in and money out), the note and details, and the values that make a row one to skip. Read by code; the LLM never reads amounts (ADR 0024).
 _Avoid_: parser, template
 
+**Category suggestion** (_Categoria suggerita_):
+The category and subcategory the local LLM proposes for an imported bank line, from the bank's description, the bank's own category as a hint and the most similar past lines. Suggested in the background after the upload; until then the line is “in categorizzazione”. Validated in code and only ever a draft version: the user approves or changes it, and a user's edit made first wins (ADR 0025).
+_Avoid_: auto-categorisation, rule
+
 **Possible duplicate** (_Possibile duplicato_):
 A draft whose line resembles an existing transaction (same account and amount, close date) and needs an explicit decision.
 

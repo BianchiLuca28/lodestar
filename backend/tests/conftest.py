@@ -1,9 +1,11 @@
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
+from typing import Any
 
 import pytest
 from fastapi import FastAPI
+from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 
 from lodestar.adapters.embeddings import HashingEmbedder
 from lodestar.config.loader import load_config
@@ -17,6 +19,13 @@ class NoPrices:
 
     def daily_closes(self, symbol: str, start: date, end: date) -> list[tuple[date, Decimal]]:
         return []
+
+
+class ModelOff(GenericFakeChatModel):
+    """Tests never reach a model server: the chat model is off unless a test scripts one."""
+
+    def invoke(self, input: Any, *args: Any, **kwargs: Any) -> Any:  # noqa: A002
+        raise ConnectionError("no model server in tests")
 
 
 EXAMPLE = Path(__file__).parents[2] / "config.example"
@@ -41,4 +50,5 @@ def app(example_config: AppConfig, settings: Settings) -> FastAPI:
         settings,
         HashingEmbedder(),
         {"yfinance": NoPrices(), "borsa_italiana": NoPrices()},
+        chat=ModelOff(messages=iter([])),
     )

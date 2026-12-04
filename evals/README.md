@@ -4,6 +4,8 @@ The eval set is the backbone of every AI change (design §6.5).
 
 ```
 datasets/parsing/cases.jsonl   synthetic cases for the fake persona (config.example/)
+datasets/bank/cases.jsonl      synthetic bank-statement lines for the fake persona (#137)
+results/bank/                  one JSON per bank-line run
 results/                       one JSON per run: <date>_<model>_<prompt-version>.json
 data/private/                  git-ignored: cases built from your real ledger
 results/private/               git-ignored: results on private cases
@@ -38,3 +40,20 @@ Optional fields: `trip` (the trip tag; the case runs with trip mode on, as the a
 - Metrics: line count accuracy, exact match per field, category accuracy, amount accuracy, `note_loose` (same words ignoring case and accents) and `seconds_per_case`.
 - Without `--live` the predictor is the scripted fake, so scores are 1.000. Results from the fake (`*_fake_*.json`) are git-ignored; commit results from real models to keep the history.
 - CI runs the runner with the fake predictor through `pytest` (`backend/tests/unit/test_eval_runner.py`).
+
+## Bank lines (#137)
+
+The category suggestion for imported bank lines has its own set: `datasets/bank/cases.jsonl`, 36 fake movements written in Intesa Sanpaolo's style, with the category and subcategory the fake persona gives them.
+
+```json
+{"id": "coop-known", "note": "Coop Bologna Saragozza", "details": "Effettuato Il 03/11/2026 Alle Ore 1842 Mediante La Carta 5167 Xxxx Xxxx Xx01 Presso Coop Bologna Saragozza",
+ "hint": "Generi alimentari e supermercato", "amount": "42.10", "direction": "out", "date": "2026-11-03",
+ "expected": {"category": "🥦 Spesa", "subcategory": "Supermercato"}}
+```
+
+`note`, `details` and `hint` are Intesa's “Operazione”, “Dettagli” and “Categoria”; `direction` is `out` (money out of the account) or `in`. The cases mix places the fake ledger already knows (the few-shot examples should decide), new places clear from their name or the bank's category, online payments, bills, transfers and money in, and six ambiguous ones where the name or the bank's category misleads and only the past lines can decide (a Coop that is a bookshop, SumUp and Satispay payments).
+
+- `make eval ARGS="--task bank"` runs the scripted fake (CI); `make eval ARGS="--task bank --live"` the real suggestion graph, with examples from the fake persona's ledger.
+- `--no-examples` switches off retrieval, `--no-hint` hides the bank's category, `--model NAME` tries another model, `--compare` adds a before/after against the last saved result.
+- Metrics: `category_accuracy`, `subcategory_accuracy` (category and subcategory both right), `suggested_rate` (lines given any category) and `seconds_per_case`.
+- There is no private set for this task: the fake cases follow the user's real spending mix without any of its rows.

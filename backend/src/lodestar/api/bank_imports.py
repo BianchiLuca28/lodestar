@@ -8,7 +8,7 @@ file's name come as query parameters. The file is read in memory and never store
 import datetime as dt
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, status
 from pydantic import BaseModel
 
 from lodestar.adapters import bank_xlsx
@@ -101,12 +101,14 @@ def _out(stored: StoredImport) -> BankImportOut:
 )
 async def import_statement(
     request: Request,
+    background: BackgroundTasks,
     config: Config,
     repo: Repo,
     account: Annotated[str, Query(min_length=1)],
     file_name: Annotated[str, Query(min_length=1, max_length=255)],
 ) -> BankImportOut:
-    """Read the statement and create one pending draft per movement, with the report."""
+    """Read the statement and create one pending draft per movement, with the report; their
+    categories are suggested in the background."""
     if account not in {a.name for a in config.accounts}:
         raise FieldError("error.unknownAccount", "account", f"unknown account {account!r}")
     content = await request.body()
@@ -122,7 +124,10 @@ async def import_statement(
     else:
         lines, skipped, to_check = [], statement.skipped, 0
     skipped = sorted(skipped, key=lambda s: s.row)
-    return _out(repo.record(account, workbook.format, file_name, lines, skipped, to_check))
+    stored = repo.record(account, workbook.format, file_name, lines, skipped, to_check)
+    # The report goes back at once; the model suggests categories afterwards (#137).
+    background.add_task(request.app.state.suggester.run)
+    return _out(stored)
 
 
 @router.get("")

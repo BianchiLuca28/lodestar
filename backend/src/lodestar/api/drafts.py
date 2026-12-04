@@ -6,7 +6,7 @@ from typing import Annotated, Literal, cast
 from fastapi import APIRouter, Depends, Request, status
 from pydantic import BaseModel
 
-from lodestar.adapters.db.drafts_repo import DraftRepository, StoredDraft
+from lodestar.adapters.db.drafts_repo import QUEUED, DraftRepository, StoredDraft
 from lodestar.api.transactions import ERRORS, Cat, TransactionIn
 from lodestar.domain.drafts import possible_duplicates
 from lodestar.domain.ledger import Catalog, LineInput, validate_line
@@ -45,6 +45,7 @@ class DraftOut(BaseModel):
     created_at: dt.datetime
     decided_at: dt.datetime | None
     bank_import_id: int | None = None  # the statement it was read from (#134)
+    categorising: bool = False  # the model has yet to suggest its category (#137)
     lines: list[DraftLineOut]
 
 
@@ -88,6 +89,7 @@ def _out(stored: StoredDraft, repo: DraftRepository) -> DraftOut:
         created_at=d.created_at,
         decided_at=d.decided_at,
         bank_import_id=d.bank_import_id,
+        categorising=pending and d.suggestion == QUEUED,
         lines=[
             DraftLineOut(
                 **_line_in(line).model_dump(),

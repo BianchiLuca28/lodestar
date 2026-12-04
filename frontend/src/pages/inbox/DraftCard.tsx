@@ -98,11 +98,16 @@ export function DraftCard({
               </span>
               <span className="w-48 truncate">{accounts(line)}</span>
               <span className="flex-1 truncate">
-                {line.category === "" && (
-                  <span className="mr-1 rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-800">
-                    {t("inbox.chooseCategory")}
-                  </span>
-                )}
+                {line.category === "" &&
+                  (draft.categorising ? (
+                    <span className="mr-1 rounded bg-sky-100 px-2 py-0.5 text-xs text-sky-800">
+                      {t("inbox.categorising")}
+                    </span>
+                  ) : (
+                    <span className="mr-1 rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-800">
+                      {t("inbox.chooseCategory")}
+                    </span>
+                  ))}
                 {line.category}
                 {line.subcategory && ` · ${line.subcategory}`}
                 {line.note && <span className="text-gray-500"> — {line.note}</span>}

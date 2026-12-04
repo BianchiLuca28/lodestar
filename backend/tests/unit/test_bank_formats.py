@@ -54,9 +54,9 @@ def test_money_out_is_an_expense_and_money_in_an_income() -> None:
     )
     assert result.lines == [
         BankLine(5, dt.date(2026, 11, 12), Decimal("61.27"), ACCOUNT, None, "Coop Bologna",
-                 "Dettagli di Coop Bologna"),
+                 "Dettagli di Coop Bologna", "Altre uscite"),
         BankLine(6, dt.date(2026, 10, 27), Decimal("2150.00"), None, ACCOUNT,
-                 "Stipendio O Pensione", "Dettagli di Stipendio O Pensione"),
+                 "Stipendio O Pensione", "Dettagli di Stipendio O Pensione", "Altre uscite"),
     ]  # fmt: skip
     assert result.skipped == []
 
@@ -212,3 +212,20 @@ def test_the_ledger_comes_before_the_inbox() -> None:
 def test_a_new_movement_is_drafted_and_not_to_check() -> None:
     result = reconcile([bank("61.27")], [known(1, "5.00")], [], ACCOUNT)
     assert (result.new, result.to_check, result.skipped) == ([bank("61.27")], 0, [])
+
+
+def test_the_bank_s_own_category_is_kept_as_a_hint() -> None:
+    """Intesa's "Categoria" helps the suggestion (#137); it is never the ledger category."""
+    [line] = read_statement(
+        intesa(row(dt.datetime(2026, 11, 12), "Coop Bologna", -61.27)), INTESA, ACCOUNT
+    ).lines
+    assert line.hint == "Altre uscite"
+    assert line.to_line().category == ""
+
+
+def test_a_format_without_a_hint_column_gives_none() -> None:
+    plain = ColumnMap(name="plain", label="Plain", header=("Data", "Nota", "Importo"),
+                      date="Data", note="Nota", amount="Importo")  # fmt: skip
+    rows = [("Data", "Nota", "Importo"), (dt.datetime(2026, 11, 3), "Coop", -5.0)]
+    [line] = read_statement(rows, plain, ACCOUNT).lines
+    assert line.hint is None

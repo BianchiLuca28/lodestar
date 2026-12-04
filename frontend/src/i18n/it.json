@@ -159,6 +159,7 @@
     },
     "reviewNote": "Da controllare: il modello non è riuscito a proporre righe valide.",
     "chooseCategory": "Scegli la categoria",
+    "categorising": "Categoria in arrivo…",
     "import": {
       "title": "Importa estratto conto",
       "account": "Conto",
@@ -205,7 +206,9 @@
       "duplicate_one": "{{count}} possibile duplicato",
       "duplicate_other": "{{count}} possibili duplicati",
       "invalid_one": "{{count}} non valida",
-      "invalid_other": "{{count}} non valide"
+      "invalid_other": "{{count}} non valide",
+      "categorising_one": "{{count}} in categorizzazione",
+      "categorising_other": "{{count}} in categorizzazione"
     }
   },
   "panoramica": {

@@ -26,7 +26,7 @@ TABLES = {
     "prices",
     "bank_imports",
 }
-HEAD = "0019"
+HEAD = "0020"
 
 
 def tables(db: Path) -> set[str]:
@@ -272,3 +272,37 @@ def test_0019_drafts_belong_to_a_bank_import(tmp_path: Path) -> None:
         assert conn.execute("SELECT COUNT(*) FROM draft_versions").fetchone() == (1,)
     assert "bank_import_id" not in columns
     assert "bank_imports" not in tables(db)
+
+
+def test_0020_drafts_can_wait_for_a_category_suggestion(tmp_path: Path) -> None:
+    db = tmp_path / "lodestar.db"
+    upgrade_to(db, "0019")
+    # Drafts from before #137: (status, source, author of the current version)
+    drafts = [
+        ("pending", "bank_xlsx", "ai"),  # imported, untouched: gets a suggestion
+        ("pending", "bank_xlsx", "user"),  # imported, edited by the user: left alone
+        ("approved", "bank_xlsx", "ai"),  # decided
+        ("pending", "telegram", "ai"),  # not imported
+    ]
+    with sqlite3.connect(db) as conn:
+        conn.execute("PRAGMA foreign_keys=ON")
+        for number, (status, source, author) in enumerate(drafts, start=1):
+            conn.execute(
+                "INSERT INTO drafts (id, status, version, source, created_at)"
+                " VALUES (?, ?, 1, ?, '2026-11-30 10:00:00')",
+                (number, status, source),
+            )
+            conn.execute(
+                "INSERT INTO draft_versions (draft_id, version, lines, author, created_at)"
+                " VALUES (?, 1, '[]', ?, '2026-11-30 10:00:00')",
+                (number, author),
+            )
+    migrate(db)
+    with sqlite3.connect(db) as conn:
+        rows = conn.execute("SELECT id, suggestion, bank_category FROM drafts").fetchall()
+    assert rows == [(1, "queued", None), (2, None, None), (3, None, None), (4, None, None)]
+    downgrade_to(db, "0019")
+    with sqlite3.connect(db) as conn:
+        columns = {row[1] for row in conn.execute("PRAGMA table_info(drafts)")}
+        assert conn.execute("SELECT COUNT(*) FROM draft_versions").fetchone() == (4,)
+    assert not {"suggestion", "bank_category"} & columns

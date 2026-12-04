@@ -22,3 +22,10 @@ class ProposedLine(BaseModel):
 
 class Extraction(BaseModel):
     lines: list[ProposedLine]
+
+
+class CategoryPick(BaseModel):
+    """A suggested category for an imported bank line (#137); null when nothing fits."""
+
+    category: str | None
+    subcategory: str | None = None

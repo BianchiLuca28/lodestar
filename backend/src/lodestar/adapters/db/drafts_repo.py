@@ -2,7 +2,7 @@
 
 import json
 from collections.abc import Sequence
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any
@@ -16,6 +16,8 @@ from lodestar.domain.drafts import DUPLICATE_WINDOW, Existing, ensure_pending
 from lodestar.domain.errors import NotFound
 from lodestar.domain.ledger import Catalog, LineInput, validate_line
 from lodestar.domain.money import from_cents
+
+QUEUED = "queued"  # drafts.suggestion: the model has yet to suggest a category (#137)
 
 
 def dump_lines(lines: Sequence[LineInput]) -> str:
@@ -147,6 +149,8 @@ class DraftRepository:
             draft = self._pending(session, draft_id)
             draft.version += 1
             draft.review_note = review_note
+            if author == "user":
+                draft.suggestion = None  # the user's choice wins over a suggestion to come
             if resend:
                 draft.telegram_sent_at = None
             session.add(
@@ -173,13 +177,76 @@ class DraftRepository:
                 validate_line(line, catalog)
             session.add_all([new_row(line, draft.source) for line in lines])
             draft.status, draft.decided_at = "approved", datetime.now(UTC)
+            draft.suggestion = None
             return self._save(session, draft)
 
     def reject(self, draft_id: int) -> StoredDraft:
         with Session(self._engine) as session:
             draft = self._pending(session, draft_id)
             draft.status, draft.decided_at = "rejected", datetime.now(UTC)
+            draft.suggestion = None
             return self._save(session, draft)
+
+    def queued(self) -> list[StoredDraft]:
+        """Pending drafts waiting for a category suggestion, in import order (#137)."""
+        query = (
+            select(Draft)
+            .where(Draft.status == "pending", Draft.suggestion == QUEUED)
+            .order_by(col(Draft.id))
+        )
+        with Session(self._engine) as session:
+            return [self._stored(session, d) for d in session.exec(query).all()]
+
+    def apply_suggestion(
+        self,
+        draft_id: int,
+        seen_version: int,
+        category: str,
+        subcategory: str | None,
+        review_note: str | None,
+    ) -> bool:
+        """The suggestion, as a new AI version of the lines still without a category, and the
+        draft leaves the queue. Only for a draft still pending, still queued and still at the
+        version the model saw: a user's edit or decision meanwhile wins."""
+        with Session(self._engine) as session:
+            draft = session.get(Draft, draft_id)
+            if draft is None or draft.status != "pending" or draft.suggestion != QUEUED:
+                return False
+            draft.suggestion = None
+            if draft.version != seen_version:
+                session.add(draft)
+                session.commit()
+                return False
+            draft.review_note = review_note
+            if category:
+                lines = [
+                    replace(line, category=category, subcategory=subcategory)
+                    if not line.category
+                    else line
+                    for line in self._versions(session, draft_id)[-1].lines
+                ]
+                draft.version += 1
+                session.add(
+                    DraftVersion(
+                        draft_id=draft_id,
+                        version=draft.version,
+                        lines=dump_lines(lines),
+                        author="ai",
+                        created_at=datetime.now(UTC),
+                    )
+                )
+            session.add(draft)
+            session.commit()
+            return True
+
+    def wait_for_model(self, draft_ids: Sequence[int], note: str) -> None:
+        """The model did not answer: these drafts stay queued, and say why they wait."""
+        with Session(self._engine) as session:
+            for draft in session.exec(select(Draft).where(col(Draft.id).in_(draft_ids))).all():
+                if draft.status == "pending" and draft.suggestion == QUEUED:
+                    draft.review_note = note
+                    session.add(draft)
+            session.commit()
 
     def unsent_telegram(self) -> list[StoredDraft]:
         """Pending drafts from Telegram not yet sent back with buttons, oldest first."""
