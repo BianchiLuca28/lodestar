@@ -6,6 +6,7 @@ file's name come as query parameters. The file is read in memory and never store
 """
 
 import datetime as dt
+from decimal import Decimal
 from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, status
@@ -16,7 +17,7 @@ from lodestar.adapters.db.bank_imports_repo import BankImportRepository, StoredI
 from lodestar.adapters.db.drafts_repo import DraftRepository
 from lodestar.api.balances import Config
 from lodestar.api.transactions import ERRORS, Cat
-from lodestar.domain.bank_formats import FORMATS, read_statement, reconcile
+from lodestar.domain.bank_formats import FORMATS, FinalBalance, read_statement, reconcile
 from lodestar.domain.drafts import held_back, possible_duplicates
 from lodestar.domain.errors import DomainError, FieldError
 from lodestar.jobs.parse_inbound import safe_sync
@@ -28,8 +29,15 @@ MAX_BYTES = 10 * 1024 * 1024  # a year of movements is well under 1 MB
 
 class SkippedOut(BaseModel):
     row: int  # as the spreadsheet numbers it
-    reason: str  # notBooked · zeroAmount · badDate · badAmount · inLedger · inInbox
+    reason: str  # notBooked · zeroAmount · badDate · badAmount · securities · inLedger · inInbox
     ref: int | None = None  # inLedger: the ledger line's id; inInbox: the draft's
+
+
+class FinalBalanceOut(BaseModel):
+    """The balance the bank states at the end of the export's period (#138)."""
+
+    date: dt.date
+    amount: Decimal  # signed
 
 
 class BankImportOut(BaseModel):
@@ -42,6 +50,7 @@ class BankImportOut(BaseModel):
     drafts_created: int
     to_check: int  # new drafts near a ledger line, flagged "possibile duplicato"
     skipped: list[SkippedOut]
+    final_balance: FinalBalanceOut | None = None  # Fineco states one; offered as a balance check
 
 
 class PendingImportOut(BaseModel):
@@ -73,7 +82,7 @@ def get_repo(request: Request) -> BankImportRepository:
 Repo = Annotated[BankImportRepository, Depends(get_repo)]
 
 
-def _out(stored: StoredImport) -> BankImportOut:
+def _out(stored: StoredImport, final: FinalBalance | None = None) -> BankImportOut:
     return BankImportOut(
         id=stored.id,
         account=stored.account,
@@ -84,6 +93,7 @@ def _out(stored: StoredImport) -> BankImportOut:
         drafts_created=stored.drafts_created,
         to_check=stored.to_check,
         skipped=[SkippedOut(row=s.row, reason=s.reason, ref=s.ref) for s in stored.skipped],
+        final_balance=FinalBalanceOut(date=final.day, amount=final.amount) if final else None,
     )
 
 
@@ -127,7 +137,7 @@ async def import_statement(
     stored = repo.record(account, workbook.format, file_name, lines, skipped, to_check)
     # The report goes back at once; the model suggests categories afterwards (#137).
     background.add_task(request.app.state.suggester.run)
-    return _out(stored)
+    return _out(stored, statement.final_balance)
 
 
 @router.get("")
