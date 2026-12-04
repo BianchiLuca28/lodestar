@@ -18,6 +18,14 @@ def upgrade() -> None:
     # Native ADD COLUMN, never a table rebuild: draft_versions rows reference drafts (see 0019).
     op.add_column("drafts", sa.Column("suggestion", sa.String, nullable=True))  # "queued"
     op.add_column("drafts", sa.Column("bank_category", sa.String, nullable=True))
+    # Lines imported before #137 and still untouched get a suggestion too: re-uploading the file
+    # would not draft them again (they are already in the Inbox). Their bank category is unknown.
+    op.execute(
+        "UPDATE drafts SET suggestion = 'queued'"
+        " WHERE status = 'pending' AND source = 'bank_xlsx'"
+        " AND (SELECT author FROM draft_versions v"
+        "      WHERE v.draft_id = drafts.id AND v.version = drafts.version) = 'ai'"
+    )
 
 
 def downgrade() -> None:
