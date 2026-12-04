@@ -163,6 +163,9 @@ class Draft(SQLModel, table=True):
     # The statement it was read from (#134); bank drafts are never sent to Telegram.
     # No foreign key: migration 0019 adds the column without rebuilding drafts.
     bank_import_id: int | None = Field(default=None, index=True)
+    # "queued" while the model has yet to suggest a category (#137); None otherwise.
+    suggestion: str | None = None
+    bank_category: str | None = None  # the bank's own category, a hint for the suggestion
 
 
 class DraftVersion(SQLModel, table=True):
