@@ -7,7 +7,7 @@ from datetime import UTC, date, datetime
 from sqlalchemy import Engine, and_, func, or_
 from sqlmodel import Session, col, select
 
-from lodestar.adapters.db.drafts_repo import dump_lines, load_lines
+from lodestar.adapters.db.drafts_repo import QUEUED, dump_lines, load_lines
 from lodestar.adapters.db.tables import BankImport, Draft, DraftVersion, Transaction
 from lodestar.domain.bank_formats import BankLine, ColumnMap, Known, Skipped
 from lodestar.domain.drafts import DUPLICATE_WINDOW
@@ -122,6 +122,8 @@ class BankImportRepository:
                     source=SOURCE,
                     origin_text=bank_line.details or bank_line.note,
                     bank_import_id=batch.id,
+                    suggestion=QUEUED,  # the model suggests its category in the background
+                    bank_category=bank_line.hint,
                     created_at=now,
                 )
                 session.add(draft)

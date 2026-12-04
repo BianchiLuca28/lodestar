@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 
 from apscheduler.schedulers.background import BackgroundScheduler
 from fastapi import FastAPI
+from langchain_core.language_models import BaseChatModel
 
 from lodestar.adapters.backup_folder import backup_folder, backup_if_due
 from lodestar.adapters.db.drafts_repo import DraftRepository
@@ -46,6 +47,7 @@ from lodestar.domain.ports import PriceProvider
 from lodestar.domain.prices import MARKET_CLOSED_AT
 from lodestar.jobs.parse_inbound import parse_pending, safe_sync
 from lodestar.jobs.prices import refresh_prices
+from lodestar.jobs.suggest_categories import CategorySuggester
 from lodestar.jobs.telegram_commands import announce_expired, handle_commands
 from lodestar.jobs.telegram_drafts import (
     answer_replies_to_decided,
@@ -61,6 +63,7 @@ def create_app(
     settings: Settings | None = None,
     embedder: Embedder | None = None,
     price_providers: Mapping[str, PriceProvider] | None = None,
+    chat: BaseChatModel | None = None,
 ) -> FastAPI:
     # An invalid config raises ConfigError here, so the app never starts half-configured.
     app_config = app_config or load_config(Settings.config_dir())
@@ -78,6 +81,8 @@ def create_app(
     examples = ExampleIndex(
         db, embedder or OpenAICompatEmbedder(settings.llm_base_url, embed_model), embed_model
     )
+    # The parse model reads Telegram messages and suggests imported lines' categories.
+    parser = chat or chat_model(settings.llm_base_url, app_config.settings.models.parse)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -117,12 +122,21 @@ def create_app(
             max_instances=1,
             id="examples",
         )
+        # Imported bank lines still waiting for a category: after a restart, or once the model
+        # is back (#137). An upload also starts a run at once.
+        scheduler.add_job(
+            app.state.suggester.run,
+            "interval",
+            minutes=10,
+            next_run_time=datetime.now(UTC),
+            max_instances=1,
+            id="suggestions",
+        )
         if settings.telegram_enabled:
             assert settings.telegram_bot_token and settings.telegram_user_id is not None
             client = HttpTelegramClient(settings.telegram_bot_token)
             inbound = InboundRepository(app.state.engine)
             user_id = settings.telegram_user_id
-            parser = chat_model(settings.llm_base_url, app_config.settings.models.parse)
             ctx = ParseContext.from_config(app_config)
             drafts = DraftRepository(app.state.engine)
             trips = TripRepository(app.state.engine)
@@ -179,6 +193,15 @@ def create_app(
     app.state.db_path = db
     app.state.examples = examples
     app.state.engine = make_engine(db)
+
+    def suggest_context() -> ParseContext:
+        # The user's subcategory names as of now, as the Telegram parser sees them.
+        used = TransactionRepository(app.state.engine).used_subcategories()
+        return ParseContext.from_config(app.state.config).with_subcategories(used)
+
+    app.state.suggester = CategorySuggester(
+        DraftRepository(app.state.engine), parser, suggest_context, examples.nearest
+    )
     app.include_router(health.router)
     app.include_router(config.router)
     app.include_router(transactions.router)
