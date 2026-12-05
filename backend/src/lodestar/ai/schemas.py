@@ -2,6 +2,7 @@
 
 import datetime as dt
 from decimal import Decimal
+from typing import Literal
 
 from pydantic import BaseModel
 
@@ -29,3 +30,12 @@ class CategoryPick(BaseModel):
 
     category: str | None
     subcategory: str | None = None
+
+
+class ReceiptReading(BaseModel):
+    """What a receipt says (#140), copied from its OCR text: code turns it into values."""
+
+    merchant: str | None = None
+    date_text: str | None = None  # as printed: "15/11/26"; the date is resolved in code
+    total: str | None = None  # as printed: "42,10"; checked against the amounts in the text
+    payment: Literal["card", "cash"] | None = None  # only when the receipt says
