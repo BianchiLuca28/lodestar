@@ -24,6 +24,7 @@ portfolio:
     subcategories: { govt_bond: Bond, equity_etf: ETF, money_market_etf: ETF }
   trade_fees: { category: 🏦 Banca, subcategory: Commissioni } # counts as spending
   trade_taxes: { category: 🏦 Banca, subcategory: Imposte } # withheld on a sale; spending
+  trade_coupons: { category: 📊 Investimenti, subcategory: Cedole } # coupons received, net
 
 # Read only by the one-time spreadsheet import (XLSX loader).
 initial_import:
