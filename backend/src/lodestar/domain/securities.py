@@ -14,11 +14,14 @@ from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 
 from lodestar.domain.bank_formats import BankLine, Proposal, SecurityMovement, Skipped
-from lodestar.domain.trades import Category
+from lodestar.domain.coupons import Bond, bond_calendar, held_by_account
+from lodestar.domain.money import CENT
+from lodestar.domain.trades import Category, TradeSpec, trade_value
 
 SETTLEMENT_BEFORE = dt.timedelta(days=2)  # a debit dated a little before the trade
 SETTLEMENT_AFTER = dt.timedelta(days=7)  # the usual case: dated on the settlement day
 MATURITY_WINDOW = dt.timedelta(days=10)  # a redemption arrives a few days after maturity
+COUPON_WINDOW = dt.timedelta(days=7)  # credited on its date or a few days after
 REDEMPTION_PRICE = Decimal("100")
 QUANTITY = re.compile(r"\bQta(?:/Val\.\s*nom\.)?\s*([\d.,]+)", re.IGNORECASE)
 COUPON_KEY = re.compile(r"\bsu\s+(.+)$", re.IGNORECASE)  # "Ced.su 2.500,000 BTP-15NV32 2,5%"
@@ -58,6 +61,27 @@ class SecurityCategories:
 class SecurityPlan:
     lines: list[BankLine]  # to draft
     skipped: list[Skipped]  # already recorded as trades
+
+
+def signed_total(spec: TradeSpec, asset_class: str) -> Decimal:
+    """What a recorded trade moved on its account, as the bank shows it: a buy takes value,
+    accrued interest, fees and taxes out; a sale brings value and accrued in, less the rest."""
+    value = trade_value(spec.quantity, spec.price, asset_class) + spec.accrued_interest
+    costs = spec.fees + spec.taxes
+    return -(value + costs) if spec.side == "buy" else value - costs
+
+
+def coupon_lookup(bonds: Sequence[Bond], trades: Sequence[TradeSpec], account: str) -> CouponLookup:
+    """The bond calendar as of a coupon's day, for what `account` held then: the bond whose
+    coupon falls in the week before, gross within a cent, or None."""
+
+    def expected(day: dt.date, gross: Decimal) -> str | None:
+        held = held_by_account(t for t in trades if t.account == account and t.date <= day)
+        due = bond_calendar(bonds, held, day - COUPON_WINDOW).coupons
+        names = {c.name for c in due if c.date <= day and abs(c.gross - gross) <= CENT}
+        return names.pop() if len(names) == 1 else None
+
+    return expected
 
 
 def _norm(text: str) -> str:

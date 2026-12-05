@@ -5,13 +5,17 @@ import datetime as dt
 from decimal import Decimal
 
 from lodestar.domain.bank_formats import Proposal, SecurityMovement, Skipped
+from lodestar.domain.coupons import Bond
+from lodestar.domain.instruments import InstrumentSpec
 from lodestar.domain.securities import (
     KnownInstrument,
     RecordedTrade,
     SecurityCategories,
+    coupon_lookup,
     plan_securities,
+    signed_total,
 )
-from lodestar.domain.trades import Category
+from lodestar.domain.trades import Category, TradeSpec
 
 BROKER = "Broker Orsa"
 CATEGORIES = SecurityCategories(
@@ -190,3 +194,41 @@ def test_a_withholding_without_its_coupon_is_a_tax_expense() -> None:
         "🏦 Banca",
         "Imposte",
     )
+
+
+# What the import needs from the trades and the bond calendar
+
+
+def test_a_recorded_trade_s_total_is_signed_on_its_account() -> None:
+    buy = TradeSpec(day(2), 7, "buy", Decimal("1000"), Decimal("101"), BROKER,
+                    accrued_interest=Decimal("3.20"), fees=Decimal("2.95"))  # fmt: skip
+    sell = TradeSpec(day(2), 9, "sell", Decimal("3"), Decimal("120.80"), BROKER,
+                     fees=Decimal("2.95"), taxes=Decimal("1.10"))  # fmt: skip
+    assert signed_total(buy, "govt_bond") == Decimal("-1016.15")
+    assert signed_total(sell, "equity_etf") == Decimal("358.35")
+
+
+BOND_SPEC = InstrumentSpec(
+    ticker=None,
+    isin="IT0000000001",
+    name="BTP-15NV32 2,5%",
+    asset_class="govt_bond",
+    bucket="P3",
+    maturity=dt.date(2032, 11, 15),
+    coupon_kind="fixed",
+    coupon_rate=Decimal("0.025"),
+    coupon_dates=("05-15", "11-15"),
+)
+
+
+def test_the_coupon_lookup_finds_the_bond_held_on_the_account_on_that_day() -> None:
+    bonds = [Bond(7, BOND_SPEC, Decimal("0.125"))]
+    trades = [
+        TradeSpec(day(20, 10), 7, "buy", Decimal("2500"), Decimal("100"), BROKER),
+        TradeSpec(day(20, 10), 7, "buy", Decimal("4000"), Decimal("100"), "Banca Aurora"),
+        TradeSpec(day(17), 7, "buy", Decimal("1000"), Decimal("100"), BROKER),  # after the coupon
+    ]
+    lookup = coupon_lookup(bonds, trades, BROKER)
+    assert lookup(day(16), Decimal("31.25")) == "BTP-15NV32 2,5%"  # 2.500 × 2,5% ÷ 2, a day late
+    assert lookup(day(16), Decimal("81.25")) is None  # both accounts' nominal: not this one's
+    assert lookup(day(16, 12), Decimal("31.25")) is None  # no coupon due then
