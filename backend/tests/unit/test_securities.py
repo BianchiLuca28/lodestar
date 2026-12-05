@@ -132,7 +132,9 @@ def test_a_coupon_and_its_withholding_become_one_income_line_at_the_net_amount()
     gross = move(15, day(16), "31.25", "coupon", "Ced.su 2.500,000 BTP-15NV32 2,5%")
     tax = move(14, day(16), "-3.91", "couponTax", "Rit.ced.su 2.500,000 BTP-15NV32 2,5%")
     calendar = {(day(16), Decimal("31.25")): "BTP-15NV32 2,5%"}
-    [line] = plan(tax, gross, calendar=calendar).lines
+    result = plan(tax, gross, calendar=calendar)
+    assert result.skipped == [Skipped(14, "inNet")]  # counted in the report, not lost
+    [line] = result.lines
     assert (line.row, line.amount, line.from_account, line.to_account) == (
         15,
         Decimal("27.34"),

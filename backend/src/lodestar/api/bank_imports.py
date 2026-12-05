@@ -49,7 +49,7 @@ MAX_BYTES = 10 * 1024 * 1024  # a year of movements is well under 1 MB
 
 class SkippedOut(BaseModel):
     row: int  # as the spreadsheet numbers it
-    # notBooked · zeroAmount · badDate · badAmount · inLedger · inInbox · inTrades
+    # notBooked · zeroAmount · badDate · badAmount · inLedger · inInbox · inTrades · inNet
     reason: str
     ref: int | None = None  # inLedger: the ledger line's id; inInbox: the draft's; inTrades: trade
 

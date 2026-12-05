@@ -180,7 +180,8 @@
         "badAmount": "importo non leggibile",
         "inLedger": "già nel registro",
         "inInbox": "già in Inbox",
-        "inTrades": "già registrato come operazione"
+        "inTrades": "già registrato come operazione",
+        "inNet": "inclusa nell'importo netto della cedola"
       },
       "inLedger_one": "{{count}} già nel registro",
       "inLedger_other": "{{count}} già nel registro",
@@ -193,7 +194,9 @@
       "finalBalance": "Saldo finale secondo {{format}} al {{date}}: {{amount}}.",
       "checkBalance": "Verifica saldo",
       "inTrades_one": "{{count}} operazione già registrata",
-      "inTrades_other": "{{count}} operazioni già registrate"
+      "inTrades_other": "{{count}} operazioni già registrate",
+      "inNet_one": "{{count}} ritenuta inclusa nell'importo netto",
+      "inNet_other": "{{count}} ritenute incluse nell'importo netto"
     },
     "group": {
       "title": "{{file}} ({{format}})",
