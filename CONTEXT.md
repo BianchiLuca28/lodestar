@@ -90,7 +90,7 @@ Embeddings of past transactions' notes, searched to give the parser the 5 most s
 _Avoid_: memory, training data
 
 **Bank import** (_Importazione estratto conto_):
-An XLSX statement uploaded in the Inbox for one account: each movement not already recorded becomes a draft (source `bank_xlsx`) tied to the import, and a report says what was read and what was skipped and why (already in the ledger, already in the Inbox, not booked yet, a securities movement set aside for the trades import), with the bank's final balance when it states one, offered as a balance check. Already recorded means: the same account, amount and direction within ±2 days, in the ledger, in a pending draft, or in an imported draft the user rejected. Uploading the same file twice adds nothing. The file itself is not kept.
+An XLSX statement uploaded in the Inbox for one account: each movement not already recorded becomes a draft (source `bank_xlsx`) tied to the import, and a report says what was read and what was skipped and why (already in the ledger, already in the Inbox, not booked yet, already recorded as a trade), with the bank's final balance when it states one, offered as a balance check. Already recorded means: the same account, amount and direction within ±2 days, in the ledger, in a pending draft, or in an imported draft the user rejected. Uploading the same file twice adds nothing. The file itself is not kept.
 _Avoid_: initial import (that is the one-time seeding from the Sheet), sync
 
 **Bank format** (_Formato banca_):
@@ -100,6 +100,9 @@ _Avoid_: parser, template
 **Category suggestion** (_Categoria suggerita_):
 The category and subcategory the local LLM proposes for an imported bank line, from the bank's description, the bank's own category as a hint and the most similar past lines. Suggested in the background after the upload; until then the line is “in categorizzazione”. Validated in code and only ever a draft version: the user approves or changes it, and a user's edit made first wins (ADR 0025).
 _Avoid_: auto-categorisation, rule
+
+**Trade proposal** (_Operazione da registrare_):
+A draft from a broker's export for a purchase, sale or redemption no recorded trade accounts for. It is never approved as a plain line: the user records it as a **Trade** with the trade form, prefilled from the proposal (side, instrument, quantity; a redemption sells at 100), and the draft is approved with it. Coupons, dividends and the securities account's stamp duty are not proposals: they are drafted as ordinary lines with their category (ADR 0026).
 
 **Possible duplicate** (_Possibile duplicato_):
 A draft whose line resembles an existing transaction (same account and amount, close date) and needs an explicit decision.
