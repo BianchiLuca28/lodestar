@@ -97,7 +97,7 @@ export function PortafoglioPage() {
               if (editing.mode === "editTrade") {
                 await trade.update.mutateAsync({ id: editing.trade.id, input });
               } else {
-                await trade.create.mutateAsync(input);
+                await trade.create.mutateAsync({ input });
               }
               setEditing(null);
             }}

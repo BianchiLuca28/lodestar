@@ -4,6 +4,9 @@ import { Link } from "react-router";
 
 import { formatDate, formatMoney, todayRome } from "@/lib/format";
 import { useConfig } from "@/pages/movimenti/useTransactions";
+import { TradeForm } from "@/pages/portafoglio/TradeForm";
+import { useInstruments } from "@/pages/portafoglio/useInstruments";
+import { useTradeMutations } from "@/pages/portafoglio/useTrades";
 
 import { BankImportDialog } from "./BankImportDialog";
 import { BankImportGroup } from "./BankImportGroup";
@@ -21,9 +24,9 @@ import {
   usePendingImports,
 } from "./useDrafts";
 
-/** Skip reasons counted in the report, not listed: already recorded (#135), or investment
- * movements set aside until they are drafted as trades (#138). */
-const COUNTED = ["inLedger", "inInbox", "securities"];
+/** Skip reasons counted in the report, not listed: already recorded, in the ledger or the
+ * Inbox (#135) or as a trade (#139). */
+const COUNTED = ["inLedger", "inInbox", "inTrades"];
 
 export function InboxPage() {
   const { t } = useTranslation();
@@ -37,6 +40,10 @@ export function InboxPage() {
   const [skipped, setSkipped] = useState<number | null>(null);
   const [importing, setImporting] = useState(false);
   const [report, setReport] = useState<BankImport | null>(null);
+  // The trade proposal being recorded with the trade form (#139).
+  const [recording, setRecording] = useState<Draft | null>(null);
+  const instruments = useInstruments();
+  const trade = useTradeMutations();
 
   // Rows already recorded are counted; the others the bank couldn't give are listed.
   const problems = (report?.skipped ?? []).filter((s) => !COUNTED.includes(s.reason));
@@ -51,12 +58,17 @@ export function InboxPage() {
     approve.isPending || reject.isPending || approveMany.isPending || approveImport.isPending;
   // Why the drafts an import approval left behind stayed: counted by reason.
   const left = approval?.left ?? [];
-  const noCategory = left.filter((l) => l.reason === "noCategory").length;
-  const duplicates = left.filter((l) => l.reason === "possibleDuplicate").length;
+  const count = (reason: string) => left.filter((l) => l.reason === reason).length;
+  const known: [string, string][] = [
+    ["tradeProposal", "inbox.group.tradeProposal"],
+    ["noCategory", "inbox.group.noCategory"],
+    ["possibleDuplicate", "inbox.group.duplicate"],
+    ["reviewNote", "inbox.group.reviewNote"],
+  ];
+  const others = left.length - known.reduce((sum, [reason]) => sum + count(reason), 0);
   const leftParts = [
-    [noCategory, "inbox.group.noCategory"],
-    [duplicates, "inbox.group.duplicate"],
-    [left.length - noCategory - duplicates, "inbox.group.invalid"],
+    ...known.map(([reason, key]) => [count(reason), key] as const),
+    [others, "inbox.group.invalid"] as const,
   ]
     .filter(([count]) => Number(count) > 0)
     .map(([count, key]) => t(String(key), { count: Number(count) }));
@@ -72,6 +84,7 @@ export function InboxPage() {
         onEdit={(lines) => edit.mutateAsync({ id: draft.id, lines })}
         onApprove={() => approve.mutate(draft.id)}
         onReject={() => reject.mutate(draft.id)}
+        onRecordTrade={() => setRecording(draft)}
       />
     );
 
@@ -167,6 +180,35 @@ export function InboxPage() {
             </ul>
           )}
         </section>
+      )}
+
+      {recording?.proposal && config.data && instruments.data && (
+        <TradeForm
+          key={recording.id}
+          config={config.data}
+          instruments={instruments.data}
+          prefill={{
+            date: recording.lines[0]?.date ?? todayRome(),
+            instrument_id: recording.proposal.instrument_id ?? null,
+            side: recording.proposal.side,
+            quantity: recording.proposal.quantity ?? null,
+            price: recording.proposal.price ?? null,
+            account:
+              recording.lines[0]?.from_account ??
+              recording.lines[0]?.to_account ??
+              config.data.trade_account,
+          }}
+          hint={t("inbox.proposal.formHint", {
+            amount: formatMoney(String(recording.lines[0]?.amount ?? "0")),
+            date: formatDate(recording.lines[0]?.date ?? todayRome()),
+          })}
+          onCancel={() => setRecording(null)}
+          onPreview={(input) => trade.preview.mutateAsync({ input })}
+          onSubmit={async (input) => {
+            await trade.create.mutateAsync({ input, draftId: recording.id });
+            setRecording(null);
+          }}
+        />
       )}
 
       {skipped !== null && skipped > 0 && (

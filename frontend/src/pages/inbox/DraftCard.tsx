@@ -43,6 +43,7 @@ export function DraftCard({
   onEdit,
   onApprove,
   onReject,
+  onRecordTrade,
 }: {
   draft: Draft;
   config: AppConfig;
@@ -51,6 +52,7 @@ export function DraftCard({
   onEdit: (lines: TransactionInput[]) => Promise<unknown>;
   onApprove: () => void;
   onReject: () => void;
+  onRecordTrade: () => void; // a trade proposal (#139): recorded with the trade form
 }) {
   const { t } = useTranslation();
   const [editing, setEditing] = useState<number | null>(null);
@@ -71,6 +73,12 @@ export function DraftCard({
           {draft.version > 1 && ` · ${t("inbox.version", { version: draft.version })}`}
         </span>
       </header>
+
+      {draft.proposal && (
+        <p className="mb-3 rounded bg-sky-50 p-2 text-xs text-sky-900">
+          {t(`inbox.proposal.${draft.proposal.kind}Hint`)}
+        </p>
+      )}
 
       {draft.review_note && (
         <p role="alert" className="mb-3 rounded bg-amber-50 p-2 text-xs text-amber-900">
@@ -143,15 +151,26 @@ export function DraftCard({
         >
           ❌ {t("inbox.reject")}
         </button>
-        <button
-          type="button"
-          aria-label={t("inbox.approve")}
-          disabled={busy || editing !== null}
-          className="rounded bg-neutral-900 px-3 py-1 text-sm text-white disabled:opacity-50"
-          onClick={onApprove}
-        >
-          ✅ {t("inbox.approve")}
-        </button>
+        {draft.proposal ? (
+          <button
+            type="button"
+            disabled={busy || editing !== null}
+            className="rounded bg-neutral-900 px-3 py-1 text-sm text-white disabled:opacity-50"
+            onClick={onRecordTrade}
+          >
+            {t(`inbox.proposal.${draft.proposal.kind}`)}
+          </button>
+        ) : (
+          <button
+            type="button"
+            aria-label={t("inbox.approve")}
+            disabled={busy || editing !== null}
+            className="rounded bg-neutral-900 px-3 py-1 text-sm text-white disabled:opacity-50"
+            onClick={onApprove}
+          >
+            ✅ {t("inbox.approve")}
+          </button>
+        )}
       </footer>
     </article>
   );

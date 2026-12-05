@@ -18,7 +18,7 @@ export function useTradeMutations() {
   const client = useQueryClient();
   const onSuccess = () =>
     Promise.all(
-      ["trades", "positions", "buckets", "bonds", "transactions", "overview"].map((key) =>
+      ["trades", "positions", "buckets", "bonds", "transactions", "overview", "drafts", "bank-imports"].map((key) =>
         client.invalidateQueries({ queryKey: [key] }),
       ),
     );
@@ -33,8 +33,14 @@ export function useTradeMutations() {
           input,
         ),
     }),
+    /** With `draftId`, the trade proposal of a bank import it records is approved with it (#139). */
     create: useMutation({
-      mutationFn: (input: TradeInput) => send<Trade>("POST", "/api/trades", input),
+      mutationFn: ({ input, draftId }: { input: TradeInput; draftId?: number }) =>
+        send<Trade>(
+          "POST",
+          draftId === undefined ? "/api/trades" : `/api/trades?draft_id=${String(draftId)}`,
+          input,
+        ),
       onSuccess,
     }),
     update: useMutation({
