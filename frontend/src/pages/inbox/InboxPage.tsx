@@ -25,8 +25,8 @@ import {
 } from "./useDrafts";
 
 /** Skip reasons counted in the report, not listed: already recorded, in the ledger or the
- * Inbox (#135) or as a trade (#139). */
-const COUNTED = ["inLedger", "inInbox", "inTrades"];
+ * Inbox (#135) or as a trade (#139), or a withholding included in its coupon's net line. */
+const COUNTED = ["inLedger", "inInbox", "inTrades", "inNet"];
 
 export function InboxPage() {
   const { t } = useTranslation();

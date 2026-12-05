@@ -284,6 +284,9 @@ def test_a_fineco_export_drafts_its_ordinary_lines(client: TestClient) -> None:
     assert (report["format"], report["account"]) == ("Fineco", "Broker Orsa")
     assert (report["rows_read"], report["drafts_created"]) == (12, 11)
     assert report["final_balance"] == {"date": "2026-11-20", "amount": "4346.80"}
+    assert {"row": 14, "reason": "inNet", "ref": None} in report["skipped"]  # the withholding
+    # Every row read is a draft or a skipped row: the report adds up.
+    assert report["drafts_created"] + len(report["skipped"]) == report["rows_read"]
 
     drafts = client.get("/api/drafts", params={"status": "pending"}).json()
     ordinary = [d for d in drafts if d["categorising"]]  # queued for a suggestion like Intesa's

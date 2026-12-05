@@ -180,7 +180,8 @@
         "badAmount": "unreadable amount",
         "inLedger": "already in the ledger",
         "inInbox": "already in the Inbox",
-        "inTrades": "already recorded as a trade"
+        "inTrades": "already recorded as a trade",
+        "inNet": "included in the coupon's net amount"
       },
       "inLedger_one": "{{count}} already in the ledger",
       "inLedger_other": "{{count}} already in the ledger",
@@ -193,7 +194,9 @@
       "finalBalance": "Final balance according to {{format}} on {{date}}: {{amount}}.",
       "checkBalance": "Check balance",
       "inTrades_one": "{{count}} trade already recorded",
-      "inTrades_other": "{{count}} trades already recorded"
+      "inTrades_other": "{{count}} trades already recorded",
+      "inNet_one": "{{count}} withholding included in the net amount",
+      "inNet_other": "{{count}} withholdings included in the net amount"
     },
     "group": {
       "title": "{{file}} ({{format}})",

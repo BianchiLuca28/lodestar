@@ -160,7 +160,8 @@ class BankLine:
 @dataclass(frozen=True)
 class Skipped:
     row: int
-    # notBooked · zeroAmount · badDate · badAmount · inLedger · inInbox · inTrades (i18n keys)
+    # notBooked · zeroAmount · badDate · badAmount · inLedger · inInbox · inTrades · inNet
+    # (i18n keys); inNet: a withholding, included in its coupon's or dividend's net line
     reason: str
     ref: int | None = None  # inLedger: the ledger line; inInbox: the draft
 

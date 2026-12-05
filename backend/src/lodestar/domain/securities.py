@@ -60,7 +60,7 @@ class SecurityCategories:
 @dataclass(frozen=True)
 class SecurityPlan:
     lines: list[BankLine]  # to draft
-    skipped: list[Skipped]  # already recorded as trades
+    skipped: list[Skipped]  # already recorded as trades, or a withholding in its income's net
 
 
 def signed_total(spec: TradeSpec, asset_class: str) -> Decimal:
@@ -225,6 +225,7 @@ def plan_securities(
             net = move.amount + (tax.amount if tax else 0)
             if tax is not None:
                 used.add(tax.row)
+                skipped.append(Skipped(tax.row, "inNet"))
             note, review = None, None
             if gross_kind == "coupon":
                 name = expected_coupon(move.day, move.amount)
@@ -240,4 +241,6 @@ def plan_securities(
             lines.append(_line(move, account, move.amount, categories.fees, exclude=False))
         elif move.kind in INCOME.values() and move.row not in used:
             lines.append(_line(move, account, move.amount, categories.taxes, exclude=False))
-    return SecurityPlan(sorted(lines, key=lambda line: line.row), skipped)
+    return SecurityPlan(
+        sorted(lines, key=lambda line: line.row), sorted(skipped, key=lambda s: s.row)
+    )

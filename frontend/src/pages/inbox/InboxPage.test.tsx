@@ -313,8 +313,11 @@ it("a Fineco report counts the trades already recorded and offers its final bala
       account: "Broker Orsa",
       format: "Fineco",
       rows_read: 12,
-      drafts_created: 10,
-      skipped: [{ row: 20, reason: "inTrades", ref: 4 }],
+      drafts_created: 9,
+      skipped: [
+        { row: 14, reason: "inNet", ref: null },
+        { row: 20, reason: "inTrades", ref: 4 },
+      ],
       final_balance: { date: "2026-11-20", amount: "2346.80" },
     },
   });
@@ -325,7 +328,7 @@ it("a Fineco report counts the trades already recorded and offers its final bala
 
   const report = await screen.findByRole("status", { name: "Esito importazione" });
   const text = nbsp(report.textContent);
-  expect(text).toContain("12 movimenti letti · 1 operazione già registrata · 10 bozze nuove");
+  expect(text).toContain("12 movimenti letti · 1 operazione già registrata · 1 ritenuta inclusa nell'importo netto · 9 bozze nuove");
   expect(text).not.toContain("Riga 20"); // counted, not listed
   expect(text).toContain("Saldo finale secondo Fineco al 20/11/2026: 2.346,80 €");
   const link = within(report).getByRole("link", { name: "Verifica saldo" });
