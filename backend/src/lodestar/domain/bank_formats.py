@@ -45,8 +45,8 @@ class ColumnMap:
     skip: Mapping[str, frozenset[str]] = field(default_factory=dict)  # column → values to skip
     skip_reason: str = "notBooked"
     booked: tuple[str, str] | None = None  # (column, value): any other value is not booked yet
-    # (column, starts): investment movements, set aside until they are drafted as trades (#139)
-    securities: tuple[str, tuple[str, ...]] | None = None
+    # (column, ((start, kind), …)): investment movements, read apart by kind (#138, #139)
+    securities: tuple[str, tuple[tuple[str, str], ...]] | None = None
     balance_label: str | None = None  # the preamble cell with the final balance, "Saldo Finale"
     period_end: str | None = None  # a pattern for the period's last day in the preamble
 
@@ -95,13 +95,13 @@ FINECO = ColumnMap(
     securities=(
         "Descrizione",
         (
-            "Compravendita Titoli",
-            "Stacco Cedole",
-            "Ritenuta su Cedole",
-            "Imposta bollo dossier titoli",
-            "Rimborso Titoli",
-            "Dividendi",
-            "Ritenuta su Dividendi",
+            ("Compravendita Titoli", "trade"),  # a purchase or a sale, at settlement
+            ("Stacco Cedole", "coupon"),  # gross
+            ("Ritenuta su Cedole", "couponTax"),  # its withholding, same day
+            ("Imposta bollo dossier titoli", "stampDuty"),
+            ("Rimborso Titoli", "redemption"),
+            ("Dividendi", "dividend"),
+            ("Ritenuta su Dividendi", "dividendTax"),
         ),
     ),
     balance_label="Saldo Finale",
@@ -109,6 +109,18 @@ FINECO = ColumnMap(
 )
 
 FORMATS: tuple[ColumnMap, ...] = (INTESA, FINECO)
+
+
+@dataclass(frozen=True)
+class Proposal:
+    """A trade the bank's export shows and the ledger doesn't have yet (#139): the user records
+    it with the trade form, pre-filled with these values, instead of approving a plain line."""
+
+    kind: str  # trade · redemption
+    side: str  # buy · sell
+    instrument_id: int | None  # None: not recognised, the user picks it
+    quantity: Decimal | None  # bonds: nominal; ETFs: units
+    price: Decimal | None  # known only for a redemption: 100
 
 
 @dataclass(frozen=True)
@@ -123,28 +135,45 @@ class BankLine:
     note: str
     details: str | None
     hint: str | None = None  # the bank's own category, e.g. "Ristoranti e bar"
+    # Known in code for investment movements (#139); otherwise empty, for a suggestion (#137)
+    category: str = ""
+    subcategory: str | None = None
+    exclude_from_stats: bool = False
+    review_note: str | None = None
+    proposal: Proposal | None = None
 
     def to_line(self) -> LineInput:
-        """A draft line with no category yet: the user (or a suggestion, #137) picks it."""
+        """A draft line; with no category yet, the user (or a suggestion, #137) picks it."""
         return LineInput(
             date=self.day,
             amount=self.amount,
             from_account=self.from_account,
             to_account=self.to_account,
-            category="",
-            subcategory=None,
+            category=self.category,
+            subcategory=self.subcategory,
             note=self.note,
             tag=None,
-            exclude_from_stats=False,
+            exclude_from_stats=self.exclude_from_stats,
         )
 
 
 @dataclass(frozen=True)
 class Skipped:
     row: int
-    # notBooked · zeroAmount · badDate · badAmount · securities · inLedger · inInbox (i18n keys)
+    # notBooked · zeroAmount · badDate · badAmount · inLedger · inInbox · inTrades (i18n keys)
     reason: str
     ref: int | None = None  # inLedger: the ledger line; inInbox: the draft
+
+
+@dataclass(frozen=True)
+class SecurityMovement:
+    """An investment movement (#139): never an ordinary line (ADR 0023)."""
+
+    row: int
+    day: dt.date
+    amount: Decimal  # signed: negative = money out of the account
+    kind: str  # trade · coupon · couponTax · stampDuty · redemption · dividend · dividendTax
+    text: str  # the bank's details, e.g. "Ced.su 2.500,000 BTP-15NV32 2,5%"
 
 
 @dataclass(frozen=True)
@@ -160,6 +189,7 @@ class Statement:
     lines: list[BankLine]
     skipped: list[Skipped]
     final_balance: FinalBalance | None = None
+    securities: list[SecurityMovement] = field(default_factory=list)
 
 
 def _filled(value: Cell) -> bool:
@@ -259,12 +289,12 @@ def _final_balance(preamble: Sequence[Row], fmt: ColumnMap) -> FinalBalance | No
     return FinalBalance(day, amount) if amount is not None and day is not None else None
 
 
-def _is_securities(cells: Mapping[str, Cell], fmt: ColumnMap) -> bool:
+def _security_kind(cells: Mapping[str, Cell], fmt: ColumnMap) -> str | None:
     if fmt.securities is None:
-        return False
-    column, starts = fmt.securities
+        return None
+    column, kinds = fmt.securities
     text = _text(cells.get(column)).lower()
-    return any(text.startswith(start.lower()) for start in starts)
+    return next((kind for start, kind in kinds if text.startswith(start.lower())), None)
 
 
 def read_statement(rows: Sequence[Row], fmt: ColumnMap, account: str) -> Statement:
@@ -276,6 +306,7 @@ def read_statement(rows: Sequence[Row], fmt: ColumnMap, account: str) -> Stateme
     titles = [_text(c) for c in rows[index]]
     lines: list[BankLine] = []
     skipped: list[Skipped] = []
+    securities: list[SecurityMovement] = []
     for offset, row in enumerate(rows[index + 1 :], start=index + 2):
         if not any(map(_filled, row)):
             continue
@@ -285,9 +316,6 @@ def read_statement(rows: Sequence[Row], fmt: ColumnMap, account: str) -> Stateme
             continue
         if fmt.booked is not None and _text(cells.get(fmt.booked[0])) != fmt.booked[1]:
             skipped.append(Skipped(offset, "notBooked"))
-            continue
-        if _is_securities(cells, fmt):  # drafted as trades in a later slice (#139)
-            skipped.append(Skipped(offset, "securities"))
             continue
         day = _date(cells.get(fmt.date))
         if day is None:
@@ -299,6 +327,12 @@ def read_statement(rows: Sequence[Row], fmt: ColumnMap, account: str) -> Stateme
             continue
         if amount == 0:
             skipped.append(Skipped(offset, "zeroAmount"))
+            continue
+        if (kind := _security_kind(cells, fmt)) is not None:
+            text = _text(cells.get(fmt.details)) if fmt.details else ""
+            securities.append(
+                SecurityMovement(offset, day, amount, kind, text or _text(cells.get(fmt.note)))
+            )
             continue
         out = amount < 0
         lines.append(
@@ -313,7 +347,7 @@ def read_statement(rows: Sequence[Row], fmt: ColumnMap, account: str) -> Stateme
                 hint=_text(cells.get(fmt.hint)) or None if fmt.hint else None,
             )
         )
-    return Statement(lines, skipped, _final_balance(rows[:index], fmt))
+    return Statement(lines, skipped, _final_balance(rows[:index], fmt), securities)
 
 
 @dataclass(frozen=True)

@@ -70,6 +70,8 @@ class PortfolioConfig(Strict):
     trade_cash: TradeCashCategory  # the line moving the trade's value + accrued interest
     trade_fees: LineCategory  # fees and stamp duty; must count in stats (spending)
     trade_taxes: LineCategory  # taxes withheld on a sale; must count in stats
+    # coupons and dividends received (#139), excluded from stats; None: the model suggests one
+    trade_coupons: LineCategory | None = None
 
 
 class AssetMapping(Strict):

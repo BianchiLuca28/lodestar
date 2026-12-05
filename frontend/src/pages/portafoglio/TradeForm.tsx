@@ -27,10 +27,12 @@ type FieldName =
   | "account";
 type FormError = { field: FieldName | null; key: string };
 
-/** A new trade filled in ahead, e.g. a bond's redemption: a sale at 100 on its maturity. */
-export type TradePrefill = Pick<TradeInput, "date" | "instrument_id" | "side" | "account"> & {
-  quantity: string; // as the API gives it: "1000"
-  price: string;
+/** A new trade filled in ahead, e.g. a bond's redemption: a sale at 100 on its maturity, or a
+ * trade a bank import proposes (#139), whose instrument, quantity or price may be unknown. */
+export type TradePrefill = Pick<TradeInput, "date" | "side" | "account"> & {
+  instrument_id: number | null;
+  quantity: string | null; // as the API gives it: "1000"
+  price: string | null;
 };
 
 const control = "rounded border border-gray-300 px-2 py-1 text-sm disabled:bg-gray-100";
@@ -42,8 +44,8 @@ function money(input: string): string | null {
 }
 
 /** An API number as the user would type it ("92.45" → "92,45"); zero amounts as empty. */
-function forInput(value: string | undefined, emptyWhenZero = false): string {
-  if (value === undefined || (emptyWhenZero && Number(value) === 0)) return "";
+function forInput(value: string | null | undefined, emptyWhenZero = false): string {
+  if (value == null || (emptyWhenZero && Number(value) === 0)) return "";
   return value.replace(".", ",");
 }
 
@@ -57,6 +59,7 @@ export function TradeForm({
   instruments,
   initial,
   prefill,
+  hint,
   onPreview,
   onSubmit,
   onCancel,
@@ -65,6 +68,7 @@ export function TradeForm({
   instruments: Instrument[];
   initial?: Trade;
   prefill?: TradePrefill;
+  hint?: ReactNode; // over the fields of a prefilled trade; default: the redemption's
   onPreview: (input: TradeInput) => Promise<TradePreview>;
   onSubmit: (input: TradeInput) => Promise<unknown>;
   onCancel: () => void;
@@ -212,7 +216,9 @@ export function TradeForm({
       </p>
       {error?.field === null && <p className="mb-3 text-sm text-red-700">{t(error.key)}</p>}
       {prefill && !initial && (
-        <p className="mb-3 text-sm text-gray-700">{t("portafoglio.trades.redemptionHint")}</p>
+        <p className="mb-3 text-sm text-gray-700">
+          {hint ?? t("portafoglio.trades.redemptionHint")}
+        </p>
       )}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {Field({

@@ -157,7 +157,7 @@
       "receipt": "Scontrino",
       "bank_xlsx": "Estratto conto"
     },
-    "reviewNote": "Da controllare: il modello non è riuscito a proporre righe valide.",
+    "reviewNote": "Da controllare:",
     "chooseCategory": "Scegli la categoria",
     "categorising": "Categoria in arrivo…",
     "import": {
@@ -180,7 +180,7 @@
         "badAmount": "importo non leggibile",
         "inLedger": "già nel registro",
         "inInbox": "già in Inbox",
-        "securities": "movimento titoli"
+        "inTrades": "già registrato come operazione"
       },
       "inLedger_one": "{{count}} già nel registro",
       "inLedger_other": "{{count}} già nel registro",
@@ -190,10 +190,10 @@
       "created_other": "{{count}} bozze nuove",
       "toCheck_one": "{{count}} da verificare (possibile duplicato)",
       "toCheck_other": "{{count}} da verificare (possibili duplicati)",
-      "securities_one": "{{count}} movimento titoli",
-      "securities_other": "{{count}} movimenti titoli",
       "finalBalance": "Saldo finale secondo {{format}} al {{date}}: {{amount}}.",
-      "checkBalance": "Verifica saldo"
+      "checkBalance": "Verifica saldo",
+      "inTrades_one": "{{count}} operazione già registrata",
+      "inTrades_other": "{{count}} operazioni già registrate"
     },
     "group": {
       "title": "{{file}} ({{format}})",
@@ -213,7 +213,18 @@
       "invalid_one": "{{count}} non valida",
       "invalid_other": "{{count}} non valide",
       "categorising_one": "{{count}} in categorizzazione",
-      "categorising_other": "{{count}} in categorizzazione"
+      "categorising_other": "{{count}} in categorizzazione",
+      "tradeProposal_one": "{{count}} operazione da registrare",
+      "tradeProposal_other": "{{count}} operazioni da registrare",
+      "reviewNote_one": "{{count}} da controllare",
+      "reviewNote_other": "{{count}} da controllare"
+    },
+    "proposal": {
+      "trade": "Registra l'operazione",
+      "redemption": "Registra il rimborso",
+      "tradeHint": "Compravendita titoli non ancora registrata: registrala come operazione, con prezzo e commissioni. Le sue righe le scrive l'operazione.",
+      "redemptionHint": "Rimborso di un titolo a scadenza: registralo come vendita a 100.",
+      "formHint": "Dall'estratto conto: {{amount}} il {{date}}. Completa prezzo, rateo e commissioni: l'anteprima deve dare lo stesso importo."
     }
   },
   "panoramica": {

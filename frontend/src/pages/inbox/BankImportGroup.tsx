@@ -25,7 +25,8 @@ export function BankImportGroup({
 }) {
   const { t } = useTranslation();
   const titleId = useId();
-  const ready = drafts.filter((d) => isComplete(d) && !hasDuplicate(d)).length;
+  // As the backend's bulk approval decides: complete, no possible duplicate, no note to read.
+  const ready = drafts.filter((d) => isComplete(d) && !hasDuplicate(d) && !d.review_note).length;
   const stay = drafts.length - ready;
   const categorising = drafts.filter((d) => d.categorising).length;
 

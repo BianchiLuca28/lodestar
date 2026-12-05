@@ -166,6 +166,8 @@ class Draft(SQLModel, table=True):
     # "queued" while the model has yet to suggest a category (#137); None otherwise.
     suggestion: str | None = None
     bank_category: str | None = None  # the bank's own category, a hint for the suggestion
+    # JSON: the trade a broker's movement proposes (#139); approved only through the trade form
+    proposal: str | None = None
 
 
 class DraftVersion(SQLModel, table=True):

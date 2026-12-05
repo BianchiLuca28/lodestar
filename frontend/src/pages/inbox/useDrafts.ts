@@ -88,8 +88,9 @@ export function useBankImport() {
 }
 
 /** Every line has a category: the draft can be approved as it is. */
+/** Every line has a category, and it is not a trade to record with the trade form (#139). */
 export function isComplete(draft: Draft): boolean {
-  return draft.lines.every((l) => l.category !== "");
+  return draft.proposal == null && draft.lines.every((l) => l.category !== "");
 }
 
 export function hasDuplicate(draft: Draft): boolean {

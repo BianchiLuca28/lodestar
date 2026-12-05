@@ -1,12 +1,14 @@
 """Drafts API: list, create, edit (new version), approve, reject (design §6.1, §8 Inbox)."""
 
 import datetime as dt
+from dataclasses import asdict
+from decimal import Decimal
 from typing import Annotated, Literal, cast
 
 from fastapi import APIRouter, Depends, Request, status
 from pydantic import BaseModel
 
-from lodestar.adapters.db.drafts_repo import QUEUED, DraftRepository, StoredDraft
+from lodestar.adapters.db.drafts_repo import QUEUED, DraftRepository, StoredDraft, load_proposal
 from lodestar.api.transactions import ERRORS, Cat, TransactionIn
 from lodestar.domain.drafts import possible_duplicates
 from lodestar.domain.ledger import Catalog, LineInput, validate_line
@@ -34,6 +36,16 @@ class DraftVersionOut(BaseModel):
     created_at: dt.datetime
 
 
+class ProposalOut(BaseModel):
+    """The trade a broker's movement proposes (#139): recorded with the trade form."""
+
+    kind: Literal["trade", "redemption"]
+    side: Literal["buy", "sell"]
+    instrument_id: int | None  # None: not recognised
+    quantity: Decimal | None
+    price: Decimal | None  # a redemption's: 100
+
+
 class DraftOut(BaseModel):
     id: int
     status: DraftStatus
@@ -46,6 +58,7 @@ class DraftOut(BaseModel):
     decided_at: dt.datetime | None
     bank_import_id: int | None = None  # the statement it was read from (#134)
     categorising: bool = False  # the model has yet to suggest its category (#137)
+    proposal: ProposalOut | None = None  # a trade to record with the trade form (#139)
     lines: list[DraftLineOut]
 
 
@@ -90,6 +103,7 @@ def _out(stored: StoredDraft, repo: DraftRepository) -> DraftOut:
         decided_at=d.decided_at,
         bank_import_id=d.bank_import_id,
         categorising=pending and d.suggestion == QUEUED,
+        proposal=ProposalOut(**asdict(p)) if (p := load_proposal(d.proposal)) else None,
         lines=[
             DraftLineOut(
                 **_line_in(line).model_dump(),

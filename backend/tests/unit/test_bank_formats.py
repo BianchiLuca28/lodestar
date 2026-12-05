@@ -12,6 +12,7 @@ from lodestar.domain.bank_formats import (
     BankLine,
     ColumnMap,
     FinalBalance,
+    SecurityMovement,
     Skipped,
     find_header,
     read_statement,
@@ -288,23 +289,31 @@ def test_a_fineco_row_not_yet_booked_is_skipped() -> None:
 
 
 @pytest.mark.parametrize(
-    ("amount", "kind"),
+    ("amount", "description", "kind"),
     [
-        (-362.4, "Compravendita Titoli"),  # a purchase
-        (1010.0, "Compravendita Titoli"),  # a sale
-        (31.25, "Stacco Cedole Italia"),
-        (12.0, "Stacco Cedole Estero"),
-        (-3.91, "Ritenuta su Cedole"),
-        (-4.0, "Imposta bollo dossier titoli"),
-        (2500.0, "Rimborso Titoli"),
-        (8.4, "Dividendi"),
-        (-2.1, "Ritenuta su Dividendi"),
+        (-362.4, "Compravendita Titoli", "trade"),  # a purchase
+        (1010.0, "Compravendita Titoli", "trade"),  # a sale
+        (31.25, "Stacco Cedole Italia", "coupon"),
+        (12.0, "Stacco Cedole Estero", "coupon"),
+        (-3.91, "Ritenuta su Cedole", "couponTax"),
+        (-4.0, "Imposta bollo dossier titoli", "stampDuty"),
+        (2500.0, "Rimborso Titoli", "redemption"),
+        (8.4, "Dividendi", "dividend"),
+        (-2.1, "Ritenuta su Dividendi", "dividendTax"),
     ],
 )
-def test_investment_movements_are_set_aside(amount: float, kind: str) -> None:
-    result = read_statement(fineco(frow(9, amount, kind)), FINECO, BROKER)
-    assert result.lines == []
-    assert result.skipped == [Skipped(9, "securities")]
+def test_investment_movements_are_read_apart_with_their_kind(
+    amount: float, description: str, kind: str
+) -> None:
+    """Never ordinary lines (ADR 0023): #139 matches them to trades or drafts them by kind."""
+    result = read_statement(
+        fineco(frow(9, amount, description, "Ced.su 2.500,000 BTP")), FINECO, BROKER
+    )
+    assert result.lines == [] and result.skipped == []
+    assert result.securities == [
+        SecurityMovement(9, dt.date(2026, 11, 9), Decimal(str(amount)).quantize(Decimal("0.01")),
+                         kind, "Ced.su 2.500,000 BTP")
+    ]  # fmt: skip
 
 
 def test_the_current_account_s_stamp_duty_is_an_ordinary_line() -> None:

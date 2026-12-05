@@ -157,7 +157,7 @@
       "receipt": "Receipt",
       "bank_xlsx": "Bank statement"
     },
-    "reviewNote": "Needs review: the model could not propose valid lines.",
+    "reviewNote": "Needs review:",
     "chooseCategory": "Choose the category",
     "categorising": "Category on its way…",
     "import": {
@@ -180,7 +180,7 @@
         "badAmount": "unreadable amount",
         "inLedger": "already in the ledger",
         "inInbox": "already in the Inbox",
-        "securities": "securities movement"
+        "inTrades": "already recorded as a trade"
       },
       "inLedger_one": "{{count}} already in the ledger",
       "inLedger_other": "{{count}} already in the ledger",
@@ -190,10 +190,10 @@
       "created_other": "{{count}} new drafts",
       "toCheck_one": "{{count}} to check (possible duplicate)",
       "toCheck_other": "{{count}} to check (possible duplicates)",
-      "securities_one": "{{count}} securities movement",
-      "securities_other": "{{count}} securities movements",
       "finalBalance": "Final balance according to {{format}} on {{date}}: {{amount}}.",
-      "checkBalance": "Check balance"
+      "checkBalance": "Check balance",
+      "inTrades_one": "{{count}} trade already recorded",
+      "inTrades_other": "{{count}} trades already recorded"
     },
     "group": {
       "title": "{{file}} ({{format}})",
@@ -213,7 +213,18 @@
       "invalid_one": "{{count}} not valid",
       "invalid_other": "{{count}} not valid",
       "categorising_one": "{{count}} being categorised",
-      "categorising_other": "{{count}} being categorised"
+      "categorising_other": "{{count}} being categorised",
+      "tradeProposal_one": "{{count}} trade to record",
+      "tradeProposal_other": "{{count}} trades to record",
+      "reviewNote_one": "{{count}} to review",
+      "reviewNote_other": "{{count}} to review"
+    },
+    "proposal": {
+      "trade": "Record the trade",
+      "redemption": "Record the redemption",
+      "tradeHint": "A securities trade not recorded yet: record it as a trade, with price and fees. The trade writes its own lines.",
+      "redemptionHint": "A bond's redemption at maturity: record it as a sale at 100.",
+      "formHint": "From the statement: {{amount}} on {{date}}. Fill in price, accrued interest and fees: the preview should give the same amount."
     }
   },
   "panoramica": {

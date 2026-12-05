@@ -2,13 +2,15 @@
 together with the ledger lines they own, in one database transaction (#102, #122, ADR 0023)."""
 
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from decimal import Decimal
 
 from sqlalchemy import Engine
 from sqlmodel import Session, col, select
 
-from lodestar.adapters.db.tables import BalanceCheck, Instrument, Trade, Transaction
+from lodestar.adapters.db.tables import BalanceCheck, Draft, Instrument, Trade, Transaction
 from lodestar.adapters.db.transactions_repo import edit_row, new_row
+from lodestar.domain.drafts import ensure_pending
 from lodestar.domain.errors import Conflict, NotFound
 from lodestar.domain.ledger import LineInput
 from lodestar.domain.money import from_cents, to_cents
@@ -146,9 +148,22 @@ class TradeRepository:
             assert instrument is not None
             return _stored(row, instrument)
 
-    def record(self, spec: TradeSpec, lines: TradeLines) -> int:
-        """The trade and its lines, all or nothing. Returns the trade's id."""
+    def record(self, spec: TradeSpec, lines: TradeLines, draft_id: int | None = None) -> int:
+        """The trade and its lines, all or nothing. Returns the trade's id. With `draft_id`, the
+        trade proposal it records is approved in the same transaction (#139)."""
         with Session(self._engine) as session:
+            source = "manual"
+            if draft_id is not None:
+                draft = session.get(Draft, draft_id)
+                if draft is None:
+                    raise NotFound(f"draft {draft_id} not found")
+                ensure_pending(draft.status)
+                if draft.proposal is None:
+                    raise Conflict("error.notATradeProposal", "the draft proposes no trade")
+                draft.status, draft.decided_at = "approved", datetime.now(UTC)
+                draft.suggestion = None
+                session.add(draft)
+                source = draft.source
             row = Trade(
                 date=spec.date,
                 instrument_id=spec.instrument_id,
@@ -157,7 +172,7 @@ class TradeRepository:
                 price=str(spec.price),
                 account=spec.account,
             )
-            write_trade(session, row, spec, lines, "manual")
+            write_trade(session, row, spec, lines, source)
             session.commit()
             assert row.id is not None
             return row.id

@@ -82,6 +82,14 @@ def _trade_categories(cfg: AppConfig) -> Iterator[str]:
             yield f"{where}.category: {line.category} has stats: false, but this counts as spending"
         if line.subcategory is not None and line.subcategory not in category.subcategories:
             yield f"{where}.subcategory: {line.category} has no {line.subcategory!r}"
+    coupons = portfolio.trade_coupons
+    if coupons is not None:
+        where = "settings.yaml → portfolio.trade_coupons"
+        category = categories.get(coupons.category)
+        if category is None:
+            yield f"{where}.category: unknown category {coupons.category!r}"
+        elif coupons.subcategory is not None and coupons.subcategory not in category.subcategories:
+            yield f"{where}.subcategory: {coupons.category} has no {coupons.subcategory!r}"
 
 
 def _cross_check(cfg: AppConfig) -> Iterator[str]:

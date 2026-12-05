@@ -529,7 +529,8 @@ export interface paths {
         put?: never;
         /**
          * Add Trade
-         * @description The trade and its lines, in one database transaction.
+         * @description The trade and its lines, in one database transaction. `draft_id`: the trade proposal
+         *     from a bank import this records, approved with it (#139).
          */
         post: operations["add_trade_api_trades_post"];
         delete?: never;
@@ -888,6 +889,7 @@ export interface components {
              * @default false
              */
             categorising: boolean;
+            proposal?: components["schemas"]["ProposalOut"] | null;
             /** Lines */
             lines: components["schemas"]["DraftLineOut"][];
             /** Versions */
@@ -1005,6 +1007,7 @@ export interface components {
              * @default false
              */
             categorising: boolean;
+            proposal?: components["schemas"]["ProposalOut"] | null;
             /** Lines */
             lines: components["schemas"]["DraftLineOut"][];
         };
@@ -1383,6 +1386,28 @@ export interface components {
             price: string;
             /** Source */
             source: string;
+        };
+        /**
+         * ProposalOut
+         * @description The trade a broker's movement proposes (#139): recorded with the trade form.
+         */
+        ProposalOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "trade" | "redemption";
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "buy" | "sell";
+            /** Instrument Id */
+            instrument_id: number | null;
+            /** Quantity */
+            quantity: string | null;
+            /** Price */
+            price: string | null;
         };
         /** QuoteOut */
         QuoteOut: {
@@ -3194,7 +3219,9 @@ export interface operations {
     };
     add_trade_api_trades_post: {
         parameters: {
-            query?: never;
+            query?: {
+                draft_id?: number | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;

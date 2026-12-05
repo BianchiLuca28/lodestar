@@ -261,6 +261,8 @@ FINECO_MOVEMENTS = [
                    "Pagamento Visa Debit Libreria Rossi Bologna Carta 4532 **** 0001"),
     FinecoMovement(d(11, 5), d(11, 5), -35.00, "Addebito SDD",
                    "Addebito SDD Palestra Fit Point Quota Novembre"),
+    FinecoMovement(d(11, 4), d(11, 1), 2000.00, "Rimborso Titoli",
+                   "Rimborso titoli BTP-01NV26 Val.nom. 2.000,000"),
     FinecoMovement(d(11, 3), d(11, 3), 650.00, "Bonifico Istantaneo",
                    _transfer(d(11, 3), "Versamento mensile Broker Orsa")),
     FinecoMovement(d(10, 20), d(10, 20), 1010.00, "Compravendita Titoli",
@@ -283,7 +285,7 @@ FINECO_PREAMBLE = [
     "Intestazione Conto Corrente: ROSSI MARIO",
     "Periodo Dal: 01/10/2026 Al: 20/11/2026",
     None,
-    "Saldo Finale: 2.346,80",
+    "Saldo Finale: 4.346,80",
     "Nota: Il saldo finale del periodo temporale selezionato considera solo i movimenti "
     "contabilizzati sul conto corrente. Non vengono considerati eventuali movimenti generati "
     "dalle carte di credito e ricaricabili e i movimenti non contabilizzati della carta di debito.",

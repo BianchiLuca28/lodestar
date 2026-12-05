@@ -279,18 +279,15 @@ def fineco_upload(client: TestClient) -> Any:
     return response.json()
 
 
-def test_a_fineco_export_drafts_its_ordinary_lines_and_sets_securities_aside(
-    client: TestClient,
-) -> None:
+def test_a_fineco_export_drafts_its_ordinary_lines(client: TestClient) -> None:
     report = fineco_upload(client)
     assert (report["format"], report["account"]) == ("Fineco", "Broker Orsa")
-    assert (report["rows_read"], report["drafts_created"]) == (11, 6)
-    securities = [s["row"] for s in report["skipped"] if s["reason"] == "securities"]
-    assert securities == [14, 15, 19, 21, 22]  # coupon, withholding, buy, sell, dossier duty
-    assert report["final_balance"] == {"date": "2026-11-20", "amount": "2346.80"}
+    assert (report["rows_read"], report["drafts_created"]) == (12, 11)
+    assert report["final_balance"] == {"date": "2026-11-20", "amount": "4346.80"}
 
     drafts = client.get("/api/drafts", params={"status": "pending"}).json()
-    notes = sorted(d["lines"][0]["note"] for d in drafts)
+    ordinary = [d for d in drafts if d["categorising"]]  # queued for a suggestion like Intesa's
+    notes = sorted(d["lines"][0]["note"] for d in ordinary)
     assert notes == [
         "Addebito SDD",
         "Bonifico Istantaneo",
@@ -299,7 +296,6 @@ def test_a_fineco_export_drafts_its_ordinary_lines_and_sets_securities_aside(
         "Imposta bollo conto corrente",  # a bank cost, drafted (user's decision, 04/12/2026)
         "Pagamento Visa Debit",
     ]
-    assert all(d["categorising"] for d in drafts)  # queued for a suggestion like Intesa's
     card = next(d for d in drafts if d["lines"][0]["note"] == "Pagamento Visa Debit")
     [line] = card["lines"]
     assert (line["amount"], line["from_account"], line["to_account"]) == (
@@ -314,13 +310,14 @@ def test_a_fineco_import_is_approved_in_bulk_like_any_import(client: TestClient)
     report = fineco_upload(client)
     drafts = client.get("/api/drafts", params={"status": "pending"}).json()
     sdd = next(d for d in drafts if d["lines"][0]["note"] == "Addebito SDD")
+    [duty] = by_row(client, "Addebito imposta di bollo Dossier: 0000001")  # categorised in code
     [line] = sdd["lines"]
     chosen = {**line, "category": "📺 Abbonamenti", "subcategory": "Palestra"}
     chosen.pop("possible_duplicates", None)
     assert client.put(f"/api/drafts/{sdd['id']}/lines", json={"lines": [chosen]}).status_code == 200
     result = client.post(f"{URL}/{report['id']}/approve").json()
-    assert result["approved"] == [sdd["id"]]
-    assert len(result["left"]) == 5
+    assert sorted(result["approved"]) == sorted([sdd["id"], duty["id"]])
+    assert len(result["left"]) == 9
 
 
 def test_a_transfer_from_intesa_already_in_the_ledger_is_not_drafted_again(
@@ -336,10 +333,182 @@ def test_a_transfer_from_intesa_already_in_the_ledger_is_not_drafted_again(
         subcategory="ETF",
     )
     report = fineco_upload(client)
-    assert {"row": 18, "reason": "inLedger", "ref": transfer} in report["skipped"]
-    assert report["drafts_created"] == 5
+    assert {"row": 19, "reason": "inLedger", "ref": transfer} in report["skipped"]
+    assert report["drafts_created"] == 10
 
 
 def test_an_intesa_report_has_no_final_balance(client: TestClient) -> None:
     response = upload(client, INTESA.read_bytes())
     assert response.json()["final_balance"] is None
+
+
+# Fineco's investment movements (#139)
+
+
+def instrument(client: TestClient, **body: Any) -> int:
+    response = client.post("/api/instruments", json=body)
+    assert response.status_code == 201, response.text
+    instrument_id: int = response.json()["id"]
+    return instrument_id
+
+
+def trade(client: TestClient, **body: Any) -> Any:
+    response = client.post("/api/trades", json={"account": "Broker Orsa"} | body)
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+@pytest.fixture
+def portfolio(client: TestClient) -> dict[str, int]:
+    """The BTP and VWCE of the sample, and the BTP trades the user already recorded: a buy of
+    3.500 and the sale of 1.000 the export shows on 20/10. The VWCE buy is not recorded."""
+    btp = instrument(
+        client,
+        isin="IT0005494239",
+        name="BTP-15NV32 2,5%",
+        asset_class="govt_bond",
+        bucket="P3",
+        maturity="2032-11-15",
+        coupon_kind="fixed",
+        coupon_rate="0.025",
+        coupon_dates=["05-15", "11-15"],
+    )
+    vwce = instrument(
+        client,
+        isin="IE00BK5BQT80",
+        name="Vanguard FTSE All-World",
+        asset_class="equity_etf",
+        bucket="P4",
+    )
+    trade(client, date="2026-09-01", instrument_id=btp, side="buy", quantity="3500", price="100")
+    sale = trade(
+        client, date="2026-10-17", instrument_id=btp, side="sell", quantity="1000", price="101"
+    )
+    return {"btp": btp, "vwce": vwce, "sale": sale["id"]}
+
+
+def by_row(client: TestClient, note: str) -> list[dict[str, Any]]:
+    drafts = client.get("/api/drafts", params={"status": "pending"}).json()
+    return [d for d in drafts if d["lines"][0]["note"] == note]
+
+
+def test_a_sale_already_recorded_as_a_trade_is_skipped(
+    client: TestClient, portfolio: dict[str, int]
+) -> None:
+    report = fineco_upload(client)
+    assert {"row": 20, "reason": "inTrades", "ref": portfolio["sale"]} in report["skipped"]
+    assert report["drafts_created"] == 10
+
+
+def test_an_unrecorded_purchase_is_a_trade_proposal_recorded_with_the_trade_form(
+    client: TestClient, portfolio: dict[str, int]
+) -> None:
+    fineco_upload(client)
+    text = "Compravendita Titoli VANGUARD FTSE ALL-WORLD UCITS ETF Qta/Val.nom. 3,000000"
+    [draft] = by_row(client, text)
+    assert draft["proposal"] == {
+        "kind": "trade",
+        "side": "buy",
+        "instrument_id": portfolio["vwce"],
+        "quantity": "3",
+        "price": None,
+    }
+    [line] = draft["lines"]
+    assert (line["amount"], line["from_account"], line["exclude_from_stats"]) == (
+        "362.40",
+        "Broker Orsa",
+        True,
+    )
+    assert not draft["categorising"]
+
+    refused = client.post(f"/api/drafts/{draft['id']}/approve")
+    assert (refused.status_code, refused.json()["key"]) == (409, "error.useTradeForm")
+
+    recorded = client.post(
+        "/api/trades",
+        params={"draft_id": draft["id"]},
+        json={
+            "date": "2026-10-07",
+            "instrument_id": portfolio["vwce"],
+            "side": "buy",
+            "quantity": "3",
+            "price": "120.80",
+            "account": "Broker Orsa",
+        },
+    )
+    assert recorded.status_code == 201, recorded.text
+    assert client.get(f"/api/drafts/{draft['id']}").json()["status"] == "approved"
+    cash = [t for t in client.get("/api/transactions").json()["items"] if t["amount"] == "362.40"]
+    assert len(cash) == 1  # the trade's own line, not the draft's
+
+    again = fineco_upload(client)
+    assert {"row": 22, "reason": "inTrades", "ref": recorded.json()["id"]} in again["skipped"]
+
+
+def test_a_trade_for_a_draft_that_is_not_a_proposal_is_refused_and_not_recorded(
+    client: TestClient, portfolio: dict[str, int]
+) -> None:
+    fineco_upload(client)
+    [sdd] = by_row(client, "Addebito SDD")
+    response = client.post(
+        "/api/trades",
+        params={"draft_id": sdd["id"]},
+        json={"date": "2026-10-07", "instrument_id": portfolio["vwce"], "side": "buy",
+              "quantity": "3", "price": "120.80"},
+    )  # fmt: skip
+    assert (response.status_code, response.json()["key"]) == (409, "error.notATradeProposal")
+    assert len(client.get("/api/trades").json()) == 2
+
+
+def test_a_coupon_and_its_withholding_are_one_net_income_line_named_from_the_calendar(
+    client: TestClient, portfolio: dict[str, int]
+) -> None:
+    fineco_upload(client)
+    [coupon] = by_row(client, "Cedola BTP-15NV32 2,5%")
+    [line] = coupon["lines"]
+    assert (line["amount"], line["to_account"], line["category"], line["subcategory"]) == (
+        "27.34",
+        "Broker Orsa",
+        "📊 Investimenti",
+        "Cedole",
+    )
+    assert (coupon["review_note"], coupon["proposal"], coupon["categorising"]) == (
+        None,
+        None,
+        False,
+    )
+    assert client.post(f"/api/drafts/{coupon['id']}/approve").status_code == 200
+
+
+def test_a_coupon_the_calendar_does_not_know_is_flagged(client: TestClient) -> None:
+    fineco_upload(client)  # no bonds recorded
+    [coupon] = by_row(client, "Ced.su 2.500,000 BTP-15NV32 2,5%")
+    assert "bond calendar" in coupon["review_note"]
+
+
+def test_a_redemption_and_the_dossier_stamp_duty(client: TestClient) -> None:
+    fineco_upload(client)
+    [redemption] = by_row(client, "Rimborso titoli BTP-01NV26 Val.nom. 2.000,000")
+    assert redemption["proposal"] == {
+        "kind": "redemption",
+        "side": "sell",
+        "instrument_id": None,  # not among the instruments: the user picks it
+        "quantity": "2000.00",
+        "price": "100",
+    }
+    [duty] = by_row(client, "Addebito imposta di bollo Dossier: 0000001")
+    [line] = duty["lines"]
+    assert (line["amount"], line["category"], line["subcategory"], line["exclude_from_stats"]) == (
+        "4.00",
+        "🏦 Banca",
+        "Commissioni",
+        False,
+    )
+
+
+def test_approve_all_leaves_trade_proposals_for_the_trade_form(client: TestClient) -> None:
+    report = fineco_upload(client)
+    result = client.post(f"{URL}/{report['id']}/approve").json()
+    reasons = sorted(left["reason"] for left in result["left"])
+    assert reasons.count("tradeProposal") == 3  # the sale, the purchase, the redemption
+    assert reasons.count("reviewNote") == 1  # the coupon the bond calendar doesn't expect

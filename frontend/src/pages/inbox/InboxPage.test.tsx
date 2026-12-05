@@ -305,16 +305,16 @@ it("a line still being categorised says so, and its import counts it", async () 
 
 // Fineco (issue #138)
 
-it("a Fineco report counts the securities rows and offers its final balance as a check", async () => {
+it("a Fineco report counts the trades already recorded and offers its final balance as a check", async () => {
   mockApi({
     "/api/drafts": [],
     "POST /api/bank-imports": {
       ...REPORT,
       account: "Broker Orsa",
       format: "Fineco",
-      rows_read: 11,
-      drafts_created: 6,
-      skipped: [14, 15, 19, 21, 22].map((row) => ({ row, reason: "securities", ref: null })),
+      rows_read: 12,
+      drafts_created: 10,
+      skipped: [{ row: 20, reason: "inTrades", ref: 4 }],
       final_balance: { date: "2026-11-20", amount: "2346.80" },
     },
   });
@@ -325,8 +325,8 @@ it("a Fineco report counts the securities rows and offers its final balance as a
 
   const report = await screen.findByRole("status", { name: "Esito importazione" });
   const text = nbsp(report.textContent);
-  expect(text).toContain("11 movimenti letti · 5 movimenti titoli · 6 bozze nuove");
-  expect(text).not.toContain("Riga 14"); // counted, not listed
+  expect(text).toContain("12 movimenti letti · 1 operazione già registrata · 10 bozze nuove");
+  expect(text).not.toContain("Riga 20"); // counted, not listed
   expect(text).toContain("Saldo finale secondo Fineco al 20/11/2026: 2.346,80 €");
   const link = within(report).getByRole("link", { name: "Verifica saldo" });
   const href = new URL(link.getAttribute("href") ?? "", "http://localhost");
@@ -334,4 +334,78 @@ it("a Fineco report counts the securities rows and offers its final balance as a
   expect(href.searchParams.get("verifica")).toBe("Broker Orsa");
   expect(href.searchParams.get("data")).toBe("2026-11-20");
   expect(href.searchParams.get("saldo")).toBe("2346.80");
+});
+
+// Fineco's investment movements (issue #139)
+
+const PROPOSAL = imported(7, "📊 Investimenti");
+Object.assign(PROPOSAL, {
+  origin_text: "Compravendita Titoli VANGUARD FTSE ALL-WORLD UCITS ETF Qta/Val.nom. 3,000000",
+  proposal: { kind: "trade", side: "buy", instrument_id: 9, quantity: "3", price: null },
+  lines: [line({ date: "2026-10-09", amount: "362.40", from_account: "Broker Orsa", category: "📊 Investimenti", subcategory: null, exclude_from_stats: true })],
+});
+
+const VWCE = {
+  id: 9,
+  ticker: "VWCE",
+  isin: "IE00BK5BQT80",
+  name: "Vanguard FTSE All-World",
+  asset_class: "equity_etf",
+  bucket: "P4",
+};
+
+it("a trade proposal is recorded with the trade form, prefilled, not approved", async () => {
+  const api = mockApi({
+    "/api/drafts": [PROPOSAL],
+    "/api/instruments": [VWCE],
+    "POST /api/trades/preview": { value: "362.40", lines: [] },
+    "POST /api/trades": { id: 4 },
+  });
+  renderPage(<InboxPage />, "/inbox");
+  const [card] = (await screen.findAllByRole("article")) as [HTMLElement];
+  expect(within(card).queryByRole("button", { name: "Approva" })).toBeNull();
+  expect(card.textContent).toContain("registrala come operazione");
+  fireEvent.click(within(card).getByRole("button", { name: "Registra l'operazione" }));
+
+  const form = await screen.findByRole("form", { name: "Operazione" });
+  expect(nbsp(form.textContent)).toContain("Dall'estratto conto: 362,40 € il 09/10/2026");
+  expect(within(form).getByLabelText("Strumento")).toHaveValue("9");
+  expect(within(form).getByLabelText("Conto")).toHaveValue("Broker Orsa");
+  fireEvent.change(within(form).getByLabelText("Prezzo"), { target: { value: "120,80" } });
+  fireEvent.click(within(form).getByRole("button", { name: "Continua" }));
+  fireEvent.click(await within(form).findByRole("button", { name: "Conferma" }));
+
+  const recorded = () => sent(api, "POST", "/api/trades").filter(([u]) => u.pathname === "/api/trades");
+  await waitFor(() => expect(recorded()).toHaveLength(1));
+  const [[url, body]] = recorded() as [[URL, unknown]];
+  expect(url.searchParams.get("draft_id")).toBe("7");
+  expect(body).toMatchObject({
+    instrument_id: 9,
+    side: "buy",
+    quantity: "3",
+    price: "120.8",
+    account: "Broker Orsa",
+    date: "2026-10-09",
+  });
+});
+
+it("approving an import says which trades and notes are left to the user", async () => {
+  mockApi({
+    "/api/drafts": [imported(5, "🥦 Spesa"), PROPOSAL],
+    "/api/bank-imports": [IMPORT],
+    "POST /api/bank-imports/1/approve": {
+      approved: [5],
+      left: [
+        { draft_id: 7, reason: "tradeProposal" },
+        { draft_id: 8, reason: "reviewNote" },
+      ],
+    },
+  });
+  renderPage(<InboxPage />, "/inbox");
+  const group = await screen.findByRole("region", { name: /lista_operazioni\.xlsx/ });
+  fireEvent.click(within(group).getByRole("button", { name: "Approva tutte (1)" }));
+  const status = await screen.findByRole("status", { name: "Esito approvazione" });
+  expect(nbsp(status.textContent)).toContain(
+    "2 restano: 1 operazione da registrare, 1 da controllare",
+  );
 });

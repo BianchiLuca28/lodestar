@@ -181,6 +181,21 @@ def test_trade_taxes_category_must_exist(cfg_dir: Path) -> None:
     assert "portfolio.trade_taxes.category: unknown category" in error_for(cfg_dir)
 
 
+def test_the_coupon_category_is_optional_and_checked_when_given(cfg_dir: Path) -> None:
+    """Coupons received (#139): income in their own category; without the key, the model
+    suggests one."""
+    edit(cfg_dir, "settings.yaml", lambda d: d["portfolio"].pop("trade_coupons"))
+    assert load_config(cfg_dir).settings.portfolio.trade_coupons is None
+    edit(
+        cfg_dir,
+        "settings.yaml",
+        lambda d: d["portfolio"].update(
+            trade_coupons={"category": "📊 Investimenti", "subcategory": "Dividendi"}
+        ),
+    )
+    assert "portfolio.trade_coupons.subcategory" in error_for(cfg_dir)
+
+
 def test_example_range_target_with_an_aim_loads(cfg_dir: Path) -> None:
     edit(cfg_dir, "buckets.yaml", lambda d: d["buckets"][0]["target"].update(aim=2000))
     load_config(cfg_dir)
