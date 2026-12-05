@@ -18,7 +18,7 @@ categories:
     subcategories: [Luce, Gas, Internet, Telefono]
   - name: 🚲 Trasporti
     discretionary: false
-    subcategories: [Bici, Treno, Autobus, Car sharing]
+    subcategories: [Bici, Treno, Autobus, Car sharing, Carburante]
   - name: 🎬 Svago
     discretionary: true
     subcategories: [Cinema, Concerti, Libri, Giochi]

@@ -43,7 +43,7 @@ Optional fields: `trip` (the trip tag; the case runs with trip mode on, as the a
 
 ## Bank lines (#137)
 
-The category suggestion for imported bank lines has its own set: `datasets/bank/cases.jsonl`, 36 fake movements written in Intesa Sanpaolo's style, with the category and subcategory the fake persona gives them.
+The category suggestion for imported bank lines has its own set: `datasets/bank/cases.jsonl`, 39 fake movements written in Intesa Sanpaolo's style, with the category and subcategory the fake persona gives them.
 
 ```json
 {"id": "coop-known", "note": "Coop Bologna Saragozza", "details": "Effettuato Il 03/11/2026 Alle Ore 1842 Mediante La Carta 5167 Xxxx Xxxx Xx01 Presso Coop Bologna Saragozza",
@@ -51,7 +51,7 @@ The category suggestion for imported bank lines has its own set: `datasets/bank/
  "expected": {"category": "🥦 Spesa", "subcategory": "Supermercato"}}
 ```
 
-`note`, `details` and `hint` are Intesa's “Operazione”, “Dettagli” and “Categoria”; `direction` is `out` (money out of the account) or `in`. The cases mix places the fake ledger already knows (the few-shot examples should decide), new places clear from their name or the bank's category, online payments, bills, transfers and money in, and six ambiguous ones where the name or the bank's category misleads and only the past lines can decide (a Coop that is a bookshop, SumUp and Satispay payments).
+`note`, `details` and `hint` are Intesa's “Operazione”, “Dettagli” and “Categoria”; `direction` is `out` (money out of the account) or `in`. The cases mix places the fake ledger already knows (the few-shot examples should decide), new places clear from their name or the bank's category, online payments, bills, transfers and money in, and six ambiguous ones where the name or the bank's category misleads and only the past lines can decide (a Coop that is a bookshop, SumUp and Satispay payments), and three filling stations (“Distributore …”).
 
 - `make eval ARGS="--task bank"` runs the scripted fake (CI); `make eval ARGS="--task bank --live"` the real suggestion graph, with examples from the fake persona's ledger.
 - `--no-examples` switches off retrieval, `--no-hint` hides the bank's category, `--model NAME` tries another model, `--compare` adds a before/after against the last saved result.

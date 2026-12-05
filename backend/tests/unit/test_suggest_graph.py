@@ -141,3 +141,12 @@ def test_no_fitting_category_leaves_it_empty_without_a_retry() -> None:
 def test_an_unreachable_model_raises_for_the_caller_to_handle() -> None:
     with pytest.raises(ConnectionError):
         suggest_category(Down(messages=iter([])), context(), movement(), PAST)
+
+
+def test_the_prompt_says_a_distributore_is_a_filling_station() -> None:
+    """The user's rule (04/12/2026): "distributore" in a bank line is almost always fuel."""
+    fake = model({"category": "🚲 Trasporti", "subcategory": "Carburante"})
+    result = suggest_category(fake, context(), movement(), [])
+    system = str(fake.prompts[0][0].content)
+    assert "distributore" in system.lower() and "vending machine" in system
+    assert (result.category, result.subcategory) == ("🚲 Trasporti", "Carburante")
