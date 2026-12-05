@@ -1,9 +1,11 @@
 """Upload a bank statement: every movement becomes a draft to review (issue #134)."""
 
+import io
 import sqlite3
 from pathlib import Path
 from typing import Any
 
+import openpyxl
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -12,6 +14,18 @@ ROOT = Path(__file__).parents[3]
 INTESA = ROOT / "config.example" / "bank" / "intesa_lista_operazioni.xlsx"
 FINECO = ROOT / "config.example" / "bank" / "fineco_movimenti.xlsx"
 URL = "/api/bank-imports"
+
+
+def unknown_bank() -> bytes:
+    """A real XLSX, from a bank Lodestar has no column map for."""
+    book = openpyxl.Workbook()
+    sheet = book.active
+    assert sheet is not None
+    sheet.append(["Giorno", "Causale", "Dare", "Avere", "Saldo"])
+    sheet.append(["03/11/2026", "Coop", 12.5, None, 100.0])
+    out = io.BytesIO()
+    book.save(out)
+    return out.getvalue()
 
 
 @pytest.fixture
@@ -79,7 +93,7 @@ def test_nothing_reaches_the_ledger_until_a_draft_is_approved(client: TestClient
     ("content", "account", "key", "field"),
     [
         (b"Data;Importo\n03/11/2026;-12,50\n", "Banca Aurora", "error.notXlsx", "file"),
-        (FINECO.read_bytes(), "Banca Aurora", "error.unknownBankFormat", "file"),
+        (unknown_bank(), "Banca Aurora", "error.unknownBankFormat", "file"),
         (INTESA.read_bytes(), "Banca Fantasma", "error.unknownAccount", "account"),
     ],
 )
@@ -254,3 +268,78 @@ def test_approve_all_approves_only_what_can_be_approved_as_it_is(
 
 def test_approving_an_unknown_import_is_404(client: TestClient) -> None:
     assert client.post(f"{URL}/999/approve").status_code == 404
+
+
+# Fineco (#138)
+
+
+def fineco_upload(client: TestClient) -> Any:
+    response = upload(client, FINECO.read_bytes(), account="Broker Orsa", name="movimenti.xlsx")
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+def test_a_fineco_export_drafts_its_ordinary_lines_and_sets_securities_aside(
+    client: TestClient,
+) -> None:
+    report = fineco_upload(client)
+    assert (report["format"], report["account"]) == ("Fineco", "Broker Orsa")
+    assert (report["rows_read"], report["drafts_created"]) == (11, 6)
+    securities = [s["row"] for s in report["skipped"] if s["reason"] == "securities"]
+    assert securities == [14, 15, 19, 21, 22]  # coupon, withholding, buy, sell, dossier duty
+    assert report["final_balance"] == {"date": "2026-11-20", "amount": "2346.80"}
+
+    drafts = client.get("/api/drafts", params={"status": "pending"}).json()
+    notes = sorted(d["lines"][0]["note"] for d in drafts)
+    assert notes == [
+        "Addebito SDD",
+        "Bonifico Istantaneo",
+        "Bonifico Istantaneo",
+        "Bonifico SEPA Italia",
+        "Imposta bollo conto corrente",  # a bank cost, drafted (user's decision, 04/12/2026)
+        "Pagamento Visa Debit",
+    ]
+    assert all(d["categorising"] for d in drafts)  # queued for a suggestion like Intesa's
+    card = next(d for d in drafts if d["lines"][0]["note"] == "Pagamento Visa Debit")
+    [line] = card["lines"]
+    assert (line["amount"], line["from_account"], line["to_account"]) == (
+        "12.50",
+        "Broker Orsa",
+        None,
+    )
+    assert "Libreria Rossi" in card["origin_text"]
+
+
+def test_a_fineco_import_is_approved_in_bulk_like_any_import(client: TestClient) -> None:
+    report = fineco_upload(client)
+    drafts = client.get("/api/drafts", params={"status": "pending"}).json()
+    sdd = next(d for d in drafts if d["lines"][0]["note"] == "Addebito SDD")
+    [line] = sdd["lines"]
+    chosen = {**line, "category": "📺 Abbonamenti", "subcategory": "Palestra"}
+    chosen.pop("possible_duplicates", None)
+    assert client.put(f"/api/drafts/{sdd['id']}/lines", json={"lines": [chosen]}).status_code == 200
+    result = client.post(f"{URL}/{report['id']}/approve").json()
+    assert result["approved"] == [sdd["id"]]
+    assert len(result["left"]) == 5
+
+
+def test_a_transfer_from_intesa_already_in_the_ledger_is_not_drafted_again(
+    client: TestClient,
+) -> None:
+    transfer = add_line(
+        client,
+        date="2026-11-03",
+        amount="650.00",
+        from_account="Banca Aurora",
+        to_account="Broker Orsa",
+        category="📊 Investimenti",
+        subcategory="ETF",
+    )
+    report = fineco_upload(client)
+    assert {"row": 18, "reason": "inLedger", "ref": transfer} in report["skipped"]
+    assert report["drafts_created"] == 5
+
+
+def test_an_intesa_report_has_no_final_balance(client: TestClient) -> None:
+    response = upload(client, INTESA.read_bytes())
+    assert response.json()["final_balance"] is None

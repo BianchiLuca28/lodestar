@@ -124,3 +124,11 @@ it("an unreadable date is caught before previewing", async () => {
   expect(await dialog.findByText(/Data non valida/)).toBeInTheDocument();
   expect(sent(fetchMock, "POST", "/api/balance-checks/preview")).toEqual([]);
 });
+
+it("opens the check filled in when it comes from an import's final balance (#138)", async () => {
+  mockApi({ "/api/accounts/balances": BALANCES, "GET /api/balance-checks": [] });
+  renderPage(<Balances />, "/movimenti?verifica=Contanti&data=2026-11-20&saldo=-12.30");
+  const dialog = within(await screen.findByRole("dialog", { name: /Contanti/ }));
+  expect(dialog.getByLabelText("Data")).toHaveValue("20/11/2026");
+  expect(dialog.getByLabelText("Saldo reale")).toHaveValue("-12,30");
+});

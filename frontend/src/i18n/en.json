@@ -164,7 +164,7 @@
       "title": "Import bank statement",
       "account": "Account",
       "file": "File (XLSX)",
-      "hint": "The bank's export of movements: Intesa Sanpaolo (Lista operazioni).",
+      "hint": "Your bank's movements export: Intesa Sanpaolo (Lista operazioni) or Fineco (Movimenti).",
       "submit": "Import",
       "cancel": "Cancel",
       "noFile": "Choose the file to import.",
@@ -179,7 +179,8 @@
         "badDate": "unreadable date",
         "badAmount": "unreadable amount",
         "inLedger": "already in the ledger",
-        "inInbox": "already in the Inbox"
+        "inInbox": "already in the Inbox",
+        "securities": "securities movement"
       },
       "inLedger_one": "{{count}} already in the ledger",
       "inLedger_other": "{{count}} already in the ledger",
@@ -188,7 +189,11 @@
       "created_one": "{{count}} new draft",
       "created_other": "{{count}} new drafts",
       "toCheck_one": "{{count}} to check (possible duplicate)",
-      "toCheck_other": "{{count}} to check (possible duplicates)"
+      "toCheck_other": "{{count}} to check (possible duplicates)",
+      "securities_one": "{{count}} securities movement",
+      "securities_other": "{{count}} securities movements",
+      "finalBalance": "Final balance according to {{format}} on {{date}}: {{amount}}.",
+      "checkBalance": "Check balance"
     },
     "group": {
       "title": "{{file}} ({{format}})",

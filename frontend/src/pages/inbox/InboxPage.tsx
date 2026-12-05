@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 
-import { todayRome } from "@/lib/format";
+import { formatDate, formatMoney, todayRome } from "@/lib/format";
 import { useConfig } from "@/pages/movimenti/useTransactions";
 
 import { BankImportDialog } from "./BankImportDialog";
@@ -20,8 +21,9 @@ import {
   usePendingImports,
 } from "./useDrafts";
 
-/** Skip reasons that mean "already recorded" (#135): counted in the report, not listed. */
-const RECORDED = ["inLedger", "inInbox"];
+/** Skip reasons counted in the report, not listed: already recorded (#135), or investment
+ * movements set aside until they are drafted as trades (#138). */
+const COUNTED = ["inLedger", "inInbox", "securities"];
 
 export function InboxPage() {
   const { t } = useTranslation();
@@ -37,7 +39,8 @@ export function InboxPage() {
   const [report, setReport] = useState<BankImport | null>(null);
 
   // Rows already recorded are counted; the others the bank couldn't give are listed.
-  const problems = (report?.skipped ?? []).filter((s) => !RECORDED.includes(s.reason));
+  const problems = (report?.skipped ?? []).filter((s) => !COUNTED.includes(s.reason));
+  const final = report?.final_balance;
   const items = drafts.data ?? [];
   // Drafts of a bank import still listed go under it (#136); the rest stay in one list.
   const grouped = new Set((imports.data ?? []).map((i) => i.id));
@@ -125,13 +128,32 @@ export function InboxPage() {
           </p>
           <p>
             {t("inbox.import.counts", { read: report.rows_read })}
-            {RECORDED.map((reason) => {
+            {COUNTED.map((reason) => {
               const count = report.skipped.filter((s) => s.reason === reason).length;
               return count > 0 ? ` · ${t(`inbox.import.${reason}`, { count })}` : "";
             })}
             {` · ${t("inbox.import.created", { count: report.drafts_created })}`}
             {report.to_check > 0 && `, ${t("inbox.import.toCheck", { count: report.to_check })}`}
           </p>
+          {final && report && (
+            <p className="mt-1">
+              {t("inbox.import.finalBalance", {
+                format: report.format,
+                date: formatDate(final.date),
+                amount: formatMoney(String(final.amount)),
+              })}{" "}
+              <Link
+                className="text-blue-700 underline"
+                to={`/movimenti?${new URLSearchParams({
+                  verifica: report.account,
+                  data: final.date,
+                  saldo: String(final.amount),
+                }).toString()}`}
+              >
+                {t("inbox.import.checkBalance")}
+              </Link>
+            </p>
+          )}
           {problems.length > 0 && (
             <ul className="mt-1 list-disc pl-5 text-gray-700">
               {problems.map((s) => (

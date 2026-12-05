@@ -302,3 +302,36 @@ it("a line still being categorised says so, and its import counts it", async () 
   expect(waiting.textContent).toContain("Categoria in arrivo…");
   expect(waiting.textContent).not.toContain("Scegli la categoria");
 });
+
+// Fineco (issue #138)
+
+it("a Fineco report counts the securities rows and offers its final balance as a check", async () => {
+  mockApi({
+    "/api/drafts": [],
+    "POST /api/bank-imports": {
+      ...REPORT,
+      account: "Broker Orsa",
+      format: "Fineco",
+      rows_read: 11,
+      drafts_created: 6,
+      skipped: [14, 15, 19, 21, 22].map((row) => ({ row, reason: "securities", ref: null })),
+      final_balance: { date: "2026-11-20", amount: "2346.80" },
+    },
+  });
+  renderPage(<InboxPage />, "/inbox");
+  const dialog = await openImport();
+  chooseFile(dialog, "movimenti.xlsx");
+  fireEvent.click(dialog.getByRole("button", { name: "Importa" }));
+
+  const report = await screen.findByRole("status", { name: "Esito importazione" });
+  const text = nbsp(report.textContent);
+  expect(text).toContain("11 movimenti letti · 5 movimenti titoli · 6 bozze nuove");
+  expect(text).not.toContain("Riga 14"); // counted, not listed
+  expect(text).toContain("Saldo finale secondo Fineco al 20/11/2026: 2.346,80 €");
+  const link = within(report).getByRole("link", { name: "Verifica saldo" });
+  const href = new URL(link.getAttribute("href") ?? "", "http://localhost");
+  expect(href.pathname).toBe("/movimenti");
+  expect(href.searchParams.get("verifica")).toBe("Broker Orsa");
+  expect(href.searchParams.get("data")).toBe("2026-11-20");
+  expect(href.searchParams.get("saldo")).toBe("2346.80");
+});
