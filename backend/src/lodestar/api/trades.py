@@ -197,10 +197,18 @@ def preview_trade(
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
-def add_trade(data: TradeIn, config: Config, repo: Repo, trades: Trades, today: Today) -> TradeOut:
-    """The trade and its lines, in one database transaction."""
+def add_trade(
+    data: TradeIn,
+    config: Config,
+    repo: Repo,
+    trades: Trades,
+    today: Today,
+    draft_id: int | None = None,
+) -> TradeOut:
+    """The trade and its lines, in one database transaction. `draft_id`: the trade proposal
+    from a bank import this records, approved with it (#139)."""
     spec, lines = _checked(data, config, repo, trades, today)
-    return _out(trades.get(trades.record(spec, lines)))
+    return _out(trades.get(trades.record(spec, lines, draft_id)))
 
 
 @router.put("/{trade_id}")

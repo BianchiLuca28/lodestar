@@ -15,11 +15,31 @@ from pydantic import BaseModel
 from lodestar.adapters import bank_xlsx
 from lodestar.adapters.db.bank_imports_repo import BankImportRepository, StoredImport
 from lodestar.adapters.db.drafts_repo import DraftRepository
+from lodestar.adapters.db.instruments_repo import InstrumentRepository
+from lodestar.adapters.db.trades_repo import TradeRepository
 from lodestar.api.balances import Config
 from lodestar.api.transactions import ERRORS, Cat
-from lodestar.domain.bank_formats import FORMATS, FinalBalance, read_statement, reconcile
+from lodestar.config.catalog import security_categories_of
+from lodestar.config.models import AppConfig
+from lodestar.domain.bank_formats import (
+    FORMATS,
+    FinalBalance,
+    SecurityMovement,
+    read_statement,
+    reconcile,
+)
+from lodestar.domain.coupons import Bond
 from lodestar.domain.drafts import held_back, possible_duplicates
 from lodestar.domain.errors import DomainError, FieldError
+from lodestar.domain.instruments import BOND
+from lodestar.domain.securities import (
+    KnownInstrument,
+    RecordedTrade,
+    SecurityPlan,
+    coupon_lookup,
+    plan_securities,
+    signed_total,
+)
 from lodestar.jobs.parse_inbound import safe_sync
 
 router = APIRouter(prefix="/api/bank-imports", tags=["bank-imports"], responses=ERRORS)
@@ -29,8 +49,9 @@ MAX_BYTES = 10 * 1024 * 1024  # a year of movements is well under 1 MB
 
 class SkippedOut(BaseModel):
     row: int  # as the spreadsheet numbers it
-    reason: str  # notBooked · zeroAmount · badDate · badAmount · securities · inLedger · inInbox
-    ref: int | None = None  # inLedger: the ledger line's id; inInbox: the draft's
+    # notBooked · zeroAmount · badDate · badAmount · inLedger · inInbox · inTrades
+    reason: str
+    ref: int | None = None  # inLedger: the ledger line's id; inInbox: the draft's; inTrades: trade
 
 
 class FinalBalanceOut(BaseModel):
@@ -64,7 +85,7 @@ class PendingImportOut(BaseModel):
 
 class LeftOut(BaseModel):
     draft_id: int
-    reason: str  # noCategory · possibleDuplicate · an error key from validation
+    reason: str  # tradeProposal · noCategory · possibleDuplicate · an error key from validation
 
 
 class ApprovedOut(BaseModel):
@@ -126,18 +147,43 @@ async def import_statement(
         raise FieldError("error.notXlsx", "file", "empty or larger than 10 MB")
     workbook = bank_xlsx.read(content)
     statement = read_statement(workbook.rows, workbook.format, account)
-    if statement.lines:  # what is already in the ledger or the Inbox is not drafted again
-        days = [line.day for line in statement.lines]
+    found_lines, in_trades = statement.lines, []
+    if statement.securities:
+        planned = _securities(request, config, statement.securities, account)
+        found_lines, in_trades = found_lines + planned.lines, planned.skipped
+    if found_lines:  # what is already in the ledger or the Inbox is not drafted again
+        days = [line.day for line in found_lines]
         ledger, inbox = repo.known(account, min(days), max(days))
-        found = reconcile(statement.lines, ledger, inbox, account)
+        found = reconcile(sorted(found_lines, key=lambda line: line.row), ledger, inbox, account)
         lines, skipped, to_check = found.new, statement.skipped + found.skipped, found.to_check
     else:
         lines, skipped, to_check = [], statement.skipped, 0
-    skipped = sorted(skipped, key=lambda s: s.row)
-    stored = repo.record(account, workbook.format, file_name, lines, skipped, to_check)
+    skipped = sorted(skipped + in_trades, key=lambda s: s.row)
+    rows_read = len(statement.lines) + len(statement.skipped) + len(statement.securities)
+    stored = repo.record(account, workbook.format, file_name, lines, skipped, to_check, rows_read)
     # The report goes back at once; the model suggests categories afterwards (#137).
     background.add_task(request.app.state.suggester.run)
     return _out(stored, statement.final_balance)
+
+
+def _securities(
+    request: Request, config: AppConfig, movements: list[SecurityMovement], account: str
+) -> SecurityPlan:
+    """A broker's investment movements (#139): matched to the recorded trades, proposed as
+    trades, or drafted as coupons and fees, checked against the bond calendar."""
+    engine = request.app.state.engine
+    stored = InstrumentRepository(engine).all()
+    trades = TradeRepository(engine).log()
+    known = [KnownInstrument(i.id, i.spec.name, i.spec.isin, i.spec.maturity) for i in stored]
+    recorded = [
+        RecordedTrade(t.id, t.spec.date, t.spec.account, signed_total(t.spec, t.asset_class))
+        for t in trades
+    ]
+    bonds = [Bond(i.id, i.spec, i.tax_rate) for i in stored if i.spec.asset_class == BOND]
+    expected = coupon_lookup(bonds, [t.spec for t in trades], account)
+    return plan_securities(
+        movements, account, recorded, known, security_categories_of(config), expected
+    )
 
 
 @router.get("")
@@ -164,8 +210,15 @@ def approve_import(import_id: int, request: Request, repo: Repo, catalog: Cat) -
     approved: list[int] = []
     left: list[LeftOut] = []
     for draft_id in repo.pending_drafts(import_id):
-        lines = drafts.get(draft_id).lines
-        reason = held_back(lines, [possible_duplicates(line, drafts.near(line)) for line in lines])
+        stored = drafts.get(draft_id)
+        lines = stored.lines
+        duplicates = [possible_duplicates(line, drafts.near(line)) for line in lines]
+        reason = held_back(
+            lines,
+            duplicates,
+            proposal=stored.draft.proposal is not None,
+            review_note=stored.draft.review_note,
+        )
         if reason is not None:
             left.append(LeftOut(draft_id=draft_id, reason=reason))
             continue

@@ -41,15 +41,20 @@ def ensure_pending(status: str) -> None:
 
 
 def held_back(
-    lines: Iterable[LineInput], duplicates: Iterable[Iterable[int]], proposal: bool = False
+    lines: Iterable[LineInput],
+    duplicates: Iterable[Iterable[int]],
+    proposal: bool = False,
+    review_note: str | None = None,
 ) -> str | None:
     """Why a draft can't be approved in bulk as it is (#136): a trade to record with the trade
-    form (#139), a line still to categorise, or a possible duplicate the user should look at.
-    None when it can go."""
+    form (#139), a line still to categorise, a possible duplicate, or a note to read first (a
+    coupon the bond calendar doesn't expect). None when it can go."""
     if proposal:
         return "tradeProposal"
     if any(not line.category for line in lines):
         return "noCategory"
     if any(list(ids) for ids in duplicates):
         return "possibleDuplicate"
+    if review_note:
+        return "reviewNote"
     return None

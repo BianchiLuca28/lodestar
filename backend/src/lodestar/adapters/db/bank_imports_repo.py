@@ -7,7 +7,7 @@ from datetime import UTC, date, datetime
 from sqlalchemy import Engine, and_, func, or_
 from sqlmodel import Session, col, select
 
-from lodestar.adapters.db.drafts_repo import QUEUED, dump_lines, load_lines
+from lodestar.adapters.db.drafts_repo import QUEUED, dump_lines, dump_proposal, load_lines
 from lodestar.adapters.db.tables import BankImport, Draft, DraftVersion, Transaction
 from lodestar.domain.bank_formats import BankLine, ColumnMap, Known, Skipped
 from lodestar.domain.drafts import DUPLICATE_WINDOW
@@ -100,11 +100,14 @@ class BankImportRepository:
         lines: list[BankLine],
         skipped: list[Skipped],
         to_check: int = 0,
+        rows_read: int | None = None,
     ) -> StoredImport:
         """The import and one pending draft per movement, in one transaction: all or nothing.
-        Each draft keeps the bank's details as its origin; its line waits for a category."""
+        Each draft keeps the bank's details as its origin; a line without a category waits for
+        the model's suggestion, and a broker's trade keeps its proposal (#139)."""
         now = datetime.now(UTC)
-        rows_read = len(lines) + len(skipped)
+        if rows_read is None:  # one row per line, unless rows were merged (a coupon, #139)
+            rows_read = len(lines) + len(skipped)
         with Session(self._engine) as session:
             batch = BankImport(
                 account=account,
@@ -122,8 +125,11 @@ class BankImportRepository:
                     source=SOURCE,
                     origin_text=bank_line.details or bank_line.note,
                     bank_import_id=batch.id,
-                    suggestion=QUEUED,  # the model suggests its category in the background
+                    # the model suggests its category in the background
+                    suggestion=None if bank_line.category else QUEUED,
                     bank_category=bank_line.hint,
+                    review_note=bank_line.review_note,
+                    proposal=dump_proposal(bank_line.proposal),
                     created_at=now,
                 )
                 session.add(draft)

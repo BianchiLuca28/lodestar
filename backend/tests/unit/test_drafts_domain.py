@@ -65,3 +65,10 @@ def test_a_trade_proposal_never_goes_in_bulk() -> None:
     """It is recorded with the trade form, which writes the trade's own lines (#139)."""
     complete = line(date(2026, 11, 12), "61.27")
     assert held_back([complete], [[]], proposal=True) == "tradeProposal"
+
+
+def test_a_draft_with_a_note_to_read_never_goes_in_bulk() -> None:
+    complete = line(date(2026, 11, 12), "61.27")
+    assert held_back([complete], [[]], review_note="coupon not in the bond calendar") == (
+        "reviewNote"
+    )

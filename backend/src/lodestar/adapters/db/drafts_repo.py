@@ -12,8 +12,9 @@ from sqlmodel import Session, col, select
 
 from lodestar.adapters.db.tables import Draft, DraftVersion, Transaction
 from lodestar.adapters.db.transactions_repo import new_row
+from lodestar.domain.bank_formats import Proposal
 from lodestar.domain.drafts import DUPLICATE_WINDOW, Existing, ensure_pending
-from lodestar.domain.errors import NotFound
+from lodestar.domain.errors import Conflict, NotFound
 from lodestar.domain.ledger import Catalog, LineInput, validate_line
 from lodestar.domain.money import from_cents
 
@@ -32,6 +33,22 @@ def load_lines(text: str) -> list[LineInput]:
         LineInput(**(d | {"date": date.fromisoformat(d["date"]), "amount": Decimal(d["amount"])}))
         for d in json.loads(text)
     ]
+
+
+def dump_proposal(proposal: Proposal | None) -> str | None:
+    if proposal is None:
+        return None
+    return json.dumps(
+        {k: str(v) if isinstance(v, Decimal) else v for k, v in asdict(proposal).items()}
+    )
+
+
+def load_proposal(text: str | None) -> Proposal | None:
+    if text is None:
+        return None
+    d = json.loads(text)
+    money = {k: Decimal(d[k]) if d[k] is not None else None for k in ("quantity", "price")}
+    return Proposal(**(d | money))
 
 
 @dataclass(frozen=True)
@@ -172,6 +189,8 @@ class DraftRepository:
         """
         with Session(self._engine) as session:
             draft = self._pending(session, draft_id)
+            if draft.proposal is not None:
+                raise Conflict("error.useTradeForm", "a trade proposal is recorded as a trade")
             lines = self._versions(session, draft_id)[-1].lines
             for line in lines:
                 validate_line(line, catalog)
