@@ -72,6 +72,13 @@ export function useDraftMutations() {
       },
       onSettled: reloadAll,
     }),
+    /** Reject one after another, the possible duplicates (the mirror of approveMany). */
+    rejectMany: useMutation({
+      mutationFn: async (ids: number[]) => {
+        for (const id of ids) await decide(id, "reject");
+      },
+      onSettled: reload,
+    }),
   };
 }
 

@@ -578,3 +578,44 @@ it("approving an import says which trades and notes are left to the user", async
     "2 restano: 1 operazione da registrare, 1 da controllare",
   );
 });
+
+it("rejects the possible duplicates outside imports after a confirmation, and nothing else", async () => {
+  const api = mockApi({ "/api/drafts": TWO, "POST /api/drafts": draft(2, [line()], { status: "rejected" }) });
+  renderPage(<InboxPage />, "/inbox");
+
+  fireEvent.click(await screen.findByRole("button", { name: "Rifiuta i duplicati (1)" }));
+  expect(sent(api, "POST", "/api/drafts")).toHaveLength(0); // a first click only asks
+  fireEvent.click(screen.getByRole("button", { name: "Annulla" }));
+  expect(screen.getByRole("button", { name: "Rifiuta i duplicati (1)" })).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("button", { name: "Rifiuta i duplicati (1)" }));
+  fireEvent.click(screen.getByRole("button", { name: "Conferma: rifiuta 1 bozza" }));
+  await waitFor(() => expect(sent(api, "POST", "/api/drafts")).toHaveLength(1));
+  expect(sent(api, "POST", "/api/drafts")[0]?.[0].pathname).toBe("/api/drafts/2/reject");
+});
+
+it("an import's possible duplicates are rejected from its group, even when none is ready", async () => {
+  const dup = (id: number) =>
+    draft(id, [line({ possible_duplicates: [7], note: `Movimento ${id}` })], {
+      source: "bank_xlsx",
+      bank_import_id: 1,
+    });
+  const api = mockApi({
+    "/api/drafts": [draft(1), dup(5), dup(6)],
+    "/api/bank-imports": [IMPORT],
+    "POST /api/drafts": draft(5, [line()], { status: "rejected" }),
+  });
+  renderPage(<InboxPage />, "/inbox");
+  const group = await screen.findByRole("region", { name: /lista_operazioni\.xlsx/ });
+  expect(within(group).queryByRole("button", { name: /Approva tutte/ })).toBeNull();
+  // the general one counts only the drafts outside imports: none is a duplicate there
+  expect(screen.queryAllByRole("button", { name: /Rifiuta i duplicati/ })).toHaveLength(1);
+
+  fireEvent.click(within(group).getByRole("button", { name: "Rifiuta i duplicati (2)" }));
+  fireEvent.click(within(group).getByRole("button", { name: "Conferma: rifiuta 2 bozze" }));
+  await waitFor(() => expect(sent(api, "POST", "/api/drafts")).toHaveLength(2));
+  expect(sent(api, "POST", "/api/drafts").map((c) => c[0].pathname)).toEqual([
+    "/api/drafts/5/reject",
+    "/api/drafts/6/reject",
+  ]);
+});
