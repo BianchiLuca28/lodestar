@@ -10,7 +10,7 @@ from typing import Any
 from sqlalchemy import Engine, or_
 from sqlmodel import Session, col, select
 
-from lodestar.adapters.db.tables import Draft, DraftVersion, Transaction
+from lodestar.adapters.db.tables import Draft, DraftVersion, InboundMessage, Transaction
 from lodestar.adapters.db.transactions_repo import new_row
 from lodestar.domain.bank_formats import Proposal
 from lodestar.domain.drafts import DUPLICATE_WINDOW, Existing, ensure_pending
@@ -145,6 +145,16 @@ class DraftRepository:
             if draft is None:
                 raise NotFound(f"draft {draft_id} not found")
             return self._stored(session, draft)
+
+    def photo_of(self, draft_id: int) -> str | None:
+        """The receipt photo's file name under data/receipts/, if the draft was read from one."""
+        query = (
+            select(InboundMessage.file_path)
+            .join(Draft, col(Draft.inbound_message_id) == col(InboundMessage.id))
+            .where(Draft.id == draft_id)
+        )
+        with Session(self._engine) as session:
+            return session.exec(query).first()
 
     def by_status(self, status: str | None) -> list[StoredDraft]:
         query = select(Draft).order_by(col(Draft.created_at).desc(), col(Draft.id).desc())

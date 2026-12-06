@@ -5,7 +5,7 @@ from dataclasses import asdict
 from decimal import Decimal
 from typing import Annotated, Literal, cast
 
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, Depends, Request, Response, status
 from pydantic import BaseModel
 
 from lodestar.adapters.db.drafts_repo import (
@@ -16,7 +16,9 @@ from lodestar.adapters.db.drafts_repo import (
     load_proposal,
 )
 from lodestar.api.transactions import ERRORS, Cat, TransactionIn
+from lodestar.adapters.receipt_store import ReceiptStore
 from lodestar.domain.drafts import possible_duplicates
+from lodestar.domain.errors import NotFound
 from lodestar.domain.ledger import Catalog, LineInput, validate_line
 from lodestar.jobs.parse_inbound import safe_sync
 
@@ -65,6 +67,7 @@ class DraftOut(BaseModel):
     bank_import_id: int | None = None  # the statement it was read from (#134)
     categorising: bool = False  # the model has yet to suggest its category (#137)
     proposal: ProposalOut | None = None  # a trade to record with the trade form (#139)
+    has_photo: bool = False  # read from a receipt photo: GET /api/drafts/{id}/photo (#141)
     lines: list[DraftLineOut]
 
 
@@ -110,6 +113,7 @@ def _out(stored: StoredDraft, repo: DraftRepository) -> DraftOut:
         bank_import_id=d.bank_import_id,
         categorising=pending and d.suggestion == QUEUED,
         proposal=ProposalOut(**asdict(p)) if (p := load_proposal(d.proposal)) else None,
+        has_photo=d.source == "receipt" and repo.photo_of(d.id) is not None,
         lines=[
             DraftLineOut(
                 **_line_in(line).model_dump(),
@@ -156,6 +160,21 @@ def create_draft(data: DraftIn, repo: Repo, catalog: Cat) -> DraftDetail:
 @router.get("/{draft_id}")
 def get_draft(draft_id: int, repo: Repo) -> DraftDetail:
     return _detail(repo.get(draft_id), repo)
+
+
+@router.get(
+    "/{draft_id}/photo",
+    response_class=Response,
+    responses={200: {"content": {"image/jpeg": {}}}},
+)
+def get_photo(draft_id: int, repo: Repo, request: Request) -> Response:
+    """The receipt photo a draft was read from, as kept by the poller (#141)."""
+    store: ReceiptStore = request.app.state.photos
+    name = repo.photo_of(draft_id)
+    data = store.load(name) if name else None
+    if data is None:
+        raise NotFound(f"draft {draft_id} has no photo")
+    return Response(data, media_type="image/jpeg")
 
 
 @router.put("/{draft_id}/lines")

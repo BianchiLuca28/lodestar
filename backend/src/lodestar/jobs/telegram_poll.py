@@ -65,9 +65,15 @@ def poll_once(
     return stored
 
 
-def safe_poll(client: TelegramClient, repo: InboundRepository, user_id: int, now: datetime) -> None:
+def safe_poll(
+    client: TelegramClient,
+    repo: InboundRepository,
+    user_id: int,
+    now: datetime,
+    photos: ReceiptStore | None = None,
+) -> None:
     """The scheduled job: network errors are logged and retried on the next tick."""
     try:
-        poll_once(client, repo, user_id, now, timeout=LONG_POLL_SECONDS)
+        poll_once(client, repo, user_id, now, timeout=LONG_POLL_SECONDS, photos=photos)
     except Exception:
         log.exception("Telegram poll failed; retrying on the next tick")

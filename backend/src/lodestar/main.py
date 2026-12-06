@@ -20,6 +20,8 @@ from lodestar.adapters.db.transactions_repo import TransactionRepository
 from lodestar.adapters.db.trips_repo import TripRepository
 from lodestar.adapters.embeddings import Embedder, OpenAICompatEmbedder
 from lodestar.adapters.llm import chat_model
+from lodestar.adapters.receipt_store import FOLDER as RECEIPTS
+from lodestar.adapters.receipt_store import ReceiptStore
 from lodestar.adapters.prices.borsa_italiana import BorsaItalianaProvider
 from lodestar.adapters.prices.yfinance import YFinanceProvider
 from lodestar.adapters.telegram import HttpTelegramClient
@@ -45,7 +47,7 @@ from lodestar.config.models import AppConfig
 from lodestar.config.settings import Settings
 from lodestar.domain.ports import PriceProvider
 from lodestar.domain.prices import MARKET_CLOSED_AT
-from lodestar.jobs.parse_inbound import parse_pending, safe_sync
+from lodestar.jobs.parse_inbound import Receipts, parse_pending, safe_sync
 from lodestar.jobs.prices import refresh_prices
 from lodestar.jobs.suggest_categories import CategorySuggester
 from lodestar.jobs.telegram_commands import announce_expired, handle_commands
@@ -83,6 +85,10 @@ def create_app(
     )
     # The parse model reads Telegram messages and suggests imported lines' categories.
     parser = chat or chat_model(settings.llm_base_url, app_config.settings.models.parse)
+    # The OCR model reads receipt photos (#140, #141); slow on a CPU, so a longer timeout.
+    vision_model = app_config.settings.models.vision
+    vision = chat_model(settings.llm_base_url, vision_model, 300) if vision_model else None
+    photos = ReceiptStore(settings.data_dir / RECEIPTS)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -140,12 +146,15 @@ def create_app(
             ctx = ParseContext.from_config(app_config)
             drafts = DraftRepository(app.state.engine)
             trips = TripRepository(app.state.engine)
+            receipts = Receipts(
+                vision, photos, lambda chat_id, text: client.send_message(chat_id, text)
+            )
 
             def poll_and_parse(
                 client: HttpTelegramClient, inbound: InboundRepository, user: int
             ) -> None:
                 # One job, so parsing never races the poll; a down LLM leaves messages pending.
-                safe_poll(client, inbound, user, datetime.now(UTC))
+                safe_poll(client, inbound, user, datetime.now(UTC), photos)
                 # Button presses first: they need no LLM, so ✅/❌ work while Ollama is off.
                 handle_callbacks(
                     client,
@@ -170,6 +179,7 @@ def create_app(
                     drafts,
                     app.state.examples.nearest,
                     trip_tag_at=trips.tag_at,  # the trip active when each message was sent
+                    receipts=receipts,  # photos: read, then parsed like a message
                 )
                 notify_drafts(client, drafts, user)  # new drafts and versions back with ✅/❌
 
@@ -193,6 +203,7 @@ def create_app(
     app.state.db_path = db
     app.state.examples = examples
     app.state.engine = make_engine(db)
+    app.state.photos = photos
 
     def suggest_context() -> ParseContext:
         # The user's subcategory names as of now, as the Telegram parser sees them.

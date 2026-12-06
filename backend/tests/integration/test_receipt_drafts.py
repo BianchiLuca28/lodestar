@@ -62,8 +62,9 @@ def ctx() -> ParseContext:
 
 
 @pytest.fixture
-def store(tmp_path: Path) -> ReceiptStore:
-    return ReceiptStore(tmp_path / "receipts")
+def store(app: FastAPI) -> ReceiptStore:
+    store: ReceiptStore = app.state.photos  # data/receipts/, where the poller keeps photos
+    return store
 
 
 def photo(app: FastAPI, store: ReceiptStore, caption: str | None = None) -> InboundRepository:
@@ -186,3 +187,75 @@ def test_without_a_vision_model_the_user_is_told(
     said = run(app, ctx, inbound, store, None, fake())
     assert said == [(42, NO_VISION)]
     assert inbound.pending() == []
+
+
+class Chat:
+    """A Telegram client that only records what is sent."""
+
+    def __init__(self) -> None:
+        self.sent: list[tuple[int, str, Any]] = []
+
+    def get_updates(self, offset: int | None, timeout: int) -> list[dict[str, Any]]:
+        return []
+
+    def send_message(self, chat_id: int, text: str, buttons: Any = None) -> int:
+        self.sent.append((chat_id, text, buttons))
+        return 500 + len(self.sent)
+
+    def edit_message_text(self, chat_id: int, message_id: int, text: str) -> None:
+        pass
+
+    def answer_callback_query(self, callback_id: str, text: str) -> None:
+        pass
+
+    def download_file(self, file_id: str) -> bytes:
+        return b""
+
+
+def test_a_receipt_draft_goes_to_the_chat_and_a_reply_corrects_it(
+    app: FastAPI, ctx: ParseContext, store: ReceiptStore
+) -> None:
+    from lodestar.jobs.telegram_drafts import notify_drafts
+
+    inbound = photo(app, store)
+    run(app, ctx, inbound, store, fake(OCR), fake(FIELDS, lines()))
+    repo = DraftRepository(app.state.engine)
+    chat = Chat()
+    assert notify_drafts(chat, repo, 42) == 1
+    [draft] = drafts(app)
+    assert chat.sent[0][2] == [("✅ Approva", f"approve:{draft.draft.id}"),
+                               ("❌ Rifiuta", f"reject:{draft.draft.id}")]  # fmt: skip
+
+    raw = {"update_id": 10, "message": {"message_id": 10, "from": {"id": 42}, "chat": {"id": 42},
+           "date": SENT + 60, "text": "era contanti", "reply_to_message": {"message_id": 501}}}  # fmt: skip
+    parsed = parse_update(raw)
+    assert parsed is not None
+    inbound.add(parsed, raw, parsed.sent_at)
+    run(app, ctx, inbound, store, fake(), fake(lines(from_account="Contanti")))
+    [fixed] = drafts(app)
+    assert (fixed.draft.id, fixed.draft.version) == (draft.draft.id, 2)
+    assert fixed.draft.source == "receipt"
+    assert fixed.lines[0].from_account == "Contanti"
+
+
+def test_the_inbox_shows_the_photo_of_a_receipt_draft(
+    app: FastAPI, ctx: ParseContext, store: ReceiptStore
+) -> None:
+    from fastapi.testclient import TestClient
+
+    inbound = photo(app, store)
+    run(app, ctx, inbound, store, fake(OCR), fake(FIELDS, lines()))
+    [draft] = drafts(app)
+    typed = DraftRepository(app.state.engine).create([draft.lines[0]], "telegram", "pizza 46,30")
+    client = TestClient(app)
+
+    listed = {d["id"]: d for d in client.get("/api/drafts").json()}
+    assert listed[draft.draft.id]["has_photo"] is True
+    assert listed[typed.draft.id]["has_photo"] is False
+
+    shown = client.get(f"/api/drafts/{draft.draft.id}/photo")
+    assert shown.status_code == 200
+    assert shown.headers["content-type"] == "image/jpeg"
+    assert shown.content.startswith(bytes([0xFF, 0xD8]))  # a JPEG
+    assert client.get(f"/api/drafts/{typed.draft.id}/photo").status_code == 404
+    assert client.get("/api/drafts/999/photo").status_code == 404
