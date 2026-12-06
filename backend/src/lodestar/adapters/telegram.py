@@ -22,6 +22,7 @@ class ParsedUpdate:
     sent_at: datetime
     callback_id: str | None = None  # a button press, answered to stop its spinner
     reply_to: int | None = None  # the message this one replies to: a draft's means a correction
+    mime: str | None = None  # a photo's or a file's type: only images are read as receipts
 
 
 def _sent_at(message: dict[str, Any]) -> datetime:
@@ -48,12 +49,15 @@ def parse_update(update: dict[str, Any]) -> ParsedUpdate | None:
     if not message or "from" not in message:
         return None
     kind: Kind
+    mime = None
     if "text" in message:
         kind, file_id, text = "text", None, message["text"]
-    elif message.get("photo"):
+    elif message.get("photo"):  # sizes, the largest last
         kind, file_id, text = "photo", message["photo"][-1]["file_id"], message.get("caption")
+        mime = "image/jpeg"
     elif "document" in message:
         kind, file_id, text = "document", message["document"]["file_id"], message.get("caption")
+        mime = message["document"].get("mime_type")
     else:
         return None
     return ParsedUpdate(
@@ -66,6 +70,7 @@ def parse_update(update: dict[str, Any]) -> ParsedUpdate | None:
         file_id=file_id,
         sent_at=_sent_at(message),
         reply_to=(message.get("reply_to_message") or {}).get("message_id"),
+        mime=mime,
     )
 
 
@@ -100,12 +105,15 @@ class TelegramClient(Protocol):
 
     def answer_callback_query(self, callback_id: str, text: str) -> None: ...
 
+    def download_file(self, file_id: str) -> bytes: ...
+
 
 class HttpTelegramClient:
     """Long polling over the Bot API; the PC opens no inbound port."""
 
     def __init__(self, token: str, base_url: str = "https://api.telegram.org") -> None:
         self._url = f"{base_url}/bot{token}"
+        self._files = f"{base_url}/file/bot{token}"
 
     def _call(self, method: str, payload: dict[str, Any], timeout: float) -> Any:
         response = httpx.post(f"{self._url}/{method}", json=payload, timeout=timeout)
@@ -133,3 +141,10 @@ class HttpTelegramClient:
 
     def answer_callback_query(self, callback_id: str, text: str) -> None:
         self._call("answerCallbackQuery", {"callback_query_id": callback_id, "text": text}, 10)
+
+    def download_file(self, file_id: str) -> bytes:
+        """A photo or file the user sent (up to 20 MB, the Bot API's limit)."""
+        path = self._call("getFile", {"file_id": file_id}, 10)["file_path"]
+        response = httpx.get(f"{self._files}/{path}", timeout=60)
+        response.raise_for_status()
+        return response.content

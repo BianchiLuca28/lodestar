@@ -17,7 +17,6 @@ from lodestar.adapters.telegram import TelegramClient, parse_update, replied_mes
 from lodestar.domain.drafts import possible_duplicates
 from lodestar.domain.errors import Conflict, FieldError, NotFound
 from lodestar.domain.ledger import Catalog, LineInput
-from lodestar.jobs.parse_inbound import PARSED_KINDS
 
 log = logging.getLogger(__name__)
 
@@ -108,7 +107,7 @@ def answer_replies_to_decided(
     """
     answered = 0
     for message in inbound.pending():
-        if message.kind not in PARSED_KINDS or message.id is None:
+        if message.kind != "text" or message.id is None:  # a photo is a new receipt
             continue
         target = replied_message_id(message.raw)
         stored = drafts.by_telegram_message(target) if target is not None else None

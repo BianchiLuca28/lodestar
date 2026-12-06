@@ -18,6 +18,7 @@ from lodestar.adapters.backup_folder import (
     BackupNotValid,
     backup_folder,
     backup_if_due,
+    backup_photos,
     backups_in,
     prune,
     restore,
@@ -52,6 +53,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if folder is None:
             print("Backups are disabled: enable a folder target in settings.yaml.")
             return 1
+        backup_photos(db, folder)
         made = run_backup(db, folder, datetime.now(UTC))
         removed = prune(folder)
         print(f"Backup written: {made}" + (f" ({len(removed)} old removed)" if removed else ""))

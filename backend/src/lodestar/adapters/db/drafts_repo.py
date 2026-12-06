@@ -10,7 +10,7 @@ from typing import Any
 from sqlalchemy import Engine, or_
 from sqlmodel import Session, col, select
 
-from lodestar.adapters.db.tables import Draft, DraftVersion, Transaction
+from lodestar.adapters.db.tables import Draft, DraftVersion, InboundMessage, Transaction
 from lodestar.adapters.db.transactions_repo import new_row
 from lodestar.domain.bank_formats import Proposal
 from lodestar.domain.drafts import DUPLICATE_WINDOW, Existing, ensure_pending
@@ -18,6 +18,7 @@ from lodestar.domain.errors import Conflict, NotFound
 from lodestar.domain.ledger import Catalog, LineInput, validate_line
 from lodestar.domain.money import from_cents
 
+CHAT_SOURCES = ("telegram", "receipt")  # drafts sent back to the chat with ✅/❌ (#141)
 QUEUED = "queued"  # drafts.suggestion: the model has yet to suggest a category (#137)
 
 
@@ -145,6 +146,16 @@ class DraftRepository:
                 raise NotFound(f"draft {draft_id} not found")
             return self._stored(session, draft)
 
+    def photo_of(self, draft_id: int) -> str | None:
+        """The receipt photo's file name under data/receipts/, if the draft was read from one."""
+        query = (
+            select(InboundMessage.file_path)
+            .join(Draft, col(Draft.inbound_message_id) == col(InboundMessage.id))
+            .where(Draft.id == draft_id)
+        )
+        with Session(self._engine) as session:
+            return session.exec(query).first()
+
     def by_status(self, status: str | None) -> list[StoredDraft]:
         query = select(Draft).order_by(col(Draft.created_at).desc(), col(Draft.id).desc())
         if status:
@@ -268,10 +279,10 @@ class DraftRepository:
             session.commit()
 
     def unsent_telegram(self) -> list[StoredDraft]:
-        """Pending drafts from Telegram not yet sent back with buttons, oldest first."""
+        """Pending chat drafts (texts, receipt photos) not yet sent with buttons, oldest first."""
         query = (
             select(Draft)
-            .where(Draft.status == "pending", Draft.source == "telegram")
+            .where(Draft.status == "pending", col(Draft.source).in_(CHAT_SOURCES))
             .where(col(Draft.telegram_sent_at).is_(None))
             .order_by(col(Draft.id))
         )
@@ -300,7 +311,7 @@ class DraftRepository:
         """Decided drafts whose Telegram message still shows ✅/❌ (decided in the Inbox)."""
         query = (
             select(Draft)
-            .where(Draft.status != "pending", Draft.source == "telegram")
+            .where(Draft.status != "pending", col(Draft.source).in_(CHAT_SOURCES))
             .where(col(Draft.telegram_sent_at).is_not(None))
             .where(col(Draft.telegram_closed_at).is_(None))
             .order_by(col(Draft.id))

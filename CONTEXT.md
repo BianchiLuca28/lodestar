@@ -107,6 +107,9 @@ A draft from a broker's export for a purchase, sale or redemption no recorded tr
 **Receipt reading** (_Lettura dello scontrino_):
 What a receipt photo says: the merchant, the date, the total and, when printed, the payment (card or cash). An OCR model transcribes the photo and the parse model copies the fields; code checks that the total is one of the amounts printed and that the date is a past date (ADR 0027). Line items and VAT are not read. A reading becomes a draft, never a transaction directly.
 
+**Receipt draft** (_Bozza da scontrino_):
+A draft (source `receipt`) made from a receipt photo sent on Telegram: the reading is written as the message the user would send, caption first, and parsed like one, so the caption can change the account or split the bill. Flagged for review when its lines don't add up to the receipt's total or day. A photo whose total can't be read gets a reply, never a draft.
+
 **Possible duplicate** (_Possibile duplicato_):
 A draft whose line resembles an existing transaction (same account and amount, close date) and needs an explicit decision.
 
