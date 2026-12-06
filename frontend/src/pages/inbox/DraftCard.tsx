@@ -74,6 +74,23 @@ export function DraftCard({
         </span>
       </header>
 
+      {draft.has_photo && (
+        <a
+          href={`/api/drafts/${draft.id}/photo`}
+          target="_blank"
+          rel="noreferrer"
+          className="mb-3 inline-block"
+          title={t("inbox.openPhoto")}
+        >
+          <img
+            src={`/api/drafts/${draft.id}/photo`}
+            alt={t("inbox.receiptPhoto")}
+            loading="lazy"
+            className="h-32 rounded border border-gray-200 object-contain"
+          />
+        </a>
+      )}
+
       {draft.proposal && (
         <p className="mb-3 rounded bg-sky-50 p-2 text-xs text-sky-900">
           {t(`inbox.proposal.${draft.proposal.kind}Hint`)}

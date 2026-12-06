@@ -157,6 +157,8 @@
       "receipt": "Receipt",
       "bank_xlsx": "Bank statement"
     },
+    "receiptPhoto": "Receipt photo",
+    "openPhoto": "Open the photo",
     "reviewNote": "Needs review:",
     "chooseCategory": "Choose the category",
     "categorising": "Category on its way…",

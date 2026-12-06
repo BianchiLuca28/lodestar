@@ -157,6 +157,8 @@
       "receipt": "Scontrino",
       "bank_xlsx": "Estratto conto"
     },
+    "receiptPhoto": "Foto dello scontrino",
+    "openPhoto": "Apri la foto",
     "reviewNote": "Da controllare:",
     "chooseCategory": "Scegli la categoria",
     "categorising": "Categoria in arrivo…",

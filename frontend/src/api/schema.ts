@@ -178,6 +178,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/drafts/{draft_id}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Photo
+         * @description The receipt photo a draft was read from, as kept by the poller (#141).
+         */
+        get: operations["get_photo_api_drafts__draft_id__photo_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/drafts/{draft_id}/lines": {
         parameters: {
             query?: never;
@@ -890,6 +910,11 @@ export interface components {
              */
             categorising: boolean;
             proposal?: components["schemas"]["ProposalOut"] | null;
+            /**
+             * Has Photo
+             * @default false
+             */
+            has_photo: boolean;
             /** Lines */
             lines: components["schemas"]["DraftLineOut"][];
             /** Versions */
@@ -1008,6 +1033,11 @@ export interface components {
              */
             categorising: boolean;
             proposal?: components["schemas"]["ProposalOut"] | null;
+            /**
+             * Has Photo
+             * @default false
+             */
+            has_photo: boolean;
             /** Lines */
             lines: components["schemas"]["DraftLineOut"][];
         };
@@ -2344,6 +2374,55 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DraftDetail"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_photo_api_drafts__draft_id__photo_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": unknown;
                 };
             };
             /** @description Not Found */
