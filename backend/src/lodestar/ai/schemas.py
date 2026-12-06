@@ -39,3 +39,4 @@ class ReceiptReading(BaseModel):
     date_text: str | None = None  # as printed: "15/11/26"; the date is resolved in code
     total: str | None = None  # as printed: "42,10"; checked against the amounts in the text
     payment: Literal["card", "cash"] | None = None  # only when the receipt says
+    purpose: str | None = None  # what was bought or paid for, in a few words (#156)

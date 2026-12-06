@@ -89,7 +89,7 @@ def parse_pending(
             sent_at = _utc(message.sent_at)
             current = replace(ctx, trip_tag=trip_tag_at(sent_at)) if trip_tag_at else ctx
             try:
-                _draft_receipt(model, current, message, receipts, drafts, retriever)
+                _draft_receipt(model, current, message, receipts, inbound, drafts, retriever)
             except Exception:
                 log.exception("reading a receipt failed; message %s stays pending", message.id)
                 break
@@ -148,6 +148,7 @@ def _draft_receipt(
     ctx: ParseContext,
     message: InboundMessage,
     receipts: Receipts,
+    inbound: InboundRepository,
     drafts: DraftRepository,
     retriever: Retriever | None,
 ) -> None:
@@ -168,11 +169,14 @@ def _draft_receipt(
         if data is not None
         else None
     )
+    if reading is not None and reading.text:
+        assert message.id is not None
+        inbound.set_ocr_text(message.id, reading.text)  # shown in the Inbox (#156)
     if reading is None or reading.total is None:
         receipts.say(message.chat_id, UNREADABLE)
         return
     text = receipt_message(reading.merchant, reading.date, reading.total, reading.payment,
-                           message.text)  # fmt: skip
+                           message.text, reading.purpose)  # fmt: skip
     result = parse_message(model, ctx, text, sent_at, retriever)
     mismatch = receipt_mismatch(
         [line.amount for line in result.lines],

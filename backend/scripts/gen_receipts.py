@@ -40,6 +40,7 @@ class Receipt:
     photo: bool = False  # on a grey table, with a shadow
     faded: bool = False  # old thermal paper: grey ink, low contrast
     small: bool = False  # a low-resolution photo, half the size
+    category: str | None = None  # the draft's category; by default the layout's (#156)
 
 
 def _total(items: tuple[tuple[str, str], ...]) -> str:
@@ -58,12 +59,22 @@ def r(
     payment: str | None,
     expected_merchant: str | None = None,
     sent_on: str | None = None,  # when the photo is sent, if later than the receipt's day
+    category: str | None = None,
     **look: float | bool,
 ) -> Receipt:
     sent = f"{sent_on or expected_date}T21:00:00+01:00"
     return Receipt(id, layout, merchant, expected_merchant or merchant, address, date_text,
-                   expected_date, items, _total(items), payment, sent, **look)  # type: ignore[arg-type]  # fmt: skip
+                   expected_date, items, _total(items), payment, sent,
+                   category=category or CATEGORY[layout], **look)  # type: ignore[arg-type]  # fmt: skip
 
+
+CATEGORY = {  # config.example's categories
+    "supermarket": "🥦 Spesa",
+    "bar": "🍝 Ristoranti",
+    "pharmacy": "🩺 Salute",
+    "fuel": "🚲 Trasporti",
+    "restaurant": "🍝 Ristoranti",
+}
 
 # fmt: off
 RECEIPTS = [
@@ -165,6 +176,23 @@ RECEIPTS = [
       "27/10/2026 08:20", "2026-10-27",
       (("BENZINA SELF 28,90 L", "50,00"),), "card", "Aurora Petroli",
       small=True, rotate=-7.0, photo=True),
+    # Names that don't say what was sold: only the items tell the category (#156).
+    r("opaque-pub", "restaurant", "SPACE-ARENA DI ROSSI & BIANCHI SNC", "Via Zamboni 9 - Bologna",
+      "21/11/2026 22:35", "2026-11-21",
+      (("HAMBURGER CLASSICO", "11,50"), ("PATATINE FRITTE", "4,00"), ("BIRRA MEDIA X2", "11,00")),
+      "card", "Space-Arena di Rossi & Bianchi"),
+    r("opaque-clothes", "supermarket", "EMPORIO LUNA SRL", "Via Rizzoli 2 - Bologna",
+      "22/11/2026 17:10", "2026-11-22",
+      (("T-SHIRT COTONE", "12,90"), ("JEANS SLIM", "39,90")), "card", "Emporio Luna",
+      category="🛍️ Shopping"),
+    r("opaque-games", "supermarket", "LA TANA DEL DRAGO SAS", "Via Belle Arti 17 - Bologna",
+      "23/11/2026 18:45", "2026-11-23",
+      (("GIOCO DA TAVOLO", "34,90"), ("BUSTINE CARTE X3", "13,50")), "cash", "La Tana del Drago",
+      category="🎬 Svago"),
+    r("opaque-bakery", "supermarket", "DA GINO", "Via San Felice 50 - Bologna",
+      "24/11/2026 08:05", "2026-11-24",
+      (("PANE CASERECCIO 1KG", "4,20"), ("FOCACCIA", "3,00"), ("GRISSINI", "2,10")), "cash",
+      category="🥦 Spesa", photo=True, rotate=3.0),
 ]
 # fmt: on
 
@@ -253,6 +281,7 @@ def main() -> None:
                     "date": receipt.expected_date,
                     "total": receipt.total.replace(",", "."),
                     "payment": receipt.payment,
+                    "category": receipt.category,
                 },
             }
         )

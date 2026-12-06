@@ -104,8 +104,9 @@ _Avoid_: auto-categorisation, rule
 **Trade proposal** (_Operazione da registrare_):
 A draft from a broker's export for a purchase, sale or redemption no recorded trade accounts for. It is never approved as a plain line: the user records it as a **Trade** with the trade form, prefilled from the proposal (side, instrument, quantity; a redemption sells at 100), and the draft is approved with it. Coupons, dividends and the securities account's stamp duty are not proposals: they are drafted as ordinary lines with their category (ADR 0026).
 
-**Receipt reading** (_Lettura dello scontrino_):
-What a receipt photo says: the merchant, the date, the total and, when printed, the payment (card or cash). An OCR model transcribes the photo and the parse model copies the fields; code checks that the total is one of the amounts printed and that the date is a past date (ADR 0027). Line items and VAT are not read. A reading becomes a draft, never a transaction directly.
+**Document reading** (_Lettura del documento_):
+What a photo of a receipt (later also an invoice or a bill) says: the merchant, the date, the total, when printed the payment (card or cash), and the purpose, a few words on what was bought or paid for (ADR 0028). An OCR model transcribes the photo and the parse model copies the fields; code checks that the total is one of the amounts printed and that the date is a past date (ADR 0027). Line items and VAT are not read as values. A reading becomes a draft, never a transaction directly. The text the OCR model read is kept with the photo.
+_Avoid_: receipt reading (receipts are one kind of document)
 
 **Receipt draft** (_Bozza da scontrino_):
 A draft (source `receipt`) made from a receipt photo sent on Telegram: the reading is written as the message the user would send, caption first, and parsed like one, so the caption can change the account or split the bill. Flagged for review when its lines don't add up to the receipt's total or day. A photo whose total can't be read gets a reply, never a draft.

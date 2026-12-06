@@ -9,14 +9,25 @@ from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from langchain_core.messages import AIMessage
 
 from lodestar.ai.evals.receipts import (
+    DEFAULT_CONFIG,
     DEFAULT_DATASET,
     GraphReceiptPredictor,
     label_private,
     load_receipt_cases,
     run_receipts,
 )
+from lodestar.ai.graphs.parse_message import ParseContext
+from lodestar.config.loader import load_config
 
 CASES = {c.id: c for c in load_receipt_cases(DEFAULT_DATASET)}
+CTX = ParseContext.from_config(load_config(DEFAULT_CONFIG))
+
+
+def lines(category: str, amount: str) -> dict[str, object]:
+    line = {"date_text": None, "amount": amount, "from_account": "Banca Aurora",
+            "to_account": None, "category": category, "subcategory": None, "note": "x",
+            "tag": None}  # fmt: skip
+    return {"lines": [line]}
 
 
 def fake(*answers: object) -> GenericFakeChatModel:
@@ -25,7 +36,7 @@ def fake(*answers: object) -> GenericFakeChatModel:
 
 
 def test_the_synthetic_set_has_about_twenty_receipts_with_their_images() -> None:
-    assert 18 <= len(CASES) <= 25
+    assert 18 <= len(CASES) <= 30
     for case in CASES.values():
         assert (DEFAULT_DATASET.parent / case.image).is_file()
 
@@ -42,8 +53,11 @@ def test_the_runner_scores_each_field_and_the_time_per_receipt(tmp_path: Path) -
         # wrong: an item's price for the total, and no payment though "Contante" was printed
         {"merchant": "Bar Centrale", "date_text": "04/11/2026", "total": "1,30", "payment": None},
         {"merchant": "Bar Centrale", "date_text": "04/11/2026", "total": "1,30", "payment": None},
+        # then the drafts made from the readings: one right category, one wrong
+        lines("🍝 Ristoranti", "39.50"),
+        lines("🥦 Spesa", "1.30"),
     )  # fmt: skip
-    predictor = GraphReceiptPredictor(vision, parse, "glm-ocr+gpt-oss:20b")
+    predictor = GraphReceiptPredictor(vision, parse, "glm-ocr+gpt-oss:20b", CTX)
     path, table = run_receipts(
         cases, DEFAULT_DATASET.parent, predictor, tmp_path, date(2026, 12, 5)
     )
@@ -53,8 +67,9 @@ def test_the_runner_scores_each_field_and_the_time_per_receipt(tmp_path: Path) -
     assert metrics["merchant_accuracy"] == 1.0
     assert metrics["payment_accuracy"] == 0.5
     assert metrics["all_fields_accuracy"] == 0.5
+    assert metrics["category_accuracy"] == 0.5
     assert metrics["seconds_per_receipt"] >= 0
-    assert path.name == "2026-12-05_glm-ocr-gpt-oss-20b_1.json"
+    assert path.name == "2026-12-05_glm-ocr-gpt-oss-20b_2.json"
     assert "total_accuracy" in table
 
 
@@ -73,4 +88,5 @@ def test_your_photos_get_a_draft_of_their_cases_to_correct(tmp_path: Path) -> No
         "date": "2026-11-04",
         "total": "2.80",
         "payment": "cash",
+        "category": None,  # no parse context given: not measured
     }

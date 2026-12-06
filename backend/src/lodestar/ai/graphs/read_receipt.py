@@ -1,4 +1,4 @@
-"""A receipt photo → its merchant, date, total and payment (issue #140, design §6, ADR 0027).
+"""A receipt photo → its merchant, date, total, payment and purpose (#140, #156, ADR 0027, 0028).
 
 ocr → extract → validate → (retry once) → finish.
 Two models, one at a time: the OCR model (`models.vision`, GLM-OCR by default) transcribes the
@@ -31,6 +31,7 @@ __all__ = ["ReceiptImage", "ReceiptResult", "read_receipt"]
 PROMPT_PATH = Path(__file__).parents[1] / "prompts" / "read_receipt.md"
 OCR_PROMPT = "Text Recognition:"  # GLM-OCR's plain transcription task
 MAX_ATTEMPTS = 2
+MAX_PURPOSE = 80  # characters: a few words, never the whole item list
 
 
 def _prompt() -> tuple[str, str]:
@@ -50,6 +51,7 @@ class ReceiptResult:
     text: str  # what the OCR model read
     review_note: str | None
     attempts: int  # parse-model calls
+    purpose: str | None = None  # what was bought or paid for, in a few words (#156)
     prompt_version: str = field(default=PROMPT_VERSION)
 
 
@@ -172,5 +174,6 @@ def read_receipt(
     if not reading.merchant:
         notes.append("merchant: not found, write the shop's name")
     partly = "receipt not fully read: " + "; ".join(notes) if notes else None
+    purpose = " ".join((reading.purpose or "").split())[:MAX_PURPOSE] or None
     return ReceiptResult(reading.merchant or None, day, total, reading.payment, text, partly,
-                         attempts)  # fmt: skip
+                         attempts, purpose)  # fmt: skip

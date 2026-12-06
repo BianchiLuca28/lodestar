@@ -7,7 +7,9 @@ Each case is a receipt image with the merchant, date, total and payment it shows
 two-step reader runs on every image: the OCR model (`models.vision`) then the parse model
 (`models.parse`). Metrics per field, exact: the total to the cent, the date, the merchant
 normalised (case, accents, legal form; one name may hold the other), the payment; all four
-together; seconds per receipt. `--fake` runs a scripted perfect reader instead (no models).
+together; the category of the draft the parser makes from the reading, as the Telegram job does
+(#156: cases that state one); seconds per receipt. `--fake` runs a scripted perfect reader
+instead (no models).
 
 The synthetic set is in git (`evals/datasets/receipts/`, from `make receipt-samples`); your own
 photos and their cases stay in `evals/data/private/receipts/`, git-ignored.
@@ -41,10 +43,12 @@ from lodestar.ai.graphs.read_receipt import (
     ReceiptResult,
     read_receipt,
 )
-from lodestar.domain.receipts import same_merchant
+from lodestar.domain.receipts import receipt_message, same_merchant
 
 if TYPE_CHECKING:
     from langchain_core.language_models import BaseChatModel
+
+    from lodestar.ai.graphs.parse_message import ParseContext
 
 DEFAULT_DATASET = REPO_ROOT / "evals" / "datasets" / "receipts" / "cases.jsonl"
 DEFAULT_RESULTS = REPO_ROOT / "evals" / "results" / "receipts"
@@ -59,6 +63,7 @@ class Expected(BaseModel):
     date: dt.date | None = None
     total: Decimal | None = None
     payment: Literal["card", "cash"] | None = None
+    category: str | None = None  # of the draft made from the reading; None: not scored
 
 
 class ReceiptCase(BaseModel):
@@ -94,16 +99,36 @@ class ReceiptPredictor(Protocol):
 
     def predict(self, image: ReceiptImage, sent_on: date) -> ReceiptResult: ...
 
+    def category(self, result: ReceiptResult, sent_at: datetime) -> str | None: ...
+
 
 class GraphReceiptPredictor:
     """The real reader: OCR model, then parse model, validated in code."""
 
-    def __init__(self, vision: "BaseChatModel", parse: "BaseChatModel", model: str) -> None:
-        self.vision, self.parse, self.model = vision, parse, model
+    def __init__(
+        self,
+        vision: "BaseChatModel",
+        parse: "BaseChatModel",
+        model: str,
+        ctx: "ParseContext | None" = None,
+    ) -> None:
+        self.vision, self.parse, self.model, self.ctx = vision, parse, model, ctx
         self.prompt_version = PROMPT_VERSION
 
     def predict(self, image: ReceiptImage, sent_on: date) -> ReceiptResult:
         return read_receipt(self.vision, self.parse, image, sent_on)
+
+    def category(self, result: ReceiptResult, sent_at: datetime) -> str | None:
+        """The first line's category of the draft the Telegram job would make (no caption)."""
+        from lodestar.ai.graphs.parse_message import parse_message
+
+        if self.ctx is None or result.total is None:
+            return None
+        text = receipt_message(
+            result.merchant, result.date, result.total, result.payment, None, result.purpose
+        )
+        lines = parse_message(self.parse, self.ctx, text, sent_at).lines
+        return lines[0].category if lines else None
 
 
 @dataclass
@@ -120,8 +145,14 @@ class ScriptedReceiptPredictor:
         self._next += 1
         return ReceiptResult(e.merchant, e.date, e.total, e.payment, "", None, 1)
 
+    def category(self, result: ReceiptResult, sent_at: datetime) -> str | None:
+        return self.cases[self._next - 1].expected.category
 
-def score_receipts(pairs: Sequence[tuple[Expected, ReceiptResult]]) -> dict[str, float]:
+
+def score_receipts(
+    pairs: Sequence[tuple[Expected, ReceiptResult]], categories: Sequence[str | None] = ()
+) -> dict[str, float]:
+    """Per-field accuracy; `categories`: the drafts' categories, one per pair, when measured."""
     if not pairs:
         return {}
     fields = {
@@ -136,6 +167,10 @@ def score_receipts(pairs: Sequence[tuple[Expected, ReceiptResult]]) -> dict[str,
     metrics = {f"{name}_accuracy": sum(hits) / len(hits) for name, hits in fields.items()}
     every = [all(hits) for hits in zip(*fields.values(), strict=True)]
     metrics["all_fields_accuracy"] = sum(every) / len(every)
+    stated = [(e.category, got) for (e, _), got in zip(pairs, categories, strict=False)
+              if e.category]  # fmt: skip
+    if stated:
+        metrics["category_accuracy"] = sum(e == got for e, got in stated) / len(stated)
     return metrics
 
 
@@ -149,8 +184,10 @@ def run_receipts(
 ) -> tuple[Path, str]:
     started = time.perf_counter()
     results = [predictor.predict(image_of(images / c.image), c.sent_on) for c in cases]
+    categories = [predictor.category(r, c.sent_at) for c, r in zip(cases, results, strict=True)]
     elapsed = time.perf_counter() - started
-    metrics = score_receipts([(c.expected, r) for c, r in zip(cases, results, strict=True)])
+    pairs = [(c.expected, r) for c, r in zip(cases, results, strict=True)]
+    metrics = score_receipts(pairs, categories)
     metrics["seconds_per_receipt"] = elapsed / len(cases) if cases else 0.0
     results_dir.mkdir(parents=True, exist_ok=True)
     name = f"{today.isoformat()}_{_slug(predictor.model)}_{_slug(predictor.prompt_version)}.json"
@@ -174,8 +211,13 @@ def label_private(folder: Path, predictor: ReceiptPredictor, sent_on: date | Non
     for path in sorted(p for p in folder.iterdir() if p.suffix.lower() in MIME):
         day = sent_on or datetime.fromtimestamp(path.stat().st_mtime, ROME).date()
         result = predictor.predict(image_of(path), day)
+        sent_at = datetime.combine(day, dt.time(21), ROME)
         expected = Expected(
-            merchant=result.merchant, date=result.date, total=result.total, payment=result.payment
+            merchant=result.merchant,
+            date=result.date,
+            total=result.total,
+            payment=result.payment,
+            category=predictor.category(result, sent_at),
         )
         rows.append(
             {
@@ -192,6 +234,7 @@ def label_private(folder: Path, predictor: ReceiptPredictor, sent_on: date | Non
 
 def live_predictor(config_dir: Path, vision: str | None, model: str | None) -> ReceiptPredictor:
     from lodestar.adapters.llm import chat_model
+    from lodestar.ai.graphs.parse_message import ParseContext
     from lodestar.config.loader import load_config
     from lodestar.config.settings import Settings
 
@@ -205,6 +248,7 @@ def live_predictor(config_dir: Path, vision: str | None, model: str | None) -> R
         chat_model(base_url, vision_name, timeout=300),
         chat_model(base_url, parse_name, timeout=300),
         f"{vision_name}+{parse_name}",
+        ParseContext.from_config(config),
     )
 
 

@@ -158,6 +158,7 @@
       "bank_xlsx": "Bank statement"
     },
     "receiptPhoto": "Receipt photo",
+    "photoText": "Text read from the photo",
     "openPhoto": "Open the photo",
     "reviewNote": "Needs review:",
     "chooseCategory": "Choose the category",

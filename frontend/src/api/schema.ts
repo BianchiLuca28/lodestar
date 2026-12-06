@@ -915,6 +915,8 @@ export interface components {
              * @default false
              */
             has_photo: boolean;
+            /** Photo Text */
+            photo_text?: string | null;
             /** Lines */
             lines: components["schemas"]["DraftLineOut"][];
             /** Versions */
@@ -1038,6 +1040,8 @@ export interface components {
              * @default false
              */
             has_photo: boolean;
+            /** Photo Text */
+            photo_text?: string | null;
             /** Lines */
             lines: components["schemas"]["DraftLineOut"][];
         };

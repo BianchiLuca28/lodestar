@@ -29,7 +29,7 @@ TOTALE COMPLESSIVO 46,30
 Pagamento elettronico 46,30
 05-12-2026 23:15"""
 FIELDS = {"merchant": "Space-Smash di Ercoli & Frontini", "date_text": "05-12-2026",
-          "total": "46,30", "payment": "card"}  # fmt: skip
+          "total": "46,30", "payment": "card", "purpose": "pizza, birre"}  # fmt: skip
 
 
 def lines(**change: Any) -> str:
@@ -121,7 +121,8 @@ def test_a_receipt_photo_becomes_a_receipt_draft(
     [draft] = drafts(app)
     assert draft.draft.source == "receipt"
     assert draft.draft.origin_text == (
-        "Scontrino Space-Smash di Ercoli & Frontini: 46,30 del 05/12/2026, pagato con carta"
+        "Scontrino Space-Smash di Ercoli & Frontini (pizza, birre): 46,30 del 05/12/2026, "
+        "pagato con carta"
     )
     [line] = draft.lines
     assert (line.amount, line.date, line.category) == (
@@ -253,6 +254,8 @@ def test_the_inbox_shows_the_photo_of_a_receipt_draft(
     listed = {d["id"]: d for d in client.get("/api/drafts").json()}
     assert listed[draft.draft.id]["has_photo"] is True
     assert listed[typed.draft.id]["has_photo"] is False
+    assert listed[draft.draft.id]["photo_text"] == OCR  # what the OCR model read (#156)
+    assert listed[typed.draft.id]["photo_text"] is None
 
     shown = client.get(f"/api/drafts/{draft.draft.id}/photo")
     assert shown.status_code == 200

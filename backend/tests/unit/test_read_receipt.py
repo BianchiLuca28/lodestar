@@ -101,3 +101,10 @@ def test_a_photo_without_text_is_not_sent_to_the_parse_model() -> None:
     assert parse.prompts == []
     assert (result.total, result.attempts) == (None, 0)
     assert result.review_note is not None and "no text" in result.review_note
+
+
+def test_what_the_document_is_for_is_copied_in_a_few_words() -> None:
+    answer = GOOD | {"purpose": "  mozzarella, passata  "}
+    result = read_receipt(model(TEXT), model(answer), IMAGE, SENT)
+    assert result.purpose == "mozzarella, passata"
+    assert read_receipt(model(TEXT), model(GOOD), IMAGE, SENT).purpose is None

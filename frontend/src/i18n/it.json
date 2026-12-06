@@ -158,6 +158,7 @@
       "bank_xlsx": "Estratto conto"
     },
     "receiptPhoto": "Foto dello scontrino",
+    "photoText": "Testo letto dalla foto",
     "openPhoto": "Apri la foto",
     "reviewNote": "Da controllare:",
     "chooseCategory": "Scegli la categoria",
