@@ -40,3 +40,20 @@ class ReceiptReading(BaseModel):
     total: str | None = None  # as printed: "42,10"; checked against the amounts in the text
     payment: Literal["card", "cash"] | None = None  # only when the receipt says
     purpose: str | None = None  # what was bought or paid for, in a few words (#156)
+
+
+class ColumnGuess(BaseModel):
+    """The model's guess at an unknown bank export's columns (#144): names copied from its
+    header, checked in code; the user confirms or changes them."""
+
+    date: str | None = None
+    note: str | None = None
+    amount: str | None = None
+    money_in: str | None = None
+    money_out: str | None = None
+    details: str | None = None
+    hint: str | None = None
+    status: str | None = None
+    skip: list[str] = []
+    date_format: Literal["dmy", "mdy", "ymd"] = "dmy"
+    decimal: Literal[",", "."] = ","

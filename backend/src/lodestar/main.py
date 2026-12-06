@@ -28,6 +28,7 @@ from lodestar.adapters.telegram import HttpTelegramClient
 from lodestar.ai.graphs.parse_message import ParseContext
 from lodestar.api import (
     balances,
+    bank_formats,
     bank_imports,
     bonds,
     buckets,
@@ -230,6 +231,7 @@ def create_app(
     app.include_router(buckets.router)
     app.include_router(bonds.router)
     app.include_router(bank_imports.router)
+    app.include_router(bank_formats.router)
     app.include_router(trades.router)
     app.include_router(receipts.router)
     errors.install(app)

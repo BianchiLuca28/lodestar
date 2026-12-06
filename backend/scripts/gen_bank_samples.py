@@ -1,5 +1,5 @@
-"""Generate the synthetic bank exports in config.example/bank/ (issue #133): Intesa Sanpaolo
-and Fineco.
+"""Generate the synthetic bank exports in config.example/bank/ (issue #133): Intesa Sanpaolo,
+Fineco, and a third bank Lodestar has no built-in map for (#144).
 
 Fake movements of the fake persona (config.example) laid out exactly like a real bank export,
 for the demo and the parser tests. Intesa Sanpaolo's "Lista operazioni" export: one sheet,
@@ -324,10 +324,50 @@ def fineco() -> bytes:
     return _reproducible(raw.getvalue())
 
 
+# A third layout, of a bank with no built-in map (#144), for mapping a new format: an English
+# app-bank export, 2 preamble rows, the header on row 4, dates and signed amounts written as text
+# ("2026-11-18 14:02:11", "-3.20", "1,250.00"), a State column (PENDING: not booked yet) and a
+# running balance that is not the amount.
+OTHER_HEADER = ["Type", "Started Date", "Description", "Amount", "Fee", "Currency", "State",
+                "Balance"]  # fmt: skip
+OTHER_PREAMBLE = ["Account statement", "Generated on 2026-11-20"]
+OTHER_MOVEMENTS = [
+    ("CARD_PAYMENT", "2026-11-19 08:12:40", "Coffee Lab", "-3.20", "PENDING"),
+    ("CARD_PAYMENT", "2026-11-18 14:02:11", "Libreria Rossi", "-12.50", "COMPLETED"),
+    ("TOPUP", "2026-11-17 09:30:00", "Top-up by *0001", "1,250.00", "COMPLETED"),
+    ("CARD_PAYMENT", "2026-11-12 20:45:03", "Trattoria Da Nello", "-38.00", "COMPLETED"),
+    ("TRANSFER", "2026-11-05 10:00:00", "To Mario Rossi", "-200.00", "COMPLETED"),
+    ("CARD_PAYMENT", "2026-11-03 18:22:51", "Coop Bologna Saragozza", "-41.75", "REVERTED"),
+]
+
+
+def other_bank() -> bytes:
+    workbook = openpyxl.Workbook()
+    sheet = workbook.create_sheet("Statement")
+    workbook.remove(workbook.worksheets[0])  # the default, empty sheet
+    workbook.properties.creator = "Lodestar sample"
+    workbook.properties.created = workbook.properties.modified = FIXED
+    for row, text in enumerate(OTHER_PREAMBLE, start=1):
+        sheet.cell(row, 1, text)
+    for column, title in enumerate(OTHER_HEADER, start=1):
+        sheet.cell(4, column, title)
+    balance = 1530.0
+    for row, (kind, started, description, amount, state) in enumerate(OTHER_MOVEMENTS, start=5):
+        values = [kind, started, description, amount, "0.00", "EUR", state, f"{balance:,.2f}"]
+        for column, value in enumerate(values, start=1):
+            sheet.cell(row, column, value)
+        if state == "COMPLETED":
+            balance -= float(amount.replace(",", ""))
+    raw = io.BytesIO()
+    workbook.save(raw)
+    return _reproducible(raw.getvalue())
+
+
 def main() -> None:
     OUTPUT.mkdir(parents=True, exist_ok=True)
     (OUTPUT / "intesa_lista_operazioni.xlsx").write_bytes(intesa())
     (OUTPUT / "fineco_movimenti.xlsx").write_bytes(fineco())
+    (OUTPUT / "altra_banca_statement.xlsx").write_bytes(other_bank())
 
 
 if __name__ == "__main__":

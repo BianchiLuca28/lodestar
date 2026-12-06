@@ -139,6 +139,19 @@ class BankImport(SQLModel, table=True):
     skipped: str  # JSON list of {row, reason}
 
 
+class BankFormat(SQLModel, table=True):
+    """A bank format the user mapped (issue #144): its header and columns, read like the
+    built-in column maps (ADR 0024)."""
+
+    __tablename__: ClassVar[str] = "bank_formats"
+
+    id: int | None = Field(default=None, primary_key=True)
+    label: str = Field(unique=True)  # shown to the user, e.g. "Revolut"
+    header: str  # JSON list of the column titles that identify it
+    columns: str  # JSON: the user's Columns (domain/bank_formats.py)
+    created_at: dt.datetime  # UTC
+
+
 class Draft(SQLModel, table=True):
     """Proposed lines waiting for approval; their history lives in draft_versions."""
 
