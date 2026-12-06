@@ -124,7 +124,9 @@ class GraphReceiptPredictor:
 
         if self.ctx is None or result.total is None:
             return None
-        text = receipt_message(result.merchant, result.date, result.total, result.payment, None)
+        text = receipt_message(
+            result.merchant, result.date, result.total, result.payment, None, result.purpose
+        )
         lines = parse_message(self.parse, self.ctx, text, sent_at).lines
         return lines[0].category if lines else None
 

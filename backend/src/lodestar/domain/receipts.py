@@ -83,11 +83,15 @@ def receipt_message(
     total: Decimal,
     payment: str | None,
     caption: str | None,
+    purpose: str | None = None,
 ) -> str:
     """A reading written as the message the user would send (#141), for the text parser to
     pick category, subcategory, account and tag as usual. The caption comes first: what the
-    user writes ("contanti", "revolut", a tag) weighs more than what the receipt prints."""
-    parts = [f"Scontrino {merchant}:" if merchant else "Scontrino:", _euro(total)]
+    user writes ("contanti", "revolut", a tag) weighs more than what the receipt prints.
+    `purpose`, what was bought or paid for, follows the merchant (#156): a shop's name alone
+    rarely tells the category."""
+    name = " ".join(p for p in (merchant, f"({purpose})" if purpose else None) if p)
+    parts = [f"Scontrino {name}:" if name else "Scontrino:", _euro(total)]
     head = " ".join(parts)
     if day is not None:
         head += f" del {day:%d/%m/%Y}"

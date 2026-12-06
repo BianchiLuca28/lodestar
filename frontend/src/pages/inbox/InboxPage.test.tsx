@@ -113,12 +113,17 @@ it("shows why a draft needs review", async () => {
 
 it("shows the photo a receipt draft was read from", async () => {
   mockApi({
-    "/api/drafts": [draft(4, [line()], { source: "receipt", has_photo: true }), draft(5)],
+    "/api/drafts": [
+      draft(4, [line()], { source: "receipt", has_photo: true, photo_text: "SPACE-ARENA · TOTALE 26,50" }),
+      draft(5),
+    ],
   });
   renderPage(<InboxPage />, "/inbox");
   const photo = await screen.findByAltText("Foto dello scontrino");
   expect(photo.getAttribute("src")).toBe("/api/drafts/4/photo");
   expect(screen.getAllByAltText("Foto dello scontrino")).toHaveLength(1);
+  expect(screen.getByText("Testo letto dalla foto")).toBeTruthy();
+  expect(screen.getByText(/TOTALE 26,50/)).toBeTruthy();
 });
 
 it("shows the empty state", async () => {

@@ -68,6 +68,7 @@ class DraftOut(BaseModel):
     categorising: bool = False  # the model has yet to suggest its category (#137)
     proposal: ProposalOut | None = None  # a trade to record with the trade form (#139)
     has_photo: bool = False  # read from a receipt photo: GET /api/drafts/{id}/photo (#141)
+    photo_text: str | None = None  # what the OCR model read from it (#156)
     lines: list[DraftLineOut]
 
 
@@ -100,6 +101,7 @@ def _out(stored: StoredDraft, repo: DraftRepository) -> DraftOut:
     d = stored.draft
     assert d.id is not None
     pending = d.status == "pending"
+    photo = repo.photo_of(d.id) if d.source == "receipt" else None
     return DraftOut(
         id=d.id,
         status=cast(DraftStatus, d.status),
@@ -113,7 +115,8 @@ def _out(stored: StoredDraft, repo: DraftRepository) -> DraftOut:
         bank_import_id=d.bank_import_id,
         categorising=pending and d.suggestion == QUEUED,
         proposal=ProposalOut(**asdict(p)) if (p := load_proposal(d.proposal)) else None,
-        has_photo=d.source == "receipt" and repo.photo_of(d.id) is not None,
+        has_photo=photo is not None,
+        photo_text=photo.text if photo else None,
         lines=[
             DraftLineOut(
                 **_line_in(line).model_dump(),
@@ -170,8 +173,8 @@ def get_draft(draft_id: int, repo: Repo) -> DraftDetail:
 def get_photo(draft_id: int, repo: Repo, request: Request) -> Response:
     """The receipt photo a draft was read from, as kept by the poller (#141)."""
     store: ReceiptStore = request.app.state.photos
-    name = repo.photo_of(draft_id)
-    data = store.load(name) if name else None
+    photo = repo.photo_of(draft_id)
+    data = store.load(photo.file) if photo else None
     if data is None:
         raise NotFound(f"draft {draft_id} has no photo")
     return Response(data, media_type="image/jpeg")

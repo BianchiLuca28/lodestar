@@ -69,7 +69,7 @@ def test_the_runner_scores_each_field_and_the_time_per_receipt(tmp_path: Path) -
     assert metrics["all_fields_accuracy"] == 0.5
     assert metrics["category_accuracy"] == 0.5
     assert metrics["seconds_per_receipt"] >= 0
-    assert path.name == "2026-12-05_glm-ocr-gpt-oss-20b_1.json"
+    assert path.name == "2026-12-05_glm-ocr-gpt-oss-20b_2.json"
     assert "total_accuracy" in table
 
 

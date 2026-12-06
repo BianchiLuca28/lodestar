@@ -91,6 +91,15 @@ export function DraftCard({
         </a>
       )}
 
+      {draft.photo_text && (
+        <details className="mb-3 text-xs text-gray-600">
+          <summary className="cursor-pointer">{t("inbox.photoText")}</summary>
+          <pre className="mt-1 max-h-64 overflow-auto rounded bg-gray-50 p-2 whitespace-pre-wrap">
+            {draft.photo_text}
+          </pre>
+        </details>
+      )}
+
       {draft.proposal && (
         <p className="mb-3 rounded bg-sky-50 p-2 text-xs text-sky-900">
           {t(`inbox.proposal.${draft.proposal.kind}Hint`)}

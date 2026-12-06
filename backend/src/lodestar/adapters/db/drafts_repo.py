@@ -22,6 +22,14 @@ CHAT_SOURCES = ("telegram", "receipt")  # drafts sent back to the chat with ✅/
 QUEUED = "queued"  # drafts.suggestion: the model has yet to suggest a category (#137)
 
 
+@dataclass(frozen=True)
+class Photo:
+    """The receipt photo a draft was read from (#141, #156)."""
+
+    file: str  # under data/receipts/
+    text: str | None  # what the OCR model read; None before #156 or when it read nothing
+
+
 def dump_lines(lines: Sequence[LineInput]) -> str:
     def row(line: LineInput) -> dict[str, Any]:
         return asdict(line) | {"date": line.date.isoformat(), "amount": str(line.amount)}
@@ -146,15 +154,16 @@ class DraftRepository:
                 raise NotFound(f"draft {draft_id} not found")
             return self._stored(session, draft)
 
-    def photo_of(self, draft_id: int) -> str | None:
-        """The receipt photo's file name under data/receipts/, if the draft was read from one."""
+    def photo_of(self, draft_id: int) -> "Photo | None":
+        """The photo the draft was read from, if any: its file and what the OCR model read."""
         query = (
-            select(InboundMessage.file_path)
+            select(InboundMessage.file_path, InboundMessage.ocr_text)
             .join(Draft, col(Draft.inbound_message_id) == col(InboundMessage.id))
             .where(Draft.id == draft_id)
         )
         with Session(self._engine) as session:
-            return session.exec(query).first()
+            row = session.exec(query).first()
+        return Photo(row[0], row[1]) if row is not None and row[0] else None
 
     def by_status(self, status: str | None) -> list[StoredDraft]:
         query = select(Draft).order_by(col(Draft.created_at).desc(), col(Draft.id).desc())

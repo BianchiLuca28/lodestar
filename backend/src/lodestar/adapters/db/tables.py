@@ -200,6 +200,7 @@ class InboundMessage(SQLModel, table=True):
     text: str | None = None
     file_id: str | None = None
     file_path: str | None = None  # a kept photo, under data/receipts/ (#141)
+    ocr_text: str | None = None  # what the OCR model read from the photo (#156)
     sent_at: dt.datetime  # UTC, when the user sent it: relative dates resolve against this
     received_at: dt.datetime  # UTC
     processed_at: dt.datetime | None = Field(default=None, index=True)

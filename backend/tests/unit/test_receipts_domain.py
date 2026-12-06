@@ -103,3 +103,14 @@ def test_lines_off_the_receipt_s_total_or_day_are_flagged() -> None:
     note = receipt_mismatch([Decimal("46.30")], [date(2026, 12, 6)], Decimal("46.30"),
                             date(2026, 12, 5))  # fmt: skip
     assert note is not None and "05/12/2026" in note
+
+
+def test_what_the_document_is_for_follows_the_merchant() -> None:
+    text = receipt_message("Space-Smash", date(2026, 12, 5), Decimal("46.30"), "card", None,
+                           "hamburger, birre")  # fmt: skip
+    assert text == (
+        "Scontrino Space-Smash (hamburger, birre): 46,30 del 05/12/2026, pagato con carta"
+    )
+    assert receipt_message(None, None, Decimal("9.00"), None, None, "focaccia") == (
+        "Scontrino (focaccia): 9,00"
+    )
