@@ -1,6 +1,6 @@
 # Receipts are read in two steps: an OCR model transcribes, the parse model picks the fields
 
-Builds on ADR 0004 (one model per task, local) and ADR 0021 (fixed sequences are plain workflows); ADR 0007 still holds: a receipt becomes a draft.
+Amended by ADR 0028 (the purpose, the OCR text kept). Builds on ADR 0004 (one model per task, local) and ADR 0021 (fixed sequences are plain workflows); ADR 0007 still holds: a receipt becomes a draft.
 
 **Context.** Receipt photos (F13, v0.4) need a local vision model that fits the user's 16 GB GPU. The design assumed a small all-in-one VLM (Ovis-class), to be picked on an eval set (#140). Ovis is not in Ollama's library; GLM-OCR (2.7 GB) is, and transcribes printed text well but is not built to fill a schema. The parse model (`gpt-oss:20b`, ADR 0020) already turns Italian text into validated fields. Receipts are read once in a while, so a few seconds more per photo do not matter (the user, 05/12/2026). The user also asked not to go deep on the comparison: the model is one line in `settings.yaml` and can change later.
 

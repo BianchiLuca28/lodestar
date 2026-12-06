@@ -2,13 +2,14 @@
   "date": "2026-12-06",
   "model": "glm-ocr+gpt-oss:20b",
   "prompt_version": "1",
-  "cases": 24,
+  "cases": 28,
   "metrics": {
     "total_accuracy": 1.0,
     "date_accuracy": 1.0,
     "merchant_accuracy": 1.0,
     "payment_accuracy": 1.0,
     "all_fields_accuracy": 1.0,
-    "seconds_per_receipt": 3.0577572416659677
+    "category_accuracy": 0.9285714285714286,
+    "seconds_per_receipt": 7.034957632143882
   }
 }
