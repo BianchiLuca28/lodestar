@@ -8,6 +8,10 @@ export type DraftLine = components["schemas"]["DraftLineOut"];
 export type BankImport = components["schemas"]["BankImportOut"];
 export type PendingImport = components["schemas"]["PendingImportOut"];
 export type ImportApproval = components["schemas"]["ApprovedOut"];
+export type BankFormat = components["schemas"]["BankFormatOut"];
+export type FormatColumns = components["schemas"]["ColumnsIO"];
+export type DetectedTable = components["schemas"]["DetectOut"];
+export type FormatPreview = components["schemas"]["FormatPreviewOut"];
 
 /** The bank imports that still have drafts to review (#136). */
 export function usePendingImports() {
@@ -71,20 +75,73 @@ export function useDraftMutations() {
   };
 }
 
-/** Upload a bank statement: its file's bytes as the body (#134). */
+const OCTETS = { "Content-Type": "application/octet-stream" };
+
+/** Upload a bank statement: its file's bytes as the body (#134); `format`: one the user chose
+ * (#144), otherwise it is recognised from the file. */
 export function useBankImport() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({ account, file }: { account: string; file: File }) =>
-      request<BankImport>(
-        `/api/bank-imports?${new URLSearchParams({ account, file_name: file.name }).toString()}`,
-        { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: file },
-      ),
+    mutationFn: ({ account, file, format }: { account: string; file: File; format?: string }) => {
+      const query = new URLSearchParams({ account, file_name: file.name });
+      if (format) query.set("format", format);
+      return request<BankImport>(`/api/bank-imports?${query.toString()}`, {
+        method: "POST",
+        headers: OCTETS,
+        body: file,
+      });
+    },
     onSuccess: async () => {
       await client.invalidateQueries({ queryKey: ["drafts"] });
       await client.invalidateQueries({ queryKey: ["bank-imports"] });
     },
   });
+}
+
+/** The built-in bank formats and the ones the user saved (#144). */
+export function useBankFormats() {
+  return useQuery({
+    queryKey: ["bank-formats"],
+    queryFn: () => request<BankFormat[]>("/api/bank-formats"),
+  });
+}
+
+/** Map a new bank format (#144): the file's table and the local model's guess, then a preview
+ * read by the server's own code, then save; rename and delete a saved one. */
+export function useBankFormatMutations() {
+  const client = useQueryClient();
+  const reload = () => client.invalidateQueries({ queryKey: ["bank-formats"] });
+  return {
+    detect: useMutation({
+      mutationFn: (file: File) =>
+        request<DetectedTable>("/api/bank-formats/detect", {
+          method: "POST",
+          headers: OCTETS,
+          body: file,
+        }),
+    }),
+    preview: useMutation({
+      mutationFn: ({ file, columns }: { file: File; columns: FormatColumns }) =>
+        request<FormatPreview>(
+          `/api/bank-formats/preview?${new URLSearchParams({ columns: JSON.stringify(columns) }).toString()}`,
+          { method: "POST", headers: OCTETS, body: file },
+        ),
+    }),
+    save: useMutation({
+      mutationFn: (body: { label: string; header: string[]; columns: FormatColumns }) =>
+        send<BankFormat>("POST", "/api/bank-formats", body),
+      onSuccess: reload,
+    }),
+    rename: useMutation({
+      mutationFn: ({ id, label }: { id: number; label: string }) =>
+        send<BankFormat>("PATCH", `/api/bank-formats/${String(id)}`, { label }),
+      onSuccess: reload,
+    }),
+    remove: useMutation({
+      mutationFn: (id: number) => send<undefined>("DELETE", `/api/bank-formats/${String(id)}`),
+      onSuccess: reload,
+    }),
+  };
 }
 
 /** Upload one receipt photo: read into a receipt draft while the request waits (#142). */

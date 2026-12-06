@@ -216,21 +216,142 @@ it("uploads receipt photos one at a time; one failing doesn't stop the others", 
   expect(screen.queryByRole("complementary", { name: "Lettura degli scontrini" })).toBeNull();
 });
 
-it("a file in an unknown format is refused with a message", async () => {
-  mockApi({
+const GUESS = {
+  date: "Started Date",
+  note: "Description",
+  amount: "Amount",
+  money_in: null,
+  money_out: null,
+  details: null,
+  hint: null,
+  status: "State",
+  skip: ["PENDING"],
+  date_format: "ymd",
+  decimal: ".",
+};
+const TABLE = {
+  sheet: "Statement",
+  header_row: 4,
+  columns: ["Started Date", "Description", "Amount", "State"].map((name) => ({ name, kind: "testo" })),
+  rows: [["2026-11-18 14:02:11", "Libreria Rossi", "-12.50", "COMPLETED"]],
+  data_rows: 6,
+  values: { State: ["COMPLETED", "PENDING"] },
+  known: null,
+  guess: GUESS,
+  model_down: false,
+};
+const PREVIEW = {
+  lines: [{ row: 6, date: "2026-11-18", amount: "12.50", direction: "out", note: "Libreria Rossi" }],
+  movements: 4,
+  skipped: [{ row: 5, reason: "notBooked" }],
+};
+const SAVED = { name: "saved-1", label: "Revolut", id: 1, header: [], columns: GUESS };
+
+it("a file in an unknown format opens Nuovo formato: guess, preview, save, import", async () => {
+  let imports = 0;
+  const api = mockApi({
     "/api/drafts": [],
-    "POST /api/bank-imports": new Reply(422, {
-      key: "error.unknownBankFormat",
-      field: "file",
-      detail: "no sheet in a known bank format",
-    }),
+    "POST /api/bank-imports": (url: URL) => {
+      imports += 1;
+      return url.searchParams.get("format") === "saved-1"
+        ? { ...REPORT, format: "Revolut" }
+        : new Reply(422, { key: "error.unknownBankFormat", field: "file", message: "x" });
+    },
+    "POST /api/bank-formats/detect": TABLE,
+    "POST /api/bank-formats/preview": PREVIEW,
+    "POST /api/bank-formats": SAVED,
   });
   renderPage(<InboxPage />, "/inbox");
   const dialog = await openImport();
-  chooseFile(dialog, "altro.xlsx");
+  const file = chooseFile(dialog, "statement.xlsx");
   fireEvent.click(dialog.getByRole("button", { name: "Importa" }));
-  expect(await dialog.findByText(/formato non riconosciuto/i)).toBeInTheDocument();
-  expect(screen.queryByRole("status", { name: "Esito importazione" })).toBeNull();
+
+  const mapping = within(await screen.findByRole("dialog", { name: "Nuovo formato" }));
+  expect(await mapping.findByText(/Proposta del modello locale/)).toBeInTheDocument();
+  expect(mapping.getByText("Libreria Rossi")).toBeInTheDocument(); // the file's own rows
+  expect(mapping.getByLabelText("Data")).toHaveValue("Started Date"); // pre-filled
+  expect(mapping.getByLabelText("Importo")).toHaveValue("Amount");
+  expect(mapping.getByLabelText("Formato delle date scritte come testo")).toHaveValue("ymd");
+  expect(mapping.getByRole("checkbox", { name: "PENDING" })).toBeChecked();
+  expect(mapping.getByRole("button", { name: "Salva e importa" })).toBeDisabled(); // preview first
+
+  fireEvent.click(mapping.getByRole("button", { name: "Anteprima" }));
+  const preview = await mapping.findByRole("region", { name: "Anteprima" });
+  expect(nbsp(preview.textContent)).toContain("4 movimenti da importare");
+  expect(nbsp(preview.textContent)).toContain("18/11/2026−12,50 €uscitaLibreria Rossi");
+  const [previewCall] = sent(api, "POST", "/api/bank-formats/preview");
+  expect(JSON.parse(previewCall?.[0].searchParams.get("columns") ?? "{}")).toMatchObject({
+    date: "Started Date",
+    amount: "Amount",
+    skip: ["PENDING"],
+  });
+
+  fireEvent.change(mapping.getByLabelText("Nome del formato"), { target: { value: "Revolut" } });
+  fireEvent.click(mapping.getByRole("button", { name: "Salva e importa" }));
+  const report = await screen.findByRole("status", { name: "Esito importazione" });
+  expect(report.textContent).toContain("Revolut");
+  const [saveCall] = sent(api, "POST", "/api/bank-formats").filter(
+    ([url]) => url.pathname === "/api/bank-formats",
+  );
+  expect(saveCall?.[1]).toMatchObject({
+    label: "Revolut",
+    header: ["Started Date", "Description", "Amount", "State"],
+  });
+  const last = sent(api, "POST", "/api/bank-imports").at(-1);
+  expect(last?.[0].searchParams.get("format")).toBe("saved-1");
+  expect(imports).toBe(2);
+  expect(screen.queryByRole("dialog", { name: "Nuovo formato" })).toBeNull();
+  expect(sent(api, "POST", "/api/bank-formats/detect")).toHaveLength(1); // one model call
+  expect(api.mock.calls.find(([u]) => String(u).includes("/detect"))?.[1]?.body).toBe(file);
+});
+
+it("with the model down the new format's form starts empty and says so", async () => {
+  mockApi({
+    "/api/drafts": [],
+    "POST /api/bank-imports": new Reply(422, { key: "error.unknownBankFormat", field: "file", message: "x" }),
+    "POST /api/bank-formats/detect": { ...TABLE, guess: null, model_down: true },
+  });
+  renderPage(<InboxPage />, "/inbox");
+  const dialog = await openImport();
+  chooseFile(dialog, "statement.xlsx");
+  fireEvent.click(dialog.getByRole("button", { name: "Importa" }));
+  const mapping = within(await screen.findByRole("dialog", { name: "Nuovo formato" }));
+  expect(await mapping.findByText(/Il modello non risponde/)).toBeInTheDocument();
+  expect(mapping.getByLabelText("Data")).toHaveValue("");
+  expect(mapping.getByRole("button", { name: "Anteprima" })).toBeDisabled();
+});
+
+it("a saved format can be chosen at upload, renamed and deleted", async () => {
+  const api = mockApi({
+    "/api/drafts": [],
+    "/api/bank-formats": [
+      { name: "intesa", label: "Intesa Sanpaolo", id: null, header: [], columns: null },
+      SAVED,
+    ],
+    "PATCH /api/bank-formats": { ...SAVED, label: "Revolut EUR" },
+    "DELETE /api/bank-formats": new Reply(204, null),
+    "POST /api/bank-imports": { ...REPORT, format: "Revolut" },
+  });
+  renderPage(<InboxPage />, "/inbox");
+  const dialog = await openImport();
+  const format = dialog.getByLabelText("Formato");
+  await waitFor(() => expect(within(format).getByRole("option", { name: "Revolut" })).toBeTruthy());
+  fireEvent.change(format, { target: { value: "saved-1" } });
+
+  fireEvent.click(dialog.getByText("Formati salvati"));
+  fireEvent.click(dialog.getByRole("button", { name: "Rinomina" }));
+  fireEvent.change(dialog.getByRole("textbox", { name: "Rinomina" }), { target: { value: "Revolut EUR" } });
+  fireEvent.click(dialog.getByRole("button", { name: "Salva" }));
+  await waitFor(() => expect(sent(api, "PATCH", "/api/bank-formats/1")).toHaveLength(1));
+  expect(sent(api, "PATCH", "/api/bank-formats/1")[0]?.[1]).toEqual({ label: "Revolut EUR" });
+  fireEvent.click(dialog.getByRole("button", { name: "Elimina" }));
+  fireEvent.click(dialog.getByRole("button", { name: "Conferma eliminazione" }));
+  await waitFor(() => expect(sent(api, "DELETE", "/api/bank-formats/1")).toHaveLength(1));
+
+  chooseFile(dialog, "statement.xlsx");
+  fireEvent.click(dialog.getByRole("button", { name: "Importa" }));
+  await screen.findByRole("status", { name: "Esito importazione" });
+  expect(sent(api, "POST", "/api/bank-imports")[0]?.[0].searchParams.get("format")).toBe("saved-1");
 });
 
 it("a line without a category asks for one and is left out of Approva tutte", async () => {

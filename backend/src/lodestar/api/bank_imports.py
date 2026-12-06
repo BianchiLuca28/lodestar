@@ -13,16 +13,17 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, status
 from pydantic import BaseModel
 
 from lodestar.adapters import bank_xlsx
+from lodestar.adapters.db.bank_formats_repo import BankFormatRepository
 from lodestar.adapters.db.bank_imports_repo import BankImportRepository, StoredImport
 from lodestar.adapters.db.drafts_repo import DraftRepository
 from lodestar.adapters.db.instruments_repo import InstrumentRepository
 from lodestar.adapters.db.trades_repo import TradeRepository
 from lodestar.api.balances import Config
+from lodestar.api.bank_formats import known_formats
 from lodestar.api.transactions import ERRORS, Cat
 from lodestar.config.catalog import security_categories_of
 from lodestar.config.models import AppConfig
 from lodestar.domain.bank_formats import (
-    FORMATS,
     FinalBalance,
     SecurityMovement,
     read_statement,
@@ -93,9 +94,6 @@ class ApprovedOut(BaseModel):
     left: list[LeftOut]  # still pending, and why
 
 
-LABELS = {f.name: f.label for f in FORMATS}
-
-
 def get_repo(request: Request) -> BankImportRepository:
     return BankImportRepository(request.app.state.engine)
 
@@ -137,15 +135,23 @@ async def import_statement(
     repo: Repo,
     account: Annotated[str, Query(min_length=1)],
     file_name: Annotated[str, Query(min_length=1, max_length=255)],
+    format: Annotated[str | None, Query(description="a format's name; none: recognised")] = None,
 ) -> BankImportOut:
     """Read the statement and create one pending draft per movement, with the report; their
-    categories are suggested in the background."""
+    categories are suggested in the background. The format is recognised from the file's header
+    among the built-in and saved ones (#144), or is the one the user chose."""
     if account not in {a.name for a in config.accounts}:
         raise FieldError("error.unknownAccount", "account", f"unknown account {account!r}")
+    formats = known_formats(BankFormatRepository(request.app.state.engine))
+    chosen = None
+    if format is not None:
+        chosen = next((f for f in formats if f.name == format), None)
+        if chosen is None:
+            raise FieldError("error.unknownBankFormat", "format", f"no format {format!r}")
     content = await request.body()
     if not content or len(content) > MAX_BYTES:
         raise FieldError("error.notXlsx", "file", "empty or larger than 10 MB")
-    workbook = bank_xlsx.read(content)
+    workbook = bank_xlsx.read(content, formats, chosen)
     statement = read_statement(workbook.rows, workbook.format, account)
     found_lines, in_trades = statement.lines, []
     if statement.securities:
@@ -187,13 +193,15 @@ def _securities(
 
 
 @router.get("")
-def list_imports(repo: Repo) -> list[PendingImportOut]:
+def list_imports(request: Request, repo: Repo) -> list[PendingImportOut]:
     """The imports that still have drafts to review, newest first (#136)."""
+    formats = known_formats(BankFormatRepository(request.app.state.engine))
+    labels = {f.name: f.label for f in formats}
     return [
         PendingImportOut(
             id=i.id,
             account=i.account,
-            format=LABELS.get(i.format, i.format),
+            format=labels.get(i.format, i.format),  # a deleted format: its name
             file_name=i.file_name,
             created_at=i.created_at,
             pending=i.pending,

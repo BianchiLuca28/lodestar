@@ -25,8 +25,9 @@ TABLES = {
     "transaction_embeddings",
     "prices",
     "bank_imports",
+    "bank_formats",
 }
-HEAD = "0024"
+HEAD = "0025"
 
 
 def tables(db: Path) -> set[str]:

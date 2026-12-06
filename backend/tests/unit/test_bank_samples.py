@@ -124,3 +124,21 @@ def test_the_fineco_sample_has_ordinary_and_investment_movements() -> None:
     days = {(r[0].date().isoformat(), r[2]) for r in fineco_rows()}  # type: ignore[union-attr]
     assert ("2026-10-02", 650) in days  # the October transfer is already in the fake ledger
     assert ("2026-11-03", 650) in days  # November's is the Intesa sample's outgoing transfer
+
+
+OTHER = ROOT / "config.example" / "bank" / "altra_banca_statement.xlsx"
+
+
+def test_the_third_bank_sample_is_generated_byte_for_byte_the_same() -> None:
+    first, second = script().other_bank(), script().other_bank()
+    assert first == second
+    assert OTHER.read_bytes() == first, "run `make bank-samples` and commit the result"
+
+
+def test_the_third_bank_is_one_lodestar_has_no_map_for() -> None:
+    from lodestar.domain.bank_formats import recognise
+
+    [sheet] = inspect(OTHER)
+    assert (sheet.name, sheet.header_row, sheet.data_rows) == ("Statement", 4, 6)
+    rows = list(openpyxl.load_workbook(OTHER, read_only=True).active.iter_rows(values_only=True))
+    assert recognise(rows) is None
