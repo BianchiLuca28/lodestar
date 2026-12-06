@@ -226,8 +226,9 @@ def test_a_receipt_draft_goes_to_the_chat_and_a_reply_corrects_it(
     assert chat.sent[0][2] == [("✅ Approva", f"approve:{draft.draft.id}"),
                                ("❌ Rifiuta", f"reject:{draft.draft.id}")]  # fmt: skip
 
-    raw = {"update_id": 10, "message": {"message_id": 10, "from": {"id": 42}, "chat": {"id": 42},
-           "date": SENT + 60, "text": "era contanti", "reply_to_message": {"message_id": 501}}}  # fmt: skip
+    message = {"message_id": 10, "from": {"id": 42}, "chat": {"id": 42}, "date": SENT + 60,
+               "text": "era contanti", "reply_to_message": {"message_id": 501}}  # fmt: skip
+    raw = {"update_id": 10, "message": message}
     parsed = parse_update(raw)
     assert parsed is not None
     inbound.add(parsed, raw, parsed.sent_at)

@@ -279,7 +279,7 @@ class DraftRepository:
             session.commit()
 
     def unsent_telegram(self) -> list[StoredDraft]:
-        """Pending drafts from the chat (messages and receipt photos) not yet sent back with buttons, oldest first."""
+        """Pending chat drafts (texts, receipt photos) not yet sent with buttons, oldest first."""
         query = (
             select(Draft)
             .where(Draft.status == "pending", col(Draft.source).in_(CHAT_SOURCES))

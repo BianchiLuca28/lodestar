@@ -20,10 +20,10 @@ from lodestar.adapters.db.transactions_repo import TransactionRepository
 from lodestar.adapters.db.trips_repo import TripRepository
 from lodestar.adapters.embeddings import Embedder, OpenAICompatEmbedder
 from lodestar.adapters.llm import chat_model
-from lodestar.adapters.receipt_store import FOLDER as RECEIPTS
-from lodestar.adapters.receipt_store import ReceiptStore
 from lodestar.adapters.prices.borsa_italiana import BorsaItalianaProvider
 from lodestar.adapters.prices.yfinance import YFinanceProvider
+from lodestar.adapters.receipt_store import FOLDER as RECEIPTS
+from lodestar.adapters.receipt_store import ReceiptStore
 from lodestar.adapters.telegram import HttpTelegramClient
 from lodestar.ai.graphs.parse_message import ParseContext
 from lodestar.api import (

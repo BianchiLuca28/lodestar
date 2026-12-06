@@ -15,8 +15,8 @@ from lodestar.adapters.db.drafts_repo import (
     StoredDraft,
     load_proposal,
 )
-from lodestar.api.transactions import ERRORS, Cat, TransactionIn
 from lodestar.adapters.receipt_store import ReceiptStore
+from lodestar.api.transactions import ERRORS, Cat, TransactionIn
 from lodestar.domain.drafts import possible_duplicates
 from lodestar.domain.errors import NotFound
 from lodestar.domain.ledger import Catalog, LineInput, validate_line

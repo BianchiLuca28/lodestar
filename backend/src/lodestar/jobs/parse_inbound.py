@@ -49,7 +49,7 @@ class Receipts:
 
     vision: BaseChatModel | None  # the OCR model (models.vision); None: not configured
     store: ReceiptStore
-    say: Callable[[int, str], None]  # (chat id, text): a reply in the chat
+    say: Callable[[int, str], object]  # (chat id, text): a reply in the chat
 
 
 def _utc(value: datetime) -> datetime:
