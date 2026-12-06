@@ -1,0 +1,76 @@
+"""The receipt eval runner (issue #140): two images of the synthetic set, scripted fake models."""
+
+import json
+import shutil
+from datetime import date
+from pathlib import Path
+
+from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
+from langchain_core.messages import AIMessage
+
+from lodestar.ai.evals.receipts import (
+    DEFAULT_DATASET,
+    GraphReceiptPredictor,
+    label_private,
+    load_receipt_cases,
+    run_receipts,
+)
+
+CASES = {c.id: c for c in load_receipt_cases(DEFAULT_DATASET)}
+
+
+def fake(*answers: object) -> GenericFakeChatModel:
+    texts = [a if isinstance(a, str) else json.dumps(a) for a in answers]
+    return GenericFakeChatModel(messages=iter([AIMessage(content=t) for t in texts]))
+
+
+def test_the_synthetic_set_has_about_twenty_receipts_with_their_images() -> None:
+    assert 18 <= len(CASES) <= 25
+    for case in CASES.values():
+        assert (DEFAULT_DATASET.parent / case.image).is_file()
+
+
+def test_the_runner_scores_each_field_and_the_time_per_receipt(tmp_path: Path) -> None:
+    cases = [CASES["rest-card"], CASES["bar-cash"]]
+    vision = fake(
+        "TRATTORIA DA NELLO SRL\nTOTALE EURO 39,50\nPagamento elettronico 39,50\n02/11/2026 22:10",
+        "BAR CENTRALE\nCAFFE 1,30\nCORNETTO 1,50\nTOTALE COMPLESSIVO 2,80\n04/11/2026 08:12",
+    )
+    parse = fake(
+        {"merchant": "Trattoria Da Nello", "date_text": "02/11/2026", "total": "39,50",
+         "payment": "card"},
+        # wrong: an item's price for the total, and no payment though "Contante" was printed
+        {"merchant": "Bar Centrale", "date_text": "04/11/2026", "total": "1,30", "payment": None},
+        {"merchant": "Bar Centrale", "date_text": "04/11/2026", "total": "1,30", "payment": None},
+    )  # fmt: skip
+    predictor = GraphReceiptPredictor(vision, parse, "glm-ocr+gpt-oss:20b")
+    path, table = run_receipts(
+        cases, DEFAULT_DATASET.parent, predictor, tmp_path, date(2026, 12, 5)
+    )
+    metrics = json.loads(path.read_text("utf-8"))["metrics"]
+    assert metrics["total_accuracy"] == 0.5
+    assert metrics["date_accuracy"] == 1.0
+    assert metrics["merchant_accuracy"] == 1.0
+    assert metrics["payment_accuracy"] == 0.5
+    assert metrics["all_fields_accuracy"] == 0.5
+    assert metrics["seconds_per_receipt"] >= 0
+    assert path.name == "2026-12-05_glm-ocr-gpt-oss-20b_1.json"
+    assert "total_accuracy" in table
+
+
+def test_your_photos_get_a_draft_of_their_cases_to_correct(tmp_path: Path) -> None:
+    for name in ("a.jpg", "b.png"):
+        shutil.copy(DEFAULT_DATASET.parent / "bar-cash.jpg", tmp_path / name)
+    vision = fake("BAR CENTRALE\nTOTALE 2,80\n04/11/2026", "BAR CENTRALE\nTOTALE 2,80\n04/11/2026")
+    answer = {"merchant": "Bar Centrale", "date_text": "04/11/2026", "total": "2,80",
+              "payment": "cash"}  # fmt: skip
+    predictor = GraphReceiptPredictor(vision, fake(answer, answer), "glm-ocr+gpt-oss:20b")
+    draft = label_private(tmp_path, predictor, sent_on=date(2026, 11, 5))
+    rows = [json.loads(line) for line in draft.read_text("utf-8").splitlines()]
+    assert [r["image"] for r in rows] == ["a.jpg", "b.png"]
+    assert rows[0]["expected"] == {
+        "merchant": "Bar Centrale",
+        "date": "2026-11-04",
+        "total": "2.80",
+        "payment": "cash",
+    }
