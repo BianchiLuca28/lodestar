@@ -11,6 +11,7 @@ import { useTradeMutations } from "@/pages/portafoglio/useTrades";
 import { BankImportDialog } from "./BankImportDialog";
 import { BankImportGroup } from "./BankImportGroup";
 import { DraftCard } from "./DraftCard";
+import { NewFormatDialog } from "./NewFormatDialog";
 import { ReceiptUpload } from "./ReceiptUpload";
 import {
   type BankImport,
@@ -41,6 +42,8 @@ export function InboxPage() {
   const [skipped, setSkipped] = useState<number | null>(null);
   const [importing, setImporting] = useState(false);
   const [report, setReport] = useState<BankImport | null>(null);
+  // A statement no format reads: its columns are mapped once (#144).
+  const [mapping, setMapping] = useState<{ account: string; file: File } | null>(null);
   // The trade proposal being recorded with the trade form (#139).
   const [recording, setRecording] = useState<Draft | null>(null);
   const instruments = useInstruments();
@@ -124,11 +127,26 @@ export function InboxPage() {
         <BankImportDialog
           config={config.data}
           onClose={() => setImporting(false)}
-          onImport={async (account, file) => {
-            const result = await bankImport.mutateAsync({ account, file });
+          onImport={async (account, file, format) => {
+            const result = await bankImport.mutateAsync({ account, file, format });
             setReport(result);
             setImporting(false);
             return result;
+          }}
+          onUnknown={(account, file) => {
+            setImporting(false);
+            setMapping({ account, file });
+          }}
+        />
+      )}
+      {mapping && (
+        <NewFormatDialog
+          file={mapping.file}
+          onClose={() => setMapping(null)}
+          onImport={async (format) => {
+            const result = await bankImport.mutateAsync({ ...mapping, format });
+            setReport(result);
+            setMapping(null);
           }}
         />
       )}

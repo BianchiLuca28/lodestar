@@ -504,7 +504,8 @@ export interface paths {
         /**
          * Import Statement
          * @description Read the statement and create one pending draft per movement, with the report; their
-         *     categories are suggested in the background.
+         *     categories are suggested in the background. The format is recognised from the file's header
+         *     among the built-in and saved ones (#144), or is the one the user chose.
          */
         post: operations["import_statement_api_bank_imports_post"];
         delete?: never;
@@ -532,6 +533,92 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/bank-formats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Formats
+         * @description The built-in formats, then the user's, as offered at upload.
+         */
+        get: operations["list_formats_api_bank_formats_get"];
+        put?: never;
+        /**
+         * Save Format
+         * @description Save the user's columns under a name: a file with this header is recognised from now on.
+         */
+        post: operations["save_format_api_bank_formats_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bank-formats/detect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Detect
+         * @description The file's table and the local model's guess at its columns: one call per file.
+         */
+        post: operations["detect_api_bank_formats_detect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bank-formats/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview
+         * @description The first movements as these columns read them, by the code every import uses; a mapping
+         *     that clearly doesn't read the file is refused with its reason. Nothing is saved.
+         */
+        post: operations["preview_api_bank_formats_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bank-formats/{format_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Format
+         * @description Imports made with it keep their drafts and report.
+         */
+        delete: operations["delete_format_api_bank_formats__format_id__delete"];
+        options?: never;
+        head?: never;
+        /** Rename Format */
+        patch: operations["rename_format_api_bank_formats__format_id__patch"];
         trace?: never;
     };
     "/api/trades": {
@@ -722,6 +809,18 @@ export interface components {
             /** Total */
             total: string;
         };
+        /** BankFormatOut */
+        BankFormatOut: {
+            /** Name */
+            name: string;
+            /** Label */
+            label: string;
+            /** Id */
+            id?: number | null;
+            /** Header */
+            header: string[];
+            columns?: components["schemas"]["ColumnsIO"] | null;
+        };
         /** BankImportOut */
         BankImportOut: {
             /** Id */
@@ -828,6 +927,52 @@ export interface components {
             /** Spent */
             spent: string;
         };
+        /** ColumnOut */
+        ColumnOut: {
+            /** Name */
+            name: string;
+            /** Kind */
+            kind: string;
+        };
+        /**
+         * ColumnsIO
+         * @description Which column holds what; names as in the file's header.
+         */
+        ColumnsIO: {
+            /** Date */
+            date: string;
+            /** Note */
+            note: string;
+            /** Amount */
+            amount?: string | null;
+            /** Money In */
+            money_in?: string | null;
+            /** Money Out */
+            money_out?: string | null;
+            /** Details */
+            details?: string | null;
+            /** Hint */
+            hint?: string | null;
+            /** Status */
+            status?: string | null;
+            /**
+             * Skip
+             * @default []
+             */
+            skip: string[];
+            /**
+             * Date Format
+             * @default dmy
+             * @enum {string}
+             */
+            date_format: "dmy" | "mdy" | "ymd";
+            /**
+             * Decimal
+             * @default ,
+             * @enum {string}
+             */
+            decimal: "," | ".";
+        };
         /** ConfigResponse */
         ConfigResponse: {
             /** Accounts */
@@ -887,6 +1032,31 @@ export interface components {
             reachable: boolean;
             /** Revision */
             revision: string | null;
+        };
+        /** DetectOut */
+        DetectOut: {
+            /** Sheet */
+            sheet: string;
+            /** Header Row */
+            header_row: number;
+            /** Columns */
+            columns: components["schemas"]["ColumnOut"][];
+            /** Rows */
+            rows: (string | null)[][];
+            /** Data Rows */
+            data_rows: number;
+            /** Values */
+            values: {
+                [key: string]: string[];
+            };
+            /** Known */
+            known?: string | null;
+            guess?: components["schemas"]["ColumnsIO"] | null;
+            /**
+             * Model Down
+             * @default false
+             */
+            model_down: boolean;
         };
         /**
          * Direction
@@ -1103,6 +1273,41 @@ export interface components {
             date: string;
             /** Amount */
             amount: string;
+        };
+        /** FormatPreviewLineOut */
+        FormatPreviewLineOut: {
+            /** Row */
+            row: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Amount */
+            amount: string;
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "out" | "in";
+            /** Note */
+            note: string;
+        };
+        /** FormatPreviewOut */
+        FormatPreviewOut: {
+            /** Lines */
+            lines: components["schemas"]["FormatPreviewLineOut"][];
+            /** Movements */
+            movements: number;
+            /** Skipped */
+            skipped: components["schemas"]["FormatSkippedOut"][];
+        };
+        /** FormatSkippedOut */
+        FormatSkippedOut: {
+            /** Row */
+            row: number;
+            /** Reason */
+            reason: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1349,6 +1554,14 @@ export interface components {
             /** Positions */
             positions: components["schemas"]["BucketWorthOut"][];
         };
+        /** NewFormatIn */
+        NewFormatIn: {
+            /** Label */
+            label: string;
+            /** Header */
+            header: string[];
+            columns: components["schemas"]["ColumnsIO"];
+        };
         /** PendingImportOut */
         PendingImportOut: {
             /** Id */
@@ -1474,6 +1687,11 @@ export interface components {
             price: string;
             /** Stale */
             stale: boolean;
+        };
+        /** RenameIn */
+        RenameIn: {
+            /** Label */
+            label: string;
         };
         /** SavingsRateOut */
         SavingsRateOut: {
@@ -3175,6 +3393,8 @@ export interface operations {
             query: {
                 account: string;
                 file_name: string;
+                /** @description a format's name; none: recognised */
+                format?: string | null;
             };
             header?: never;
             path?: never;
@@ -3242,6 +3462,309 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApprovedOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_formats_api_bank_formats_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankFormatOut"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    save_format_api_bank_formats_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewFormatIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankFormatOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    detect_api_bank_formats_detect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetectOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    preview_api_bank_formats_preview_post: {
+        parameters: {
+            query: {
+                /** @description ColumnsIO as JSON */
+                columns: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormatPreviewOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_format_api_bank_formats__format_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                format_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    rename_format_api_bank_formats__format_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                format_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenameIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankFormatOut"];
                 };
             };
             /** @description Not Found */

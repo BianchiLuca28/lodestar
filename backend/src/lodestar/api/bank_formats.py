@@ -90,7 +90,7 @@ class DetectOut(BaseModel):
     model_down: bool = False  # the model didn't answer: the form starts empty
 
 
-class PreviewLineOut(BaseModel):
+class FormatPreviewLineOut(BaseModel):
     row: int
     date: dt.date
     amount: Decimal  # positive
@@ -98,15 +98,15 @@ class PreviewLineOut(BaseModel):
     note: str
 
 
-class PreviewSkippedOut(BaseModel):
+class FormatSkippedOut(BaseModel):
     row: int
     reason: str  # notBooked · zeroAmount · badDate · badAmount
 
 
-class PreviewOut(BaseModel):
-    lines: list[PreviewLineOut]  # the first movements, as they would be drafted
+class FormatPreviewOut(BaseModel):
+    lines: list[FormatPreviewLineOut]  # the first movements, as they would be drafted
     movements: int  # all the movements the file has, read this way
-    skipped: list[PreviewSkippedOut]
+    skipped: list[FormatSkippedOut]
 
 
 class NewFormatIn(BaseModel):
@@ -197,7 +197,7 @@ async def detect(request: Request, repo: Repo) -> DetectOut:
 @router.post("/preview", openapi_extra=FILE_BODY)
 async def preview(
     request: Request, columns: Annotated[str, Query(description="ColumnsIO as JSON")]
-) -> PreviewOut:
+) -> FormatPreviewOut:
     """The first movements as these columns read them, by the code every import uses; a mapping
     that clearly doesn't read the file is refused with its reason. Nothing is saved."""
     content = await _file(request)
@@ -210,14 +210,14 @@ async def preview(
     if problem is not None:
         raise FieldError(problem, "columns", "the columns don't read this file")
     lines = [
-        PreviewLineOut(row=line.row, date=line.day, amount=line.amount,
+        FormatPreviewLineOut(row=line.row, date=line.day, amount=line.amount,
                        direction="out" if line.from_account else "in", note=line.note)
         for line in statement.lines[:PREVIEW_LINES]
     ]  # fmt: skip
-    return PreviewOut(
+    return FormatPreviewOut(
         lines=lines,
         movements=len(statement.lines),
-        skipped=[PreviewSkippedOut(row=s.row, reason=s.reason) for s in statement.skipped],
+        skipped=[FormatSkippedOut(row=s.row, reason=s.reason) for s in statement.skipped],
     )
 
 
