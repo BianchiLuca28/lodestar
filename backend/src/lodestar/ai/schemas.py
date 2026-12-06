@@ -40,6 +40,7 @@ class ReceiptReading(BaseModel):
     total: str | None = None  # as printed: "42,10"; checked against the amounts in the text
     payment: Literal["card", "cash"] | None = None  # only when the receipt says
     purpose: str | None = None  # what was bought or paid for, in a few words (#156)
+    due_date_text: str | None = None  # a bill's due date as printed (#157)
 
 
 class ColumnGuess(BaseModel):

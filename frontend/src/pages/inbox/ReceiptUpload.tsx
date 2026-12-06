@@ -10,7 +10,7 @@ type Item = { name: string; status: Status; error?: string };
 
 const ICON: Record<Status, string> = { waiting: "⏳", reading: "🔎", done: "✅", failed: "⚠️" };
 
-/** "Carica scontrino" (#142): photos taken earlier become receipt drafts, read one at a time
+/** "Carica scontrino o fattura" (#142, #157): photos and PDFs become receipt drafts, read one at a time
  * (the model reads one photo at a time anyway); one failing never stops the others. */
 export function ReceiptUpload() {
   const { t } = useTranslation();
@@ -51,7 +51,7 @@ export function ReceiptUpload() {
         ref={input}
         type="file"
         multiple
-        accept="image/*,.heic,.heif"
+        accept="image/*,.heic,.heif,application/pdf,.pdf"
         aria-label={t("inbox.receipt.upload")}
         className="hidden"
         onChange={(e) => {

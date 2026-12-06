@@ -212,14 +212,32 @@ def test_an_image_sent_as_a_file_is_kept_like_a_photo(
     assert store.path("1.jpg").is_file()
 
 
-def test_a_file_that_is_not_an_image_is_answered_and_not_kept(
+def test_a_pdf_is_kept_as_it_is_like_a_photo(repo: InboundRepository, tmp_path: Path) -> None:
+    import io
+
+    from PIL import Image
+
+    from lodestar.adapters.receipt_store import ReceiptStore
+
+    out = io.BytesIO()
+    Image.new("RGB", (620, 877), "white").save(out, "PDF")
+    store = ReceiptStore(tmp_path / "receipts")
+    client = FilesClient([document(1, "application/pdf")], {"doc": out.getvalue()})
+    poll_once(client, repo, USER, NOW, photos=store)
+    [message] = repo.pending()
+    assert (message.kind, message.file_path) == ("document", "1.pdf")
+    assert store.load("1.pdf") == out.getvalue()
+    assert client.sent == [(USER, RECEIVED)]
+
+
+def test_a_file_that_is_neither_an_image_nor_a_pdf_is_answered_and_not_kept(
     repo: InboundRepository, tmp_path: Path
 ) -> None:
     from lodestar.adapters.receipt_store import ReceiptStore
     from lodestar.jobs.telegram_poll import ONLY_PHOTOS
 
     store = ReceiptStore(tmp_path / "receipts")
-    client = FilesClient([document(1, "application/pdf")], {})
+    client = FilesClient([document(1, "application/zip")], {})
     poll_once(client, repo, USER, NOW, photos=store)
     assert [m.file_path for m in repo.pending()] == [None]
     assert client.sent == [(USER, ONLY_PHOTOS)]

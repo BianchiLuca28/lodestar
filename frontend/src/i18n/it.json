@@ -135,7 +135,7 @@
     "invalidDate": "Data non valida: scrivi gg/mm/aaaa (es. 14/03/2026).",
     "notXlsx": "Il file non è un XLSX leggibile.",
     "unknownBankFormat": "Formato non riconosciuto.",
-    "notImage": "Il file non è un'immagine (JPEG, PNG, HEIC).",
+    "notImage": "Il file non è un'immagine (JPEG, PNG, HEIC) né un PDF.",
     "receiptUnreadable": "Non riesco a leggere il totale: aggiungi la spesa a mano.",
     "modelUnavailable": "Il modello non risponde: riprova più tardi.",
     "noVisionModel": "La lettura degli scontrini non è attiva: imposta models.vision in settings.yaml.",
@@ -259,8 +259,8 @@
       "formHint": "Dall'estratto conto: {{amount}} il {{date}}. Completa prezzo, rateo e commissioni: l'anteprima deve dare lo stesso importo."
     },
     "receipt": {
-      "upload": "Carica scontrino",
-      "progress": "Lettura degli scontrini",
+      "upload": "Carica scontrino o fattura",
+      "progress": "Lettura dei documenti",
       "waiting": "in attesa",
       "reading": "in lettura…",
       "done": "bozza creata",

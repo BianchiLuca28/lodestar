@@ -199,21 +199,22 @@ it("uploads receipt photos one at a time; one failing doesn't stop the others", 
     },
   });
   renderPage(<InboxPage />, "/inbox");
-  const input = await screen.findByLabelText("Carica scontrino", { selector: "input" });
-  const photos = ["pub.jpg", "buio.jpg", "IMG_0001.HEIC"].map(
-    (name) => new File(["x"], name, { type: "image/jpeg" }),
+  const input = await screen.findByLabelText("Carica scontrino o fattura", { selector: "input" });
+  expect(input.getAttribute("accept")).toContain("application/pdf"); // invoices and bills (#157)
+  const photos = ["pub.jpg", "buio.jpg", "IMG_0001.HEIC", "bolletta.pdf"].map(
+    (name) => new File(["x"], name, { type: name.endsWith(".pdf") ? "application/pdf" : "image/jpeg" }),
   );
   fireEvent.change(input, { target: { files: photos } });
 
-  const progress = await screen.findByRole("complementary", { name: "Lettura degli scontrini" });
-  await waitFor(() => expect(within(progress).getAllByText("bozza creata")).toHaveLength(2));
+  const progress = await screen.findByRole("complementary", { name: "Lettura dei documenti" });
+  await waitFor(() => expect(within(progress).getAllByText("bozza creata")).toHaveLength(3));
   expect(within(progress).getByText("non letto")).toBeTruthy();
   expect(within(progress).getByText(/Non riesco a leggere il totale/)).toBeTruthy();
-  expect(names).toEqual(["pub.jpg", "buio.jpg", "IMG_0001.HEIC"]); // in order, each one sent
+  expect(names).toEqual(["pub.jpg", "buio.jpg", "IMG_0001.HEIC", "bolletta.pdf"]); // in order, each one sent
   const posts = fetchMock.mock.calls.filter(([, init]) => init?.method === "POST");
   expect(posts[0]?.[1]?.body).toBe(photos[0]);
   fireEvent.click(within(progress).getByRole("button", { name: "Chiudi" }));
-  expect(screen.queryByRole("complementary", { name: "Lettura degli scontrini" })).toBeNull();
+  expect(screen.queryByRole("complementary", { name: "Lettura dei documenti" })).toBeNull();
 });
 
 const GUESS = {

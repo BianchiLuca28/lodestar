@@ -1,13 +1,16 @@
 """Receipt photos kept under `data/receipts/` (#141): one JPEG per Telegram message, named by
 its update id, shrunk to what the OCR model reads (ADR 0027, the user's choice of 06/12/2026).
-Backups copy the folder next to the database copies."""
+A PDF (an invoice or a bill, #157) is kept as it is. Backups copy the folder next to the
+database copies."""
 
 import shutil
 from pathlib import Path
 
+from lodestar.adapters.documents import is_pdf, read_document
 from lodestar.adapters.images import as_jpeg
 
 FOLDER = "receipts"
+KINDS = ("*.jpg", "*.pdf")
 
 
 class ReceiptStore:
@@ -15,14 +18,17 @@ class ReceiptStore:
         self.folder = folder
 
     def save(self, stem: str, data: bytes) -> str | None:
-        """Keep the photo as `<stem>.jpg`; None when the bytes are no image."""
-        jpeg = as_jpeg(data)
-        if jpeg is None:
+        """Keep the photo as `<stem>.jpg`, a PDF as `<stem>.pdf`; None when the bytes are
+        neither an image nor a PDF that opens."""
+        if is_pdf(data):
+            kept, name = (data if read_document(data) else None), f"{stem}.pdf"
+        else:
+            kept, name = as_jpeg(data), f"{stem}.jpg"
+        if kept is None:
             return None
         self.folder.mkdir(parents=True, exist_ok=True)
-        name = f"{stem}.jpg"
         partial = self.folder / f"{name}.partial"
-        partial.write_bytes(jpeg)
+        partial.write_bytes(kept)
         partial.replace(self.folder / name)
         return name
 
@@ -43,7 +49,7 @@ def copy_missing(source: Path, target: Path) -> int:
         return 0
     target.mkdir(parents=True, exist_ok=True)
     copied = 0
-    for photo in sorted(source.glob("*.jpg")):
+    for photo in sorted(p for kind in KINDS for p in source.glob(kind)):
         if not (target / photo.name).exists():
             shutil.copy2(photo, target / photo.name)
             copied += 1
