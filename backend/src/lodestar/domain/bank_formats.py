@@ -20,7 +20,10 @@ from lodestar.domain.ledger import LineInput
 from lodestar.domain.money import CENT
 
 MIN_HEADER_CELLS = 3
-ITALIAN_DATE = re.compile(r"^(\d{1,2})/(\d{1,2})/(\d{4})$")
+DAY_FIRST = re.compile(r"^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$")  # dmy, or mdy
+YEAR_FIRST = re.compile(r"^(\d{4})[/.-](\d{1,2})[/.-](\d{1,2})$")
+DATE_FORMATS = ("dmy", "mdy", "ymd")  # how a date written as text reads
+DECIMALS = (",", ".")  # the decimal mark of an amount written as text: "1.234,56", "1,234.56"
 FLOAT_NOISE = Decimal("0.000001")  # a spreadsheet's 0.30000000000000004 is 0.30
 
 Cell = object
@@ -49,6 +52,8 @@ class ColumnMap:
     securities: tuple[str, tuple[tuple[str, str], ...]] | None = None
     balance_label: str | None = None  # the preamble cell with the final balance, "Saldo Finale"
     period_end: str | None = None  # a pattern for the period's last day in the preamble
+    date_format: str = "dmy"  # dates written as text: dmy · mdy · ymd; a time after is ignored
+    decimal: str = ","  # amounts written as text: "1.234,56" (",") or "1,234.56" (".")
 
 
 INTESA = ColumnMap(
@@ -227,21 +232,140 @@ def recognise(rows: Sequence[Row], formats: Sequence[ColumnMap] = FORMATS) -> Co
     return next((f for f in formats if titles == f.header), None)
 
 
-def _date(value: Cell) -> dt.date | None:
+def header_of(rows: Sequence[Row]) -> tuple[str, ...] | None:
+    """The column titles of the file's header row, or None when it has none."""
+    index = find_header(rows)
+    return None if index is None else _titles(rows[index])
+
+
+@dataclass(frozen=True)
+class Columns:
+    """A new format's columns, as the user picks them, pre-filled by the model's guess (#144)."""
+
+    date: str
+    note: str
+    amount: str | None = None  # one signed column: negative = money out
+    money_in: str | None = None  # or two columns, one filled per row
+    money_out: str | None = None
+    details: str | None = None
+    hint: str | None = None  # the bank's own category
+    status: str | None = None  # a column whose values say a row is not booked yet
+    skip: tuple[str, ...] = ()  # its values that make a row one to skip
+    date_format: str = "dmy"
+    decimal: str = ","
+
+
+def column_problems(columns: Columns, titles: Sequence[str]) -> list[str]:
+    """What is wrong with `columns` for a file with these column titles, in words a model can
+    act on; empty when they can be saved."""
+    problems: list[str] = []
+    roles = {
+        "date": columns.date, "note": columns.note, "amount": columns.amount,
+        "money_in": columns.money_in, "money_out": columns.money_out,
+        "details": columns.details, "hint": columns.hint, "status": columns.status,
+    }  # fmt: skip
+    for role, name in roles.items():
+        if name is not None and name not in titles:
+            problems.append(f"{role}: {name!r} is not a column of the file")
+    two = columns.money_in is not None and columns.money_out is not None
+    if columns.amount is None and not two:
+        problems.append(
+            "amount: choose one signed amount column, or both a money-in and a money-out column"
+        )
+    elif columns.amount is not None and (columns.money_in or columns.money_out):
+        problems.append("amount: one signed column or money in and out, not both")
+    elif two and columns.money_in == columns.money_out:
+        problems.append("amount: money in and money out are one column")
+    if columns.date in (columns.amount, columns.money_in, columns.money_out):
+        problems.append("date: the same column as the amount")
+    if columns.skip and columns.status is None:
+        problems.append("skip: values to skip need a status column")
+    if columns.date_format not in DATE_FORMATS:
+        problems.append(f"date_format: one of {', '.join(DATE_FORMATS)}")
+    if columns.decimal not in DECIMALS:
+        problems.append("decimal: ',' or '.'")
+    return problems
+
+
+def saved_map(name: str, label: str, header: Sequence[str], columns: Columns) -> ColumnMap:
+    """The user's columns as a column map, read like the built-in ones."""
+    skip = {columns.status: frozenset(columns.skip)} if columns.status and columns.skip else {}
+    return ColumnMap(
+        name=name,
+        label=label,
+        header=tuple(header),
+        date=columns.date,
+        note=columns.note,
+        amount=columns.amount,
+        money_in=columns.money_in,
+        money_out=columns.money_out,
+        details=columns.details,
+        hint=columns.hint,
+        skip=skip,
+        date_format=columns.date_format,
+        decimal=columns.decimal,
+    )
+
+
+def fits(fmt: ColumnMap, titles: Sequence[str]) -> bool:
+    """Every column the map reads is in the header: a format the user chose at upload reads a
+    file even when the bank added a column."""
+    used = [fmt.date, fmt.note, fmt.amount, fmt.money_in, fmt.money_out, fmt.details, fmt.hint,
+            *fmt.skip, fmt.booked[0] if fmt.booked else None]  # fmt: skip
+    return all(name in titles for name in used if name is not None)
+
+
+def mapping_problem(statement: Statement) -> str | None:
+    """An i18n key when the columns clearly don't read the file: most rows have no readable date
+    or amount, or no row is read at all. A few odd rows (a totals line) are only skipped."""
+    bad_dates = sum(1 for s in statement.skipped if s.reason == "badDate")
+    bad_amounts = sum(1 for s in statement.skipped if s.reason == "badAmount")
+    read = len(statement.lines) + len(statement.securities)
+    total = read + bad_dates + bad_amounts
+    if bad_dates * 2 > total:
+        return "error.mapBadDates"
+    if bad_amounts * 2 > total:
+        return "error.mapBadAmounts"
+    if read == 0:
+        return "error.mapReadsNothing"
+    return None
+
+
+def _date(value: Cell, date_format: str = "dmy") -> dt.date | None:
+    """A date cell, or a date written as text in `date_format`, with or without a time."""
     if isinstance(value, dt.datetime):
         return value.date()
     if isinstance(value, dt.date):
         return value
-    match = ITALIAN_DATE.match(_text(value))
+    text = _text(value).replace("T", " ").split(" ")[0]
+    match = (YEAR_FIRST if date_format == "ymd" else DAY_FIRST).match(text)
     if match is None:
         return None
+    first, second, third = (int(part) for part in match.groups())
+    if date_format == "ymd":
+        year, month, day = first, second, third
+    elif date_format == "mdy":
+        year, month, day = third, first, second
+    else:
+        year, month, day = third, second, first
     try:
-        return dt.date(int(match[3]), int(match[2]), int(match[1]))
+        return dt.date(year, month, day)
     except ValueError:
         return None
 
 
-def _money(value: Cell) -> Decimal | None:
+def _number(decimal: str) -> re.Pattern[str]:
+    """A signed number with `decimal` as its mark and the other one, if any, grouping thousands:
+    "-1.234,56" for ",", "-1,234.56" for "."."""
+    group = re.escape("." if decimal == "," else ",")
+    mark = re.escape(decimal)
+    return re.compile(rf"^[+-]?(\d{{1,3}}({group}\d{{3}})+|\d+)({mark}\d+)?$")
+
+
+NUMBERS = {decimal: _number(decimal) for decimal in DECIMALS}
+
+
+def _money(value: Cell, decimal: str = ",") -> Decimal | None:
     """An exact amount with at most 2 decimals, signed; None when it isn't one."""
     if value is None or isinstance(value, bool):
         return None
@@ -250,10 +374,11 @@ def _money(value: Cell) -> Decimal | None:
         rounded = exact.quantize(CENT)
         return rounded if abs(exact - rounded) < FLOAT_NOISE else None
     text = _text(value).replace("€", "").replace(" ", "").replace(" ", "")
-    if not text:
+    if not NUMBERS.get(decimal, NUMBERS[","]).match(text):
         return None
+    group = "." if decimal == "," else ","
     try:
-        exact = Decimal(text.replace(".", "").replace(",", "."))
+        exact = Decimal(text.replace(group, "").replace(decimal, "."))
     except InvalidOperation:
         return None
     return exact.quantize(CENT) if exact == exact.quantize(CENT) else None
@@ -261,15 +386,15 @@ def _money(value: Cell) -> Decimal | None:
 
 def _signed(cells: Mapping[str, Cell], fmt: ColumnMap) -> Decimal | None:
     if fmt.amount is not None:
-        return _money(cells.get(fmt.amount))
+        return _money(cells.get(fmt.amount), fmt.decimal)
     money_in = cells.get(fmt.money_in or "")
     money_out = cells.get(fmt.money_out or "")
     if _filled(money_in) == _filled(money_out):
         return None  # neither, or both: unclear
     if _filled(money_in):
-        amount = _money(money_in)
+        amount = _money(money_in, fmt.decimal)
         return abs(amount) if amount is not None else None
-    amount = _money(money_out)
+    amount = _money(money_out, fmt.decimal)
     return -abs(amount) if amount is not None else None
 
 
@@ -318,7 +443,7 @@ def read_statement(rows: Sequence[Row], fmt: ColumnMap, account: str) -> Stateme
         if fmt.booked is not None and _text(cells.get(fmt.booked[0])) != fmt.booked[1]:
             skipped.append(Skipped(offset, "notBooked"))
             continue
-        day = _date(cells.get(fmt.date))
+        day = _date(cells.get(fmt.date), fmt.date_format)
         if day is None:
             skipped.append(Skipped(offset, "badDate"))
             continue
