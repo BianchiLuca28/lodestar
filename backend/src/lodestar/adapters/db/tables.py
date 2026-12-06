@@ -168,6 +168,9 @@ class Draft(SQLModel, table=True):
     bank_category: str | None = None  # the bank's own category, a hint for the suggestion
     # JSON: the trade a broker's movement proposes (#139); approved only through the trade form
     proposal: str | None = None
+    # A receipt draft's photo under data/receipts/ and what the OCR model read (#141, #142, #156)
+    photo_file: str | None = None
+    photo_text: str | None = None
 
 
 class DraftVersion(SQLModel, table=True):
@@ -200,7 +203,6 @@ class InboundMessage(SQLModel, table=True):
     text: str | None = None
     file_id: str | None = None
     file_path: str | None = None  # a kept photo, under data/receipts/ (#141)
-    ocr_text: str | None = None  # what the OCR model read from the photo (#156)
     sent_at: dt.datetime  # UTC, when the user sent it: relative dates resolve against this
     received_at: dt.datetime  # UTC
     processed_at: dt.datetime | None = Field(default=None, index=True)

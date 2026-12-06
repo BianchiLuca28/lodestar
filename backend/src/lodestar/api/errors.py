@@ -4,7 +4,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from lodestar.domain.errors import Conflict, DomainError, FieldError, NotFound
+from lodestar.domain.errors import Conflict, DomainError, FieldError, NotFound, Unavailable
 
 
 class ErrorResponse(BaseModel):
@@ -18,6 +18,8 @@ def _status(exc: DomainError) -> int:
         return 404
     if isinstance(exc, Conflict):
         return 409
+    if isinstance(exc, Unavailable):
+        return 503
     return 422
 
 

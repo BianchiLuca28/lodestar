@@ -10,7 +10,7 @@ from typing import Any
 from sqlalchemy import Engine, or_
 from sqlmodel import Session, col, select
 
-from lodestar.adapters.db.tables import Draft, DraftVersion, InboundMessage, Transaction
+from lodestar.adapters.db.tables import Draft, DraftVersion, Transaction
 from lodestar.adapters.db.transactions_repo import new_row
 from lodestar.domain.bank_formats import Proposal
 from lodestar.domain.drafts import DUPLICATE_WINDOW, Existing, ensure_pending
@@ -20,14 +20,6 @@ from lodestar.domain.money import from_cents
 
 CHAT_SOURCES = ("telegram", "receipt")  # drafts sent back to the chat with ✅/❌ (#141)
 QUEUED = "queued"  # drafts.suggestion: the model has yet to suggest a category (#137)
-
-
-@dataclass(frozen=True)
-class Photo:
-    """The receipt photo a draft was read from (#141, #156)."""
-
-    file: str  # under data/receipts/
-    text: str | None  # what the OCR model read; None before #156 or when it read nothing
 
 
 def dump_lines(lines: Sequence[LineInput]) -> str:
@@ -122,6 +114,8 @@ class DraftRepository:
         confidence: float | None = None,
         review_note: str | None = None,
         inbound_message_id: int | None = None,
+        photo_file: str | None = None,
+        photo_text: str | None = None,
     ) -> StoredDraft:
         now = datetime.now(UTC)
         with Session(self._engine) as session:
@@ -131,6 +125,8 @@ class DraftRepository:
                 confidence=confidence,
                 review_note=review_note,
                 inbound_message_id=inbound_message_id,
+                photo_file=photo_file,
+                photo_text=photo_text,
                 created_at=now,
             )
             session.add(draft)
@@ -153,17 +149,6 @@ class DraftRepository:
             if draft is None:
                 raise NotFound(f"draft {draft_id} not found")
             return self._stored(session, draft)
-
-    def photo_of(self, draft_id: int) -> "Photo | None":
-        """The photo the draft was read from, if any: its file and what the OCR model read."""
-        query = (
-            select(InboundMessage.file_path, InboundMessage.ocr_text)
-            .join(Draft, col(Draft.inbound_message_id) == col(InboundMessage.id))
-            .where(Draft.id == draft_id)
-        )
-        with Session(self._engine) as session:
-            row = session.exec(query).first()
-        return Photo(row[0], row[1]) if row is not None and row[0] else None
 
     def by_status(self, status: str | None) -> list[StoredDraft]:
         query = select(Draft).order_by(col(Draft.created_at).desc(), col(Draft.id).desc())
@@ -288,10 +273,12 @@ class DraftRepository:
             session.commit()
 
     def unsent_telegram(self) -> list[StoredDraft]:
-        """Pending chat drafts (texts, receipt photos) not yet sent with buttons, oldest first."""
+        """Pending chat drafts (texts, receipt photos) not yet sent with buttons, oldest first.
+        A receipt uploaded in the Inbox (#142) has no Telegram message and stays out of the chat."""
+        from_chat = or_(col(Draft.source) == "telegram", col(Draft.inbound_message_id).is_not(None))
         query = (
             select(Draft)
-            .where(Draft.status == "pending", col(Draft.source).in_(CHAT_SOURCES))
+            .where(Draft.status == "pending", col(Draft.source).in_(CHAT_SOURCES), from_chat)
             .where(col(Draft.telegram_sent_at).is_(None))
             .order_by(col(Draft.id))
         )

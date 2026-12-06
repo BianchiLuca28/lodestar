@@ -28,6 +28,14 @@ class NotFound(DomainError):
     key = "error.notFound"
 
 
+class Unavailable(DomainError):
+    """A local service the request needs (the model server) is off or not configured."""
+
+    def __init__(self, key: str, message: str) -> None:
+        super().__init__(message)
+        self.key = key
+
+
 class Conflict(DomainError):
     def __init__(self, key: str, message: str) -> None:
         super().__init__(message)

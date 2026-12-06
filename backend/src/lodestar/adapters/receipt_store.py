@@ -29,6 +29,9 @@ class ReceiptStore:
     def path(self, name: str) -> Path:
         return self.folder / Path(name).name  # never outside the folder
 
+    def remove(self, name: str) -> None:
+        self.path(name).unlink(missing_ok=True)
+
     def load(self, name: str) -> bytes | None:
         path = self.path(name)
         return path.read_bytes() if path.is_file() else None

@@ -109,7 +109,7 @@ What a photo of a receipt (later also an invoice or a bill) says: the merchant, 
 _Avoid_: receipt reading (receipts are one kind of document)
 
 **Receipt draft** (_Bozza da scontrino_):
-A draft (source `receipt`) made from a receipt photo sent on Telegram: the reading is written as the message the user would send, caption first, and parsed like one, so the caption can change the account or split the bill. Flagged for review when its lines don't add up to the receipt's total or day. A photo whose total can't be read gets a reply, never a draft.
+A draft (source `receipt`) made from a receipt photo sent on Telegram or uploaded in the Inbox: the reading is written as the message the user would send, caption first, and parsed like one, so the caption can change the account or split the bill. Flagged for review when its lines don't add up to the receipt's total or day. A photo whose total can't be read gets a reply, never a draft.
 
 **Possible duplicate** (_Possibile duplicato_):
 A draft whose line resembles an existing transaction (same account and amount, close date) and needs an explicit decision.

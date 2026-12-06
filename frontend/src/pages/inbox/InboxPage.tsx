@@ -11,6 +11,7 @@ import { useTradeMutations } from "@/pages/portafoglio/useTrades";
 import { BankImportDialog } from "./BankImportDialog";
 import { BankImportGroup } from "./BankImportGroup";
 import { DraftCard } from "./DraftCard";
+import { ReceiptUpload } from "./ReceiptUpload";
 import {
   type BankImport,
   type Draft,
@@ -98,6 +99,7 @@ export function InboxPage() {
       <header className="mb-4 flex items-center justify-between">
         <h1 className="text-xl font-semibold">{t("nav.inbox")}</h1>
         <div className="flex gap-2">
+          <ReceiptUpload />
           <button
             type="button"
             className="rounded border border-gray-300 px-3 py-2 text-sm hover:bg-gray-50"

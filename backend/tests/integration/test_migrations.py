@@ -26,7 +26,7 @@ TABLES = {
     "prices",
     "bank_imports",
 }
-HEAD = "0023"
+HEAD = "0024"
 
 
 def tables(db: Path) -> set[str]:
@@ -306,3 +306,30 @@ def test_0020_drafts_can_wait_for_a_category_suggestion(tmp_path: Path) -> None:
         columns = {row[1] for row in conn.execute("PRAGMA table_info(drafts)")}
         assert conn.execute("SELECT COUNT(*) FROM draft_versions").fetchone() == (4,)
     assert not {"suggestion", "bank_category"} & columns
+
+
+def test_0024_a_receipt_draft_keeps_its_photo_and_text(tmp_path: Path) -> None:
+    db = tmp_path / "lodestar.db"
+    upgrade_to(db, "0023")
+    with sqlite3.connect(db) as conn:  # a Telegram receipt as #141 and #156 stored it
+        conn.execute(
+            "INSERT INTO inbound_messages (telegram_update_id, kind, chat_id, file_path, ocr_text,"
+            " sent_at, received_at, raw) VALUES (9, 'photo', 42, '9.jpg', 'TOTALE 4,48',"
+            " '2026-12-05 21:00:00', '2026-12-05 21:00:01', '{}')"
+        )
+        for source, inbound in (("receipt", 1), ("telegram", None)):
+            conn.execute(
+                "INSERT INTO drafts (status, version, source, inbound_message_id, created_at)"
+                " VALUES ('pending', 1, ?, ?, '2026-12-05 21:01:00')",
+                (source, inbound),
+            )
+    migrate(db)
+    with sqlite3.connect(db) as conn:
+        rows = conn.execute("SELECT source, photo_file, photo_text FROM drafts ORDER BY id")
+        assert rows.fetchall() == [("receipt", "9.jpg", "TOTALE 4,48"), ("telegram", None, None)]
+        inbound = {row[1] for row in conn.execute("PRAGMA table_info(inbound_messages)")}
+    assert "ocr_text" not in inbound and "file_path" in inbound
+    downgrade_to(db, "0023")
+    with sqlite3.connect(db) as conn:
+        texts = conn.execute("SELECT ocr_text FROM inbound_messages").fetchall()
+    assert texts == [("TOTALE 4,48",)]

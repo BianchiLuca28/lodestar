@@ -134,7 +134,11 @@
     "incompleteStep": "Ogni gradino ha una data e una cedola annua (es. 2,5).",
     "invalidDate": "Data non valida: scrivi gg/mm/aaaa (es. 14/03/2026).",
     "notXlsx": "Il file non è un XLSX leggibile.",
-    "unknownBankFormat": "Formato non riconosciuto: per ora Lodestar legge l'estratto conto di Intesa Sanpaolo (Lista operazioni)."
+    "unknownBankFormat": "Formato non riconosciuto: per ora Lodestar legge l'estratto conto di Intesa Sanpaolo (Lista operazioni).",
+    "notImage": "Il file non è un'immagine (JPEG, PNG, HEIC).",
+    "receiptUnreadable": "Non riesco a leggere il totale: aggiungi la spesa a mano.",
+    "modelUnavailable": "Il modello non risponde: riprova più tardi.",
+    "noVisionModel": "La lettura degli scontrini non è attiva: imposta models.vision in settings.yaml."
   },
   "inbox": {
     "loading": "Caricamento…",
@@ -231,6 +235,15 @@
       "tradeHint": "Compravendita titoli non ancora registrata: registrala come operazione, con prezzo e commissioni. Le sue righe le scrive l'operazione.",
       "redemptionHint": "Rimborso di un titolo a scadenza: registralo come vendita a 100.",
       "formHint": "Dall'estratto conto: {{amount}} il {{date}}. Completa prezzo, rateo e commissioni: l'anteprima deve dare lo stesso importo."
+    },
+    "receipt": {
+      "upload": "Carica scontrino",
+      "progress": "Lettura degli scontrini",
+      "waiting": "in attesa",
+      "reading": "in lettura…",
+      "done": "bozza creata",
+      "failed": "non letto",
+      "close": "Chiudi"
     }
   },
   "panoramica": {
