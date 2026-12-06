@@ -13,6 +13,7 @@ import { BankImportGroup } from "./BankImportGroup";
 import { DraftCard } from "./DraftCard";
 import { NewFormatDialog } from "./NewFormatDialog";
 import { ReceiptUpload } from "./ReceiptUpload";
+import { RejectDuplicates } from "./RejectDuplicates";
 import {
   type BankImport,
   type Draft,
@@ -34,7 +35,7 @@ export function InboxPage() {
   const { t } = useTranslation();
   const drafts = usePendingDrafts();
   const config = useConfig();
-  const { edit, approve, reject, approveMany } = useDraftMutations();
+  const { edit, approve, reject, approveMany, rejectMany } = useDraftMutations();
   const bankImport = useBankImport();
   const imports = usePendingImports();
   const approveImport = useApproveImport();
@@ -58,8 +59,13 @@ export function InboxPage() {
   const loose = items.filter((d) => d.bank_import_id == null || !grouped.has(d.bank_import_id));
   // A draft with a line to categorise, or a possible duplicate, needs a look first.
   const clean = loose.filter((d) => isComplete(d) && !hasDuplicate(d));
+  const duplicates = loose.filter(hasDuplicate).map((d) => d.id);
   const busy =
-    approve.isPending || reject.isPending || approveMany.isPending || approveImport.isPending;
+    approve.isPending ||
+    reject.isPending ||
+    approveMany.isPending ||
+    rejectMany.isPending ||
+    approveImport.isPending;
   // Why the drafts an import approval left behind stayed: counted by reason.
   const left = approval?.left ?? [];
   const count = (reason: string) => left.filter((l) => l.reason === reason).length;
@@ -102,6 +108,11 @@ export function InboxPage() {
       <header className="mb-4 flex items-center justify-between">
         <h1 className="text-xl font-semibold">{t("nav.inbox")}</h1>
         <div className="flex gap-2">
+          <RejectDuplicates
+            count={duplicates.length}
+            busy={busy}
+            onReject={() => rejectMany.mutate(duplicates)}
+          />
           <ReceiptUpload />
           <button
             type="button"
@@ -272,6 +283,7 @@ export function InboxPage() {
                 onApproveAll={() =>
                   approveImport.mutate(imp.id, { onSuccess: (result) => setApproval(result) })
                 }
+                onRejectDuplicates={(ids) => rejectMany.mutate(ids)}
               >
                 {own.map(card)}
               </BankImportGroup>
