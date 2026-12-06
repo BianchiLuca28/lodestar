@@ -87,6 +87,20 @@ export function useBankImport() {
   });
 }
 
+/** Upload one receipt photo: read into a receipt draft while the request waits (#142). */
+export function useReceiptUpload() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (file: File) =>
+      request<Draft>(`/api/receipts?${new URLSearchParams({ file_name: file.name }).toString()}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/octet-stream" },
+        body: file,
+      }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["drafts"] }),
+  });
+}
+
 /** Every line has a category: the draft can be approved as it is. */
 /** Every line has a category, and it is not a trade to record with the trade form (#139). */
 export function isComplete(draft: Draft): boolean {

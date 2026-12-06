@@ -134,7 +134,11 @@
     "incompleteStep": "Each step has a date and a yearly coupon (e.g. 2.5).",
     "invalidDate": "Invalid date: write dd/mm/yyyy (e.g. 14/03/2026).",
     "notXlsx": "The file is not a readable XLSX.",
-    "unknownBankFormat": "Format not recognised: for now Lodestar reads Intesa Sanpaolo's statement (Lista operazioni)."
+    "unknownBankFormat": "Format not recognised: for now Lodestar reads Intesa Sanpaolo's statement (Lista operazioni).",
+    "notImage": "The file is not an image (JPEG, PNG, HEIC).",
+    "receiptUnreadable": "The total can't be read: add the expense by hand.",
+    "modelUnavailable": "The model is not answering: try again later.",
+    "noVisionModel": "Receipt reading is off: set models.vision in settings.yaml."
   },
   "inbox": {
     "loading": "Loading…",
@@ -231,6 +235,15 @@
       "tradeHint": "A securities trade not recorded yet: record it as a trade, with price and fees. The trade writes its own lines.",
       "redemptionHint": "A bond's redemption at maturity: record it as a sale at 100.",
       "formHint": "From the statement: {{amount}} on {{date}}. Fill in price, accrued interest and fees: the preview should give the same amount."
+    },
+    "receipt": {
+      "upload": "Upload receipt",
+      "progress": "Reading receipts",
+      "waiting": "waiting",
+      "reading": "reading…",
+      "done": "draft created",
+      "failed": "not read",
+      "close": "Close"
     }
   },
   "panoramica": {

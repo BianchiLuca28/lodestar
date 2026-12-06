@@ -186,6 +186,36 @@ it("imports a statement into the chosen account and shows the report", async () 
   expect(call?.[1]?.body).toBe(file);
 });
 
+it("uploads receipt photos one at a time; one failing doesn't stop the others", async () => {
+  const names: string[] = [];
+  const fetchMock = mockApi({
+    "/api/drafts": [],
+    "POST /api/receipts": (url: URL) => {
+      const name = url.searchParams.get("file_name") ?? "";
+      names.push(name);
+      return name === "buio.jpg"
+        ? new Reply(422, { key: "error.receiptUnreadable", field: "file", message: "x" })
+        : draft(9, [line()], { source: "receipt", has_photo: true });
+    },
+  });
+  renderPage(<InboxPage />, "/inbox");
+  const input = await screen.findByLabelText("Carica scontrino", { selector: "input" });
+  const photos = ["pub.jpg", "buio.jpg", "IMG_0001.HEIC"].map(
+    (name) => new File(["x"], name, { type: "image/jpeg" }),
+  );
+  fireEvent.change(input, { target: { files: photos } });
+
+  const progress = await screen.findByRole("complementary", { name: "Lettura degli scontrini" });
+  await waitFor(() => expect(within(progress).getAllByText("bozza creata")).toHaveLength(2));
+  expect(within(progress).getByText("non letto")).toBeTruthy();
+  expect(within(progress).getByText(/Non riesco a leggere il totale/)).toBeTruthy();
+  expect(names).toEqual(["pub.jpg", "buio.jpg", "IMG_0001.HEIC"]); // in order, each one sent
+  const posts = fetchMock.mock.calls.filter(([, init]) => init?.method === "POST");
+  expect(posts[0]?.[1]?.body).toBe(photos[0]);
+  fireEvent.click(within(progress).getByRole("button", { name: "Chiudi" }));
+  expect(screen.queryByRole("complementary", { name: "Lettura degli scontrini" })).toBeNull();
+});
+
 it("a file in an unknown format is refused with a message", async () => {
   mockApi({
     "/api/drafts": [],
