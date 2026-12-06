@@ -22,8 +22,11 @@ from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, System
 from langgraph.graph import END, START, StateGraph
 from pydantic import ValidationError
 
+from lodestar.adapters.images import for_ocr
 from lodestar.ai.schemas import ReceiptReading
-from lodestar.domain.receipts import amounts_in, receipt_date, receipt_total
+from lodestar.domain.receipts import ReceiptImage, amounts_in, receipt_date, receipt_total
+
+__all__ = ["ReceiptImage", "ReceiptResult", "read_receipt"]
 
 PROMPT_PATH = Path(__file__).parents[1] / "prompts" / "read_receipt.md"
 OCR_PROMPT = "Text Recognition:"  # GLM-OCR's plain transcription task
@@ -36,12 +39,6 @@ def _prompt() -> tuple[str, str]:
 
 
 PROMPT_VERSION, PROMPT = _prompt()
-
-
-@dataclass(frozen=True)
-class ReceiptImage:
-    data: bytes
-    mime: str  # image/jpeg · image/png · image/webp
 
 
 @dataclass(frozen=True)
@@ -102,7 +99,8 @@ def build_graph(  # type: ignore[no-untyped-def]
     vision: BaseChatModel, model: BaseChatModel, image: ReceiptImage, sent_on: date
 ):
     def ocr(state: State) -> State:
-        text = str(vision.invoke([_ocr_message(image)]).content).strip()
+        # A phone photo is shrunk first: GLM-OCR reads only the top of a full-size one.
+        text = str(vision.invoke([_ocr_message(for_ocr(image))]).content).strip()
         messages: list[BaseMessage] = [
             SystemMessage(content=PROMPT),
             HumanMessage(content=f"Receipt text:\n{text}"),

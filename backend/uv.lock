@@ -608,6 +608,7 @@ dependencies = [
     { name = "langchain-openai" },
     { name = "langgraph" },
     { name = "openpyxl" },
+    { name = "pillow" },
     { name = "pyyaml" },
     { name = "sqlite-vec" },
     { name = "sqlmodel" },
@@ -619,7 +620,6 @@ dependencies = [
 [package.dev-dependencies]
 dev = [
     { name = "mypy" },
-    { name = "pillow" },
     { name = "pytest" },
     { name = "respx" },
     { name = "ruff" },
@@ -636,6 +636,7 @@ requires-dist = [
     { name = "langchain-openai", specifier = ">=1.8.0" },
     { name = "langgraph", specifier = ">=1.2.21" },
     { name = "openpyxl", specifier = ">=3.1.5" },
+    { name = "pillow", specifier = ">=13.0" },
     { name = "pyyaml", specifier = ">=6.0.3" },
     { name = "sqlite-vec", specifier = ">=0.1.9" },
     { name = "sqlmodel", specifier = ">=0.0.48" },
@@ -647,7 +648,6 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "mypy", specifier = ">=1.13" },
-    { name = "pillow", specifier = ">=13.0.0" },
     { name = "pytest", specifier = ">=8.3" },
     { name = "respx", specifier = ">=0.23.1" },
     { name = "ruff", specifier = ">=0.8" },

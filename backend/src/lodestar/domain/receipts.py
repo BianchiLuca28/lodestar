@@ -8,6 +8,7 @@ resolved by `domain/dates.py` against the day the photo was sent, and never lies
 
 import re
 import unicodedata
+from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
@@ -19,6 +20,12 @@ _GROUPED = re.compile(r"^\d{1,3}(?:\.\d{3})+(?:,\d{2})?$")  # 1.234 · 1.234,56
 _IN_TEXT = re.compile(r"(?<![\d.,])(\d{1,3}(?:\.\d{3})+,\d{2}|\d+[.,]\d{2})(?![.,]?\d)")
 _DATE = re.compile(r"\b(\d{1,2}[/.-]\d{1,2}[/.-](?:\d{4}|\d{2}))\b")
 LEGAL_FORMS = frozenset({"srl", "srls", "spa", "snc", "sas", "sapa", "ss", "sc", "scarl"})
+
+
+@dataclass(frozen=True)
+class ReceiptImage:
+    data: bytes
+    mime: str  # image/jpeg · image/png · image/webp
 
 
 def receipt_total(text: str | None) -> Decimal | None:
