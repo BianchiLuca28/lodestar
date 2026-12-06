@@ -104,6 +104,9 @@ _Avoid_: auto-categorisation, rule
 **Trade proposal** (_Operazione da registrare_):
 A draft from a broker's export for a purchase, sale or redemption no recorded trade accounts for. It is never approved as a plain line: the user records it as a **Trade** with the trade form, prefilled from the proposal (side, instrument, quantity; a redemption sells at 100), and the draft is approved with it. Coupons, dividends and the securities account's stamp duty are not proposals: they are drafted as ordinary lines with their category (ADR 0026).
 
+**Receipt reading** (_Lettura dello scontrino_):
+What a receipt photo says: the merchant, the date, the total and, when printed, the payment (card or cash). An OCR model transcribes the photo and the parse model copies the fields; code checks that the total is one of the amounts printed and that the date is a past date (ADR 0027). Line items and VAT are not read. A reading becomes a draft, never a transaction directly.
+
 **Possible duplicate** (_Possibile duplicato_):
 A draft whose line resembles an existing transaction (same account and amount, close date) and needs an explicit decision.
 

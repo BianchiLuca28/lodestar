@@ -5,6 +5,8 @@ The eval set is the backbone of every AI change (design §6.5).
 ```
 datasets/parsing/cases.jsonl   synthetic cases for the fake persona (config.example/)
 datasets/bank/cases.jsonl      synthetic bank-statement lines for the fake persona (#137)
+datasets/receipts/             synthetic receipt photos and cases.jsonl (#140)
+results/receipts/              one JSON per receipt run
 results/bank/                  one JSON per bank-line run
 results/                       one JSON per run: <date>_<model>_<prompt-version>.json
 data/private/                  git-ignored: cases built from your real ledger
@@ -57,3 +59,25 @@ The category suggestion for imported bank lines has its own set: `datasets/bank/
 - `--no-examples` switches off retrieval, `--no-hint` hides the bank's category, `--model NAME` tries another model, `--compare` adds a before/after against the last saved result.
 - Metrics: `category_accuracy`, `subcategory_accuracy` (category and subcategory both right), `suggested_rate` (lines given any category) and `seconds_per_case`.
 - There is no private set for this task: the fake cases follow the user's real spending mix without any of its rows.
+
+## Receipts (#140)
+
+Receipt photos are read in two steps (ADR 0027): the OCR model (`models.vision`, `glm-ocr`) transcribes the photo, the parse model (`models.parse`) picks the fields, code checks them.
+
+```json
+{"id": "bar-cash", "image": "bar-cash.jpg", "sent_at": "2026-11-04T21:00:00+01:00",
+ "expected": {"merchant": "Bar Centrale", "date": "2026-11-04", "total": "2.80", "payment": "cash"}}
+```
+
+`image` sits next to `cases.jsonl`; dates on the receipt resolve against `sent_at`; `payment` is `card`, `cash` or `null` when the receipt doesn't say.
+
+- `make receipt-samples` regenerates the 24 synthetic photos (fixed seed, Pillow's bundled font).
+- `make eval-receipts` runs the real reader on them; `--vision NAME` tries another OCR model, `--model NAME` another parse model, `--compare` adds a before/after, `--fake` a dry run without models.
+- Metrics: `total_accuracy` (to the cent), `date_accuracy`, `merchant_accuracy` (ignoring case, accents, punctuation and the legal form; one name may hold the other), `payment_accuracy`, `all_fields_accuracy` and `seconds_per_receipt`.
+
+### Your photos
+
+1. Put your receipt photos (`.jpg`, `.png`, `.webp`) in `data/private/receipts/`.
+2. `make eval-receipts ARGS="--label-private"` reads each one and writes `data/private/receipts/cases.draft.jsonl` with what the reader saw. A photo's `sent_at` is the file's date: fix it if the receipt has no year.
+3. Correct every line against the photo and save the file as `cases.jsonl` in the same folder.
+4. `make eval-receipts ARGS="--private"` runs them; results go to `results/private/receipts/`. Nothing there goes to git.

@@ -11,7 +11,7 @@ llm:
 models:
   parse: gpt-oss:20b # ADR 0020
   chat: gpt-oss:20b
-  vision: null # chosen in v0.4
+  vision: glm-ocr # receipts: OCR text, then models.parse picks the fields (ADR 0027)
   embed: bge-m3
 
 ledger:

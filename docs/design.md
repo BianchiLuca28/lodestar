@@ -89,7 +89,7 @@ The name: a lodestar is the star you navigate by. Here the star is the plan (fou
 | F10 | Dashboards                   | Monthly spend, savings rate, net worth over time, by category, account and tag                                        | v0.3                      |
 | F11 | Portfolio                    | Trades, positions, prices (yfinance + MOT scraper + manual), buckets vs target                                        | v0.3                      |
 | F12 | Bank XLSX import             | Import Intesa/Fineco XLSX exports; de-duplicate against the ledger; unsure matches become drafts                      | v0.4                      |
-| F13 | Receipt photos               | A small VLM reads a receipt and makes a draft (model chosen later)                                                    | v0.4                      |
+| F13 | Receipt photos               | An OCR model reads a receipt, the parse model picks its fields, and it becomes a draft (ADR 0027)                     | v0.4                      |
 | F14 | Rules engine                 | `rules.yaml` checked by code: €700 discretionary cap, valve, P1 range, contributions, P3 orders and maturities, trajectory | v0.5                      |
 | F15 | Rules form                   | “Regole” form on the Piano page writes `rules.yaml`                                                                   | v0.5                      |
 | F16 | Planned expenses             | Car €10,000, phone €300 and future ones, with expected date and status                                                | v0.5                      |
@@ -216,7 +216,7 @@ Once the import is committed, the database is the only copy that matters (ADR 00
 | Task                              | Default model               | Notes                               |
 |-----------------------------------|-----------------------------|-------------------------------------|
 | Message parsing, plan agent, chat | `gpt-oss:20b`               | Chosen in v0.2 (ADR 0020)           |
-| Receipt photos                    | small VLM (Ovis-class), TBD | Decided in v0.4                     |
+| Receipt photos                    | `glm-ocr` + the parse model | Two steps, chosen in v0.4 (ADR 0027) |
 | Embeddings                        | `bge-m3`                    | Multilingual, good on Italian       |
 
 Only one model fits in 16 GB VRAM at a time; Ollama swaps them. Batch jobs (XLSX import, RAG indexing) run one model at a time.
@@ -259,6 +259,8 @@ A LangGraph graph turns one inbound message into one draft:
 - **Fuel rule (user's decision, 04/12/2026).** “Distributore”, “Stazione di servizio” or a fuel brand (Eni, Q8, IP, …) is a filling station, not a vending machine: the prompt tells the model to pick the user's fuel category and subcategory whatever the bank's category says, since most of the user's past fuel lines have no note for the examples to find.
 - The suggestion is a new AI version of the draft, applied only if the draft is still pending and unchanged: an edit or decision by the user first wins.
 - With the model off, the import still works: waiting lines keep an empty category with the note “the language model did not answer…”, stay queued, and are filled in by the next run once it is back (user's decision, 03/12/2026).
+
+**Receipt photos (v0.4, #140, ADR 0027).** Two steps, one model at a time: the OCR model (`models.vision`, `glm-ocr`) transcribes the photo; the parse model (`models.parse`, prompt `read_receipt.md`) copies the merchant (without the legal form), the date as printed, the total as printed and the payment (card or cash, only when the receipt says) into `ReceiptReading`. Code turns them into values (`domain/receipts.py`): the total must be an exact positive amount and one of the amounts printed; the date, without its time, is resolved against the day the photo was sent and never lies in the future. One retry with the errors; a field still invalid, or a missing merchant, stays empty with a review note. A photo with no text never reaches the parse model. Line items and VAT are not read. The reading becomes a draft in #141 (Telegram) and #142 (Inbox).
 
 ### 6.2 Rules engine (v0.5)
 
@@ -333,6 +335,8 @@ A ReAct agent (ADR 0021, guidelines in §6.4) with read-only tools: `get_rule_st
 - **Bank-line evals (#137):** ~30 fake movements in Intesa's style in git (`evals/datasets/bank/`: description, details, the bank's category, amount, direction, and the expected category and subcategory of the fake persona), with few-shot examples from the fake persona's ledger. `make eval ARGS="--task bank --live"` reports category accuracy, subcategory accuracy (both right), the share of lines given any suggestion, and seconds per case; `--no-examples` and `--no-hint` switch off retrieval and the bank's category. No private set for this task (user's decision, 04/12/2026): the fake cases follow the user's real spending mix without any of its rows.
 
 - **Metrics:** exact match per field, line count accuracy, category accuracy, amount accuracy; plus `note_loose` (same words ignoring case and accents, or one inside the other) and `seconds_per_case`. A model comparison is won by category accuracy, with the faster model winning within 3 points (ADR 0020).
+
+- **Receipt evals (#140, ADR 0027):** 24 synthetic receipt photos in git (`evals/datasets/receipts/`, from `make receipt-samples`: supermarket, bar, pharmacy, filling station and restaurant layouts, some rotated, blurred, faded or low-resolution) with the merchant, date, total and payment each shows, and the user's own photos in `evals/data/private/receipts/` (`make eval-receipts ARGS="--label-private"` drafts their cases with the current reader, for the user to correct). `make eval-receipts` runs the two-step reader and reports exact accuracy per field (total to the cent, date, merchant normalised for case, accents and legal form, payment), all four together, and seconds per receipt; `--vision NAME` tries another OCR model, `--model NAME` another parse model.
 
 - **RAG evals (v0.6):** ~30 questions on the course material with expected source pages; metric = retrieval hit rate and judged answer faithfulness.
 
@@ -580,6 +584,7 @@ Each phase becomes a GitHub milestone; each item below becomes an issue.
 | 0024 | Bank formats are column maps read by code: header, date, amount (signed or in/out), note, rows to skip; the LLM never reads money | A parser per bank in code; the LLM reading each row                 | Exact amounts; adding a bank is a map, not Python; unknown banks mapped once (#144) |
 | 0025 | Imported lines' categories are suggested in the background, one line per model call, queued while the model is off | Suggesting during the upload; several lines per call | The report comes at once; one model at a time; each line validated and measured on its own |
 | 0026 | A broker's investment movements are matched to recorded trades, proposed as trades for the prefilled trade form, or drafted as net coupons and fees | Creating trades from the export; drafting purchases as plain lines; leaving them out | Trades keep owning their lines; every row is accounted for, so the balance check can reach zero |
+| 0027 | Receipts are read in two steps: GLM-OCR transcribes the photo, the parse model picks merchant, date, total and payment, code checks them | One VLM filling the fields; Ovis (not in Ollama) | Strong OCR, the parse model's validated extraction reused; provisional until the user's own photos are measured |
 
 ## 14. Risks and open points
 
@@ -599,7 +604,7 @@ Each phase becomes a GitHub milestone; each item below becomes an issue.
 
 **Open points (decided later, not blocking v0.0–v0.2)**
 
-- VLM for receipts (Ovis-class, ≤ 8B), picked in v0.4 with its own eval set.
+- ~~VLM for receipts (Ovis-class, ≤ 8B), picked in v0.4 with its own eval set~~: GLM-OCR then the parse model (ADR 0027, #140).
 
 - Which categories count as “discretionary” for the €700 cap: proposed in plan §6.7, to confirm and set in `categories.yaml` before v0.5.
 

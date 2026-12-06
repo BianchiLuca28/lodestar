@@ -5,7 +5,7 @@ FRONTEND := frontend
 CONFIG ?= config
 DATA ?= data
 
-.PHONY: help dev test test-backend test-frontend lint lint-backend lint-frontend gen-api fake-ledger bank-samples inspect-xlsx eval eval-gen-private migrate import demo dev-demo backup restore
+.PHONY: help dev test test-backend test-frontend lint lint-backend lint-frontend gen-api fake-ledger bank-samples inspect-xlsx eval eval-receipts receipt-samples eval-gen-private migrate import demo dev-demo backup restore
 
 help: ## List every target
 	@uv run --no-project python -c "import re; [print(f'  {m[1]:<14} {m[2]}') for m in re.finditer(r'^([a-z-]+):.*?## (.*)$$', open('Makefile', encoding='utf-8').read(), re.M)]"
@@ -43,6 +43,12 @@ inspect-xlsx: ## Print a bank export's structure (sheets, header, column types),
 
 eval: ## Run the parsing eval set (ARGS=--compare for before/after)
 	cd $(BACKEND) && uv run python -m lodestar.ai.evals.runner $(ARGS)
+
+eval-receipts: ## Run the receipt eval set: OCR model then parse model (ARGS=--private, --label-private, --vision NAME)
+	cd $(BACKEND) && uv run python -m lodestar.ai.evals.receipts $(ARGS)
+
+receipt-samples: ## Regenerate the synthetic receipt photos in evals/datasets/receipts/
+	cd $(BACKEND) && uv run python scripts/gen_receipts.py
 
 eval-gen-private: ## Draft ~100 private eval cases from your real ledger (you review them)
 	cd $(BACKEND) && uv run python -m lodestar.ai.evals.gen_private $(ARGS)
