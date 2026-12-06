@@ -146,7 +146,9 @@
     "mapBadAmounts": "With these columns most amounts can't be read: check the amount columns and the number format.",
     "mapReadsNothing": "With these columns no movement is read.",
     "formatNameTaken": "A format with this name already exists.",
-    "formatHeaderTaken": "A format with these columns already exists."
+    "formatHeaderTaken": "A format with these columns already exists.",
+    "tooLarge": "The file is too large.",
+    "timeout": "The answer took too long: try again."
   },
   "inbox": {
     "loading": "Loading…",

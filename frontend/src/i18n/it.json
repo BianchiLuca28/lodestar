@@ -146,7 +146,9 @@
     "mapBadAmounts": "Con queste colonne la maggior parte degli importi non si legge: controlla le colonne dell'importo e il formato dei numeri.",
     "mapReadsNothing": "Con queste colonne non si legge nessun movimento.",
     "formatNameTaken": "Esiste già un formato con questo nome.",
-    "formatHeaderTaken": "Esiste già un formato con queste colonne."
+    "formatHeaderTaken": "Esiste già un formato con queste colonne.",
+    "tooLarge": "Il file è troppo grande.",
+    "timeout": "La risposta ha richiesto troppo tempo: riprova."
   },
   "inbox": {
     "loading": "Caricamento…",
