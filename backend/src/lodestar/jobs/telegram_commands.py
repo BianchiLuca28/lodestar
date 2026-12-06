@@ -7,13 +7,13 @@ time the user sent them: a trip opened or closed late (PC off) still tags the ri
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from lodestar.adapters.db.drafts_repo import DraftRepository
+from lodestar.adapters.db.drafts_repo import CHAT_SOURCES, DraftRepository
 from lodestar.adapters.db.inbound_repo import InboundRepository
 from lodestar.adapters.db.tables import InboundMessage
 from lodestar.adapters.db.trips_repo import TripRepository
 from lodestar.adapters.telegram import TelegramClient, command_of
 from lodestar.domain.trips import ROME, parse_trip_args, trip_tag
-from lodestar.jobs.parse_inbound import PARSED_KINDS
+from lodestar.jobs.parse_inbound import PHOTO_KINDS
 from lodestar.jobs.telegram_drafts import STATUS, best_effort, latest_message, summary
 
 HELP = "\n".join(
@@ -83,14 +83,16 @@ class _Bot:
             m
             for m in self.inbound.pending()
             if m.telegram_update_id < command.telegram_update_id
-            and m.kind in PARSED_KINDS
-            and m.text
-            and command_of(m.text) is None
+            and (
+                (m.kind == "text" and m.text and command_of(m.text) is None)
+                or (m.kind in PHOTO_KINDS and m.file_path)  # a receipt photo not read yet
+            )
         ]
         if earlier and earlier[-1].id is not None:
             self.inbound.mark_processed(earlier[-1].id, self.now)
-            return f"🗑️ Messaggio annullato: «{earlier[-1].text}»"
-        pending = [d for d in self.drafts.by_status("pending") if d.draft.source == "telegram"]
+            what = earlier[-1].text if earlier[-1].kind == "text" else "foto dello scontrino"
+            return f"🗑️ Messaggio annullato: «{what}»"
+        pending = [d for d in self.drafts.by_status("pending") if d.draft.source in CHAT_SOURCES]
         if not pending:
             return NOTHING_TO_CANCEL
         newest = max(pending, key=lambda d: d.draft.id or 0)

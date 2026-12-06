@@ -8,7 +8,13 @@ from typing import Annotated, Literal, cast
 from fastapi import APIRouter, Depends, Request, status
 from pydantic import BaseModel
 
-from lodestar.adapters.db.drafts_repo import QUEUED, DraftRepository, StoredDraft, load_proposal
+from lodestar.adapters.db.drafts_repo import (
+    CHAT_SOURCES,
+    QUEUED,
+    DraftRepository,
+    StoredDraft,
+    load_proposal,
+)
 from lodestar.api.transactions import ERRORS, Cat, TransactionIn
 from lodestar.domain.drafts import possible_duplicates
 from lodestar.domain.ledger import Catalog, LineInput, validate_line
@@ -156,7 +162,7 @@ def get_draft(draft_id: int, repo: Repo) -> DraftDetail:
 def edit_draft(draft_id: int, data: DraftLinesIn, repo: Repo, catalog: Cat) -> DraftDetail:
     lines = _validated(data.lines, catalog)
     # A Telegram draft goes back to the chat as its new version (ADR 0022).
-    resend = repo.get(draft_id).draft.source == "telegram"
+    resend = repo.get(draft_id).draft.source in CHAT_SOURCES
     return _detail(repo.add_version(draft_id, lines, author="user", resend=resend), repo)
 
 

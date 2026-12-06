@@ -70,3 +70,44 @@ def same_merchant(read: str | None, expected: str) -> bool:
     if not a or not b:
         return False
     return f" {a} " in f" {b} " or f" {b} " in f" {a} "
+
+
+def _euro(amount: Decimal) -> str:
+    """Italian format, as the user writes it: 1.234,50."""
+    return f"{amount:,.2f}".replace(",", " ").replace(".", ",").replace(" ", ".")
+
+
+def receipt_message(
+    merchant: str | None,
+    day: date | None,
+    total: Decimal,
+    payment: str | None,
+    caption: str | None,
+) -> str:
+    """A reading written as the message the user would send (#141), for the text parser to
+    pick category, subcategory, account and tag as usual. The caption comes first: what the
+    user writes ("contanti", "revolut", a tag) weighs more than what the receipt prints."""
+    parts = [f"Scontrino {merchant}:" if merchant else "Scontrino:", _euro(total)]
+    head = " ".join(parts)
+    if day is not None:
+        head += f" del {day:%d/%m/%Y}"
+    if payment == "card":
+        head += ", pagato con carta"
+    elif payment == "cash":
+        head += ", pagato in contanti"
+    note = (caption or "").strip()
+    return f"{note}. {head}" if note else head
+
+
+def receipt_mismatch(
+    amounts: list[Decimal], days: list[date], total: Decimal, day: date | None
+) -> str | None:
+    """Why the drafted lines don't match the receipt they come from, or None: their amounts
+    must add up to its total, and their dates be its date when one was read."""
+    problems = []
+    drafted = sum(amounts, Decimal("0"))
+    if drafted != total:
+        problems.append(f"the lines add up to {_euro(drafted)}, the receipt says {_euro(total)}")
+    if day is not None and any(d != day for d in days):
+        problems.append(f"a line is not dated {day:%d/%m/%Y}, the receipt's date")
+    return "; ".join(problems) or None

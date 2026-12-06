@@ -8,6 +8,8 @@ import pytest
 from lodestar.domain.receipts import (
     amounts_in,
     receipt_date,
+    receipt_message,
+    receipt_mismatch,
     receipt_total,
     same_merchant,
 )
@@ -71,3 +73,33 @@ def test_a_future_impossible_or_unreadable_date_is_none(text: str | None) -> Non
 )
 def test_merchants_are_compared_normalised(printed: str, expected: str, same: bool) -> None:
     assert same_merchant(printed, expected) is same
+
+
+# From a reading to the parser's message, and the lines checked against it (#141)
+
+
+def test_a_reading_is_written_as_a_message_the_parser_understands() -> None:
+    text = receipt_message("Space-Smash", date(2026, 12, 5), Decimal("46.30"), "card", None)
+    assert text == "Scontrino Space-Smash: 46,30 del 05/12/2026, pagato con carta"
+
+
+def test_the_caption_comes_first_and_missing_fields_are_left_out() -> None:
+    text = receipt_message(None, None, Decimal("1234.50"), "cash", "cena con Marco revolut")
+    assert text == "cena con Marco revolut. Scontrino: 1.234,50, pagato in contanti"
+    assert receipt_message("Bar", None, Decimal("2.80"), None, "  ") == "Scontrino Bar: 2,80"
+
+
+def test_lines_that_add_up_to_the_receipt_on_its_day_pass() -> None:
+    assert receipt_mismatch([Decimal("46.30")], [date(2026, 12, 5)], Decimal("46.30"),
+                            date(2026, 12, 5)) is None  # fmt: skip
+    split = [Decimal("30.00"), Decimal("16.30")]  # "metà Marco": still the receipt's total
+    assert receipt_mismatch(split, [date(2026, 12, 5)] * 2, Decimal("46.30"), None) is None
+
+
+def test_lines_off_the_receipt_s_total_or_day_are_flagged() -> None:
+    note = receipt_mismatch([Decimal("40.00")], [date(2026, 12, 5)], Decimal("46.30"),
+                            date(2026, 12, 5))  # fmt: skip
+    assert note is not None and "46,30" in note and "40,00" in note
+    note = receipt_mismatch([Decimal("46.30")], [date(2026, 12, 6)], Decimal("46.30"),
+                            date(2026, 12, 5))  # fmt: skip
+    assert note is not None and "05/12/2026" in note

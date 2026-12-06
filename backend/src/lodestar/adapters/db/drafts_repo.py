@@ -18,6 +18,7 @@ from lodestar.domain.errors import Conflict, NotFound
 from lodestar.domain.ledger import Catalog, LineInput, validate_line
 from lodestar.domain.money import from_cents
 
+CHAT_SOURCES = ("telegram", "receipt")  # drafts sent back to the chat with ✅/❌ (#141)
 QUEUED = "queued"  # drafts.suggestion: the model has yet to suggest a category (#137)
 
 
@@ -268,10 +269,10 @@ class DraftRepository:
             session.commit()
 
     def unsent_telegram(self) -> list[StoredDraft]:
-        """Pending drafts from Telegram not yet sent back with buttons, oldest first."""
+        """Pending drafts from the chat (messages and receipt photos) not yet sent back with buttons, oldest first."""
         query = (
             select(Draft)
-            .where(Draft.status == "pending", Draft.source == "telegram")
+            .where(Draft.status == "pending", col(Draft.source).in_(CHAT_SOURCES))
             .where(col(Draft.telegram_sent_at).is_(None))
             .order_by(col(Draft.id))
         )
@@ -300,7 +301,7 @@ class DraftRepository:
         """Decided drafts whose Telegram message still shows ✅/❌ (decided in the Inbox)."""
         query = (
             select(Draft)
-            .where(Draft.status != "pending", Draft.source == "telegram")
+            .where(Draft.status != "pending", col(Draft.source).in_(CHAT_SOURCES))
             .where(col(Draft.telegram_sent_at).is_not(None))
             .where(col(Draft.telegram_closed_at).is_(None))
             .order_by(col(Draft.id))
