@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
-from typing import TypedDict
+from typing import Literal, TypedDict
 
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage
@@ -49,7 +49,7 @@ class ReceiptResult:
     merchant: str | None
     date: date | None
     total: Decimal | None
-    payment: str | None  # card · cash · None when the receipt doesn't say
+    payment: Literal["card", "cash"] | None  # None when the receipt doesn't say
     text: str  # what the OCR model read
     review_note: str | None
     attempts: int  # parse-model calls
@@ -173,6 +173,6 @@ def read_receipt(
     notes = list(errors)
     if not reading.merchant:
         notes.append("merchant: not found, write the shop's name")
-    note = "receipt not fully read: " + "; ".join(notes) if notes else None
-    return ReceiptResult(reading.merchant or None, day, total, reading.payment, text, note,
+    partly = "receipt not fully read: " + "; ".join(notes) if notes else None
+    return ReceiptResult(reading.merchant or None, day, total, reading.payment, text, partly,
                          attempts)  # fmt: skip

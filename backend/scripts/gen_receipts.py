@@ -65,6 +65,7 @@ def r(
                    expected_date, items, _total(items), payment, sent, **look)  # type: ignore[arg-type]  # fmt: skip
 
 
+# fmt: off
 RECEIPTS = [
     r("super-card", "supermarket", "SUPERMERCATO IL GIRASOLE S.R.L.", "Via Saragozza 12 - Bologna",
       "03/11/2026 18:42", "2026-11-03",
@@ -75,7 +76,8 @@ RECEIPTS = [
       "07/11/2026 10:15", "2026-11-07",
       (("ZUCCHINE", "2,35"), ("POMODORI", "3,10"), ("UOVA X6", "2,49")), "cash",
       "Mercato Fresco", rotate=4.0),
-    r("super-long-blur", "supermarket", "SUPERMERCATO IL GIRASOLE S.R.L.", "Via Saragozza 12 - Bologna",
+    r("super-long-blur", "supermarket", "SUPERMERCATO IL GIRASOLE S.R.L.",
+      "Via Saragozza 12 - Bologna",
       "12/11/2026 19:03", "2026-11-12",
       (("ACQUA NAT. 6X1,5L", "2,94"), ("BISCOTTI", "2,79"), ("CAFFE MACINATO", "4,59"),
        ("DETERSIVO PIATTI", "1,89"), ("YOGURT X4", "2,15"), ("PROSCIUTTO COTTO", "3,80"),
@@ -102,20 +104,23 @@ RECEIPTS = [
     r("pharma-card", "pharmacy", "FARMACIA SAN LUCA DR. VERDI", "Via Andrea Costa 88 - Bologna",
       "05-11-2026 17:22", "2026-11-05",
       (("PARACETAMOLO 500MG", "4,90"), ("CEROTTI", "3,60")), "card", "Farmacia San Luca"),
-    r("pharma-cash-rotated", "pharmacy", "FARMACIA COMUNALE N. 4", "Via Emilia Ponente 102 - Bologna",
+    r("pharma-cash-rotated", "pharmacy", "FARMACIA COMUNALE N. 4",
+      "Via Emilia Ponente 102 - Bologna",
       "11-11-26 09:40", "2026-11-11",
       (("SCIROPPO TOSSE", "8,50"), ("SPRAY NASALE", "6,20"), ("VITAMINA C", "7,90")), "cash",
       "Farmacia Comunale N. 4", rotate=5.0),
     r("pharma-photo", "pharmacy", "FARMACIA SAN LUCA DR. VERDI", "Via Andrea Costa 88 - Bologna",
       "18/11/2026 12:05", "2026-11-18",
       (("IBUPROFENE 400MG", "5,40"),), "card", "Farmacia San Luca", photo=True),
-    r("fuel-card", "fuel", "STAZIONE DI SERVIZIO ROSSI CARBURANTI", "Via del Lavoro 7 - Casalecchio",
+    r("fuel-card", "fuel", "STAZIONE DI SERVIZIO ROSSI CARBURANTI",
+      "Via del Lavoro 7 - Casalecchio",
       "08/11/2026 13:11", "2026-11-08",
       (("BENZINA SELF 24,15 L", "42,00"),), "card", "Rossi Carburanti"),
     r("fuel-cash-blur", "fuel", "DISTRIBUTORE AURORA PETROLI", "SS 64 Porrettana km 3",
       "13/11/2026 07:48", "2026-11-13",
       (("GASOLIO SELF 18,40 L", "30,00"),), "cash", "Aurora Petroli", blur=1.0),
-    r("fuel-photo-rotated", "fuel", "STAZIONE DI SERVIZIO ROSSI CARBURANTI", "Via del Lavoro 7 - Casalecchio",
+    r("fuel-photo-rotated", "fuel", "STAZIONE DI SERVIZIO ROSSI CARBURANTI",
+      "Via del Lavoro 7 - Casalecchio",
       "20/11/2026 18:30", "2026-11-20",
       (("BENZINA SELF 34,50 L", "60,00"),), "card", "Rossi Carburanti", photo=True, rotate=-4.5),
     r("rest-card", "restaurant", "TRATTORIA DA NELLO", "Via Mascarella 14 - Bologna",
@@ -134,7 +139,8 @@ RECEIPTS = [
       "19/11/2026 13:15", "2026-11-19",
       (("PIZZA DEL GIORNO", "8,00"), ("ACQUA", "1,50"), ("CAFFE", "1,20")), None,
       "Pizzeria Zi Nene", rotate=-2.0),
-    r("super-late-sent", "supermarket", "SUPERMERCATO IL GIRASOLE S.R.L.", "Via Saragozza 12 - Bologna",
+    r("super-late-sent", "supermarket", "SUPERMERCATO IL GIRASOLE S.R.L.",
+      "Via Saragozza 12 - Bologna",
       "28/10/2026 17:50", "2026-10-28",
       (("RISO CARNAROLI", "2,99"), ("BRODO GRANULARE", "1,79"), ("OLIO EVO 1L", "8,90")), "card",
       "Supermercato Il Girasole", sent_on="2026-11-02"),
@@ -160,6 +166,7 @@ RECEIPTS = [
       (("BENZINA SELF 28,90 L", "50,00"),), "card", "Aurora Petroli",
       small=True, rotate=-7.0, photo=True),
 ]
+# fmt: on
 
 
 def _font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
@@ -179,7 +186,8 @@ def _lines(receipt: Receipt) -> list[tuple[str, str, int, bool]]:
         ("DESCRIZIONE", "PREZZO(EUR)", 15, False),
     ]
     rows += [(desc, amount, 17, False) for desc, amount in receipt.items]
-    label = {"fuel": "IMPORTO", "restaurant": "TOTALE EURO"}.get(receipt.layout, "TOTALE COMPLESSIVO")
+    totals = {"fuel": "IMPORTO", "restaurant": "TOTALE EURO"}
+    label = totals.get(receipt.layout, "TOTALE COMPLESSIVO")
     rows += [("", "", 10, False), (label, receipt.total, 21, True)]
     if receipt.payment == "card":
         rows.append(("Pagamento elettronico", receipt.total, 16, False))
