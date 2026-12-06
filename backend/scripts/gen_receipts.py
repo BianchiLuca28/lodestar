@@ -264,6 +264,161 @@ def draw(receipt: Receipt, rng: random.Random) -> Image.Image:
     return Image.blend(image, noise, 0.04 + rng.random() * 0.03)
 
 
+# Invoices and bills (#157): an A4 page each, with the customer's name printed (the issuer must
+# never be taken for them), a taxable amount and VAT besides the total, and a bill's due date.
+A4 = (1240, 1754)  # px, 150 dpi
+Row = tuple[str, str, int]  # (left, right, size): a row of text, its amount on the right
+
+
+@dataclass(frozen=True)
+class Invoice:
+    id: str
+    form: str  # photo (a phone photo of the paper) · text-pdf (a digital bill) · scan-pdf
+    pages: tuple[tuple[Row, ...], ...]
+    expected_merchant: str
+    expected_date: str  # the due date when printed (the user's decision, 06/12/2026)
+    total: str  # as printed
+    payment: str | None
+    category: str
+    sent_on: str
+
+
+CUSTOMER: tuple[Row, ...] = (
+    ("Intestatario:", "", 22), ("Giulia Verdi", "", 26), ("Via Po 3 - 40100 Bologna", "", 22),
+)  # fmt: skip
+
+# fmt: off
+INVOICES = [
+    Invoice("invoice-bike-photo", "photo", ((
+        ("CICLOFFICINA BASSI SNC", "", 40), ("Via del Pratello 21 - Bologna", "", 22),
+        ("P.IVA 09876543210", "", 22), ("", "", 20),
+        ("Spett.le", "", 22), ("Giulia Verdi", "", 26), ("Via Po 3 - Bologna", "", 22),
+        ("", "", 20), ("FATTURA N. 112/2026 del 02/12/2026", "", 28), ("", "", 20),
+        ("Descrizione", "Importo", 22),
+        ("Tagliando bicicletta", "45,08", 24), ("Pastiglie freni", "18,03", 24),
+        ("Camera d'aria", "8,20", 24), ("", "", 20),
+        ("Imponibile", "71,31", 24), ("IVA 22%", "15,69", 24),
+        ("TOTALE FATTURA EUR", "87,00", 32), ("", "", 20),
+        ("Pagamento: Bancomat", "", 22),
+    ),), "Ciclofficina Bassi", "2026-12-02", "87,00", "card", "🚲 Trasporti", "2026-12-03"),
+    Invoice("bill-electricity-pdf", "text-pdf", ((
+        ("ENERGIA CHIARA S.p.A.", "", 34), ("Casella Postale 100 - 20100 Milano", "", 20),
+        ("P.IVA 11223344556", "", 20), ("", "", 20),
+        *CUSTOMER, ("", "", 20),
+        ("Bolletta n. 2026/884512 del 10/11/2026", "", 24),
+        ("Periodo di fornitura: 01/09/2026 - 31/10/2026", "", 22),
+        ("Fornitura di energia elettrica", "", 22), ("", "", 20),
+        ("Spesa per la materia energia", "52,10", 22), ("Spesa per il trasporto", "17,64", 22),
+        ("Oneri di sistema", "6,00", 22), ("Totale imponibile", "75,74", 22),
+        ("IVA 10%", "7,57", 22), ("Canone RAI", "9,00", 22), ("", "", 20),
+        ("TOTALE DA PAGARE", "92,31", 30), ("Scadenza: 28/11/2026", "", 26),
+        ("Modalita' di pagamento: addebito diretto SEPA", "", 22),
+    ), (
+        ("Dettaglio consumi", "", 28),
+        ("Consumo fatturato 01/09/2026 - 31/10/2026: 210 kWh", "", 20),
+        ("Consumo annuo: 1.480 kWh", "", 20), ("Lettura del 31/10/2026: 12.840 kWh", "", 20),
+        ("Prossima bolletta: entro il 10/01/2027", "", 20),
+    )), "Energia Chiara", "2026-11-28", "92,31", None, "💡 Bollette", "2026-11-12"),
+    Invoice("bill-phone-scan", "scan-pdf", ((
+        ("TELEFONIA ONDA S.p.A.", "", 34), ("Via Larga 8 - 00100 Roma", "", 20), ("", "", 20),
+        *CUSTOMER, ("", "", 20),
+        ("Conto telefonico n. T-55210 del 20/11/2026", "", 24),
+        ("Periodo: novembre 2026", "", 22), ("", "", 20),
+        ("Offerta Casa Fibra", "24,58", 22), ("Traffico extra soglia", "1,64", 22),
+        ("Imponibile", "26,22", 22), ("IVA 22%", "5,77", 22),
+        ("Saldo bolletta precedente (pagata)", "29,40", 22), ("", "", 20),
+        ("IMPORTO DA PAGARE", "31,99", 30), ("Da pagare entro il 15/12/2026", "", 26),
+    ), (
+        ("Condizioni dell'offerta", "", 28), ("Costo attivazione rateizzato: 4,99 al mese", "", 20),
+        ("Modem in comodato d'uso", "", 20), ("Assistenza: 190 190", "", 20),
+    )), "Telefonia Onda", "2026-12-15", "31,99", None, "💡 Bollette", "2026-11-25"),
+]
+# fmt: on
+
+
+def draw_page(rows: tuple[Row, ...]) -> Image.Image:
+    page = Image.new("RGB", A4, (255, 255, 255))
+    pen = ImageDraw.Draw(page)
+    y = 90
+    for left, right, size in rows:
+        pen.text((100, y), left, font=_font(size), fill=(25, 25, 25))
+        if right:
+            pen.text((A4[0] - 100, y), right, font=_font(size), fill=(25, 25, 25), anchor="ra")
+        y += size + 16
+    return page
+
+
+def _pdf_text(value: str) -> bytes:
+    raw = value.encode("cp1252")
+    return raw.replace(b"\\", b"\\\\").replace(b"(", b"\\(").replace(b")", b"\\)")
+
+
+TEXT = b"BT /F1 %.1f Tf %.1f %.1f Td (%s) Tj ET\n"  # a line of text at a point, in a PDF
+
+
+def text_pdf(pages: tuple[tuple[Row, ...], ...]) -> bytes:
+    """A digital PDF with a text layer, as a utility's bill comes: Helvetica text, no image.
+    Written by hand (a few PDF objects), so no PDF library is needed to make it."""
+    width, height = 595, 842  # A4 in points
+    scale = width / A4[0]
+    objects = [b"<< /Type /Catalog /Pages 2 0 R >>", b"",
+               b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica"
+               b" /Encoding /WinAnsiEncoding >>"]  # fmt: skip
+    kids = []
+    for rows in pages:
+        stream, y = b"", 90.0
+        for left, right, size in rows:
+            pt = size * scale
+            top = height - (y + size) * scale
+            stream += TEXT % (pt, 100 * scale, top, _pdf_text(left))
+            if right:
+                x = (A4[0] - 100) * scale - 0.5 * pt * len(right)
+                stream += TEXT % (pt, x, top, _pdf_text(right))
+            y += size + 16
+        objects.append(b"<< /Length %d >>\nstream\n%sendstream" % (len(stream), stream))
+        objects.append(b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %d %d] /Contents %d 0 R"
+                       b" /Resources << /Font << /F1 3 0 R >> >> >>"
+                       % (width, height, len(objects)))  # fmt: skip
+        kids.append(len(objects))
+    refs = b" ".join(b"%d 0 R" % k for k in kids)
+    objects[1] = b"<< /Type /Pages /Kids [%s] /Count %d >>" % (refs, len(kids))
+    out, offsets = b"%PDF-1.4\n", []
+    for number, body in enumerate(objects, start=1):
+        offsets.append(len(out))
+        out += b"%d 0 obj\n%s\nendobj\n" % (number, body)
+    xref = len(out)
+    out += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objects) + 1)
+    out += b"".join(b"%010d 00000 n \n" % o for o in offsets)
+    out += b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (
+        len(objects) + 1, xref)  # fmt: skip
+    return out
+
+
+def write_invoice(invoice: Invoice, rng: random.Random) -> str:
+    """The invoice as its form says, in OUTPUT; returns the file's name."""
+    if invoice.form == "text-pdf":
+        name = f"{invoice.id}.pdf"
+        (OUTPUT / name).write_bytes(text_pdf(invoice.pages))
+        return name
+    scans = []
+    for rows in invoice.pages:
+        tilt = 0.4 if invoice.form == "scan-pdf" else 0.0
+        page = draw_page(rows).rotate(tilt, expand=True, fillcolor=(255, 255, 255))
+        noise = Image.effect_noise(page.size, 14).convert("RGB")
+        scans.append(Image.blend(page, noise, 0.05 + rng.random() * 0.03))
+    if invoice.form == "scan-pdf":
+        name = f"{invoice.id}.pdf"
+        scans[0].save(OUTPUT / name, "PDF", resolution=150, save_all=True,
+                      append_images=scans[1:])  # fmt: skip
+        return name
+    name = f"{invoice.id}.jpg"  # a phone photo of the paper on a grey table
+    paper = scans[0].resize((A4[0] // 2, A4[1] // 2))
+    table = Image.new("RGB", (paper.width + 120, paper.height + 120), (118, 116, 112))
+    table.paste(paper, (60, 60))
+    table.rotate(-1.2, expand=True, fillcolor=(118, 116, 112)).save(OUTPUT / name, quality=82)
+    return name
+
+
 def main() -> None:
     OUTPUT.mkdir(parents=True, exist_ok=True)
     rng = random.Random(140)
@@ -285,9 +440,24 @@ def main() -> None:
                 },
             }
         )
+    for invoice in INVOICES:
+        cases.append(
+            {
+                "id": invoice.id,
+                "image": write_invoice(invoice, rng),
+                "sent_at": f"{invoice.sent_on}T21:00:00+01:00",
+                "expected": {
+                    "merchant": invoice.expected_merchant,
+                    "date": invoice.expected_date,
+                    "total": invoice.total.replace(",", "."),
+                    "payment": invoice.payment,
+                    "category": invoice.category,
+                },
+            }
+        )
     text = "\n".join(json.dumps(c, ensure_ascii=False) for c in cases) + "\n"
     (OUTPUT / "cases.jsonl").write_text(text, encoding="utf-8")
-    print(f"{len(cases)} receipts in {OUTPUT}")
+    print(f"{len(cases)} documents in {OUTPUT}")
 
 
 if __name__ == "__main__":

@@ -47,7 +47,7 @@ eval: ## Run the parsing eval set (ARGS=--compare for before/after)
 eval-receipts: ## Run the receipt eval set: OCR model then parse model (ARGS=--private, --label-private, --vision NAME)
 	cd $(BACKEND) && uv run python -m lodestar.ai.evals.receipts $(ARGS)
 
-receipt-samples: ## Regenerate the synthetic receipt photos in evals/datasets/receipts/
+receipt-samples: ## Regenerate the synthetic receipts, invoices and bills in evals/datasets/receipts/
 	cd $(BACKEND) && uv run python scripts/gen_receipts.py
 
 eval-gen-private: ## Draft ~100 private eval cases from your real ledger (you review them)

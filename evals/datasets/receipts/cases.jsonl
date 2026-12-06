@@ -26,3 +26,6 @@
 {"id": "opaque-clothes", "image": "opaque-clothes.jpg", "sent_at": "2026-11-22T21:00:00+01:00", "expected": {"merchant": "Emporio Luna", "date": "2026-11-22", "total": "52.80", "payment": "card", "category": "🛍️ Shopping"}}
 {"id": "opaque-games", "image": "opaque-games.jpg", "sent_at": "2026-11-23T21:00:00+01:00", "expected": {"merchant": "La Tana del Drago", "date": "2026-11-23", "total": "48.40", "payment": "cash", "category": "🎬 Svago"}}
 {"id": "opaque-bakery", "image": "opaque-bakery.jpg", "sent_at": "2026-11-24T21:00:00+01:00", "expected": {"merchant": "DA GINO", "date": "2026-11-24", "total": "9.30", "payment": "cash", "category": "🥦 Spesa"}}
+{"id": "invoice-bike-photo", "image": "invoice-bike-photo.jpg", "sent_at": "2026-12-03T21:00:00+01:00", "expected": {"merchant": "Ciclofficina Bassi", "date": "2026-12-02", "total": "87.00", "payment": "card", "category": "🚲 Trasporti"}}
+{"id": "bill-electricity-pdf", "image": "bill-electricity-pdf.pdf", "sent_at": "2026-11-12T21:00:00+01:00", "expected": {"merchant": "Energia Chiara", "date": "2026-11-28", "total": "92.31", "payment": null, "category": "💡 Bollette"}}
+{"id": "bill-phone-scan", "image": "bill-phone-scan.pdf", "sent_at": "2026-11-25T21:00:00+01:00", "expected": {"merchant": "Telefonia Onda", "date": "2026-12-15", "total": "31.99", "payment": null, "category": "💡 Bollette"}}

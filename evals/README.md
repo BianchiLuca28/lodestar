@@ -5,7 +5,7 @@ The eval set is the backbone of every AI change (design §6.5).
 ```
 datasets/parsing/cases.jsonl   synthetic cases for the fake persona (config.example/)
 datasets/bank/cases.jsonl      synthetic bank-statement lines for the fake persona (#137)
-datasets/receipts/             synthetic receipt photos and cases.jsonl (#140)
+datasets/receipts/             synthetic receipt photos, invoices and bills (photo, PDFs) and cases.jsonl (#140, #157)
 results/receipts/              one JSON per receipt run
 results/bank/                  one JSON per bank-line run
 results/                       one JSON per run: <date>_<model>_<prompt-version>.json
@@ -71,13 +71,13 @@ Receipt photos are read in two steps (ADR 0027): the OCR model (`models.vision`,
 
 `image` sits next to `cases.jsonl`; dates on the receipt resolve against `sent_at`; `payment` is `card`, `cash` or `null` when the receipt doesn't say.
 
-- `make receipt-samples` regenerates the 24 synthetic photos (fixed seed, Pillow's bundled font).
+- `make receipt-samples` regenerates the 28 synthetic receipt photos and the 3 invoices and bills (a photo, a digital PDF, a scanned PDF; fixed seed, Pillow's bundled font).
 - `make eval-receipts` runs the real reader on them; `--vision NAME` tries another OCR model, `--model NAME` another parse model, `--compare` adds a before/after, `--fake` a dry run without models.
 - Metrics: `total_accuracy` (to the cent), `date_accuracy`, `merchant_accuracy` (ignoring case, accents, punctuation and the legal form; one name may hold the other), `payment_accuracy`, `all_fields_accuracy` and `seconds_per_receipt`.
 
-### Your photos
+### Your photos and PDFs
 
-1. Put your receipt photos (`.jpg`, `.png`, `.webp`) in `data/private/receipts/`.
-2. `make eval-receipts ARGS="--label-private"` reads each one and writes `data/private/receipts/cases.draft.jsonl` with what the reader saw. A photo's `sent_at` is the file's date: fix it if the receipt has no year.
+1. Put your receipt, invoice and bill photos (`.jpg`, `.png`, `.webp`) and PDFs (`.pdf`) in `data/private/receipts/`.
+2. `make eval-receipts ARGS="--label-private"` reads each one and writes `data/private/receipts/cases.draft.jsonl` with what the reader saw. A file's `sent_at` is its date: fix it if the receipt has no year, or to the day a bill arrived (its due date counts only up to 60 days after it).
 3. Correct every line against the photo and save the file as `cases.jsonl` in the same folder.
 4. `make eval-receipts ARGS="--private"` runs them; results go to `results/private/receipts/`. Nothing there goes to git.
