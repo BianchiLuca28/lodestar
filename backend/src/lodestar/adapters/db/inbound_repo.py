@@ -49,8 +49,14 @@ class InboundRepository:
         if current is None or update_id >= current:
             self._set(LAST_UPDATE, str(update_id))
 
-    def add(self, update: ParsedUpdate, raw: dict[str, Any], now: datetime) -> bool:
-        """Store one update; False when it was already stored."""
+    def add(
+        self,
+        update: ParsedUpdate,
+        raw: dict[str, Any],
+        now: datetime,
+        file_path: str | None = None,
+    ) -> bool:
+        """Store one update, with the photo kept for it; False when it was already stored."""
         row = InboundMessage(
             telegram_update_id=update.update_id,
             kind=update.kind,
@@ -58,6 +64,7 @@ class InboundRepository:
             message_id=update.message_id,
             text=update.text,
             file_id=update.file_id,
+            file_path=file_path,
             sent_at=update.sent_at,
             received_at=now,
             raw=json.dumps(raw, ensure_ascii=False),

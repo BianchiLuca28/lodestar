@@ -8,7 +8,8 @@ import logging
 from datetime import datetime, timedelta
 
 from lodestar.adapters.db.inbound_repo import InboundRepository
-from lodestar.adapters.telegram import TelegramClient, parse_update
+from lodestar.adapters.receipt_store import ReceiptStore
+from lodestar.adapters.telegram import ParsedUpdate, TelegramClient, parse_update
 
 log = logging.getLogger(__name__)
 
@@ -16,6 +17,7 @@ RECEIVED = "📥 Ricevuto, lo elaboro a breve"
 GAP_WARNING = (
     "⚠️ Lodestar è rimasto spento più di 24 ore: alcuni messaggi potrebbero essere andati persi."
 )
+ONLY_PHOTOS = "📄 Per ora leggo solo foto di scontrini: mandalo come foto o come immagine."
 TELEGRAM_RETENTION = timedelta(hours=24)
 LONG_POLL_SECONDS = 25
 
@@ -24,25 +26,39 @@ def gap_exceeded(last_poll: datetime | None, now: datetime) -> bool:
     return last_poll is not None and now - last_poll > TELEGRAM_RETENTION
 
 
+def _is_image(update: ParsedUpdate) -> bool:
+    return update.kind in ("photo", "document") and (update.mime or "").startswith("image/")
+
+
 def poll_once(
     client: TelegramClient,
     repo: InboundRepository,
     user_id: int,
     now: datetime,
     timeout: int = 0,
+    photos: ReceiptStore | None = None,
 ) -> int:
-    """Fetch new updates, keep the user's, reply to each; returns how many were stored."""
+    """Fetch new updates, keep the user's, reply to each; returns how many were stored.
+
+    A photo, or an image sent as a file, is downloaded and kept first (#141): if the download
+    fails the poll stops before confirming the update, so Telegram sends it again."""
     warn = gap_exceeded(repo.last_poll_at(), now)
     stored = 0
     for raw in client.get_updates(repo.next_offset(), timeout):
         update = parse_update(raw)
-        repo.mark_seen(int(raw["update_id"]))
         if update is None or update.user_id != user_id:
+            repo.mark_seen(int(raw["update_id"]))
             continue
-        if repo.add(update, raw, now):
+        file_path, reply = None, RECEIVED
+        if update.kind == "document" and not _is_image(update):
+            reply = ONLY_PHOTOS
+        elif _is_image(update) and photos is not None and update.file_id:
+            file_path = photos.save(str(update.update_id), client.download_file(update.file_id))
+        if repo.add(update, raw, now, file_path):
             stored += 1
             if update.kind != "callback":
-                client.send_message(update.chat_id, RECEIVED)
+                client.send_message(update.chat_id, reply)
+        repo.mark_seen(int(raw["update_id"]))
     if warn:
         client.send_message(user_id, GAP_WARNING)
     repo.set_last_poll_at(now)

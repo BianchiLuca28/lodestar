@@ -6,6 +6,8 @@ import sqlite3
 from datetime import UTC, datetime
 from pathlib import Path
 
+from lodestar.adapters.receipt_store import FOLDER as PHOTOS
+from lodestar.adapters.receipt_store import copy_missing
 from lodestar.config.models import AppConfig
 from lodestar.domain.retention import is_due, to_keep
 
@@ -69,7 +71,13 @@ def prune(folder: Path) -> list[Path]:
     return removed
 
 
+def backup_photos(db: Path, folder: Path) -> int:
+    """Receipt photos (#141) live next to the database; each run copies the new ones."""
+    return copy_missing(db.parent / PHOTOS, folder / PHOTOS)
+
+
 def backup_if_due(db: Path, folder: Path, now: datetime) -> Path | None:
+    backup_photos(db, folder)
     if not is_due(last_backup(folder), now):
         return None
     made = run_backup(db, folder, now)
@@ -102,4 +110,5 @@ def restore(file: Path, db: Path, now: datetime | None = None) -> Path | None:
             extra.unlink(missing_ok=True)
         db.unlink()
     shutil.copyfile(file, db)
+    copy_missing(file.parent / PHOTOS, db.parent / PHOTOS)  # photos the PC lost come back
     return aside

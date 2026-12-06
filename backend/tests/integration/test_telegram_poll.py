@@ -134,3 +134,118 @@ def test_http_client_sends_buttons_edits_and_answers() -> None:
         "callback_query_id": "cb",
         "text": "fatto",
     }
+
+
+# Receipt photos (#141)
+
+
+def jpeg(width: int = 300, height: int = 500) -> bytes:
+    import io
+
+    from PIL import Image
+
+    out = io.BytesIO()
+    Image.new("RGB", (width, height), "white").save(out, "PNG")  # any format the phone sends
+    return out.getvalue()
+
+
+class FilesClient(FakeClient):
+    def __init__(self, updates: list[dict[str, Any]], files: dict[str, bytes]) -> None:
+        super().__init__(updates)
+        self.files = files
+
+    def download_file(self, file_id: str) -> bytes:
+        return self.files[file_id]
+
+
+def photo(update_id: int, caption: str | None = None) -> dict[str, Any]:
+    msg: dict[str, Any] = {
+        "message_id": update_id,
+        "from": {"id": USER},
+        "chat": {"id": USER},
+        "date": 1773512400,
+        "photo": [{"file_id": "small"}, {"file_id": "large"}],  # sizes, largest last
+    }
+    if caption:
+        msg["caption"] = caption
+    return {"update_id": update_id, "message": msg}
+
+
+def document(update_id: int, mime: str) -> dict[str, Any]:
+    msg = {
+        "message_id": update_id,
+        "from": {"id": USER},
+        "chat": {"id": USER},
+        "date": 1773512400,
+        "document": {"file_id": "doc", "mime_type": mime},
+    }
+    return {"update_id": update_id, "message": msg}
+
+
+def test_a_photo_is_downloaded_shrunk_and_kept_with_its_message(
+    repo: InboundRepository, tmp_path: Path
+) -> None:
+    from PIL import Image
+
+    from lodestar.adapters.receipt_store import ReceiptStore
+
+    store = ReceiptStore(tmp_path / "receipts")
+    client = FilesClient([photo(1, "contanti")], {"large": jpeg(3000, 4000)})
+    assert poll_once(client, repo, USER, NOW, photos=store) == 1
+    [message] = repo.pending()
+    assert (message.kind, message.text, message.file_path) == ("photo", "contanti", "1.jpg")
+    with Image.open(store.path("1.jpg")) as kept:
+        assert (kept.format, max(kept.size)) == ("JPEG", 1600)  # the copy the OCR reads
+    assert client.sent == [(USER, RECEIVED)]
+
+
+def test_an_image_sent_as_a_file_is_kept_like_a_photo(
+    repo: InboundRepository, tmp_path: Path
+) -> None:
+    from lodestar.adapters.receipt_store import ReceiptStore
+
+    store = ReceiptStore(tmp_path / "receipts")
+    client = FilesClient([document(1, "image/png")], {"doc": jpeg()})
+    poll_once(client, repo, USER, NOW, photos=store)
+    [message] = repo.pending()
+    assert (message.kind, message.file_path) == ("document", "1.jpg")
+    assert store.path("1.jpg").is_file()
+
+
+def test_a_file_that_is_not_an_image_is_answered_and_not_kept(
+    repo: InboundRepository, tmp_path: Path
+) -> None:
+    from lodestar.adapters.receipt_store import ReceiptStore
+    from lodestar.jobs.telegram_poll import ONLY_PHOTOS
+
+    store = ReceiptStore(tmp_path / "receipts")
+    client = FilesClient([document(1, "application/pdf")], {})
+    poll_once(client, repo, USER, NOW, photos=store)
+    assert [m.file_path for m in repo.pending()] == [None]
+    assert client.sent == [(USER, ONLY_PHOTOS)]
+
+
+def test_a_failed_download_leaves_the_update_to_the_next_poll(
+    repo: InboundRepository, tmp_path: Path
+) -> None:
+    from lodestar.adapters.receipt_store import ReceiptStore
+
+    store = ReceiptStore(tmp_path / "receipts")
+    with pytest.raises(KeyError):  # the network failed: the poll stops before confirming it
+        poll_once(FilesClient([photo(1)], {}), repo, USER, NOW, photos=store)
+    assert repo.pending() == []
+    assert repo.next_offset() is None  # Telegram sends it again
+    client = FilesClient([photo(1)], {"large": jpeg()})
+    assert poll_once(client, repo, USER, NOW, photos=store) == 1
+
+
+@respx.mock
+def test_http_client_downloads_a_file() -> None:
+    base = "https://api.telegram.org"
+    respx.post(f"{base}/botTOKEN/getFile").mock(
+        return_value=httpx.Response(200, json={"ok": True, "result": {"file_path": "photos/a.jpg"}})
+    )
+    respx.get(f"{base}/file/botTOKEN/photos/a.jpg").mock(
+        return_value=httpx.Response(200, content=b"jpeg-bytes")
+    )
+    assert HttpTelegramClient("TOKEN").download_file("abc") == b"jpeg-bytes"

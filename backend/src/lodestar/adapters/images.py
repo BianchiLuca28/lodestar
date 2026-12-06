@@ -28,3 +28,17 @@ def for_ocr(image: ReceiptImage) -> ReceiptImage:
     out = io.BytesIO()
     upright.save(out, "JPEG", quality=90)
     return ReceiptImage(out.getvalue(), "image/jpeg")
+
+
+def as_jpeg(data: bytes) -> bytes | None:
+    """Any image the phone sends (JPEG, PNG, WebP, HEIF where Pillow reads it) as the upright,
+    shrunk JPEG the OCR model reads; None when the bytes are no image Pillow can open."""
+    try:
+        with Image.open(io.BytesIO(data)) as opened:
+            upright = ImageOps.exif_transpose(opened).convert("RGB")
+    except (UnidentifiedImageError, OSError):
+        return None
+    upright.thumbnail((MAX_SIDE, MAX_SIDE))
+    out = io.BytesIO()
+    upright.save(out, "JPEG", quality=90)
+    return out.getvalue()

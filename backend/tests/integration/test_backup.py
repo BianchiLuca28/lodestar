@@ -106,3 +106,24 @@ def test_app_startup_catches_up_with_a_backup(app: FastAPI) -> None:
 def test_restore_names_a_missing_file(data: Path, tmp_path: Path) -> None:
     with pytest.raises(FileNotFoundError, match="lodestar-YYYYMMDD-HHMMSS.db"):
         restore(tmp_path / "lodestar-YYYYMMDD-HHMMSS.db", data / "lodestar.db")
+
+
+def test_receipt_photos_are_backed_up_and_restored_with_the_database(
+    data: Path, tmp_path: Path
+) -> None:
+    """Photos sit next to the database in data/receipts/ (#141); backups copy the new ones."""
+    photos = data / "receipts"
+    photos.mkdir()
+    (photos / "7.jpg").write_bytes(b"jpeg-7")
+    folder = tmp_path / "backups"
+    backup = backup_if_due(data / "lodestar.db", folder, NOW)
+    assert backup is not None
+    assert (folder / "receipts" / "7.jpg").read_bytes() == b"jpeg-7"
+
+    (photos / "8.jpg").write_bytes(b"jpeg-8")  # a new photo, before the next backup is due
+    assert backup_if_due(data / "lodestar.db", folder, NOW + timedelta(hours=1)) is None
+    assert (folder / "receipts" / "8.jpg").exists()  # photos are copied every run
+
+    (photos / "7.jpg").unlink()  # lost with the PC
+    restore(backup, data / "lodestar.db", now=NOW)
+    assert (photos / "7.jpg").read_bytes() == b"jpeg-7"
