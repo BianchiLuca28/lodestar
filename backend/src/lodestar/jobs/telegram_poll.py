@@ -17,7 +17,7 @@ RECEIVED = "📥 Ricevuto, lo elaboro a breve"
 GAP_WARNING = (
     "⚠️ Lodestar è rimasto spento più di 24 ore: alcuni messaggi potrebbero essere andati persi."
 )
-ONLY_PHOTOS = "📄 Per ora leggo solo foto di scontrini: mandalo come foto o come immagine."
+ONLY_PHOTOS = "📄 Leggo solo foto e PDF di scontrini, fatture e bollette."
 TELEGRAM_RETENTION = timedelta(hours=24)
 LONG_POLL_SECONDS = 25
 
@@ -27,7 +27,11 @@ def gap_exceeded(last_poll: datetime | None, now: datetime) -> bool:
 
 
 def _is_image(update: ParsedUpdate) -> bool:
-    return update.kind in ("photo", "document") and (update.mime or "").startswith("image/")
+    """A photo, or a file the reader reads: an image or a PDF (#157)."""
+    mime = update.mime or ""
+    return update.kind in ("photo", "document") and (
+        mime.startswith("image/") or mime == "application/pdf"
+    )
 
 
 def poll_once(

@@ -29,6 +29,7 @@ from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, ValidationError
 
+from lodestar.adapters.documents import read_document
 from lodestar.ai.evals.runner import (
     DEFAULT_CONFIG,
     PRIVATE_CONFIG,
@@ -39,7 +40,7 @@ from lodestar.ai.evals.runner import (
 )
 from lodestar.ai.graphs.read_receipt import (
     PROMPT_VERSION,
-    ReceiptImage,
+    Document,
     ReceiptResult,
     read_receipt,
 )
@@ -55,7 +56,7 @@ DEFAULT_RESULTS = REPO_ROOT / "evals" / "results" / "receipts"
 PRIVATE_DIR = REPO_ROOT / "evals" / "data" / "private" / "receipts"
 PRIVATE_RESULTS = REPO_ROOT / "evals" / "results" / "private" / "receipts"
 ROME = ZoneInfo("Europe/Rome")
-MIME = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
+READABLE = (".jpg", ".jpeg", ".png", ".webp", ".pdf")  # photos, and invoices or bills (#157)
 
 
 class Expected(BaseModel):
@@ -68,7 +69,7 @@ class Expected(BaseModel):
 
 class ReceiptCase(BaseModel):
     id: str
-    image: str  # next to cases.jsonl
+    image: str  # next to cases.jsonl: a photo or a PDF
     sent_at: datetime  # dates on the receipt resolve against this day
     expected: Expected
 
@@ -89,15 +90,18 @@ def load_receipt_cases(path: Path) -> list[ReceiptCase]:
     return cases
 
 
-def image_of(path: Path) -> ReceiptImage:
-    return ReceiptImage(path.read_bytes(), MIME.get(path.suffix.lower(), "image/jpeg"))
+def document_of(path: Path) -> Document:
+    document = read_document(path.read_bytes())
+    if document is None:
+        raise SystemExit(f"{path}: neither an image nor a PDF that opens")
+    return document
 
 
 class ReceiptPredictor(Protocol):
     model: str
     prompt_version: str
 
-    def predict(self, image: ReceiptImage, sent_on: date) -> ReceiptResult: ...
+    def predict(self, document: Document, sent_on: date) -> ReceiptResult: ...
 
     def category(self, result: ReceiptResult, sent_at: datetime) -> str | None: ...
 
@@ -115,8 +119,8 @@ class GraphReceiptPredictor:
         self.vision, self.parse, self.model, self.ctx = vision, parse, model, ctx
         self.prompt_version = PROMPT_VERSION
 
-    def predict(self, image: ReceiptImage, sent_on: date) -> ReceiptResult:
-        return read_receipt(self.vision, self.parse, image, sent_on)
+    def predict(self, document: Document, sent_on: date) -> ReceiptResult:
+        return read_receipt(self.vision, self.parse, document, sent_on)
 
     def category(self, result: ReceiptResult, sent_at: datetime) -> str | None:
         """The first line's category of the draft the Telegram job would make (no caption)."""
@@ -127,7 +131,9 @@ class GraphReceiptPredictor:
         text = receipt_message(
             result.merchant, result.date, result.total, result.payment, None, result.purpose
         )
-        lines = parse_message(self.parse, self.ctx, text, sent_at).lines
+        today = sent_at.astimezone(ROME).date()
+        ahead = result.date if result.date is not None and result.date > today else None
+        lines = parse_message(self.parse, self.ctx, text, sent_at, latest=ahead).lines
         return lines[0].category if lines else None
 
 
@@ -140,7 +146,7 @@ class ScriptedReceiptPredictor:
     prompt_version: str = PROMPT_VERSION
     _next: int = 0
 
-    def predict(self, image: ReceiptImage, sent_on: date) -> ReceiptResult:
+    def predict(self, document: Document, sent_on: date) -> ReceiptResult:
         e = self.cases[self._next].expected
         self._next += 1
         return ReceiptResult(e.merchant, e.date, e.total, e.payment, "", None, 1)
@@ -183,7 +189,7 @@ def run_receipts(
     compare: bool = False,
 ) -> tuple[Path, str]:
     started = time.perf_counter()
-    results = [predictor.predict(image_of(images / c.image), c.sent_on) for c in cases]
+    results = [predictor.predict(document_of(images / c.image), c.sent_on) for c in cases]
     categories = [predictor.category(r, c.sent_at) for c, r in zip(cases, results, strict=True)]
     elapsed = time.perf_counter() - started
     pairs = [(c.expected, r) for c, r in zip(cases, results, strict=True)]
@@ -205,12 +211,13 @@ def run_receipts(
 
 
 def label_private(folder: Path, predictor: ReceiptPredictor, sent_on: date | None = None) -> Path:
-    """Read every photo in `folder` and write `cases.draft.jsonl` with what the reader saw, for
-    you to correct and save as `cases.jsonl`. A photo's send day is the file's date unless given."""
+    """Read every photo and PDF in `folder` and write `cases.draft.jsonl` with what the reader
+    saw, for you to correct and save as `cases.jsonl`. A file's send day is its date unless
+    given."""
     rows = []
-    for path in sorted(p for p in folder.iterdir() if p.suffix.lower() in MIME):
+    for path in sorted(p for p in folder.iterdir() if p.suffix.lower() in READABLE):
         day = sent_on or datetime.fromtimestamp(path.stat().st_mtime, ROME).date()
-        result = predictor.predict(image_of(path), day)
+        result = predictor.predict(document_of(path), day)
         sent_at = datetime.combine(day, dt.time(21), ROME)
         expected = Expected(
             merchant=result.merchant,

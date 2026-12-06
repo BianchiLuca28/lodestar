@@ -135,7 +135,7 @@
     "invalidDate": "Invalid date: write dd/mm/yyyy (e.g. 14/03/2026).",
     "notXlsx": "The file is not a readable XLSX.",
     "unknownBankFormat": "Format not recognised.",
-    "notImage": "The file is not an image (JPEG, PNG, HEIC).",
+    "notImage": "The file is neither an image (JPEG, PNG, HEIC) nor a PDF.",
     "receiptUnreadable": "The total can't be read: add the expense by hand.",
     "modelUnavailable": "The model is not answering: try again later.",
     "noVisionModel": "Receipt reading is off: set models.vision in settings.yaml.",
@@ -259,8 +259,8 @@
       "formHint": "From the statement: {{amount}} on {{date}}. Fill in price, accrued interest and fees: the preview should give the same amount."
     },
     "receipt": {
-      "upload": "Upload receipt",
-      "progress": "Reading receipts",
+      "upload": "Upload receipt or invoice",
+      "progress": "Reading documents",
       "waiting": "waiting",
       "reading": "reading…",
       "done": "draft created",

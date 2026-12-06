@@ -15,6 +15,7 @@ from lodestar.adapters.db.drafts_repo import (
     StoredDraft,
     load_proposal,
 )
+from lodestar.adapters.documents import pdf_preview
 from lodestar.adapters.receipt_store import ReceiptStore
 from lodestar.api.transactions import ERRORS, Cat, TransactionIn
 from lodestar.domain.drafts import possible_duplicates
@@ -174,6 +175,8 @@ def get_photo(draft_id: int, repo: Repo, request: Request) -> Response:
     store: ReceiptStore = request.app.state.photos
     name = repo.get(draft_id).draft.photo_file
     data = store.load(name) if name else None
+    if data is not None and name and name.endswith(".pdf"):
+        data = pdf_preview(data)  # a PDF is shown by its first page (#157)
     if data is None:
         raise NotFound(f"draft {draft_id} has no photo")
     return Response(data, media_type="image/jpeg")

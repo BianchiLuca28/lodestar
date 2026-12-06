@@ -214,7 +214,10 @@ def _parse_answer(content: str) -> list[ProposedLine]:
 
 
 def build_graph(  # type: ignore[no-untyped-def]
-    model: BaseChatModel, ctx: ParseContext, retriever: Retriever | None = None
+    model: BaseChatModel,
+    ctx: ParseContext,
+    retriever: Retriever | None = None,
+    latest: date | None = None,  # a bill's due date, when after the send day (#157)
 ):
     accounts = [name for name, _ in ctx.accounts]
 
@@ -269,7 +272,8 @@ def build_graph(  # type: ignore[no-untyped-def]
         if state["errors"]:
             return {}
         known = state.get("known_amounts", [])
-        return {"errors": check(state["lines"], ctx.catalog, state["today"], state["text"], known)}
+        last = max(state["today"], latest or state["today"])
+        return {"errors": check(state["lines"], ctx.catalog, last, state["text"], known)}
 
     def retry(state: State) -> State:
         feedback = "Your answer has these problems:\n" + "\n".join(
@@ -305,9 +309,10 @@ def _run(
     sent_at: datetime,
     retriever: Retriever | None,
     prompt_version: str = PROMPT_VERSION,
+    latest: date | None = None,
 ) -> ParseResult:
     today = sent_at.astimezone(ZoneInfo(ctx.timezone)).date()
-    final = build_graph(model, ctx, retriever).invoke(state | {"today": today})
+    final = build_graph(model, ctx, retriever, latest).invoke(state | {"today": today})
     errors: list[str] = [*final.get("errors", []), *final.get("date_notes", [])]
     return ParseResult(
         lines=[to_line_input(line) for line in final.get("lines", [])],
@@ -323,8 +328,11 @@ def parse_message(
     message: str,
     sent_at: datetime,
     retriever: Retriever | None = None,
+    latest: date | None = None,
 ) -> ParseResult:
-    return _run(model, ctx, {"text": message}, sent_at, retriever)
+    """`latest`: the last day a line may fall on when after the send day, a bill's due date
+    (#157); by default no line lies in the future."""
+    return _run(model, ctx, {"text": message}, sent_at, retriever, latest=latest)
 
 
 def _draft_json(lines: Sequence[LineInput]) -> str:

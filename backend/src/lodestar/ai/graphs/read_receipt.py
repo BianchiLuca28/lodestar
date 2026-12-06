@@ -24,9 +24,17 @@ from pydantic import ValidationError
 
 from lodestar.adapters.images import for_ocr
 from lodestar.ai.schemas import ReceiptReading
-from lodestar.domain.receipts import ReceiptImage, amounts_in, receipt_date, receipt_total
+from lodestar.domain.receipts import (
+    Document,
+    ReceiptImage,
+    amounts_in,
+    customer_names,
+    document_day,
+    receipt_total,
+    same_merchant,
+)
 
-__all__ = ["ReceiptImage", "ReceiptResult", "read_receipt"]
+__all__ = ["Document", "ReceiptImage", "ReceiptResult", "read_receipt"]
 
 PROMPT_PATH = Path(__file__).parents[1] / "prompts" / "read_receipt.md"
 OCR_PROMPT = "Text Recognition:"  # GLM-OCR's plain transcription task
@@ -90,19 +98,35 @@ def _problems(reading: ReceiptReading, text: str, sent_on: date) -> list[str]:
         errors.append(f"total: {reading.total!r} is not an amount in euros and cents")
     elif total not in amounts_in(text):
         errors.append(f"total: {reading.total!r} is not one of the amounts printed")
-    if reading.date_text is None:
-        errors.append("date: none found; copy the date printed on the receipt")
-    elif receipt_date(reading.date_text, sent_on) is None:
-        errors.append(f"date: {reading.date_text!r} is not a readable date before {sent_on}")
+    if document_day(reading.date_text, reading.due_date_text, sent_on)[0] is None:
+        if reading.date_text is None:
+            errors.append("date: none found; copy the date printed on the document")
+        else:
+            errors.append(f"date: {reading.date_text!r} is not a readable date before {sent_on}")
+    customers = customer_names(text)
+    if reading.merchant and any(same_merchant(reading.merchant, c) for c in customers):
+        errors.append(
+            f"merchant: {reading.merchant!r} is the customer the document is addressed to, not"
+            " who issued it; copy the issuer's name, usually at the top"
+        )
     return errors
 
 
+def _transcribe(vision: BaseChatModel, document: Document) -> str:
+    """A PDF's own text as it is; otherwise each page through the OCR model, joined (#157)."""
+    if document.text is not None:
+        return document.text.strip()
+    # A phone photo is shrunk first: GLM-OCR reads only the top of a full-size one.
+    texts = (str(vision.invoke([_ocr_message(for_ocr(page))]).content).strip()
+             for page in document.pages)  # fmt: skip
+    return "\n\n".join(t for t in texts if t)
+
+
 def build_graph(  # type: ignore[no-untyped-def]
-    vision: BaseChatModel, model: BaseChatModel, image: ReceiptImage, sent_on: date
+    vision: BaseChatModel, model: BaseChatModel, document: Document, sent_on: date
 ):
     def ocr(state: State) -> State:
-        # A phone photo is shrunk first: GLM-OCR reads only the top of a full-size one.
-        text = str(vision.invoke([_ocr_message(for_ocr(image))]).content).strip()
+        text = _transcribe(vision, document)
         messages: list[BaseMessage] = [
             SystemMessage(content=PROMPT),
             HumanMessage(content=f"Receipt text:\n{text}"),
@@ -156,10 +180,16 @@ def build_graph(  # type: ignore[no-untyped-def]
 
 
 def read_receipt(
-    vision: BaseChatModel, model: BaseChatModel, image: ReceiptImage, sent_on: date
+    vision: BaseChatModel,
+    model: BaseChatModel,
+    document: Document | ReceiptImage,
+    sent_on: date,
 ) -> ReceiptResult:
-    """What the receipt in `image` says; `sent_on`: the day the photo was sent (Europe/Rome)."""
-    final = build_graph(vision, model, image, sent_on).invoke({})
+    """What the receipt, invoice or bill in `document` (a photo, or a PDF's text or pages) says;
+    `sent_on`: the day it was sent (Europe/Rome)."""
+    if isinstance(document, ReceiptImage):
+        document = Document((document,))
+    final = build_graph(vision, model, document, sent_on).invoke({})
     text, attempts = final.get("text", ""), final.get("attempts", 0)
     if not text:
         return ReceiptResult(None, None, None, None, "", "no text read from the photo", 0)
@@ -169,11 +199,12 @@ def read_receipt(
         return ReceiptResult(None, None, None, None, text, note, attempts)
     failed = {e.split(":", 1)[0] for e in errors}
     total = None if "total" in failed else receipt_total(reading.total)
-    day = None if "date" in failed else receipt_date(reading.date_text, sent_on)
-    notes = list(errors)
+    day, due_note = document_day(reading.date_text, reading.due_date_text, sent_on)
+    merchant = None if "merchant" in failed else reading.merchant or None
+    notes = list(errors) + ([due_note] if due_note else [])
     if not reading.merchant:
         notes.append("merchant: not found, write the shop's name")
     partly = "receipt not fully read: " + "; ".join(notes) if notes else None
     purpose = " ".join((reading.purpose or "").split())[:MAX_PURPOSE] or None
-    return ReceiptResult(reading.merchant or None, day, total, reading.payment, text, partly,
-                         attempts, purpose)  # fmt: skip
+    return ReceiptResult(merchant, None if "date" in failed else day, total, reading.payment,
+                         text, partly, attempts, purpose)  # fmt: skip

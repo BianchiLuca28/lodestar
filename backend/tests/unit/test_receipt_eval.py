@@ -35,8 +35,9 @@ def fake(*answers: object) -> GenericFakeChatModel:
     return GenericFakeChatModel(messages=iter([AIMessage(content=t) for t in texts]))
 
 
-def test_the_synthetic_set_has_about_twenty_receipts_with_their_images() -> None:
-    assert 18 <= len(CASES) <= 30
+def test_the_synthetic_set_has_about_thirty_documents_with_their_files() -> None:
+    assert 28 <= len(CASES) <= 40
+    assert {"invoice-bike-photo", "bill-electricity-pdf", "bill-phone-scan"} <= set(CASES)
     for case in CASES.values():
         assert (DEFAULT_DATASET.parent / case.image).is_file()
 
@@ -69,20 +70,24 @@ def test_the_runner_scores_each_field_and_the_time_per_receipt(tmp_path: Path) -
     assert metrics["all_fields_accuracy"] == 0.5
     assert metrics["category_accuracy"] == 0.5
     assert metrics["seconds_per_receipt"] >= 0
-    assert path.name == "2026-12-05_glm-ocr-gpt-oss-20b_2.json"
+    assert path.name == "2026-12-05_glm-ocr-gpt-oss-20b_3.json"
     assert "total_accuracy" in table
 
 
 def test_your_photos_get_a_draft_of_their_cases_to_correct(tmp_path: Path) -> None:
     for name in ("a.jpg", "b.png"):
         shutil.copy(DEFAULT_DATASET.parent / "bar-cash.jpg", tmp_path / name)
+    shutil.copy(DEFAULT_DATASET.parent / "bill-electricity-pdf.pdf", tmp_path / "c.pdf")
     vision = fake("BAR CENTRALE\nTOTALE 2,80\n04/11/2026", "BAR CENTRALE\nTOTALE 2,80\n04/11/2026")
     answer = {"merchant": "Bar Centrale", "date_text": "04/11/2026", "total": "2,80",
               "payment": "cash"}  # fmt: skip
-    predictor = GraphReceiptPredictor(vision, fake(answer, answer), "glm-ocr+gpt-oss:20b")
-    draft = label_private(tmp_path, predictor, sent_on=date(2026, 11, 5))
+    bill = {"merchant": "Energia Chiara", "date_text": "10/11/2026", "total": "92,31",
+            "due_date_text": "28/11/2026"}  # fmt: skip
+    predictor = GraphReceiptPredictor(vision, fake(answer, answer, bill), "glm-ocr+gpt-oss:20b")
+    draft = label_private(tmp_path, predictor, sent_on=date(2026, 11, 12))
     rows = [json.loads(line) for line in draft.read_text("utf-8").splitlines()]
-    assert [r["image"] for r in rows] == ["a.jpg", "b.png"]
+    assert [r["image"] for r in rows] == ["a.jpg", "b.png", "c.pdf"]  # a PDF's own text read
+    assert (rows[2]["expected"]["total"], rows[2]["expected"]["date"]) == ("92.31", "2026-11-28")
     assert rows[0]["expected"] == {
         "merchant": "Bar Centrale",
         "date": "2026-11-04",

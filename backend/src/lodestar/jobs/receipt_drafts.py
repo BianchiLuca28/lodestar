@@ -10,9 +10,10 @@ from zoneinfo import ZoneInfo
 from langchain_core.language_models import BaseChatModel
 
 from lodestar.adapters.db.drafts_repo import DraftRepository, StoredDraft
+from lodestar.adapters.documents import read_document
 from lodestar.ai.graphs.parse_message import ParseContext, Retriever, parse_message
 from lodestar.ai.graphs.read_receipt import read_receipt
-from lodestar.domain.receipts import ReceiptImage, receipt_message, receipt_mismatch
+from lodestar.domain.receipts import receipt_message, receipt_mismatch
 
 ROME = ZoneInfo("Europe/Rome")
 
@@ -30,14 +31,19 @@ def draft_receipt(
     inbound_message_id: int | None = None,
 ) -> StoredDraft | None:
     """`sent_at`: when the photo was sent (Telegram) or taken (upload); dates resolve against it.
-    `ctx` carries the trip tag active then."""
-    image = ReceiptImage(photo, "image/jpeg")
-    reading = read_receipt(vision, model, image, sent_at.astimezone(ROME).date())
+    `ctx` carries the trip tag active then. `photo`: a photo, or a PDF (#157)."""
+    document = read_document(photo)
+    if document is None:
+        return None
+    today = sent_at.astimezone(ROME).date()
+    reading = read_receipt(vision, model, document, today)
     if reading.total is None:
         return None
     text = receipt_message(reading.merchant, reading.date, reading.total, reading.payment,
                            caption, reading.purpose)  # fmt: skip
-    result = parse_message(model, ctx, text, sent_at, retriever)
+    # A bill is dated on its due date, which may lie ahead (#157): the parser allows it.
+    ahead = reading.date if reading.date is not None and reading.date > today else None
+    result = parse_message(model, ctx, text, sent_at, retriever, latest=ahead)
     mismatch = receipt_mismatch(
         [line.amount for line in result.lines],
         [line.date for line in result.lines],
