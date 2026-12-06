@@ -94,7 +94,7 @@ An XLSX statement uploaded in the Inbox for one account: each movement not alrea
 _Avoid_: initial import (that is the one-time seeding from the Sheet), sync
 
 **Bank format** (_Formato banca_):
-How one bank lays out its export, written as a column map: the header that identifies it, the date column, the amount (one signed column, or money in and money out), the note and details, and the values that make a row one to skip. Read by code; the LLM never reads amounts (ADR 0024).
+How one bank lays out its export, written as a column map: the header that identifies it, the date column, the amount (one signed column, or money in and money out), the note and details, and the values that make a row one to skip, plus how dates and amounts written as text read. Built in (Intesa Sanpaolo, Fineco) or saved by the user once for another bank, in “Nuovo formato”, with the local LLM's guess at the columns (#144). Read by code; the LLM never reads amounts (ADR 0024).
 _Avoid_: parser, template
 
 **Category suggestion** (_Categoria suggerita_):
