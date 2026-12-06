@@ -38,6 +38,7 @@ from lodestar.api import (
     instruments,
     overview,
     positions,
+    receipts,
     trades,
     transactions,
 )
@@ -66,6 +67,7 @@ def create_app(
     embedder: Embedder | None = None,
     price_providers: Mapping[str, PriceProvider] | None = None,
     chat: BaseChatModel | None = None,
+    vision: BaseChatModel | None = None,
 ) -> FastAPI:
     # An invalid config raises ConfigError here, so the app never starts half-configured.
     app_config = app_config or load_config(Settings.config_dir())
@@ -87,7 +89,8 @@ def create_app(
     parser = chat or chat_model(settings.llm_base_url, app_config.settings.models.parse)
     # The OCR model reads receipt photos (#140, #141); slow on a CPU, so a longer timeout.
     vision_model = app_config.settings.models.vision
-    vision = chat_model(settings.llm_base_url, vision_model, 300) if vision_model else None
+    if vision is None and vision_model:
+        vision = chat_model(settings.llm_base_url, vision_model, 300)
     photos = ReceiptStore(settings.data_dir / RECEIPTS)
 
     @asynccontextmanager
@@ -204,12 +207,15 @@ def create_app(
     app.state.examples = examples
     app.state.engine = make_engine(db)
     app.state.photos = photos
+    app.state.vision = vision  # the OCR model; None: receipts can't be read
+    app.state.parser = parser
 
     def suggest_context() -> ParseContext:
         # The user's subcategory names as of now, as the Telegram parser sees them.
         used = TransactionRepository(app.state.engine).used_subcategories()
         return ParseContext.from_config(app.state.config).with_subcategories(used)
 
+    app.state.parse_context = suggest_context
     app.state.suggester = CategorySuggester(
         DraftRepository(app.state.engine), parser, suggest_context, examples.nearest
     )
@@ -225,5 +231,6 @@ def create_app(
     app.include_router(bonds.router)
     app.include_router(bank_imports.router)
     app.include_router(trades.router)
+    app.include_router(receipts.router)
     errors.install(app)
     return app

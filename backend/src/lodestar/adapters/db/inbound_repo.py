@@ -90,15 +90,6 @@ class InboundRepository:
         with Session(self._engine) as session:
             return list(session.exec(query).all())
 
-    def set_ocr_text(self, message_id: int, text: str) -> None:
-        """Keep what the OCR model read from a photo, for the user to check (#156)."""
-        with Session(self._engine) as session:
-            row = session.get(InboundMessage, message_id)
-            if row is not None:
-                row.ocr_text = text
-                session.add(row)
-                session.commit()
-
     def mark_processed(self, message_id: int, when: datetime) -> None:
         with Session(self._engine) as session:
             row = session.get(InboundMessage, message_id)

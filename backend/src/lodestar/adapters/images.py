@@ -5,12 +5,19 @@ shrunk to 1600 px on its longest side (6 December 2026), faster too.
 """
 
 import io
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from PIL import Image, ImageOps, UnidentifiedImageError
+from pillow_heif import register_heif_opener
 
 from lodestar.domain.receipts import ReceiptImage
 
 MAX_SIDE = 1600  # px, the longest side
+ROME = ZoneInfo("Europe/Rome")  # a phone writes its capture time without a zone
+EXIF_IFD, DATE_TAKEN, DATE_CHANGED = 0x8769, 0x9003, 0x0132
+
+register_heif_opener()  # iPhone photos (HEIC) open like any other (#142)
 
 
 def for_ocr(image: ReceiptImage) -> ReceiptImage:
@@ -42,3 +49,19 @@ def as_jpeg(data: bytes) -> bytes | None:
     out = io.BytesIO()
     upright.save(out, "JPEG", quality=90)
     return out.getvalue()
+
+
+def taken_at(data: bytes) -> datetime | None:
+    """When the photo was taken, from its EXIF data (#142); None when it doesn't say."""
+    try:
+        with Image.open(io.BytesIO(data)) as opened:
+            exif = opened.getexif()
+            raw = exif.get_ifd(EXIF_IFD).get(DATE_TAKEN) or exif.get(DATE_CHANGED)
+    except (UnidentifiedImageError, OSError):
+        return None
+    try:
+        return datetime.strptime(str(raw).strip(chr(0) + " "), "%Y:%m:%d %H:%M:%S").replace(
+            tzinfo=ROME
+        )
+    except ValueError:
+        return None
