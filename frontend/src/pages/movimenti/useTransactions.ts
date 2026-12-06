@@ -33,6 +33,9 @@ export class ApiError extends Error {
   }
 }
 
+// Errors that come without the backend's JSON, from the web server in front of it.
+const FALLBACK: Record<number, string> = { 413: "error.tooLarge", 504: "error.timeout" };
+
 export async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, init);
   if (!response.ok) {
@@ -43,7 +46,7 @@ export async function request<T>(url: string, init?: RequestInit): Promise<T> {
     } | null;
     throw new ApiError(
       response.status,
-      body?.key ?? "error.domain",
+      body?.key ?? FALLBACK[response.status] ?? "error.domain",
       body?.field ?? null,
       body?.message ?? `${url}: ${response.status}`,
     );
