@@ -22,3 +22,14 @@ export function useInstrumentPolicy() {
     queryFn: () => request<InstrumentPolicyOut>("/api/plan/instrument-policy"),
   });
 }
+
+export type TrajectoryOut = components["schemas"]["TrajectoryOut"];
+export type TrajectoryPoint = TrajectoryOut["points"][number];
+
+/** P3's value at each month end against the plan's trajectory (#168). */
+export function useTrajectory() {
+  return useQuery({
+    queryKey: ["plan", "trajectory"],
+    queryFn: () => request<TrajectoryOut>("/api/plan/trajectory"),
+  });
+}

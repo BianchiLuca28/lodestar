@@ -707,6 +707,17 @@
       "save": "Salva",
       "cancelForm": "Chiudi",
       "genericError": "Salvataggio non riuscito."
+    },
+    "trajectory": {
+      "title": "{{bucket}} è in linea con la traiettoria del piano?",
+      "error": "Impossibile caricare la traiettoria.",
+      "noRule": "Nessuna regola di traiettoria in rules.yaml.",
+      "value": "Valore {{bucket}}",
+      "projected": "Traiettoria del piano",
+      "band": "Margine prima dell'avviso ({{amount}})",
+      "floor": "Soglia di avviso",
+      "date": "Data",
+      "atCost": "Alcune posizioni non avevano ancora un prezzo: valutate al costo d'acquisto."
     }
   }
 }

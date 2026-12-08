@@ -707,6 +707,17 @@
       "save": "Save",
       "cancelForm": "Close",
       "genericError": "Could not save."
+    },
+    "trajectory": {
+      "title": "Is {{bucket}} on the plan's trajectory?",
+      "error": "Could not load the trajectory.",
+      "noRule": "No trajectory rule in rules.yaml.",
+      "value": "{{bucket}} value",
+      "projected": "Plan's trajectory",
+      "band": "Margin before the warning ({{amount}})",
+      "floor": "Warning floor",
+      "date": "Date",
+      "atCost": "Some positions had no price yet: valued at purchase cost."
     }
   }
 }

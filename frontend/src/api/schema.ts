@@ -771,6 +771,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/plan/trajectory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Trajectory
+         * @description The bucket's value at each month end against the plan's trajectory (#168, design §6.2):
+         *     from the first ledger month to the last point, valued as Portafoglio values it.
+         */
+        get: operations["trajectory_api_plan_trajectory_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/planned-expenses": {
         parameters: {
             query?: never;
@@ -2101,6 +2122,31 @@ export interface components {
             taxes: string;
             /** Account */
             account: string;
+        };
+        /** TrajectoryOut */
+        TrajectoryOut: {
+            /** Bucket */
+            bucket: string | null;
+            /** Warning Below */
+            warning_below: string | null;
+            /** Points */
+            points: components["schemas"]["TrajectoryPointOut"][];
+        };
+        /** TrajectoryPointOut */
+        TrajectoryPointOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Value */
+            value: string | null;
+            /** At Cost */
+            at_cost: boolean;
+            /** Projected */
+            projected: string | null;
+            /** Floor */
+            floor: string | null;
         };
         /** TransactionIn */
         TransactionIn: {
@@ -4449,6 +4495,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InstrumentPolicyOut"];
+                };
+            };
+        };
+    };
+    trajectory_api_plan_trajectory_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrajectoryOut"];
                 };
             };
         };
