@@ -141,6 +141,12 @@ The rule that halves next month's contributions when the liquidity account falls
 **Surplus** (_Eccedenza_):
 At a quarter end, what the liquidity account holds above the amount to keep, when it is over the rule's threshold; it moves to the destination bucket valid on that date.
 
+**P3 cash** (_Liquidità P3_):
+The money on the broker waiting for the next P3 order: P3's share of the contributions, surpluses sent to P3, coupons, sales and redemptions, minus P3 orders, counted from a balance the user read (`cash_from`).
+
+**Pick** (_Titolo da comprare_):
+The bond the next P3 order buys, computed in code from the plan's alternation rule (ADR 0016): the country after the last order's, or the matured bond's to reinvest it; never from prices or yields.
+
 **Contribution** (_Versamento_):
 The planned monthly transfer from the liquidity account into a bucket.
 
