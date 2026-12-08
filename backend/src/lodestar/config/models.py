@@ -115,6 +115,19 @@ class PlanAgentConfig(Strict):
     answer_timeout_s: float = Field(default=180, gt=0)
 
 
+class AlertsConfig(Strict):
+    """Event alerts on Telegram (design §8, #173): one switch per kind, all on by default."""
+
+    safety_valve: bool = True  # the valve fired this month
+    contributions: bool = True  # transfer or savings plan not found after its day
+    p3_order: bool = True  # the quarterly P3 order is due, with the picked bond
+    coupon: bool = True  # a coupon was received: it goes into the next order
+    maturity: bool = True  # a bond matures within 30 days
+    p4_review: bool = True  # P4 above its review threshold: time to decide
+    planned_expense: bool = True  # a planned expense due within 60 days
+    rule_breach: bool = True  # any other rule in breach
+
+
 class SettingsFile(Strict):
     locale: Literal["it", "en"] = "it"
     currency: Literal["EUR"] = "EUR"
@@ -127,6 +140,7 @@ class SettingsFile(Strict):
     backup: BackupConfig = BackupConfig()
     notifications: NotificationsConfig = NotificationsConfig()
     plan_agent: PlanAgentConfig = PlanAgentConfig()
+    alerts: AlertsConfig = AlertsConfig()
 
 
 # accounts.yaml, categories.yaml, buckets.yaml
