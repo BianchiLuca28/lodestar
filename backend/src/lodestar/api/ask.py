@@ -54,6 +54,11 @@ _ROW_FIELDS = ("id", "date", "amount", "from_account", "to_account", "category",
                "note", "tag", "exclude_from_stats")  # fmt: skip
 
 
+def _bare(name: str) -> str:
+    """A category name without its emoji, spaces or case."""
+    return "".join(ch for ch in name if ch.isalnum()).casefold()
+
+
 class AskIn(BaseModel):
     question: str = Field(min_length=1, max_length=500)
 
@@ -83,9 +88,17 @@ class ApiSources:
         c, t = self.config, self.today
         return next_p3_order(c, self.ledger_repo, self.trades, self.repo, self.prices, t)
 
+    def _category(self, name: str | None) -> str | None:
+        """The configured category the model meant: "ristoranti" finds "🍝 Ristoranti"."""
+        if name is None:
+            return None
+        bare = _bare(name)
+        found = [c.name for c in self.config.categories if c.name == name or _bare(c.name) == bare]
+        return found[0] if found else name
+
     def ledger(self, query: LedgerQuery) -> Any:
-        filters = Filters(query.date_from, query.date_to, query.account, query.category,
-                          query.tag, query.text)  # fmt: skip
+        filters = Filters(query.date_from, query.date_to, query.account,
+                          self._category(query.category), query.tag, query.text)  # fmt: skip
         rows, count = self.ledger_repo.list(filters, query.limit, 0, NEWEST_FIRST)
         totals: dict[str, Decimal] = {"expense": Decimal(0), "income": Decimal(0),
                                       "transfer": Decimal(0)}  # fmt: skip

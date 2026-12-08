@@ -46,7 +46,7 @@ class SectionQuery(BaseModel):
 
 
 class InstrumentQuery(BaseModel):
-    query: str = Field(description="A name, ticker or ISIN, or part of one; empty for all.")
+    query: str = Field("", description="A name, ticker or ISIN, or part of one; empty for all.")
 
 
 class PlanSources(Protocol):
@@ -147,7 +147,7 @@ def plan_tools(sources: PlanSources, run: ToolRun) -> list[BaseTool]:
             {"section": section},
         )  # fmt: skip
 
-    def search_instruments(query: str) -> str:
+    def search_instruments(query: str = "") -> str:
         return _wrapped(
             run, "search_instruments", lambda: sources.instruments(query), {"query": query}
         )

@@ -62,7 +62,8 @@ def _known_values(sources: Iterable[str]) -> set[Decimal]:
         numbers = [Decimal(n) for n in _PLAIN.findall(text)]
         numbers += [v for t in _ITALIAN.findall(text) if (v := _italian_value(t)) is not None]
         for n in numbers:
-            values |= {n, abs(n), n * 100}  # a fraction (0.25) is also a percentage (25%)
+            # a fraction (0.25, -0.133) is also a percentage (25%, 13,3%)
+            values |= {n, abs(n), n * 100, abs(n) * 100}
     return values
 
 
