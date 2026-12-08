@@ -731,6 +731,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/plan/p3-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Next P3 Order
+         * @description The next quarterly P3 order: when, the cash, which bond and how much (ADR 0016).
+         */
+        get: operations["next_p3_order_api_plan_p3_order_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plan/instrument-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Instrument Policy
+         * @description instrument_policy.yaml, read-only: what each bucket may buy and the never-buy list.
+         */
+        get: operations["instrument_policy_api_plan_instrument_policy_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -762,6 +802,29 @@ export interface components {
             bucket: string;
             /** Is Default */
             is_default: boolean;
+        };
+        /**
+         * AllowedOut
+         * @description One allowed entry: a named instrument, or a kind with its conditions.
+         */
+        AllowedOut: {
+            /** Instrument */
+            instrument?: string | null;
+            /** Kind */
+            kind?: string | null;
+            /**
+             * Countries
+             * @default []
+             */
+            countries: string[];
+            /** Coupon */
+            coupon?: string | null;
+            /** Repayment */
+            repayment?: string | null;
+            /** Max Price */
+            max_price?: string | null;
+            /** Mature By */
+            mature_by?: string | null;
         };
         /** ApprovedOut */
         ApprovedOut: {
@@ -878,6 +941,33 @@ export interface components {
             gross_total: string;
             /** Net Total */
             net_total: string;
+        };
+        /** BondOut */
+        BondOut: {
+            /** Country */
+            country: string;
+            /** Name */
+            name: string;
+            /** Isin */
+            isin: string;
+            /**
+             * Maturity
+             * Format: date
+             */
+            maturity: string;
+            /** Lot */
+            lot: string | null;
+        };
+        /** BucketPolicyOut */
+        BucketPolicyOut: {
+            /** Bucket */
+            bucket: string;
+            /** Allowed */
+            allowed: components["schemas"]["AllowedOut"][];
+            /** Under Review */
+            under_review: string[];
+            /** Fallback */
+            fallback: string | null;
         };
         /** BucketTotalsOut */
         BucketTotalsOut: {
@@ -1478,6 +1568,13 @@ export interface components {
             /** Coupon Steps */
             coupon_steps?: components["schemas"]["CouponStepIO-Input"][] | null;
         };
+        /** InstrumentPolicyOut */
+        InstrumentPolicyOut: {
+            /** Buckets */
+            buckets: components["schemas"]["BucketPolicyOut"][];
+            /** Never Buy */
+            never_buy: string[];
+        };
         /** LeftOut */
         LeftOut: {
             /** Draft Id */
@@ -1581,6 +1678,41 @@ export interface components {
             /** Header */
             header: string[];
             columns: components["schemas"]["ColumnsIO"];
+        };
+        /** P3OrderOut */
+        P3OrderOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "warning" | "breach" | "not_evaluated";
+            /** Due */
+            due: string | null;
+            /** Cash */
+            cash: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "first" | "alternation" | "reinvestment" | "switch" | "none";
+            bond: components["schemas"]["BondOut"] | null;
+            /** Switch To */
+            switch_to: string | null;
+            /** Price */
+            price: string;
+            /** Price Known */
+            price_known: boolean;
+            /** Nominal */
+            nominal: string;
+            /** Cost */
+            cost: string;
+            /** Remainder */
+            remainder: string;
         };
         /** PendingImportOut */
         PendingImportOut: {
@@ -1734,6 +1866,10 @@ export interface components {
             period: string | null;
             /** Reason */
             reason: string | null;
+            /** Dates */
+            dates: {
+                [key: string]: string;
+            };
             /** Notes */
             notes: string[];
         };
@@ -4179,6 +4315,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RulesStatusOut"];
+                };
+            };
+        };
+    };
+    next_p3_order_api_plan_p3_order_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["P3OrderOut"];
+                };
+            };
+        };
+    };
+    instrument_policy_api_plan_instrument_policy_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstrumentPolicyOut"];
                 };
             };
         };

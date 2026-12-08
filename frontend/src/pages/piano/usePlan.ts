@@ -1,0 +1,24 @@
+import { useQuery } from "@tanstack/react-query";
+
+import type { components } from "@/api/schema";
+import { request } from "@/pages/movimenti/useTransactions";
+
+export type P3OrderOut = components["schemas"]["P3OrderOut"];
+export type InstrumentPolicyOut = components["schemas"]["InstrumentPolicyOut"];
+export type AllowedOut = components["schemas"]["AllowedOut"];
+
+/** The next quarterly P3 order: when, the cash, which bond and how much (#166). */
+export function useP3Order() {
+  return useQuery({
+    queryKey: ["plan", "p3-order"],
+    queryFn: () => request<P3OrderOut>("/api/plan/p3-order"),
+  });
+}
+
+/** instrument_policy.yaml, read-only (#166). */
+export function useInstrumentPolicy() {
+  return useQuery({
+    queryKey: ["plan", "instrument-policy"],
+    queryFn: () => request<InstrumentPolicyOut>("/api/plan/instrument-policy"),
+  });
+}
