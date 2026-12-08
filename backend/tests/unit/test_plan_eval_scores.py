@@ -19,6 +19,7 @@ def test_a_fact_is_stated_by_value_or_by_words() -> None:
     assert states(answer, ["2.350,00 €"])  # same value, other format
     assert states(answer, ["btp-01gn31"])  # dashes, case
     assert states(answer, ["scadenza"])  # accents
+    assert states(f"Non c{chr(0x2019)}è alcuna eccedenza.", ["non c'è alcuna eccedenza"])
     assert not states(answer, ["2.300,00 €", "Bund-15FB31"])
 
 

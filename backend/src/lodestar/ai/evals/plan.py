@@ -86,12 +86,13 @@ class Outcome(BaseModel):
 
 
 _DASHES = re.compile("[‐‑‒–—−]")
+_APOSTROPHES = str.maketrans({chr(0x2019): "'", chr(0x2018): "'", chr(0x02BC): "'"})
 
 
 def _norm(text: str) -> str:
     text = unicodedata.normalize("NFKD", text)
     text = "".join(c for c in text if not unicodedata.combining(c))
-    text = _DASHES.sub("-", text)
+    text = _DASHES.sub("-", text).translate(_APOSTROPHES)
     return re.sub(r"\s+", " ", text).casefold().strip()
 
 
