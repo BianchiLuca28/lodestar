@@ -10,6 +10,7 @@ from apscheduler.schedulers.background import BackgroundScheduler
 from fastapi import FastAPI
 from langchain_core.language_models import BaseChatModel
 
+from lodestar.adapters.agent_log import AgentLog
 from lodestar.adapters.backup_folder import backup_folder, backup_if_due
 from lodestar.adapters.db.drafts_repo import DraftRepository
 from lodestar.adapters.db.engine import db_path, make_engine, migrate
@@ -28,6 +29,7 @@ from lodestar.adapters.receipt_store import ReceiptStore
 from lodestar.adapters.telegram import HttpTelegramClient
 from lodestar.ai.graphs.parse_message import ParseContext
 from lodestar.api import (
+    ask,
     balances,
     bank_formats,
     bank_imports,
@@ -216,6 +218,12 @@ def create_app(
     app.state.photos = photos
     app.state.vision = vision  # the OCR model; None: receipts can't be read
     app.state.parser = parser
+    # The plan agent's model (#170): models.chat, timed out per answer.
+    agent = app_config.settings.plan_agent
+    app.state.plan_chat = chat or chat_model(
+        settings.llm_base_url, app_config.settings.models.chat, agent.answer_timeout_s
+    )
+    app.state.agent_log = AgentLog(settings.data_dir / "logs" / "plan_agent.jsonl")
 
     def suggest_context() -> ParseContext:
         # The user's subcategory names as of now, as the Telegram parser sees them.
@@ -242,6 +250,7 @@ def create_app(
     app.include_router(receipts.router)
     app.include_router(rules.router)
     app.include_router(plan.router)
+    app.include_router(ask.router)
     app.include_router(planned_expenses.router)
     errors.install(app)
     return app

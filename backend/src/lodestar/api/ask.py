@@ -1,0 +1,200 @@
+"""POST /api/plan/ask: a question to the plan agent, answered as a stream (design §6.3, #170).
+
+The response is newline-delimited JSON, one event per line:
+
+    {"type": "progress", "tool": "get_rule_status"}      while the agent reads
+    {"type": "answer", "text": …, "verified": …, …}       once the answer passed the checks
+    {"type": "error", "key": "error.modelUnavailable"}    when the model did not answer
+
+The agent's tools read the same code as the Piano page, through `ApiSources`.
+"""
+
+import datetime as dt
+import logging
+import queue
+import threading
+import uuid
+from collections.abc import Iterator
+from decimal import Decimal
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Depends, Request
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, Field
+
+from lodestar.adapters.agent_log import AgentLog
+from lodestar.adapters.db.instruments_repo import InstrumentRepository
+from lodestar.adapters.db.planned_expenses_repo import PlannedExpenseRepository
+from lodestar.adapters.db.prices_repo import PriceRepository
+from lodestar.adapters.db.trades_repo import TradeRepository
+from lodestar.adapters.db.transactions_repo import (
+    NEWEST_FIRST,
+    Filters,
+    TransactionRepository,
+    to_line,
+)
+from lodestar.ai.agent_tools import LedgerQuery
+from lodestar.ai.graphs.plan_agent import AgentLimits, ModelUnavailable, PlanAgent
+from lodestar.api.buckets import list_buckets
+from lodestar.api.instruments import Prices, Repo, Today, list_instruments
+from lodestar.api.overview import get_config, get_ledger
+from lodestar.api.plan import instrument_policy, next_p3_order
+from lodestar.api.planned_expenses import Planned, list_planned
+from lodestar.api.positions import Trades, list_positions
+from lodestar.api.rules import rules_status
+from lodestar.api.transactions import to_out
+from lodestar.config.loader import plan_sections
+from lodestar.config.models import AppConfig
+from lodestar.domain.direction import direction_of
+
+log = logging.getLogger(__name__)
+router = APIRouter(prefix="/api/plan", tags=["plan"])
+
+_ROW_FIELDS = ("id", "date", "amount", "from_account", "to_account", "category", "subcategory",
+               "note", "tag", "exclude_from_stats")  # fmt: skip
+
+
+class AskIn(BaseModel):
+    question: str = Field(min_length=1, max_length=500)
+
+
+class ApiSources:
+    """The agent's read-only view of the data, computed as the Piano page computes it."""
+
+    def __init__(
+        self,
+        config: AppConfig,
+        ledger: TransactionRepository,
+        trades: TradeRepository,
+        repo: InstrumentRepository,
+        prices: PriceRepository,
+        planned: PlannedExpenseRepository,
+        today: dt.date,
+    ) -> None:
+        self.config, self.ledger_repo, self.trades = config, ledger, trades
+        self.repo, self.prices, self.planned, self.today = repo, prices, planned, today
+        self.plan = config.plan
+
+    def rule_status(self) -> Any:
+        c, t = self.config, self.today
+        return rules_status(c, self.ledger_repo, self.trades, self.repo, self.prices, t)
+
+    def next_p3_order(self) -> Any:
+        c, t = self.config, self.today
+        return next_p3_order(c, self.ledger_repo, self.trades, self.repo, self.prices, t)
+
+    def ledger(self, query: LedgerQuery) -> Any:
+        filters = Filters(query.date_from, query.date_to, query.account, query.category,
+                          query.tag, query.text)  # fmt: skip
+        rows, count = self.ledger_repo.list(filters, query.limit, 0, NEWEST_FIRST)
+        totals: dict[str, Decimal] = {"expense": Decimal(0), "income": Decimal(0),
+                                      "transfer": Decimal(0)}  # fmt: skip
+        for row in self.ledger_repo.all_matching(filters):
+            line = to_line(row)
+            totals[direction_of(line.from_account, line.to_account).value] += line.amount
+        return {
+            "count": count,
+            "totals": {k: f"{v:.2f}" for k, v in totals.items()},
+            "rows": [to_out(r).model_dump(mode="json", include=set(_ROW_FIELDS)) for r in rows],
+        }
+
+    def portfolio(self) -> Any:
+        c, t = self.config, self.today
+        buckets = list_buckets(c, self.ledger_repo, self.trades, self.repo, self.prices, t)
+        positions = list_positions(self.trades, self.repo, self.prices, t)
+        return {"buckets": buckets.model_dump(mode="json"),
+                "positions": positions.model_dump(mode="json")}  # fmt: skip
+
+    def planned_expenses(self) -> Any:
+        return list_planned(self.planned, self.today)
+
+    def instruments(self, query: str) -> Any:
+        words = query.strip().lower()
+        found = [
+            i.model_dump(mode="json")
+            for i in list_instruments(self.repo, self.prices, self.today)
+            if not words
+            or any(words in str(v).lower() for v in (i.name, i.ticker, i.isin) if v is not None)
+        ]
+        return {"instruments": found,
+                "policy": instrument_policy(self.config).model_dump(mode="json")}  # fmt: skip
+
+
+def _ordered_sections(plan: str) -> list[str]:
+    return sorted(plan_sections(plan), key=lambda s: tuple(int(p) for p in s.split(".")))
+
+
+def _event(**fields: Any) -> bytes:
+    return (AskEvent(**fields).model_dump_json(exclude_none=True) + "\n").encode()
+
+
+class AskEvent(BaseModel):
+    """One line of the stream (documented here for the API schema)."""
+
+    type: str  # progress · answer · error
+    tool: str | None = None
+    text: str | None = None
+    verified: bool | None = None
+    problem: str | None = None
+    rules: list[str] | None = None
+    sections: list[str] | None = None
+    tools: list[str] | None = None
+    limit: str | None = None
+    key: str | None = None
+
+
+@router.post(
+    "/ask",
+    response_class=StreamingResponse,
+    responses={200: {"content": {"application/x-ndjson": {}}, "model": AskEvent}},
+)
+def ask_plan(
+    body: AskIn,
+    request: Request,
+    config: Annotated[AppConfig, Depends(get_config)],
+    ledger: Annotated[TransactionRepository, Depends(get_ledger)],
+    trades: Trades,
+    repo: Repo,
+    prices: Prices,
+    planned: Planned,
+    today: Today,
+) -> StreamingResponse:
+    """Ask the plan agent; progress events, then the answer, one JSON object per line."""
+    state = request.app.state
+    settings = config.settings.plan_agent
+    limits = AgentLimits(
+        settings.max_tool_calls, settings.tool_timeout_s, settings.answer_timeout_s
+    )
+    agent_log: AgentLog = state.agent_log
+    agent = PlanAgent(state.plan_chat, limits, settings.disclaimer,
+                      agent_log.for_question(uuid.uuid4().hex[:12]))  # fmt: skip
+    sources = ApiSources(config, ledger, trades, repo, prices, planned, today)
+    events: queue.Queue[bytes | None] = queue.Queue()
+
+    def work() -> None:
+        try:
+
+            def progress(tool: str) -> None:
+                events.put(_event(type="progress", tool=tool))
+
+            sections = _ordered_sections(config.plan)
+            answer = agent.ask(body.question, sources, today, sections, progress=progress)
+            events.put(_event(type="answer", text=answer.text, verified=answer.verified,
+                              problem=answer.problem, rules=answer.rules,
+                              sections=answer.sections, tools=answer.tools,
+                              limit=answer.limit))  # fmt: skip
+        except ModelUnavailable:
+            log.warning("the plan agent's model did not answer", exc_info=True)
+            events.put(_event(type="error", key="error.modelUnavailable"))
+        except Exception:
+            log.exception("the plan agent failed")
+            events.put(_event(type="error", key="error.agentFailed"))
+        finally:
+            events.put(None)
+
+    def stream() -> Iterator[bytes]:
+        threading.Thread(target=work, name="plan-agent", daemon=True).start()
+        while (item := events.get()) is not None:
+            yield item
+
+    return StreamingResponse(stream(), media_type="application/x-ndjson")

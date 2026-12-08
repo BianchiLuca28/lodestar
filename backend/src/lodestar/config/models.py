@@ -102,6 +102,19 @@ class InitialImportConfig(Strict):
     adjustment: ImportAdjustment | None = None
 
 
+class PlanAgentConfig(Strict):
+    """The plan agent's disclaimer and budgets (design §6.4 guidelines 3 and 5, #170)."""
+
+    # Added by code to every answer shown; the plan says what it should be.
+    disclaimer: str = (
+        "Queste indicazioni applicano il tuo piano: non sono una consulenza finanziaria "
+        "personalizzata."
+    )
+    max_tool_calls: int = Field(default=8, ge=1, le=20)
+    tool_timeout_s: float = Field(default=15, gt=0)
+    answer_timeout_s: float = Field(default=180, gt=0)
+
+
 class SettingsFile(Strict):
     locale: Literal["it", "en"] = "it"
     currency: Literal["EUR"] = "EUR"
@@ -113,6 +126,7 @@ class SettingsFile(Strict):
     initial_import: InitialImportConfig = InitialImportConfig()
     backup: BackupConfig = BackupConfig()
     notifications: NotificationsConfig = NotificationsConfig()
+    plan_agent: PlanAgentConfig = PlanAgentConfig()
 
 
 # accounts.yaml, categories.yaml, buckets.yaml

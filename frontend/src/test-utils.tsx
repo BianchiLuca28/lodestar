@@ -43,10 +43,15 @@ export class Reply {
   ) {}
 }
 
+/** A newline-delimited JSON stream, one event per line (the plan agent's answer, #170). */
+export class Stream {
+  constructor(readonly events: unknown[]) {}
+}
+
 /**
  * Stub fetch. Keys are a path prefix ("/api/transactions") or a method plus prefix
  * ("POST /api/transactions"); the longest match wins, method-specific keys first.
- * Values are a JSON body, a Reply, an Error (500) or a handler returning either.
+ * Values are a JSON body, a Reply, a Stream, an Error (500) or a handler returning either.
  */
 export function mockApi(routes: Record<string, unknown>) {
   const all: Record<string, unknown> = {
@@ -84,6 +89,12 @@ export function mockApi(routes: Record<string, unknown>) {
     let value = all[key];
     if (typeof value === "function") value = (value as Handler)(url, init);
     if (value instanceof Error) return Promise.resolve(new Response("boom", { status: 500 }));
+    if (value instanceof Response) return Promise.resolve(value); // a handler's own stream
+    if (value instanceof Stream) {
+      const text = value.events.map((e) => JSON.stringify(e) + "\n").join("");
+      const headers = { "Content-Type": "application/x-ndjson" };
+      return Promise.resolve(new Response(text, { headers }));
+    }
     if (value instanceof Reply) {
       const body = value.status === 204 ? null : JSON.stringify(value.body);
       return Promise.resolve(new Response(body, { status: value.status }));

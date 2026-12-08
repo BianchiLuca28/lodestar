@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { AskPlan } from "./AskPlan";
 import { InstrumentPolicy } from "./InstrumentPolicy";
 import { NextP3Order } from "./NextP3Order";
 import { PlannedExpenses } from "./PlannedExpenses";
@@ -26,6 +27,7 @@ export function PianoPage() {
       </div>
       {editing && <RulesForm onClose={() => setEditing(false)} />}
       <RuleCards />
+      <AskPlan />
       <TrajectoryChart />
       <PlannedExpenses />
       <NextP3Order />

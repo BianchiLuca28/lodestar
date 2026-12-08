@@ -14,6 +14,13 @@ models:
   vision: glm-ocr # receipts: OCR text, then models.parse picks the fields (ADR 0027)
   embed: bge-m3
 
+# The plan agent on Piano (#170): the disclaimer added to every answer, and its budgets.
+plan_agent:
+  disclaimer: "Queste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+  max_tool_calls: 8 # tool calls per question
+  tool_timeout_s: 15 # per tool call
+  answer_timeout_s: 180 # per answer, all model and tool calls included
+
 ledger:
   adjustment_category: ❓ Varie # balance-check adjustments (Rettifica)
 

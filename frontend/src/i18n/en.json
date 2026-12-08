@@ -150,7 +150,8 @@
     "tooLarge": "The file is too large.",
     "timeout": "The answer took too long: try again.",
     "invalidRule": "Invalid value for this rule.",
-    "rulesShape": "The rules don't match rules.yaml: reload the page."
+    "rulesShape": "The rules don't match rules.yaml: reload the page.",
+    "agentFailed": "The plan could not answer: try again."
   },
   "inbox": {
     "loading": "Loading…",
@@ -765,6 +766,34 @@
         "buckets": "Buckets"
       },
       "pointDate": "Date"
+    },
+    "ask": {
+      "title": "Ask the plan",
+      "label": "Your question about the plan",
+      "suggestion": "What should I do this month?",
+      "submit": "Ask",
+      "thinking": "Thinking…",
+      "answer": "The plan's answer",
+      "progress": {
+        "get_rule_status": "Reading the rule status…",
+        "get_next_p3_order": "Working out the next P3 order…",
+        "query_ledger": "Searching the ledger…",
+        "get_portfolio": "Reading the portfolio…",
+        "get_planned_expenses": "Reading the planned expenses…",
+        "read_plan_section": "Reading the plan…",
+        "search_instruments": "Searching the instruments…"
+      },
+      "rules": "Rules: {{rules}}",
+      "withheld": {
+        "ungrounded": "I could not give an answer with verified figures. Check the Piano cards below.",
+        "market_timing": "The answer talked about market movements, so it is not shown: the plan does not follow prices. Try again or check the Piano cards.",
+        "empty": "I could not give an answer. Try again.",
+        "context": "The answer does not fit the model's context window. Raise Ollama's context (OLLAMA_CONTEXT_LENGTH=16384) and try again."
+      },
+      "limit": {
+        "tool_calls": "Partial answer: the maximum number of reads was reached.",
+        "time": "Partial answer: the time limit was reached."
+      }
     }
   }
 }

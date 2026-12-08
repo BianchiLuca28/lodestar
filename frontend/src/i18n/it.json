@@ -150,7 +150,8 @@
     "tooLarge": "Il file è troppo grande.",
     "timeout": "La risposta ha richiesto troppo tempo: riprova.",
     "invalidRule": "Valore non valido per questa regola.",
-    "rulesShape": "Le regole non corrispondono a rules.yaml: ricarica la pagina."
+    "rulesShape": "Le regole non corrispondono a rules.yaml: ricarica la pagina.",
+    "agentFailed": "Il piano non è riuscito a rispondere: riprova."
   },
   "inbox": {
     "loading": "Caricamento…",
@@ -765,6 +766,34 @@
         "buckets": "Bucket"
       },
       "pointDate": "Data"
+    },
+    "ask": {
+      "title": "Chiedi al piano",
+      "label": "La tua domanda sul piano",
+      "suggestion": "Cosa devo fare questo mese?",
+      "submit": "Chiedi",
+      "thinking": "Sto pensando…",
+      "answer": "Risposta del piano",
+      "progress": {
+        "get_rule_status": "Sto leggendo lo stato delle regole…",
+        "get_next_p3_order": "Sto calcolando il prossimo ordine P3…",
+        "query_ledger": "Sto cercando nei movimenti…",
+        "get_portfolio": "Sto leggendo il portafoglio…",
+        "get_planned_expenses": "Sto leggendo le spese previste…",
+        "read_plan_section": "Sto leggendo il piano…",
+        "search_instruments": "Sto cercando tra gli strumenti…"
+      },
+      "rules": "Regole: {{rules}}",
+      "withheld": {
+        "ungrounded": "Non sono riuscito a dare una risposta con cifre verificate. Controlla le schede del Piano qui sotto.",
+        "market_timing": "La risposta parlava di andamenti di mercato, quindi non la mostro: il piano non segue i prezzi. Riprova o controlla le schede del Piano.",
+        "empty": "Non sono riuscito a dare una risposta. Riprova.",
+        "context": "La risposta non entra nella memoria del modello. Aumenta il contesto di Ollama (OLLAMA_CONTEXT_LENGTH=16384) e riprova."
+      },
+      "limit": {
+        "tool_calls": "Risposta parziale: ho raggiunto il numero massimo di letture.",
+        "time": "Risposta parziale: ho raggiunto il tempo massimo."
+      }
     }
   }
 }
