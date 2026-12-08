@@ -62,7 +62,8 @@ def _known_values(sources: Iterable[str]) -> set[Decimal]:
         numbers = [Decimal(n) for n in _PLAIN.findall(text)]
         numbers += [v for t in _ITALIAN.findall(text) if (v := _italian_value(t)) is not None]
         for n in numbers:
-            values |= {n, abs(n), n * 100}  # a fraction (0.25) is also a percentage (25%)
+            # a fraction (0.25, -0.133) is also a percentage (25%, 13,3%)
+            values |= {n, abs(n), n * 100, abs(n) * 100}
     return values
 
 
@@ -136,6 +137,12 @@ _BOLD = re.compile(r"(\*\*|__)(.+?)\1")
 _HEADING = re.compile(r"^#{1,6}\s+", re.M)
 
 
+_RAW_RESULT = re.compile(r"<tool_result[^>]*>.*?(</tool_result>|$)", re.S)
+_EMPTY_BULLET = re.compile(r"^[ \t]*[-*][ \t]*\n(?:[ \t]*\n)?", re.M)  # and the blank line after
+
+
 def plain_text(answer: str) -> str:
-    """The answer without the Markdown the model may still write (bold, headings)."""
-    return _HEADING.sub("", _BOLD.sub(r"\2", answer))
+    """The answer without the Markdown the model may still write (bold, headings) and without
+    any tool result it copied in raw (data, never shown as such)."""
+    text = _EMPTY_BULLET.sub("", _RAW_RESULT.sub("", answer))
+    return _HEADING.sub("", _BOLD.sub(r"\2", text)).strip()

@@ -101,7 +101,7 @@ def test_query_ledger_totals_come_from_code_and_ground_the_answer(app: FastAPI) 
         assert client.post("/api/transactions", json=line).status_code == 201
     model = Scripted(
         messages=iter([
-            call("query_ledger", category=CATEGORY, date_from="2026-11-01"),
+            call("query_ledger", category="ristoranti", date_from="2026-11-01"),  # no emoji
             AIMessage("A novembre hai speso 19,75 € in 2 righe."),
         ]),
         seen=[],

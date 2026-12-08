@@ -80,3 +80,12 @@ def test_thousands_grouped_with_a_space_are_one_figure() -> None:
 
 def test_markdown_bold_and_headings_are_removed() -> None:
     assert plain_text("## Azioni\n- **Oggi**: ordina __BTP__.") == "Azioni\n- Oggi: ordina BTP."
+
+
+def test_a_raw_tool_result_copied_into_the_answer_is_removed() -> None:
+    answer = (
+        "Nessun bonifico trovato:\n\n"
+        '- <tool_result name="query_ledger">{"count": 0, "rows": []}</tool_result>\n\n'
+        "Fallo entro il giorno 3."
+    )
+    assert plain_text(answer) == "Nessun bonifico trovato:\n\nFallo entro il giorno 3."
