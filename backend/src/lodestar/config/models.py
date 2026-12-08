@@ -222,10 +222,18 @@ class Contributions(RuleBase):
     savings_plan: SavingsPlan | None = None
 
 
+class CashAnchor(Strict):
+    """The bucket's cash the user read on the broker at the end of `date` (#166)."""
+
+    date: date
+    amount: Money
+
+
 class QuarterlyOrder(RuleBase):
     kind: Literal["quarterly_order"]
     bucket: str
     months: list[int] = Field(min_length=1)
+    cash_from: CashAnchor | None = None  # None: counted from the ledger's first line
 
 
 class MaturityReinvestment(RuleBase):

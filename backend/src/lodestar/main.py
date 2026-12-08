@@ -38,6 +38,7 @@ from lodestar.api import (
     health,
     instruments,
     overview,
+    plan,
     positions,
     receipts,
     rules,
@@ -236,5 +237,6 @@ def create_app(
     app.include_router(trades.router)
     app.include_router(receipts.router)
     app.include_router(rules.router)
+    app.include_router(plan.router)
     errors.install(app)
     return app

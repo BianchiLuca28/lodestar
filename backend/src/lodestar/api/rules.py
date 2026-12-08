@@ -18,21 +18,26 @@ from lodestar.adapters.db.transactions_repo import Filters, TransactionRepositor
 from lodestar.api.buckets import bucket_worth
 from lodestar.api.instruments import Prices, Repo, Today
 from lodestar.api.overview import get_config, get_ledger, uncounted_categories
+from lodestar.api.plan import P3State, load_p3_state
 from lodestar.api.positions import Trades
 from lodestar.config.models import (
     AppConfig,
     Contributions,
     DiscretionaryCap,
     EmergencyFund,
+    MaturityReinvestment,
     NeverTouch,
     P1Range,
+    P3Horizon,
     P4ReviewThreshold,
+    QuarterlyOrder,
     Rule,
     SafetyValve,
     SavingsRate,
     Surplus,
     Trajectory,
 )
+from lodestar.domain import p3
 from lodestar.domain import rules as check
 from lodestar.domain.balances import balance_of
 from lodestar.domain.buckets import Point
@@ -68,6 +73,7 @@ class Facts:
     balance_on: Callable[[str, dt.date], Decimal]  # an account's balance at the end of a day
     lines: Sequence[LineInput] = ()  # the ledger since last month at least
     buys: Mapping[str, Sequence[dt.date]] = field(default_factory=dict)  # by ticker
+    p3: P3State | None = None  # P3's trades, cash and maturities (#166)
 
     def lowest(self, account: str, month: dt.date) -> Decimal | None:
         """The account's lowest end-of-day balance in a month, up to today."""
@@ -137,6 +143,17 @@ def _one(rule: Rule, facts: Facts, valve: SafetyValve | None = None) -> RuleStat
             return _contributions(rule, valve, facts)
         case Surplus():
             return _surplus(rule, facts)
+        case QuarterlyOrder() if facts.p3 is not None:
+            return p3.quarterly_order(facts.today, rule.months, facts.p3.orders)
+        case MaturityReinvestment() if facts.p3 is not None:
+            found = p3.maturities(facts.p3.trades, facts.today, rule.within_days)
+            return p3.maturity_reinvestment(found, facts.today)
+        case P3Horizon() if facts.p3 is not None:
+            if facts.p3.house_date is None:
+                return check.unknown(rule.kind, "noHouseDate", rule.bucket)
+            held = p3.held_bonds(facts.p3.trades, facts.today)
+            return p3.p3_horizon(held, facts.p3.house_date, rule.months_before_house_date,
+                                 rule.switch_to, facts.today)  # fmt: skip
         case DiscretionaryCap():
             return check.discretionary_cap(facts.discretionary, rule.limit)
         case P1Range():
@@ -174,6 +191,7 @@ class RuleStatusOut(BaseModel):
     subject: str | None  # the account or bucket checked
     period: str | None  # YYYY-MM, when about another month than the current one
     reason: str | None  # why it was not evaluated
+    dates: dict[str, dt.date]  # the days behind it: due, deadline, maturity…
     notes: list[str]  # what the numbers mean, as keys the UI translates
 
 
@@ -227,6 +245,7 @@ def rules_status(
         balance_on=lambda account, day: balance_of(ledger.totals(account, day)),
         lines=lines,
         buys=buys,
+        p3=load_p3_state(config, ledger, trades, repo, today),
     )
     return RulesStatusOut(
         date=today,
@@ -240,6 +259,7 @@ def rules_status(
                 period=s.period,
                 reason=s.reason,
                 notes=list(s.notes),
+                dates=s.dates,
             )
             for s in evaluate(config.rules, facts)
         ],
