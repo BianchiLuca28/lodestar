@@ -22,6 +22,8 @@ _ITALIAN = re.compile(r"(?<![\w.,])(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:,\d+)?)(?
 _UNIT_AFTER = re.compile(r"\s*(?:€|%|euro\b|eur\b)", re.I)
 _UNIT_BEFORE = re.compile(r"€\s*$")
 _PLAIN = re.compile(r"-?\d+(?:\.\d+)?")  # numbers as the tools write them: 1500.00, 0.25
+# Thousands grouped with a space, as models often write them: 2 312,50 (also no-break spaces).
+_SPACE_GROUP = re.compile(r"(?<=\d)[^\S\r\n\t](?=\d{3}(?!\d))")  # any space but a line break
 
 
 def _italian_value(token: str) -> Decimal | None:
@@ -38,6 +40,7 @@ def figures(text: str) -> list[tuple[str, Decimal]]:
     not a year. Small whole numbers without a unit (2 lotti, 7 mesi) are counts, not figures.
     """
     clean = _NOT_FIGURES.sub(lambda m: " " * len(m.group()), text)
+    clean = _SPACE_GROUP.sub(".", clean)
     found = []
     for match in _ITALIAN.finditer(clean):
         token = match.group(1)
@@ -127,3 +130,12 @@ def citations(
     text = re.sub(r"\s+([.,;:!?])", r"\1", text)
     text = re.sub(r"\(§([\d.]+)\)\s*\(§", r"(§\1, §", text)
     return text.strip(), rules, sections
+
+
+_BOLD = re.compile(r"(\*\*|__)(.+?)\1")
+_HEADING = re.compile(r"^#{1,6}\s+", re.M)
+
+
+def plain_text(answer: str) -> str:
+    """The answer without the Markdown the model may still write (bold, headings)."""
+    return _HEADING.sub("", _BOLD.sub(r"\2", answer))

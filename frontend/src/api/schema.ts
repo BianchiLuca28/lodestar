@@ -817,6 +817,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/plan/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask Plan
+         * @description Ask the plan agent; progress events, then the answer, one JSON object per line.
+         */
+        post: operations["ask_plan_api_plan_ask_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/planned-expenses": {
         parameters: {
             query?: never;
@@ -933,6 +953,37 @@ export interface components {
             approved: number[];
             /** Left */
             left: components["schemas"]["LeftOut"][];
+        };
+        /**
+         * AskEvent
+         * @description One line of the stream (documented here for the API schema).
+         */
+        AskEvent: {
+            /** Type */
+            type: string;
+            /** Tool */
+            tool?: string | null;
+            /** Text */
+            text?: string | null;
+            /** Verified */
+            verified?: boolean | null;
+            /** Problem */
+            problem?: string | null;
+            /** Rules */
+            rules?: string[] | null;
+            /** Sections */
+            sections?: string[] | null;
+            /** Tools */
+            tools?: string[] | null;
+            /** Limit */
+            limit?: string | null;
+            /** Key */
+            key?: string | null;
+        };
+        /** AskIn */
+        AskIn: {
+            /** Question */
+            question: string;
         };
         /** BackupStatus */
         BackupStatus: {
@@ -4872,6 +4923,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TrajectoryOut"];
+                };
+            };
+        };
+    };
+    ask_plan_api_plan_ask_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/x-ndjson": unknown;
+                    "application/json": components["schemas"]["AskEvent"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

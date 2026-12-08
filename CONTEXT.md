@@ -119,6 +119,9 @@ A draft whose line resembles an existing transaction (same account and amount, c
 **Plan** (_Piano_):
 The user's written financial plan, a markdown document the agent reads for context.
 
+**Plan agent** (_Chiedi al piano_):
+The agent on Piano that answers questions about the plan (“Cosa devo fare questo mese?”) from read-only tools. Every figure it writes must come from a tool result, it never comments on markets, and its answers end with the plan's disclaimer (`settings.yaml → plan_agent.disclaimer`).
+
 **Bucket** (_Pilastro_):
 A container of money with one purpose, horizon and risk level (e.g. liquidity, emergency fund, house, long term). Has a target amount and a monthly contribution.
 _Avoid_: pillar (in code), pot, envelope

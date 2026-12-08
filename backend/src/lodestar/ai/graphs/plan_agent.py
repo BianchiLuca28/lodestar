@@ -34,7 +34,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode
 
-from lodestar.ai.agent_checks import citations, market_timing, ungrounded
+from lodestar.ai.agent_checks import citations, market_timing, plain_text, ungrounded
 from lodestar.ai.agent_tools import PlanSources, StepLog, ToolRun, plan_tools
 
 PROMPT_PATH = Path(__file__).parents[1] / "prompts" / "plan_agent.md"
@@ -48,7 +48,7 @@ def _prompt() -> tuple[str, str]:
 PROMPT_VERSION, PROMPT_TEMPLATE = _prompt()
 
 Limit = Literal["tool_calls", "time"]
-Problem = Literal["ungrounded", "market_timing"]
+Problem = Literal["ungrounded", "market_timing", "context"]
 
 
 class ModelUnavailable(Exception):
@@ -129,6 +129,7 @@ class PlanAgent:
             usage = getattr(reply, "usage_metadata", None) or {}
             self.log({"step": "model", "tool_calls": [c["name"] for c in reply.tool_calls],
                       "chars": len(_text(reply)), "tokens": usage.get("total_tokens"),
+                      "finish": reply.response_metadata.get("finish_reason"),
                       "ms": round((time.monotonic() - started) * 1000)})  # fmt: skip
             return reply
 
@@ -170,8 +171,10 @@ class PlanAgent:
             last = state["messages"][-1]
             text = _text(last).strip()
             if not text:  # nothing to show (e.g. still asking for tools after the limit)
-                self.log({"step": "check", "empty": True})
-                return {"final": None, "problem": None}
+                # Cut off by the model's context window (Ollama's default is small).
+                cut = last.response_metadata.get("finish_reason") == "length"
+                self.log({"step": "check", "empty": True, "context_full": cut})
+                return {"final": None, "problem": "context" if cut else None}
             invented = ungrounded(text, run.outputs)
             timing = market_timing(text)
             problem: Problem | None = (
@@ -222,7 +225,7 @@ class PlanAgent:
         if final is None:
             return AgentAnswer("", False, state.get("problem"), tools=run.called,
                                limit=state.get("limit"))  # fmt: skip
-        text, rules, sections = citations(final, run.outputs, set(plan_sections))
+        text, rules, sections = citations(plain_text(final), run.outputs, set(plan_sections))
         if self.disclaimer:
             text = f"{text}\n\n{self.disclaimer}"
         return AgentAnswer(text, True, None, rules, sections, run.called, state.get("limit"))

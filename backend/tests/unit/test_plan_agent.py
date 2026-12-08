@@ -264,3 +264,12 @@ def test_out_of_time_it_answers_without_more_tools() -> None:
     )
     answer = ask(agent(model, answer_timeout_s=0))
     assert answer.limit == "time" and answer.tools == [] and answer.verified
+
+
+def test_an_answer_cut_off_by_the_context_window_says_so() -> None:
+    model = scripted(
+        calls("get_rule_status"),
+        AIMessage("", response_metadata={"finish_reason": "length"}),
+    )
+    answer = ask(agent(model))
+    assert not answer.verified and answer.problem == "context"

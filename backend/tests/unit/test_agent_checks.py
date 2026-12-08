@@ -2,7 +2,7 @@ from decimal import Decimal
 
 import pytest
 
-from lodestar.ai.agent_checks import citations, figures, market_timing, ungrounded
+from lodestar.ai.agent_checks import citations, figures, market_timing, plain_text, ungrounded
 
 SOURCES = [
     '{"kind": "discretionary_cap", "plan_section": ["5.6"], '
@@ -64,3 +64,19 @@ def test_keeps_only_citations_the_tools_returned_and_strips_rule_markers() -> No
 
 def test_a_market_described_as_falling_is_caught() -> None:
     assert market_timing("Il mercato è in ribasso.")
+
+
+def test_thousands_grouped_with_a_space_are_one_figure() -> None:
+    nnbsp = chr(0x202F)
+    text = f"Obiettivo 2{nnbsp}312,50 €, ordine di €2 000, avviso sotto 2.000,00 €."
+    assert [v for _, v in figures(text)] == [
+        Decimal("2312.50"),
+        Decimal("2000"),
+        Decimal("2000.00"),
+    ]
+    assert ungrounded(text, ['{"projected": "2312.50", "warning_below": "2000.00"}']) == []
+    assert ungrounded(f"Spesa media ≈ €1{nnbsp}450 × 6 mesi.", SOURCES) == ["1.450"]
+
+
+def test_markdown_bold_and_headings_are_removed() -> None:
+    assert plain_text("## Azioni\n- **Oggi**: ordina __BTP__.") == "Azioni\n- Oggi: ordina BTP."
