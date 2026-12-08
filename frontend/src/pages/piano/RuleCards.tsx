@@ -92,9 +92,44 @@ function details(rule: RuleStatus, t: T): string[] {
         }),
         t("piano.rules.margin", { amount: money("warning_below") }),
       ];
+    case "safety_valve":
+      return [
+        t("piano.rules.lowest", { account: subject, ...noteValues(rule) }),
+        ...notes(rule, t),
+      ];
+    case "contributions":
+    case "surplus":
+      return notes(rule, t);
     default:
       return [];
   }
+}
+
+/** Every figure formatted for the notes: days as numbers, the rest as money. */
+function noteValues(rule: RuleStatus): Record<string, string> {
+  const values: Record<string, string> = {
+    subject: rule.subject ?? "",
+    month: rule.period ? formatMonth(rule.period) : "",
+  };
+  const reduced: string[] = [];
+  for (const [key, value] of Object.entries(rule.figures)) {
+    if (value == null) continue;
+    if (key.startsWith("reduced:")) {
+      reduced.push(`${key.slice("reduced:".length)} ${formatMoney(value)}`);
+    } else {
+      values[key] = key.endsWith("by_day")
+        ? formatNumber(value)
+        : formatMoney(value);
+    }
+  }
+  values.reduced = reduced.join(", ");
+  return values;
+}
+
+/** What the numbers mean, one line per note the backend gave (#165). */
+function notes(rule: RuleStatus, t: T): string[] {
+  const values = noteValues(rule);
+  return rule.notes.map((note) => t(`piano.rules.note.${note}`, values));
 }
 
 /** Piano's rules, each with a traffic light and the numbers behind it (design §6.2, §8). */
