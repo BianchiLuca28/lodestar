@@ -55,6 +55,7 @@ from lodestar.config.models import AppConfig
 from lodestar.config.settings import Settings
 from lodestar.domain.ports import PriceProvider
 from lodestar.domain.prices import MARKET_CLOSED_AT
+from lodestar.jobs.alerts import run_alerts
 from lodestar.jobs.digest import DIGEST_DELAY_MIN, run_monthly_digest
 from lodestar.jobs.parse_inbound import Receipts, parse_pending, safe_sync
 from lodestar.jobs.prices import refresh_prices
@@ -207,6 +208,18 @@ def create_app(
 
             def send_digest(text: str) -> None:
                 client.send_message(user_id, text)
+
+            # Event alerts (#173): no model needed, so at startup, then hourly; each once.
+            scheduler.add_job(
+                lambda: run_alerts(
+                    app.state.config, app.state.engine, datetime.now(UTC), send_digest
+                ),
+                "interval",
+                hours=1,
+                next_run_time=datetime.now(UTC),
+                max_instances=1,
+                id="alerts",
+            )
 
         # The monthly digest (#172): built once a month at startup or the first hourly run after
         # the 1st, sent once; with Telegram off it is only kept for Piano.
