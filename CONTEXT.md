@@ -138,6 +138,9 @@ The result of evaluating a rule now: ok, warning or breach, with the numbers beh
 **Safety valve** (_Valvola_):
 The rule that halves next month's contributions when the liquidity account falls below its threshold.
 
+**Surplus** (_Eccedenza_):
+At a quarter end, what the liquidity account holds above the amount to keep, when it is over the rule's threshold; it moves to the destination bucket valid on that date.
+
 **Contribution** (_Versamento_):
 The planned monthly transfer from the liquidity account into a bucket.
 
