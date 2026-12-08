@@ -75,3 +75,19 @@ def test_the_instrument_policy_is_served_read_only(client: TestClient) -> None:
     assert buckets["P3"]["fallback"] == "XEON"
     assert buckets["P4"]["under_review"] == ["EIMI"]
     assert "CCT" in policy["never_buy"]
+
+
+def test_the_trajectory_compares_p3_with_the_plans_line(client: TestClient) -> None:
+    transfer(client, "2026-06-02")  # 650 into Broker Orsa, the P3 account
+    response = client.get("/api/plan/trajectory")
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert (body["bucket"], body["warning_below"]) == ("P3", "2000.00")
+    points = {p["date"]: p for p in body["points"]}
+    assert body["points"][0]["date"] == "2026-06-30"  # the first ledger month
+    june = points["2026-06-30"]
+    assert (june["value"], june["projected"], june["floor"]) == ("650.00", "1000.00", "-1000.00")
+    today = points["2026-11-20"]  # today, in place of November's end
+    assert today["value"] == "650.00" and today["projected"] is not None
+    last = body["points"][-1]
+    assert (last["date"], last["value"], last["projected"]) == ("2030-12-31", None, "20500.00")
