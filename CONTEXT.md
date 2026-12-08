@@ -126,6 +126,10 @@ The agent on Piano that answers questions about the plan (“Cosa devo fare ques
 The plan's five numbers, the rules not ok and what is due this month, computed in code and sent on Telegram once a month, on the 1st or the first start after it; the plan agent adds a short explanation when the model answers. The numbers that a month decides (contributions made, discretionary spending against the cap) are about the month just closed; the rest are as of the day it is built. The latest one is shown on Piano.
 _Avoid_: report, newsletter
 
+**Event alert** (_Avviso_):
+A short Telegram message, written by code, when something in the plan needs action: one of eight kinds (safety valve, contributions, quarterly P3 order, coupon received, maturity, P4 review, planned expense, rule breach), each switchable in `settings.yaml → alerts`, each event sent once. Nothing else is pushed, and nothing reacts to prices.
+_Avoid_: notification (for this one thing), push
+
 **Bucket** (_Pilastro_):
 A container of money with one purpose, horizon and risk level (e.g. liquidity, emergency fund, house, long term). Has a target amount and a monthly contribution.
 _Avoid_: pillar (in code), pot, envelope
