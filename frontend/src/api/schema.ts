@@ -817,6 +817,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/plan/digest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Latest Digest
+         * @description The latest monthly digest (#172), as Piano shows it; null before the first one.
+         */
+        get: operations["latest_digest_api_plan_digest_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/plan/ask": {
         parameters: {
             query?: never;
@@ -1344,6 +1364,20 @@ export interface components {
              * @default false
              */
             model_down: boolean;
+        };
+        /** DigestOut */
+        DigestOut: {
+            /** Month */
+            month: string;
+            /** Text */
+            text: string;
+            /**
+             * Built At
+             * Format: date-time
+             */
+            built_at: string;
+            /** Sent At */
+            sent_at: string | null;
         };
         /**
          * Direction
@@ -4923,6 +4957,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TrajectoryOut"];
+                };
+            };
+        };
+    };
+    latest_digest_api_plan_digest_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DigestOut"] | null;
                 };
             };
         };

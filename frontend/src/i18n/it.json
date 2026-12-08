@@ -635,6 +635,13 @@
         "switchNow": "Meno di un anno alla casa ({{house}}): i nuovi versamenti vanno su {{subject}}"
       }
     },
+    "digest": {
+      "title": "Ultimo riepilogo mensile",
+      "error": "Impossibile leggere l'ultimo riepilogo.",
+      "none": "Il primo riepilogo arriva il 1° del mese, su Telegram e qui.",
+      "sent": "Inviato su Telegram il {{date}}",
+      "notSent": "Non inviato su Telegram (preparato il {{date}})"
+    },
     "order": {
       "title": "Prossimo ordine P3",
       "error": "Impossibile calcolare il prossimo ordine P3.",
