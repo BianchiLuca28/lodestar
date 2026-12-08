@@ -103,3 +103,20 @@ def test_no_order_outside_its_month_and_no_review_outside_january() -> None:
         coupons=[], maturities=[], planned=[],
     )  # fmt: skip
     assert due == []
+
+
+def test_this_months_transfer_and_plan_not_done_yet_are_due() -> None:
+    today = date(2026, 12, 8)
+    contributions = RuleStatus(
+        "contributions", "breach",
+        figures={"expected": D("650.00"), "paid": None, "by_day": D(2),
+                 "plan_amount": D("300.00"), "plan_by_day": D(10)},
+        notes=("transferMissing", "planDue"),
+    )  # fmt: skip
+    due = due_this_month(today, None, [], [], [], contributions=contributions)
+    assert [(d.kind, d.date, d.amount) for d in due] == [
+        ("transfer", date(2026, 12, 2), D("650.00")),
+        ("savings_plan", date(2026, 12, 10), D("300.00")),
+    ]
+    done = RuleStatus("contributions", "ok", figures={"by_day": D(2)}, notes=("transferOnTime",))
+    assert due_this_month(today, None, [], [], [], contributions=done) == []

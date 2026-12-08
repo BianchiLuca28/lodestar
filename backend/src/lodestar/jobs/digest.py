@@ -36,6 +36,7 @@ from lodestar.domain.digest import (
     last_day_of_previous_month,
 )
 from lodestar.domain.rules import RuleStatus
+from lodestar.jobs.rule_text import rule_details
 from lodestar.jobs.telegram_drafts import euro
 
 if TYPE_CHECKING:
@@ -128,6 +129,15 @@ def _five(d: Digest) -> list[str]:
     return lines
 
 
+def _attention(rule: RuleStatus, month: dt.date) -> str:
+    """A rule to look at: its title (with the month it is about), status and why, from code."""
+    title = (
+        f"Versamenti di {MONTHS[month.month - 1]}" if rule.kind == "contributions" else _title(rule)
+    )
+    details = "; ".join(rule_details(rule))
+    return f"- {title} {STATUS[rule.status]}" + (f": {details}" if details else "")
+
+
 def _due(item: Due) -> str:
     when = f"{_day(item.date)} " if item.date else ""
     match item.kind:
@@ -141,6 +151,15 @@ def _due(item: Due) -> str:
             return f"- {when}Cedola {item.name}: {amount} netti"
         case "maturity":
             return f"- {when}Scadenza {item.name}: reinvesti nello stesso paese"
+        case "transfer" | "savings_plan":
+            what, done = (
+                ("Bonifico mensile", "fatto") if item.kind == "transfer" else ("PAC", "eseguito")
+            )
+            amount = euro(item.amount) if item.amount is not None else ""
+            if item.overdue:
+                late = f"andava {done} entro il {when.strip()}, non ancora registrato"
+                return f"- {what} di {amount}: {late}"
+            return f"- {what} di {amount}: entro il {when.strip()}"
         case "p3_order":
             bond = f"{item.name} ({item.isin})" if item.name else "vedi Piano"
             nominal = euro(item.nominal) if item.nominal is not None else MISSING
@@ -154,7 +173,7 @@ def digest_text(d: Digest) -> str:
     parts = [f"📊 Riepilogo di {month_name(d.month)}", "", "I cinque numeri", *_five(d)]
     if d.attention:
         parts += ["", "Regole da guardare"]
-        parts += [f"- {_title(r)}: {STATUS[r.status]}" for r in d.attention]
+        parts += [_attention(r, d.month) for r in d.attention]
     else:
         parts += ["", "Tutte le regole sono in regola ✅"]
     parts += ["", f"Da fare a {MONTHS[d.month.month - 1]}"]
@@ -213,6 +232,7 @@ def build_from_db(config: AppConfig, engine: Engine, today: dt.date) -> Digest:
         if order_out.due is not None
         else None
     )  # fmt: skip
+    now = statuses(today)
     bonds = calendar(repo, trades, today)
     planned = [
         PlannedDue(p.name, p.amount, p.expected_date)
@@ -225,9 +245,10 @@ def build_from_db(config: AppConfig, engine: Engine, today: dt.date) -> Digest:
         [CouponDue(c.date, c.name, c.net) for c in bonds.coupons],
         [MaturityDue(m.date, m.name) for m in bonds.maturities],
         planned,
+        contributions=next((r for r in now if r.kind == "contributions"), None),
     )
     closed_day = last_day_of_previous_month(today)
-    return build_digest(today, statuses(closed_day), statuses(today), total, due)
+    return build_digest(today, statuses(closed_day), now, total, due)
 
 
 def digest_if_due(
