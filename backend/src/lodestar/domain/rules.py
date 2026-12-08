@@ -19,7 +19,7 @@ Statuses (the user's decision, 08/12/2026):
 
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Literal
 
@@ -40,6 +40,7 @@ class RuleStatus:
     subject: str | None = None  # the account or bucket checked
     period: str | None = None  # the month it is about, YYYY-MM, when not the current one
     reason: str | None = None  # why not evaluated: a key the UI translates (notCheckedYet…)
+    notes: tuple[str, ...] = ()  # what the numbers mean, as keys the UI translates (#165)
 
 
 def unknown(kind: str, reason: str, subject: str | None = None) -> RuleStatus:
@@ -144,3 +145,137 @@ def bucket_outflows(
         if start <= sale.date <= today:
             add(sale.bucket, sale.value)
     return result
+
+
+# The monthly calendar (#165): this month's contributions, the safety valve, the surplus.
+
+_RANK: dict[Status, int] = {"not_evaluated": -1, "ok": 0, "warning": 1, "breach": 2}
+
+
+def _worst(statuses: Iterable[Status]) -> Status:
+    return max(statuses, key=_RANK.__getitem__, default="ok")
+
+
+def lowest_balance(
+    account: str,
+    opening: Decimal,
+    lines: Iterable[LineInput],
+    start: date,
+    end: date,
+    from_opening: bool = True,
+) -> Decimal | None:
+    """The account's lowest end-of-day balance from `start` to `end`, starting from `opening`
+    (its balance the evening before `start`). Without `from_opening` (an account that enters
+    the ledger in this period) the opening itself does not count, and with no lines either
+    there is no balance: None."""
+    changes: dict[date, Decimal] = {}
+    for line in lines:
+        if start <= line.date <= end and account in (line.from_account, line.to_account):
+            change = (line.amount if line.to_account == account else Decimal(0)) - (
+                line.amount if line.from_account == account else Decimal(0)
+            )
+            changes[line.date] = changes.get(line.date, Decimal(0)) + change
+    balance = opening
+    low = opening if from_opening else None
+    for day in sorted(changes):
+        balance += changes[day]
+        low = balance if low is None else min(low, balance)
+    return None if low is None else quantize(low)
+
+
+def _deadline(done: Sequence[date], by_day: int, today: date, what: str) -> tuple[Status, str]:
+    """Whether something due by a day of this month was done: on time, late, due or missing."""
+    if not done:
+        return ("warning", f"{what}Due") if today.day <= by_day else ("breach", f"{what}Missing")
+    return ("warning", f"{what}Late") if min(done).day > by_day else ("ok", f"{what}OnTime")
+
+
+@dataclass(frozen=True)
+class PlanDue:
+    """The savings plan's purchase due this month."""
+
+    amount: Decimal
+    by_day: int
+    bought: Sequence[date]  # this month's purchases of its instrument
+
+
+def contributions(
+    today: date,
+    paid: Sequence[tuple[date, Decimal]],  # this month's transfers from → to
+    expected: Decimal,
+    by_day: int,
+    reduced: bool,  # the safety valve fired last month
+    plan: PlanDue | None,
+) -> RuleStatus:
+    notes = ["transferReduced"] if reduced else []
+    status, note = _deadline([d for d, _ in paid], by_day, today, "transfer")
+    statuses = [status]
+    total = quantize(sum((a for _, a in paid), Decimal(0))) if paid else None
+    if status != "ok" or total is None or total >= expected:
+        notes.append(note)
+    if total is not None and total < expected:
+        notes.append("transferShort")
+        statuses.append("warning")
+    figures: dict[str, Decimal | None] = {
+        "expected": quantize(expected), "paid": total, "by_day": Decimal(by_day)
+    }  # fmt: skip
+    if plan is not None:
+        plan_status, plan_note = _deadline(plan.bought, plan.by_day, today, "plan")
+        statuses.append(plan_status)
+        notes.append(plan_note)
+        figures |= {"plan_amount": quantize(plan.amount), "plan_by_day": Decimal(plan.by_day)}
+    return RuleStatus("contributions", _worst(statuses), figures=figures, notes=tuple(notes))
+
+
+def safety_valve(
+    account: str,
+    lowest: Decimal | None,  # None: the account has no balance yet
+    below: Decimal,
+    reduced: Mapping[str, Decimal],
+    fired_last_month: bool,
+) -> RuleStatus:
+    """Below the floor this month: next month's transfer is reduced (warning). In the reduced
+    month itself the card says so; the month after, back to normal."""
+    if lowest is None:
+        return unknown("safety_valve", "noBalanceYet", account)
+    fired = lowest < below
+    figures: dict[str, Decimal | None] = {"lowest": quantize(lowest), "below": quantize(below)}
+    notes: tuple[str, ...] = ()
+    if fired or fired_last_month:
+        figures |= {f"reduced:{b}": quantize(v) for b, v in reduced.items()}
+        notes = ("valveNextMonth",) if fired else ("valveThisMonth",)
+    return RuleStatus("safety_valve", "warning" if fired else "ok", figures=figures,
+                      subject=account, notes=notes)  # fmt: skip
+
+
+QUARTER_ENDS = (3, 6, 9, 12)
+
+
+def quarter_end(day: date) -> date:
+    """The last day of the quarter `day` is in."""
+    month = next(m for m in QUARTER_ENDS if m >= day.month)
+    return (date(day.year + 1, 1, 1) if month == 12 else date(day.year, month + 1, 1)) - timedelta(
+        days=1
+    )
+
+
+def surplus(
+    today: date,
+    balance: Decimal,  # on the last quarter end, or today while the quarter is open
+    end: date,  # that quarter end, or the next one
+    above: Decimal,
+    keep: Decimal,
+    destination: str | None,
+) -> RuleStatus:
+    """In the month after a quarter end, a balance above `above` that day leaves
+    `balance − keep` to move to the destination (warning). Otherwise what it would be today."""
+    over = quantize(balance - keep) if balance > above else Decimal("0.00")
+    figures: dict[str, Decimal | None] = {
+        "balance": quantize(balance), "above": quantize(above), "keep": quantize(keep),
+        "surplus": over,
+    }  # fmt: skip
+    closed = end < today
+    status: Status = "warning" if closed and over else "ok"
+    note = "quarterOpen" if not closed else "surplusToMove" if over else "noSurplus"
+    return RuleStatus("surplus", status, figures=figures, subject=destination,
+                      period=f"{end:%Y-%m}", notes=(note,))  # fmt: skip
