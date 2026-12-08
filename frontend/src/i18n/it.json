@@ -677,6 +677,36 @@
       "underReview": "In valutazione: {{list}}",
       "fallback": "Sotto un anno alla casa: {{instrument}}",
       "neverBuy": "Mai comprare"
+    },
+    "planned": {
+      "title": "Spese pianificate",
+      "error": "Impossibile caricare le spese pianificate.",
+      "empty": "Nessuna spesa pianificata.",
+      "add": "Nuova spesa",
+      "newTitle": "Nuova spesa pianificata",
+      "editTitle": "Modifica spesa pianificata",
+      "name": "Nome",
+      "amount": "Importo",
+      "date": "Data prevista",
+      "status": "Stato",
+      "note": "Nota",
+      "actions": "Azioni",
+      "dateHint": "Vuota: da definire",
+      "undated": "da definire",
+      "dueSoon": "entro 60 giorni",
+      "overdue": "in ritardo",
+      "statusLabel": {
+        "planned": "Pianificata",
+        "done": "Fatta",
+        "cancelled": "Annullata"
+      },
+      "edit": "Modifica",
+      "markDone": "Fatta",
+      "markCancelled": "Annulla",
+      "reopen": "Ripianifica",
+      "save": "Salva",
+      "cancelForm": "Chiudi",
+      "genericError": "Salvataggio non riuscito."
     }
   }
 }
