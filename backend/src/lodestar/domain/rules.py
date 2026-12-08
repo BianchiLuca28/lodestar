@@ -41,6 +41,7 @@ class RuleStatus:
     period: str | None = None  # the month it is about, YYYY-MM, when not the current one
     reason: str | None = None  # why not evaluated: a key the UI translates (notCheckedYet…)
     notes: tuple[str, ...] = ()  # what the numbers mean, as keys the UI translates (#165)
+    dates: dict[str, date] = field(default_factory=dict)  # the days behind it (#166)
 
 
 def unknown(kind: str, reason: str, subject: str | None = None) -> RuleStatus:
