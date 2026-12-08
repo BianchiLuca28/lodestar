@@ -148,7 +148,9 @@
     "formatNameTaken": "A format with this name already exists.",
     "formatHeaderTaken": "A format with these columns already exists.",
     "tooLarge": "The file is too large.",
-    "timeout": "The answer took too long: try again."
+    "timeout": "The answer took too long: try again.",
+    "invalidRule": "Invalid value for this rule.",
+    "rulesShape": "The rules don't match rules.yaml: reload the page."
   },
   "inbox": {
     "loading": "Loading…",
@@ -718,6 +720,51 @@
       "floor": "Warning floor",
       "date": "Date",
       "atCost": "Some positions had no price yet: valued at purchase cost."
+    },
+    "rulesForm": {
+      "open": "Edit rules",
+      "title": "Edit rules",
+      "save": "Save rules",
+      "cancel": "Cancel",
+      "loadError": "Could not load rules.yaml.",
+      "genericError": "Saving failed.",
+      "invalidNumber": "A whole number is needed.",
+      "invalidPoint": "Each point needs a date and an amount.",
+      "point": "Point {{n}}",
+      "pointValue": "Value",
+      "addPoint": "Add point",
+      "removePoint": "Remove",
+      "field": {
+        "limit": "Monthly cap",
+        "account": "Account",
+        "min": "Minimum",
+        "max": "Maximum",
+        "below": "Below",
+        "reduced_transfer": "Reduced transfers",
+        "above": "Above",
+        "keep": "Keep",
+        "transfer.from": "Transfer from",
+        "transfer.to": "Transfer to",
+        "transfer.amount": "Transfer amount",
+        "transfer.by_day": "By day",
+        "savings_plan.instrument": "Savings plan on",
+        "savings_plan.amount": "Savings plan amount",
+        "savings_plan.by_day": "Savings plan by day",
+        "savings_plan.start": "Savings plan from",
+        "bucket": "Bucket",
+        "months": "Order months",
+        "cash_from.date": "Cash from",
+        "cash_from.amount": "Starting cash",
+        "within_days": "Within days",
+        "switch_to": "Switch to",
+        "months_before_house_date": "Months before the house",
+        "warning_below": "Warn below",
+        "points": "Trajectory points",
+        "months_of_spending": "Months of spending",
+        "average_over_months": "Average over months",
+        "buckets": "Buckets"
+      },
+      "pointDate": "Date"
     }
   }
 }

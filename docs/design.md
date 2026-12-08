@@ -318,7 +318,7 @@ A rule that lacks its data (no income last month, no complete month of spending,
 
 The expected house date lives in `buckets.yaml` (P3 horizon) and is reviewed every January; the P3 rules read it from there.
 
-The Regole form on the Piano page edits these values; the YAML stays hand-editable and validated by a Pydantic schema.
+The Regole form on the Piano page edits these values (#169, ADR 0030); the YAML stays hand-editable and validated by a Pydantic schema. “Modifica regole”, Piano's primary action, opens one group per rule with its Italian title and plan section. Thresholds are editable: money in Italian format, days and months as whole numbers, the savings rate as a percentage, the order months as checkboxes, trajectory points as rows of date and value that can be added and removed. Accounts, buckets and instruments are shown but changed only in the file; `kind` and `plan_section` never change. “Salva regole” sends every rule in one `PUT /api/rules`, checked with the same models and cross-checks as at startup; an error names the rule and field (`rules.3.transfer.amount`) and the form shows it there. A valid save rewrites `config/rules.yaml` in place with ruamel.yaml, so comments, key order and inline style survive, keeps the previous file as `rules.yaml.bak`, and takes effect at once without a restart.
 
 ### 6.3 Plan agent (v0.5)
 
@@ -440,7 +440,7 @@ A ReAct agent (ADR 0021, guidelines in §6.4) with read-only tools: `get_rule_st
         accounts.yaml          # accounts, types, default account, bucket mapping
         categories.yaml        # categories, subcategories, discretionary flag, stats flag
         buckets.yaml           # your 4 pillars: purpose, risk, target, contribution, horizon
-        rules.yaml             # rule thresholds (also edited via the Regole form)
+        rules.yaml             # rule thresholds (also edited via the Regole form; previous copy in rules.yaml.bak)
         instrument_policy.yaml # allowed instruments, blacklist, maturity window, preferences
         plan.md                # the financial plan the agent reads
       knowledge/               # git-ignored: Coletti PDFs or any user material
@@ -478,7 +478,7 @@ A ReAct agent (ADR 0021, guidelines in §6.4) with read-only tools: `get_rule_st
 | Backups          | SQLite backup API; local folder (plain copies)                                                                                                           |
 | Quality          | pytest, Ruff, mypy (strict on `domain/`), Vitest + ESLint for the frontend, pre-commit                                                                   |
 | CI               | GitHub Actions: lint, type-check, tests, fast eval subset with a mocked LLM                                                                              |
-| Runtime          | Docker Desktop + WSL2 on Windows; `docker compose up`, `restart: unless-stopped`; Ollama reached at `host.docker.internal:11434`; UI on `localhost` only |
+| Runtime          | Docker Desktop + WSL2 on Windows; `docker compose up`, `restart: unless-stopped`; Ollama reached at `host.docker.internal:11434`; `config/` mounted read-write so the Regole form can save `rules.yaml` (ADR 0030); UI on `localhost` only |
 
 ## 11. Roadmap
 
@@ -623,6 +623,7 @@ Each phase becomes a GitHub milestone; each item below becomes an issue.
 | 0027 | Receipts are read in two steps: GLM-OCR transcribes the photo, the parse model picks merchant, date, total and payment, code checks them | One VLM filling the fields; Ovis (not in Ollama) | Strong OCR, the parse model's validated extraction reused; provisional until the user's own photos are measured |
 | 0028 | Document reading also copies what the document was for (`purpose`) into the parser's message; the OCR text is kept and shown in the Inbox | The whole OCR text to the parser; one step from OCR text to lines; item lists only | The category comes from what was bought, not only the shop's name; the parser keeps short messages; works for invoices and bills too |
 | 0029 | Invoices and bills are read from photos and PDFs (a digital PDF's own text, a scan's pages through the OCR model); the total is the amount to pay; a bill is dated on its due date, even ahead; the issuer is never the customer | The issue date; no future dates; always OCR a PDF | A direct debit matches the bill already recorded; exact text where the PDF has it |
+| 0030 | The Regole form writes `rules.yaml` back in place (ruamel.yaml round trip, `.bak` kept); `config/` is mounted read-write | Rule overrides in the database; mounting only `rules.yaml` writable; re-dumping with PyYAML | One source of truth the user can still edit by hand; comments survive |
 
 ## 14. Risks and open points
 

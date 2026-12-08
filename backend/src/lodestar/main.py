@@ -3,6 +3,7 @@
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from apscheduler.schedulers.background import BackgroundScheduler
@@ -72,6 +73,7 @@ def create_app(
     price_providers: Mapping[str, PriceProvider] | None = None,
     chat: BaseChatModel | None = None,
     vision: BaseChatModel | None = None,
+    config_dir: Path | None = None,  # where rules.yaml is written back (#169)
 ) -> FastAPI:
     # An invalid config raises ConfigError here, so the app never starts half-configured.
     app_config = app_config or load_config(Settings.config_dir())
@@ -206,6 +208,7 @@ def create_app(
 
     app = FastAPI(title="Lodestar", lifespan=lifespan)
     app.state.config = app_config
+    app.state.config_dir = config_dir or Settings.config_dir()
     app.state.settings = settings
     app.state.db_path = db
     app.state.examples = examples

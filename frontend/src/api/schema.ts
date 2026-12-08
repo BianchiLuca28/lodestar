@@ -731,6 +731,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Rules
+         * @description rules.yaml as the app holds it, in file order.
+         */
+        get: operations["read_rules_api_rules_get"];
+        /**
+         * Write Rules File
+         * @description Check the new rules as at startup, write rules.yaml back (comments kept, the old one as
+         *     rules.yaml.bak) and use them at once. Kinds, order and plan sections can't change here.
+         */
+        put: operations["write_rules_file_api_rules_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/plan/p3-order": {
         parameters: {
             query?: never;
@@ -1077,6 +1102,19 @@ export interface components {
             /** Buckets */
             buckets: components["schemas"]["lodestar__api__buckets__BucketOut"][];
         };
+        /**
+         * CashAnchor
+         * @description The bucket's cash the user read on the broker at the end of `date` (#166).
+         */
+        CashAnchor: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Amount */
+            amount: string;
+        };
         /** CategoriesOut */
         CategoriesOut: {
             /**
@@ -1172,6 +1210,18 @@ export interface components {
             /** Trade Category */
             trade_category: string;
         };
+        /** Contributions */
+        Contributions: {
+            /** Plan Section */
+            plan_section: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "contributions";
+            transfer: components["schemas"]["Transfer"];
+            savings_plan?: components["schemas"]["SavingsPlan"] | null;
+        };
         /** CouponOut */
         CouponOut: {
             /**
@@ -1249,6 +1299,29 @@ export interface components {
          * @enum {string}
          */
         Direction: "expense" | "income" | "transfer";
+        /** DiscretionaryCap */
+        DiscretionaryCap: {
+            /** Plan Section */
+            plan_section: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "discretionary_cap";
+            /** Limit */
+            limit: string;
+            /**
+             * Period
+             * @default month
+             * @constant
+             */
+            period: "month";
+            /**
+             * Net Of Refunds
+             * @default true
+             */
+            net_of_refunds: boolean;
+        };
         /** DraftDetail */
         DraftDetail: {
             /** Id */
@@ -1437,6 +1510,22 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** EmergencyFund */
+        EmergencyFund: {
+            /** Plan Section */
+            plan_section: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "emergency_fund";
+            /** Bucket */
+            bucket: string;
+            /** Months Of Spending */
+            months_of_spending: number;
+            /** Average Over Months */
+            average_over_months: number;
         };
         /** ErrorResponse */
         ErrorResponse: {
@@ -1710,6 +1799,20 @@ export interface components {
             /** Holdings */
             holdings: components["schemas"]["HoldingOut"][];
         };
+        /** MaturityReinvestment */
+        MaturityReinvestment: {
+            /** Plan Section */
+            plan_section: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "maturity_reinvestment";
+            /** Bucket */
+            bucket: string;
+            /** Within Days */
+            within_days: number;
+        };
         /** MonthRateOut */
         MonthRateOut: {
             /** Month */
@@ -1747,6 +1850,18 @@ export interface components {
             /** Positions */
             positions: components["schemas"]["BucketWorthOut"][];
         };
+        /** NeverTouch */
+        NeverTouch: {
+            /** Plan Section */
+            plan_section: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "never_touch";
+            /** Buckets */
+            buckets: string[];
+        };
         /** NewFormatIn */
         NewFormatIn: {
             /** Label */
@@ -1754,6 +1869,38 @@ export interface components {
             /** Header */
             header: string[];
             columns: components["schemas"]["ColumnsIO"];
+        };
+        /** P1Range */
+        P1Range: {
+            /** Plan Section */
+            plan_section: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "p1_range";
+            /** Account */
+            account: string;
+            /** Min */
+            min: string;
+            /** Max */
+            max: string;
+        };
+        /** P3Horizon */
+        P3Horizon: {
+            /** Plan Section */
+            plan_section: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "p3_horizon";
+            /** Bucket */
+            bucket: string;
+            /** Switch To */
+            switch_to: string;
+            /** Months Before House Date */
+            months_before_house_date: number;
         };
         /** P3OrderOut */
         P3OrderOut: {
@@ -1789,6 +1936,20 @@ export interface components {
             cost: string;
             /** Remainder */
             remainder: string;
+        };
+        /** P4ReviewThreshold */
+        P4ReviewThreshold: {
+            /** Plan Section */
+            plan_section: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "p4_review_threshold";
+            /** Bucket */
+            bucket: string;
+            /** Above */
+            above: string;
         };
         /** PendingImportOut */
         PendingImportOut: {
@@ -1935,6 +2096,21 @@ export interface components {
             /** Price */
             price: string | null;
         };
+        /** QuarterlyOrder */
+        QuarterlyOrder: {
+            /** Plan Section */
+            plan_section: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "quarterly_order";
+            /** Bucket */
+            bucket: string;
+            /** Months */
+            months: number[];
+            cash_from?: components["schemas"]["CashAnchor"] | null;
+        };
         /** QuoteOut */
         QuoteOut: {
             /**
@@ -1980,6 +2156,11 @@ export interface components {
             /** Notes */
             notes: string[];
         };
+        /** RulesFile */
+        RulesFile: {
+            /** Rules */
+            rules: (components["schemas"]["DiscretionaryCap"] | components["schemas"]["P1Range"] | components["schemas"]["SafetyValve"] | components["schemas"]["Surplus"] | components["schemas"]["Contributions"] | components["schemas"]["QuarterlyOrder"] | components["schemas"]["MaturityReinvestment"] | components["schemas"]["P3Horizon"] | components["schemas"]["Trajectory"] | components["schemas"]["EmergencyFund"] | components["schemas"]["NeverTouch"] | components["schemas"]["SavingsRate"] | components["schemas"]["P4ReviewThreshold"])[];
+        };
         /** RulesStatusOut */
         RulesStatusOut: {
             /**
@@ -1989,6 +2170,50 @@ export interface components {
             date: string;
             /** Rules */
             rules: components["schemas"]["RuleStatusOut"][];
+        };
+        /** SafetyValve */
+        SafetyValve: {
+            /** Plan Section */
+            plan_section: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "safety_valve";
+            /** Account */
+            account: string;
+            /** Below */
+            below: string;
+            /** Reduced Transfer */
+            reduced_transfer: {
+                [key: string]: string;
+            };
+        };
+        /** SavingsPlan */
+        SavingsPlan: {
+            /** Instrument */
+            instrument: string;
+            /** Amount */
+            amount: string;
+            /** By Day */
+            by_day: number;
+            /** Start */
+            start?: string | null;
+        };
+        /**
+         * SavingsRate
+         * @description The monthly savings rate to stay at or above (issue #116): a fraction, 0.50 is 50%.
+         */
+        SavingsRate: {
+            /** Plan Section */
+            plan_section: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "savings_rate";
+            /** Min */
+            min: string;
         };
         /** SavingsRateOut */
         SavingsRateOut: {
@@ -2013,6 +2238,39 @@ export interface components {
              * @enum {string}
              */
             status: "planned" | "done" | "cancelled";
+        };
+        /** Surplus */
+        Surplus: {
+            /** Plan Section */
+            plan_section: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "surplus";
+            /** Account */
+            account: string;
+            /** Above */
+            above: string;
+            /** Keep */
+            keep: string;
+            /**
+             * When
+             * @default quarter_end
+             * @constant
+             */
+            when: "quarter_end";
+            /** Destination */
+            destination: components["schemas"]["SurplusDestination"][];
+        };
+        /** SurplusDestination */
+        SurplusDestination: {
+            /** Bucket */
+            bucket: string;
+            /** From */
+            from?: string | null;
+            /** Until */
+            until?: string | null;
         };
         /** TargetOut */
         TargetOut: {
@@ -2123,6 +2381,29 @@ export interface components {
             /** Account */
             account: string;
         };
+        /**
+         * Trajectory
+         * @description The bucket's projected value at some dates (copied from the plan's trajectory table);
+         *     the projection between two points is a straight line (issue #101).
+         */
+        Trajectory: {
+            /** Plan Section */
+            plan_section: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "trajectory";
+            /** Bucket */
+            bucket: string;
+            /** Warning Below */
+            warning_below: string;
+            /**
+             * Points
+             * @default []
+             */
+            points: components["schemas"]["TrajectoryPoint"][];
+        };
         /** TrajectoryOut */
         TrajectoryOut: {
             /** Bucket */
@@ -2131,6 +2412,16 @@ export interface components {
             warning_below: string | null;
             /** Points */
             points: components["schemas"]["TrajectoryPointOut"][];
+        };
+        /** TrajectoryPoint */
+        TrajectoryPoint: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Value */
+            value: string;
         };
         /** TrajectoryPointOut */
         TrajectoryPointOut: {
@@ -2241,6 +2532,17 @@ export interface components {
             tag?: string | null;
             /** Exclude From Stats */
             exclude_from_stats?: boolean | null;
+        };
+        /** Transfer */
+        Transfer: {
+            /** From */
+            from: string;
+            /** To */
+            to: string;
+            /** Amount */
+            amount: string;
+            /** By Day */
+            by_day: number;
         };
         /** TripTotalOut */
         TripTotalOut: {
@@ -4455,6 +4757,61 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RulesStatusOut"];
+                };
+            };
+        };
+    };
+    read_rules_api_rules_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RulesFile"];
+                };
+            };
+        };
+    };
+    write_rules_file_api_rules_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RulesFile"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

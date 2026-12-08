@@ -148,7 +148,9 @@
     "formatNameTaken": "Esiste già un formato con questo nome.",
     "formatHeaderTaken": "Esiste già un formato con queste colonne.",
     "tooLarge": "Il file è troppo grande.",
-    "timeout": "La risposta ha richiesto troppo tempo: riprova."
+    "timeout": "La risposta ha richiesto troppo tempo: riprova.",
+    "invalidRule": "Valore non valido per questa regola.",
+    "rulesShape": "Le regole non corrispondono a rules.yaml: ricarica la pagina."
   },
   "inbox": {
     "loading": "Caricamento…",
@@ -718,6 +720,51 @@
       "floor": "Soglia di avviso",
       "date": "Data",
       "atCost": "Alcune posizioni non avevano ancora un prezzo: valutate al costo d'acquisto."
+    },
+    "rulesForm": {
+      "open": "Modifica regole",
+      "title": "Modifica regole",
+      "save": "Salva regole",
+      "cancel": "Annulla",
+      "loadError": "Impossibile caricare rules.yaml.",
+      "genericError": "Salvataggio non riuscito.",
+      "invalidNumber": "Serve un numero intero.",
+      "invalidPoint": "Ogni punto vuole una data e un importo.",
+      "point": "Punto {{n}}",
+      "pointValue": "Valore",
+      "addPoint": "Aggiungi punto",
+      "removePoint": "Rimuovi",
+      "field": {
+        "limit": "Tetto mensile",
+        "account": "Conto",
+        "min": "Minimo",
+        "max": "Massimo",
+        "below": "Sotto",
+        "reduced_transfer": "Versamenti ridotti",
+        "above": "Sopra",
+        "keep": "Da tenere",
+        "transfer.from": "Bonifico da",
+        "transfer.to": "Bonifico a",
+        "transfer.amount": "Importo bonifico",
+        "transfer.by_day": "Entro il giorno",
+        "savings_plan.instrument": "PAC su",
+        "savings_plan.amount": "Importo PAC",
+        "savings_plan.by_day": "PAC entro il giorno",
+        "savings_plan.start": "PAC dal",
+        "bucket": "Bucket",
+        "months": "Mesi dell'ordine",
+        "cash_from.date": "Liquidità dal",
+        "cash_from.amount": "Liquidità iniziale",
+        "within_days": "Entro giorni",
+        "switch_to": "Passa a",
+        "months_before_house_date": "Mesi prima della casa",
+        "warning_below": "Avviso sotto",
+        "points": "Punti della traiettoria",
+        "months_of_spending": "Mesi di spesa",
+        "average_over_months": "Media su mesi",
+        "buckets": "Bucket"
+      },
+      "pointDate": "Data"
     }
   }
 }
