@@ -1,17 +1,30 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { InstrumentPolicy } from "./InstrumentPolicy";
 import { NextP3Order } from "./NextP3Order";
 import { PlannedExpenses } from "./PlannedExpenses";
 import { RuleCards } from "./RuleCards";
+import { RulesForm } from "./RulesForm";
 import { TrajectoryChart } from "./TrajectoryChart";
 
 /** Piano: the plan's rules checked against the ledger (design §8). */
 export function PianoPage() {
   const { t } = useTranslation();
+  const [editing, setEditing] = useState(false);
   return (
     <div>
-      <h1 className="mb-4 text-2xl font-semibold">{t("nav.piano")}</h1>
+      <div className="mb-4 flex items-center justify-between">
+        <h1 className="text-2xl font-semibold">{t("nav.piano")}</h1>
+        <button
+          type="button"
+          className="rounded bg-blue-700 px-3 py-2 text-sm text-white"
+          onClick={() => setEditing(true)}
+        >
+          {t("piano.rulesForm.open")}
+        </button>
+      </div>
+      {editing && <RulesForm onClose={() => setEditing(false)} />}
       <RuleCards />
       <TrajectoryChart />
       <PlannedExpenses />
