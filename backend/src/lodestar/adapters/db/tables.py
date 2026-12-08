@@ -253,3 +253,14 @@ class TripRow(SQLModel, table=True):
     expires_at: dt.datetime  # UTC
     ended_at: dt.datetime | None = None  # UTC, set by /fine
     announced_at: dt.datetime | None = None  # UTC, when the bot said it expired (#82)
+
+
+class DigestRow(SQLModel, table=True):
+    """A monthly digest (#172): built once per month, sent once, the latest shown on Piano."""
+
+    __tablename__: ClassVar[str] = "digests"
+
+    month: str = Field(primary_key=True)  # YYYY-MM, the month it was sent in
+    text: str  # as sent on Telegram
+    built_at: dt.datetime  # UTC
+    sent_at: dt.datetime | None = None  # UTC; None: not sent (Telegram off or failed)

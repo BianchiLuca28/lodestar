@@ -33,3 +33,13 @@ export function useTrajectory() {
     queryFn: () => request<TrajectoryOut>("/api/plan/trajectory"),
   });
 }
+
+export type DigestOut = components["schemas"]["DigestOut"];
+
+/** The latest monthly digest, or null before the first one (#172). */
+export function useDigest() {
+  return useQuery({
+    queryKey: ["plan", "digest"],
+    queryFn: () => request<DigestOut | null>("/api/plan/digest"),
+  });
+}

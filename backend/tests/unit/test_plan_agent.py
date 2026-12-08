@@ -273,3 +273,14 @@ def test_an_answer_cut_off_by_the_context_window_says_so() -> None:
     )
     answer = ask(agent(model))
     assert not answer.verified and answer.problem == "context"
+
+
+def test_facts_given_with_the_question_are_shown_as_data_and_ground_the_answer() -> None:
+    model = scripted(AIMessage("Il P3 è 600,00 € sotto la traiettoria: tieni i versamenti."))
+    facts = "P3: € 2.100,00 contro € 2.700,00 previsti (€ -600,00)"
+    answer = agent(model).ask("Spiega il riepilogo.", Sources(), TODAY, ["5"], facts=facts)
+
+    assert answer.verified and answer.text.startswith("Il P3 è 600,00 €")
+    sent = str(model.seen[0][-1].content)
+    assert '<tool_result name="monthly_digest">' in sent and facts in sent
+    assert sent.startswith("Spiega il riepilogo.")

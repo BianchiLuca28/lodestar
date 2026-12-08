@@ -89,6 +89,12 @@ def _text(message: AnyMessage) -> str:
     return "".join(p.get("text", "") if isinstance(p, dict) else str(p) for p in content)
 
 
+def _with_facts(question: str, facts: str | None) -> str:
+    if not facts:
+        return question
+    return f'{question}\n\n<tool_result name="monthly_digest">\n{facts}\n</tool_result>'
+
+
 class PlanAgent:
     def __init__(
         self,
@@ -109,8 +115,13 @@ class PlanAgent:
         today: date,
         plan_sections: Sequence[str],
         progress: Callable[[str], None] = lambda name: None,
+        facts: str | None = None,
     ) -> AgentAnswer:
+        """Answer a question. `facts` are figures code already computed (the monthly digest):
+        sent with the question as a tool result, so they are data and ground the answer."""
         run = ToolRun(progress=progress, log=self.log, timeout_s=self.limits.tool_timeout_s)
+        if facts:
+            run.outputs.append(facts)
         tools = plan_tools(sources, run)
         deadline = time.monotonic() + self.limits.answer_timeout_s
         try:
@@ -218,7 +229,7 @@ class PlanAgent:
         )
         self.log({"step": "question", "question": question, "prompt": PROMPT_VERSION})
         state = graph.compile().invoke(
-            {"messages": [SystemMessage(system), HumanMessage(question)]},
+            {"messages": [SystemMessage(system), HumanMessage(_with_facts(question, facts))]},
             {"recursion_limit": 4 * self.limits.max_tool_calls + 12},
         )
         final = state.get("final")

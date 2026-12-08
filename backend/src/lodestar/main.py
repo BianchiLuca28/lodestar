@@ -55,6 +55,7 @@ from lodestar.config.models import AppConfig
 from lodestar.config.settings import Settings
 from lodestar.domain.ports import PriceProvider
 from lodestar.domain.prices import MARKET_CLOSED_AT
+from lodestar.jobs.digest import run_monthly_digest
 from lodestar.jobs.parse_inbound import Receipts, parse_pending, safe_sync
 from lodestar.jobs.prices import refresh_prices
 from lodestar.jobs.suggest_categories import CategorySuggester
@@ -149,6 +150,7 @@ def create_app(
             max_instances=1,
             id="suggestions",
         )
+        send_digest = None
         if settings.telegram_enabled:
             assert settings.telegram_bot_token and settings.telegram_user_id is not None
             client = HttpTelegramClient(settings.telegram_bot_token)
@@ -202,6 +204,27 @@ def create_app(
                 max_instances=1,
                 id="telegram",
             )
+
+            def send_digest(text: str) -> None:
+                client.send_message(user_id, text)
+
+        # The monthly digest (#172): built once a month at startup or the first hourly run after
+        # the 1st, sent once; with Telegram off it is only kept for Piano.
+        scheduler.add_job(
+            lambda: run_monthly_digest(
+                app.state.config,
+                app.state.engine,
+                app.state.plan_chat,
+                app.state.agent_log,
+                datetime.now(UTC),
+                send_digest,
+            ),
+            "interval",
+            hours=1,
+            next_run_time=datetime.now(UTC),
+            max_instances=1,
+            id="digest",
+        )
         scheduler.start()
         try:
             yield

@@ -91,3 +91,19 @@ def test_the_trajectory_compares_p3_with_the_plans_line(client: TestClient) -> N
     assert today["value"] == "650.00" and today["projected"] is not None
     last = body["points"][-1]
     assert (last["date"], last["value"], last["projected"]) == ("2030-12-31", None, "20500.00")
+
+
+def test_the_latest_digest_is_served_for_piano(client: TestClient, app: FastAPI) -> None:
+    from datetime import UTC, datetime
+
+    from lodestar.adapters.db.digests_repo import DigestRepository
+
+    assert client.get("/api/plan/digest").json() is None
+    digests = DigestRepository(app.state.engine)
+    digests.add("2027-01", "📊 Riepilogo di gennaio 2027", datetime(2027, 1, 1, 8, tzinfo=UTC))
+    digests.add("2027-02", "📊 Riepilogo di febbraio 2027", datetime(2027, 2, 3, 9, tzinfo=UTC))
+    digests.mark_sent("2027-02", datetime(2027, 2, 3, 9, 1, tzinfo=UTC))
+
+    body = client.get("/api/plan/digest").json()
+    assert body["month"] == "2027-02" and body["text"] == "📊 Riepilogo di febbraio 2027"
+    assert body["sent_at"].startswith("2027-02-03T09:01")

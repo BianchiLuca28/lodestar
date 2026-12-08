@@ -635,6 +635,13 @@
         "switchNow": "Under a year to the house ({{house}}): new money goes to {{subject}}"
       }
     },
+    "digest": {
+      "title": "Latest monthly digest",
+      "error": "Could not read the latest digest.",
+      "none": "The first digest arrives on the 1st of the month, on Telegram and here.",
+      "sent": "Sent on Telegram on {{date}}",
+      "notSent": "Not sent on Telegram (prepared on {{date}})"
+    },
     "order": {
       "title": "Next P3 order",
       "error": "Could not compute the next P3 order.",
