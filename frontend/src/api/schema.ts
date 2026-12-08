@@ -711,6 +711,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rules/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rules Status
+         * @description Every rule of rules.yaml checked today.
+         */
+        get: operations["rules_status_api_rules_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1692,6 +1712,38 @@ export interface components {
         RenameIn: {
             /** Label */
             label: string;
+        };
+        /** RuleStatusOut */
+        RuleStatusOut: {
+            /** Kind */
+            kind: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "warning" | "breach" | "not_evaluated";
+            /** Plan Section */
+            plan_section: string[];
+            /** Figures */
+            figures: {
+                [key: string]: string | null;
+            };
+            /** Subject */
+            subject: string | null;
+            /** Period */
+            period: string | null;
+            /** Reason */
+            reason: string | null;
+        };
+        /** RulesStatusOut */
+        RulesStatusOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Rules */
+            rules: components["schemas"]["RuleStatusOut"][];
         };
         /** SavingsRateOut */
         SavingsRateOut: {
@@ -4106,6 +4158,26 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    rules_status_api_rules_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RulesStatusOut"];
+                };
             };
         };
     };
