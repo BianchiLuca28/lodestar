@@ -19,7 +19,9 @@ TODAY = date(2027, 2, 1)
 def _closed(transfer: str = "transferOnTime", plan: str | None = "planOnTime") -> list[RuleStatus]:
     notes = (transfer,) + ((plan,) if plan else ())
     return [
-        RuleStatus("discretionary_cap", "warning", figures={"spent": D("520.00"), "limit": D("550.00")}),
+        RuleStatus(
+            "discretionary_cap", "warning", figures={"spent": D("520.00"), "limit": D("550.00")}
+        ),
         RuleStatus("contributions", "ok", notes=notes),
     ]
 

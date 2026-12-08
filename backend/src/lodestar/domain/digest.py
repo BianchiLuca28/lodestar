@@ -6,9 +6,9 @@ closed for what a month decides (contributions made, discretionary spending agai
 at today for the rest.
 """
 
+import datetime as dt
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
-import datetime as dt
 from datetime import date, timedelta
 from decimal import Decimal
 from typing import Literal
