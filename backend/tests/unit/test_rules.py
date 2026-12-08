@@ -35,6 +35,7 @@ def facts(**change: object) -> Facts:
         "bucket_values": {"P2": D("7000.00"), "P3": D("2400.00"), "P4": D("5000.00")},
         "monthly_spending": D("1000.00"),
         "outflows": {},
+        "balance_on": lambda _account, _day: D(0),
     }
     return Facts(**(base | change))  # type: ignore[arg-type]
 

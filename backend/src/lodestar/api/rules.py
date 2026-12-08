@@ -6,8 +6,8 @@ checked yet is listed as `not_evaluated`, never hidden.
 """
 
 import datetime as dt
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, replace
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from typing import Annotated
 
@@ -21,18 +21,32 @@ from lodestar.api.overview import get_config, get_ledger, uncounted_categories
 from lodestar.api.positions import Trades
 from lodestar.config.models import (
     AppConfig,
+    Contributions,
     DiscretionaryCap,
     EmergencyFund,
     NeverTouch,
     P1Range,
     P4ReviewThreshold,
     Rule,
+    SafetyValve,
     SavingsRate,
+    Surplus,
     Trajectory,
 )
 from lodestar.domain import rules as check
+from lodestar.domain.balances import balance_of
 from lodestar.domain.buckets import Point
-from lodestar.domain.rules import RuleStatus, Sale, Status, bucket_outflows
+from lodestar.domain.ledger import LineInput
+from lodestar.domain.rules import (
+    QUARTER_ENDS,
+    PlanDue,
+    RuleStatus,
+    Sale,
+    Status,
+    bucket_outflows,
+    lowest_balance,
+    quarter_end,
+)
 from lodestar.domain.stats import month_summary, months_back
 from lodestar.domain.trades import trade_value
 
@@ -51,11 +65,78 @@ class Facts:
     bucket_values: Mapping[str, Decimal]
     monthly_spending: Decimal | None  # average, for the emergency fund
     outflows: Mapping[str, Decimal]  # money out of each bucket this month
+    balance_on: Callable[[str, dt.date], Decimal]  # an account's balance at the end of a day
+    lines: Sequence[LineInput] = ()  # the ledger since last month at least
+    buys: Mapping[str, Sequence[dt.date]] = field(default_factory=dict)  # by ticker
+
+    def lowest(self, account: str, month: dt.date) -> Decimal | None:
+        """The account's lowest end-of-day balance in a month, up to today."""
+        start = month.replace(day=1)
+        end = min(months_back(start, -1) - dt.timedelta(days=1), self.today)
+        opening = self.balance_on(account, start - dt.timedelta(days=1))
+        known = opening != 0 or any(
+            account in (line.from_account, line.to_account) and line.date < start
+            for line in self.lines
+        )  # an account not in the ledger yet has no balance to fall below
+        return lowest_balance(account, opening, self.lines, start, end, from_opening=known)
 
 
-def _one(rule: Rule, facts: Facts) -> RuleStatus:
+def _valve_fired(valve: SafetyValve | None, facts: Facts) -> bool:
+    """Whether the safety valve fired last month, so this month's transfer is reduced."""
+    if valve is None:
+        return False
+    last = months_back(facts.today.replace(day=1), 1)
+    lowest = facts.lowest(valve.account, last)
+    return lowest is not None and lowest < valve.below
+
+
+def _contributions(rule: Contributions, valve: SafetyValve | None, facts: Facts) -> RuleStatus:
+    start = facts.today.replace(day=1)
+    move = rule.transfer
+    paid = [
+        (line.date, line.amount)
+        for line in facts.lines
+        if start <= line.date <= facts.today
+        and (line.from_account, line.to_account) == (move.from_, move.to)
+    ]
+    reduced = valve is not None and _valve_fired(valve, facts)
+    expected = move.amount
+    if reduced and valve is not None:
+        expected = sum(valve.reduced_transfer.values(), Decimal(0))
+    plan = rule.savings_plan
+    due = None
+    if plan is not None and (plan.start is None or plan.start <= facts.today):
+        bought = [d for d in facts.buys.get(plan.instrument, ()) if start <= d <= facts.today]
+        due = PlanDue(plan.amount, plan.by_day, bought)
+    return check.contributions(facts.today, paid, expected, move.by_day, reduced, due)
+
+
+def _surplus(rule: Surplus, facts: Facts) -> RuleStatus:
+    last_end = facts.today.replace(day=1) - dt.timedelta(days=1)
+    end = last_end if last_end.month in QUARTER_ENDS else quarter_end(facts.today)
+    balance = facts.balance_on(rule.account, min(end, facts.today))
+    destination = next(
+        (
+            d.bucket
+            for d in rule.destination
+            if (d.from_ is None or d.from_ <= end) and (d.until is None or end <= d.until)
+        ),
+        None,
+    )
+    return check.surplus(facts.today, balance, end, rule.above, rule.keep, destination)
+
+
+def _one(rule: Rule, facts: Facts, valve: SafetyValve | None = None) -> RuleStatus:
     zero = Decimal(0)
     match rule:
+        case SafetyValve():
+            lowest = facts.lowest(rule.account, facts.today)
+            return check.safety_valve(rule.account, lowest, rule.below, rule.reduced_transfer,
+                                      _valve_fired(rule, facts))  # fmt: skip
+        case Contributions():
+            return _contributions(rule, valve, facts)
+        case Surplus():
+            return _surplus(rule, facts)
         case DiscretionaryCap():
             return check.discretionary_cap(facts.discretionary, rule.limit)
         case P1Range():
@@ -81,7 +162,8 @@ def _one(rule: Rule, facts: Facts) -> RuleStatus:
 
 def evaluate(rules: Sequence[Rule], facts: Facts) -> list[RuleStatus]:
     """Each rule's status, in the order given, with its plan section."""
-    return [replace(_one(r, facts), plan_section=tuple(r.plan_section)) for r in rules]
+    valve = next((r for r in rules if isinstance(r, SafetyValve)), None)
+    return [replace(_one(r, facts, valve), plan_section=tuple(r.plan_section)) for r in rules]
 
 
 class RuleStatusOut(BaseModel):
@@ -92,6 +174,7 @@ class RuleStatusOut(BaseModel):
     subject: str | None  # the account or bucket checked
     period: str | None  # YYYY-MM, when about another month than the current one
     reason: str | None  # why it was not evaluated
+    notes: list[str]  # what the numbers mean, as keys the UI translates
 
 
 class RulesStatusOut(BaseModel):
@@ -125,6 +208,12 @@ def rules_status(
         for t in trades.all()
         if t.side == "sell" and (spec := instruments.get(t.instrument_id)) is not None
     ]
+    buys: dict[str, list[dt.date]] = {}
+    for t in trades.all():
+        spec = instruments.get(t.instrument_id)
+        if t.side == "buy" and spec is not None:
+            for key in {spec.ticker, spec.name} - {None}:
+                buys.setdefault(str(key), []).append(t.date)
     accounts = {a.name: a.bucket for a in config.accounts}
     facts = Facts(
         today=today,
@@ -135,6 +224,9 @@ def rules_status(
         bucket_values={b.id: worth.value(b.id) for b in config.buckets},
         monthly_spending=worth.monthly_spending,
         outflows=bucket_outflows(lines, sales, accounts, today),
+        balance_on=lambda account, day: balance_of(ledger.totals(account, day)),
+        lines=lines,
+        buys=buys,
     )
     return RulesStatusOut(
         date=today,
@@ -147,6 +239,7 @@ def rules_status(
                 subject=s.subject,
                 period=s.period,
                 reason=s.reason,
+                notes=list(s.notes),
             )
             for s in evaluate(config.rules, facts)
         ],
