@@ -5,7 +5,7 @@ FRONTEND := frontend
 CONFIG ?= config
 DATA ?= data
 
-.PHONY: help dev test test-backend test-frontend lint lint-backend lint-frontend gen-api fake-ledger bank-samples inspect-xlsx eval eval-receipts receipt-samples eval-gen-private migrate import demo dev-demo backup restore
+.PHONY: help dev test test-backend test-frontend lint lint-backend lint-frontend gen-api fake-ledger bank-samples inspect-xlsx eval eval-receipts receipt-samples eval-gen-private migrate import import-planned demo dev-demo backup restore
 
 help: ## List every target
 	@uv run --no-project python -c "import re; [print(f'  {m[1]:<14} {m[2]}') for m in re.finditer(r'^([a-z-]+):.*?## (.*)$$', open('Makefile', encoding='utf-8').read(), re.M)]"
@@ -59,10 +59,13 @@ migrate: ## Apply database migrations to data/lodestar.db (also runs at startup)
 import: ## One-time import: make import FILE=path.csv [ARGS=--dry-run] [CONFIG=config DATA=data]
 	cd $(BACKEND) && uv run python -m lodestar.jobs.initial_import "$(abspath $(FILE))" --config "$(abspath $(CONFIG))" --data "$(abspath $(DATA))" $(ARGS)
 
+import-planned: ## One-time load of planned expenses: make import-planned FILE=path.csv [DATA=data]
+	cd $(BACKEND) && uv run python -m lodestar.jobs.planned_import "$(abspath $(FILE))" --data "$(abspath $(DATA))"
 
-demo: ## Rebuild data-demo/ from the fake persona (config.example + ledger.csv)
+demo: ## Rebuild data-demo/ from the fake persona (config.example + ledger.csv + planned_expenses.csv)
 	rm -rf data-demo
 	$(MAKE) import FILE=config.example/ledger.csv CONFIG=config.example DATA=data-demo
+	$(MAKE) import-planned FILE=config.example/planned_expenses.csv DATA=data-demo
 
 dev-demo: ## Run the stack on the fake persona (run `make demo` first); UI on http://127.0.0.1:8080
 	LODESTAR_CONFIG=./config.example LODESTAR_DATA=./data-demo docker compose up --build
