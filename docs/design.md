@@ -305,8 +305,11 @@ Statuses (decided 08/12/2026, #164), computed in `backend/domain/rules.py` and s
 | Never touch P2/P4   | no outflow this month    | any outflow (account lines or sales) this month | —        |
 | P4 review threshold | below                    | above: time to decide                  | —                 |
 | P3 trajectory       | within the margin        | more than `warning_below` under the projection | —         |
+| Contributions       | transfer and savings-plan purchase found by their day | still due; made late; transfer smaller than expected | not found after their day |
+| Safety valve        | stayed above the floor (in the reduced month it says so) | fell below the floor this month: next month's reduced transfer per bucket | — |
+| Surplus             | quarter open (shows what it would be today); nothing above the threshold at quarter end | the month after a quarter end, `balance − keep` to move to the destination valid that day | — |
 
-A rule that lacks its data (no income last month, no complete month of spending, no trajectory point for today) or whose kind is not checked yet is `not_evaluated` with a reason code; it is listed, never hidden. The P4 card shows only the threshold, never P4's value. The Piano page shows one card per rule with a traffic light, the numbers and “Piano §…”.
+A rule that lacks its data (no income last month, no complete month of spending, no trajectory point for today) or whose kind is not checked yet is `not_evaluated` with a reason code; it is listed, never hidden. The P4 card shows only the threshold, never P4's value. The Piano page shows one card per rule with a traffic light, the numbers and “Piano §…”. The calendar rules (#165) read the month in Europe/Rome: the transfer is a ledger line `from` → `to` this month, and after the valve fired the amount expected is the sum of `reduced_transfer`; the savings plan is a buy of `instrument` (ticker or name) from its `start`. The valve looks at the lowest end-of-day balance this month; an account with no lines yet has none. The surplus does not try to detect the move (the monthly transfer would look like one): it warns for the month after the quarter end only.
 
 The expected house date lives in `buckets.yaml` (P3 horizon) and is reviewed every January; the P3 rules read it from there.
 

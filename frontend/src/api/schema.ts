@@ -1734,6 +1734,8 @@ export interface components {
             period: string | null;
             /** Reason */
             reason: string | null;
+            /** Notes */
+            notes: string[];
         };
         /** RulesStatusOut */
         RulesStatusOut: {

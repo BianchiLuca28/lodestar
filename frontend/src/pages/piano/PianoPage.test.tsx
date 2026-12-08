@@ -17,6 +17,7 @@ const rule = (
   subject: null,
   period: null,
   reason: null,
+  notes: [],
   ...extra,
 });
 
@@ -91,4 +92,75 @@ it("shows each rule as a traffic light with the numbers behind it and its plan s
 
   expect(within(later).getByText("Non verificata")).toBeInTheDocument();
   expect(nbsp(later.textContent)).toContain("Verifica in arrivo");
+});
+
+it("explains the monthly calendar: transfer, savings plan, safety valve and surplus", async () => {
+  mockApi({
+    "/api/rules/status": {
+      date: "2026-11-20",
+      rules: [
+        rule(
+          "contributions",
+          "breach",
+          {
+            expected: "650.00",
+            paid: "650.00",
+            by_day: "3",
+            plan_amount: "300.00",
+            plan_by_day: "6",
+          },
+          { notes: ["transferOnTime", "planMissing"], plan_section: ["3"] },
+        ),
+        rule(
+          "safety_valve",
+          "warning",
+          {
+            lowest: "1150.00",
+            below: "1200.00",
+            "reduced:P3": "175.00",
+            "reduced:P4": "150.00",
+          },
+          { subject: "Banca Aurora", notes: ["valveNextMonth"] },
+        ),
+        rule(
+          "surplus",
+          "warning",
+          {
+            balance: "3000.00",
+            above: "2800.00",
+            keep: "2400.00",
+            surplus: "600.00",
+          },
+          { subject: "P3", period: "2026-12", notes: ["surplusToMove"] },
+        ),
+      ],
+    },
+  });
+  renderPage(<PianoPage />, "/piano");
+
+  const pay = await screen.findByRole("article", {
+    name: "Versamenti del mese",
+  });
+  expect(nbsp(pay.textContent)).toContain(
+    "Bonifico di 650,00 € fatto entro il giorno 3",
+  );
+  expect(nbsp(pay.textContent)).toContain(
+    "PAC di 300,00 € non trovato: andava eseguito entro il giorno 6",
+  );
+  expect(within(pay).getByText("Fuori regola")).toBeInTheDocument();
+
+  const valve = screen.getByRole("article", { name: "Valvola di sicurezza" });
+  expect(nbsp(valve.textContent)).toContain(
+    "Saldo più basso del mese su Banca Aurora: 1.150,00 € · soglia 1.200,00 €",
+  );
+  expect(nbsp(valve.textContent)).toContain(
+    "Il mese prossimo versamenti ridotti: P3 175,00 €, P4 150,00 €",
+  );
+
+  const surplus = screen.getByRole("article", {
+    name: "Eccedenza di fine trimestre",
+  });
+  expect(nbsp(surplus.textContent)).toContain(
+    "A fine dicembre 2026 il saldo era 3.000,00 €: sposta 600,00 € su P3 (tieni 2.400,00 €)",
+  );
 });

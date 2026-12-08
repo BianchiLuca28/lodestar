@@ -72,3 +72,25 @@ def test_the_rules_read_the_ledger(client: TestClient) -> None:
     assert rules["emergency_fund"]["status"] == "breach"  # P2 below 6 months of spending
     assert rules["p4_review_threshold"]["figures"] == {"above": "8000.00"}  # never P4's value
     assert rules["trajectory"]["status"] == "warning"  # P3 empty, far under the projection
+
+
+def test_the_monthly_calendar_reads_the_ledger(client: TestClient) -> None:
+    line(client, from_account=None, to_account="Banca Aurora", amount="2000.00",
+         category="💰 Stipendio", subcategory="Mensilità", date="2026-10-01")  # fmt: skip
+    line(client, date="2026-11-02", amount="650.00", to_account="Broker Orsa",
+         category="📊 Investimenti", subcategory="ETF")  # the transfer, on time  # fmt: skip
+    line(client, date="2026-11-10", amount="200.00", category="🥦 Spesa",
+         subcategory=None)  # 2000 − 650 − 200 = 1150, under the 1200 floor  # fmt: skip
+
+    rules = by_kind(client)
+    pay = rules["contributions"]  # no VWCE purchase this month, past its day 6
+    assert (pay["status"], pay["notes"]) == ("breach", ["transferOnTime", "planMissing"])
+    assert pay["figures"]["paid"] == "650.00"
+    valve = rules["safety_valve"]
+    assert (valve["status"], valve["notes"]) == ("warning", ["valveNextMonth"])
+    assert valve["figures"]["lowest"] == "1150.00"
+    assert valve["figures"]["reduced:P3"] == "175.00"
+    surplus = rules["surplus"]  # the quarter ends on 31/12
+    assert (surplus["status"], surplus["notes"], surplus["period"]) == ("ok", ["quarterOpen"],
+                                                                        "2026-12")  # fmt: skip
+    assert surplus["subject"] == "P3"

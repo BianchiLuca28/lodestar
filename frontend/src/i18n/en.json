@@ -586,7 +586,8 @@
         "notCheckedYet": "Check coming soon",
         "noIncomeLastMonth": "No income last month",
         "noSpendingYet": "Needs at least one full month of spending",
-        "noTrajectoryPoint": "No trajectory point for today"
+        "noTrajectoryPoint": "No trajectory point for today",
+        "noBalanceYet": "The account has no lines yet"
       },
       "cap": "Spent this month: {{spent}} of {{limit}}",
       "balance": "{{account}}: {{amount}}",
@@ -598,7 +599,25 @@
       "p4Below": "Below the {{amount}} threshold",
       "p4Above": "{{amount}} threshold crossed: time to decide (see the plan)",
       "trajectory": "{{bucket}}: {{value}} · expected today {{projected}}",
-      "margin": "Margin before the warning: {{amount}}"
+      "margin": "Margin before the warning: {{amount}}",
+      "lowest": "Lowest balance this month on {{account}}: {{lowest}} · floor {{below}}",
+      "note": {
+        "transferReduced": "Reduced contribution this month (safety valve): {{expected}}",
+        "transferOnTime": "Transfer of {{paid}} made by day {{by_day}}",
+        "transferLate": "Transfer of {{paid}} made after day {{by_day}}",
+        "transferShort": "Transfer of {{paid}}, less than the {{expected}} expected",
+        "transferDue": "Transfer of {{expected}} due by day {{by_day}}",
+        "transferMissing": "Transfer of {{expected}} not found: it was due by day {{by_day}}",
+        "planOnTime": "Savings plan of {{plan_amount}} executed by day {{plan_by_day}}",
+        "planLate": "Savings plan of {{plan_amount}} executed after day {{plan_by_day}}",
+        "planDue": "Savings plan of {{plan_amount}} due by day {{plan_by_day}}",
+        "planMissing": "Savings plan of {{plan_amount}} not found: it was due by day {{plan_by_day}}",
+        "valveNextMonth": "Next month reduced contributions: {{reduced}}",
+        "valveThisMonth": "This month reduced contributions: {{reduced}}",
+        "quarterOpen": "Quarter ends: {{month}}. With today's balance ({{balance}}, threshold {{above}}) the surplus would be {{surplus}}",
+        "surplusToMove": "At the end of {{month}} the balance was {{balance}}: move {{surplus}} to {{subject}} (keep {{keep}})",
+        "noSurplus": "At the end of {{month}} the balance was {{balance}}, within the {{above}} threshold: nothing to move"
+      }
     }
   }
 }

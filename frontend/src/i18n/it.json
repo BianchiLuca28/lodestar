@@ -586,7 +586,8 @@
         "notCheckedYet": "Verifica in arrivo",
         "noIncomeLastMonth": "Nessuna entrata il mese scorso",
         "noSpendingYet": "Serve almeno un mese completo di spese",
-        "noTrajectoryPoint": "Nessun punto della traiettoria per oggi"
+        "noTrajectoryPoint": "Nessun punto della traiettoria per oggi",
+        "noBalanceYet": "Il conto non ha ancora movimenti"
       },
       "cap": "Speso questo mese: {{spent}} su {{limit}}",
       "balance": "{{account}}: {{amount}}",
@@ -598,7 +599,25 @@
       "p4Below": "Sotto la soglia di {{amount}}",
       "p4Above": "Soglia di {{amount}} superata: è il momento di decidere (vedi il piano)",
       "trajectory": "{{bucket}}: {{value}} · previsto oggi {{projected}}",
-      "margin": "Margine prima dell'avviso: {{amount}}"
+      "margin": "Margine prima dell'avviso: {{amount}}",
+      "lowest": "Saldo più basso del mese su {{account}}: {{lowest}} · soglia {{below}}",
+      "note": {
+        "transferReduced": "Versamento ridotto questo mese (valvola di sicurezza): {{expected}}",
+        "transferOnTime": "Bonifico di {{paid}} fatto entro il giorno {{by_day}}",
+        "transferLate": "Bonifico di {{paid}} fatto dopo il giorno {{by_day}}",
+        "transferShort": "Bonifico di {{paid}}, meno dei {{expected}} previsti",
+        "transferDue": "Bonifico di {{expected}} da fare entro il giorno {{by_day}}",
+        "transferMissing": "Bonifico di {{expected}} non trovato: andava fatto entro il giorno {{by_day}}",
+        "planOnTime": "PAC di {{plan_amount}} eseguito entro il giorno {{plan_by_day}}",
+        "planLate": "PAC di {{plan_amount}} eseguito dopo il giorno {{plan_by_day}}",
+        "planDue": "PAC di {{plan_amount}} da eseguire entro il giorno {{plan_by_day}}",
+        "planMissing": "PAC di {{plan_amount}} non trovato: andava eseguito entro il giorno {{plan_by_day}}",
+        "valveNextMonth": "Il mese prossimo versamenti ridotti: {{reduced}}",
+        "valveThisMonth": "Questo mese versamenti ridotti: {{reduced}}",
+        "quarterOpen": "Fine trimestre: {{month}}. Con il saldo di oggi ({{balance}}, soglia {{above}}) l'eccedenza sarebbe {{surplus}}",
+        "surplusToMove": "A fine {{month}} il saldo era {{balance}}: sposta {{surplus}} su {{subject}} (tieni {{keep}})",
+        "noSurplus": "A fine {{month}} il saldo era {{balance}}, entro la soglia di {{above}}: niente da spostare"
+      }
     }
   }
 }
