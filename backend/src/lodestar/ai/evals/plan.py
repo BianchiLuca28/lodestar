@@ -14,6 +14,7 @@ facts: a dry run that also proves every expected figure really comes out of a to
 the configured chat model (models.chat) answers.
 """
 
+import gc
 import json
 import re
 import tempfile
@@ -226,7 +227,9 @@ def eval_app(
     from lodestar.main import create_app
 
     config = load_config(config_dir)
-    with tempfile.TemporaryDirectory() as work:
+    # On Windows a SQLite file still held by a connection awaiting garbage collection cannot be
+    # deleted: the throwaway folder is then left for the OS to clean, never an error.
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as work:
         data = Path(work)
         fake_ledger_db(config_dir, data)
         run_import(config_dir / "planned_expenses.csv", data)
@@ -240,6 +243,7 @@ def eval_app(
         yield app, client, data / "logs" / "plan_agent.jsonl"
         client.close()
         app.state.engine.dispose()
+        gc.collect()  # close connections no one holds any more, so the folder can go
 
 
 def ask(app: FastAPI, client: TestClient, log: Path, case: PlanCase) -> Outcome:
