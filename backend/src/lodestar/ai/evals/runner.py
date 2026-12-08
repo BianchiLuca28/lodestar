@@ -1,10 +1,11 @@
 """Run the parsing eval set and save the metrics per model and prompt version.
 
-Usage: uv run python -m lodestar.ai.evals.runner [--task parse|bank] [--dataset PATH]
+Usage: uv run python -m lodestar.ai.evals.runner [--task parse|bank|plan] [--dataset PATH]
        [--results DIR] [--compare]
        [--live [--private] [--config DIR] [--model NAME] [--no-examples] [--no-hint]]
 
---task parse (default) runs the Telegram parsing set; --task bank the imported bank lines (#137).
+--task parse (default) runs the Telegram parsing set; --task bank the imported bank lines (#137);
+--task plan the plan agent on questions about the fake persona (#171).
 
 Without --live the scripted fake answers (CI); with --live the real graph calls the LLM.
 """
@@ -188,11 +189,14 @@ def main() -> None:
     parser.add_argument(
         "--no-examples", action="store_true", help="parse without few-shot retrieval"
     )
-    parser.add_argument("--task", choices=("parse", "bank"), default="parse")
+    parser.add_argument("--task", choices=("parse", "bank", "plan"), default="parse")
     parser.add_argument("--no-hint", action="store_true", help="bank: hide the bank's own category")
     args = parser.parse_args()
     if args.task == "bank":
         run_bank_task(args)
+        return
+    if args.task == "plan":
+        run_plan_task(args)
         return
     dataset, results, config = paths(args.private)
     dataset, results, config = (
@@ -240,6 +244,24 @@ def run_bank_task(args: argparse.Namespace) -> None:
         path, table = bank.run_bank(
             cases, predictor, args.results or bank.DEFAULT_RESULTS, date.today(), args.compare
         )
+    print(table)
+    print(f"\nSaved {path}")
+
+
+def run_plan_task(args: argparse.Namespace) -> None:
+    from lodestar.ai.evals import plan
+
+    if args.private:
+        raise SystemExit("--task plan has no private set: the fake persona's questions only")
+    cases = plan.load_plan_cases(args.dataset or plan.DEFAULT_DATASET)
+    config = args.config or plan.DEFAULT_CONFIG
+    results = args.results or plan.DEFAULT_RESULTS
+    if args.live:
+        chat, name = plan.live_chat(config, args.model)
+        path, table = plan.run_plan(cases, chat, name, results, date.today(), args.compare,
+                                    config_dir=config)  # fmt: skip
+    else:
+        path, table = plan.run_scripted(cases, results, date.today(), args.compare)
     print(table)
     print(f"\nSaved {path}")
 

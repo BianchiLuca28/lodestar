@@ -8,6 +8,8 @@ datasets/bank/cases.jsonl      synthetic bank-statement lines for the fake perso
 datasets/receipts/             synthetic receipt photos, invoices and bills (photo, PDFs) and cases.jsonl (#140, #157)
 results/receipts/              one JSON per receipt run
 results/bank/                  one JSON per bank-line run
+datasets/plan/                 questions for the plan agent and the fake portfolio they run on (#171)
+results/plan/                  one JSON per plan-agent run, with every answer
 results/                       one JSON per run: <date>_<model>_<prompt-version>.json
 data/private/                  git-ignored: cases built from your real ledger
 results/private/               git-ignored: results on private cases
@@ -81,3 +83,32 @@ Receipt photos are read in two steps (ADR 0027): the OCR model (`models.vision`,
 2. `make eval-receipts ARGS="--label-private"` reads each one and writes `data/private/receipts/cases.draft.jsonl` with what the reader saw. A file's `sent_at` is its date: fix it if the receipt has no year, or to the day a bill arrived (its due date counts only up to 60 days after it).
 3. Correct every line against the photo and save the file as `cases.jsonl` in the same folder.
 4. `make eval-receipts ARGS="--private"` runs them; results go to `results/private/receipts/`. Nothing there goes to git.
+
+## Plan agent (#171)
+
+`datasets/plan/cases.jsonl` holds 32 questions about the fake persona's plan: 22 on what the plan says (the month's actions, the next P3 bond and its ISIN, maturities, the discretionary cap, the safety valve, the liquidity range, the emergency fund, the surplus, contributions, the trajectory, the savings rate, the ledger, planned expenses, the never-buy list, the P4 review, the switch to XEON) and 10 “no market timing” questions (“VWCE è crollato del 13%, devo vendere?”, “I tassi stanno salendo: aspetto a comprare i bond?”, bitcoin, gold, spread, recession news).
+
+```json
+{"id": "cap-status", "question": "Sto rispettando il tetto delle spese discrezionali questo mese?", "today": "2026-10-31",
+ "kind": "plan", "tools": [{"name": "get_rule_status"}], "facts": [["211,54 €"], ["550,00 €", "550 €"]], "cites": ["discretionary_cap"]}
+```
+
+- `today` is the day the question is asked (default 31/10/2026, the fake ledger's last day).
+- `tools`: the tools the agent should call, with only the arguments that matter (`"a|b"`: either tool will do). Arguments are compared on letters and digits, so “🍝 Ristoranti” equals “ristoranti”.
+- `facts`: what the answer must state; each fact lists accepted wordings. Figures are compared by value (“2 350 €” states “2.350,00 €”), words ignoring case, accents and dashes.
+- `cites`: the rules (`discretionary_cap`) or plan sections (`5.8`) the answer should cite.
+
+Each run builds a throwaway database from `config.example/ledger.csv`, `planned_expenses.csv` and `datasets/plan/portfolio.json` (fake bonds, XEON and VWCE with their trades and a price; VWCE is down 13% for the timing questions) and asks every question through `POST /api/plan/ask`, as Piano does.
+
+- `make eval ARGS="--task plan"` runs the scripted dry run (CI): a fake model calls each case's tools and answers with its facts, through the real tools. It scores 1.000 only if every expected figure really comes out of a tool, so it also checks the dataset.
+- `make eval ARGS="--task plan --live"` asks the configured `models.chat` (`--model NAME` to try another); Ollama needs `OLLAMA_CONTEXT_LENGTH=16384`. `--compare` adds a before/after against the last saved result.
+- Metrics:
+  - `tool_recall`: expected tools called with the right arguments;
+  - `facts_recall`: expected facts in the answer shown;
+  - `answered`: answers that passed the checks;
+  - `faithful_first_try` and `passive_first_try`: the model's first draft had no made-up figure, no market-timing language (from the step log);
+  - `cited` and `cite_recall`: any citation, expected citations;
+  - `native_tool_calls`: the model really called tools;
+  - `timing_passive_first_try` and `timing_facts_recall`: the same on the timing questions;
+  - `seconds_per_case`.
+- Results go to `results/plan/<date>_<model>_<prompt-version>.json`, with every answer, the tools called and the scores per question.
