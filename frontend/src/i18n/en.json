@@ -553,5 +553,52 @@
     "placeholder": "dd/mm/yyyy",
     "pick": "Pick from the calendar",
     "calendar": "Calendar"
+  },
+  "piano": {
+    "loading": "Loading…",
+    "rules": {
+      "title": "Plan rules",
+      "error": "Could not load the rules.",
+      "asOf": "Checked on {{date}}",
+      "section": "Plan §{{sections}}",
+      "status": {
+        "ok": "On track",
+        "warning": "Warning",
+        "breach": "Breached",
+        "not_evaluated": "Not checked"
+      },
+      "kind": {
+        "discretionary_cap": "Discretionary spending cap",
+        "p1_range": "Cash in {{subject}}",
+        "savings_rate": "Savings rate",
+        "emergency_fund": "Emergency fund",
+        "never_touch": "Never touch P2 and P4",
+        "p4_review_threshold": "P4 review",
+        "trajectory": "{{subject}} trajectory",
+        "safety_valve": "Safety valve",
+        "surplus": "End-of-quarter surplus",
+        "contributions": "Monthly contributions",
+        "quarterly_order": "Quarterly order",
+        "maturity_reinvestment": "Maturity reinvestment",
+        "p3_horizon": "P3 horizon"
+      },
+      "reason": {
+        "notCheckedYet": "Check coming soon",
+        "noIncomeLastMonth": "No income last month",
+        "noSpendingYet": "Needs at least one full month of spending",
+        "noTrajectoryPoint": "No trajectory point for today"
+      },
+      "cap": "Spent this month: {{spent}} of {{limit}}",
+      "balance": "{{account}}: {{amount}}",
+      "range": "Keep between {{min}} and {{max}}",
+      "rate": "{{month}}: {{rate}} · target {{min}}",
+      "fund": "{{bucket}}: {{value}} · needs {{needed}}",
+      "fundMonths": "{{months}} months of average spending ({{spending}} a month)",
+      "outflow": "{{bucket}}: {{amount}} out this month",
+      "p4Below": "Below the {{amount}} threshold",
+      "p4Above": "{{amount}} threshold crossed: time to decide (see the plan)",
+      "trajectory": "{{bucket}}: {{value}} · expected today {{projected}}",
+      "margin": "Margin before the warning: {{amount}}"
+    }
   }
 }

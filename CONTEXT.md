@@ -133,7 +133,7 @@ A bucket's projected value at some dates, copied from the plan into the `traject
 A measurable check derived from the plan or set by the user, with thresholds in config (e.g. discretionary spending ≤ €700/month).
 
 **Rule status**:
-The result of evaluating a rule now: ok, warning or breach, with the numbers behind it.
+The result of evaluating a rule now: ok, warning or breach, with the numbers behind it; `not_evaluated` with a reason when the data it needs is missing or the kind is not checked yet.
 
 **Safety valve** (_Valvola_):
 The rule that halves next month's contributions when the liquidity account falls below its threshold.

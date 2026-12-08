@@ -553,5 +553,52 @@
     "placeholder": "gg/mm/aaaa",
     "pick": "Scegli dal calendario",
     "calendar": "Calendario"
+  },
+  "piano": {
+    "loading": "Caricamento…",
+    "rules": {
+      "title": "Regole del piano",
+      "error": "Impossibile caricare le regole.",
+      "asOf": "Verificate al {{date}}",
+      "section": "Piano §{{sections}}",
+      "status": {
+        "ok": "In regola",
+        "warning": "Attenzione",
+        "breach": "Fuori regola",
+        "not_evaluated": "Non verificata"
+      },
+      "kind": {
+        "discretionary_cap": "Tetto spese discrezionali",
+        "p1_range": "Liquidità su {{subject}}",
+        "savings_rate": "Tasso di risparmio",
+        "emergency_fund": "Fondo emergenza",
+        "never_touch": "Mai toccare P2 e P4",
+        "p4_review_threshold": "Revisione P4",
+        "trajectory": "Traiettoria {{subject}}",
+        "safety_valve": "Valvola di sicurezza",
+        "surplus": "Eccedenza di fine trimestre",
+        "contributions": "Versamenti del mese",
+        "quarterly_order": "Ordine trimestrale",
+        "maturity_reinvestment": "Reinvestimento scadenze",
+        "p3_horizon": "Orizzonte P3"
+      },
+      "reason": {
+        "notCheckedYet": "Verifica in arrivo",
+        "noIncomeLastMonth": "Nessuna entrata il mese scorso",
+        "noSpendingYet": "Serve almeno un mese completo di spese",
+        "noTrajectoryPoint": "Nessun punto della traiettoria per oggi"
+      },
+      "cap": "Speso questo mese: {{spent}} su {{limit}}",
+      "balance": "{{account}}: {{amount}}",
+      "range": "Da tenere tra {{min}} e {{max}}",
+      "rate": "{{month}}: {{rate}} · obiettivo {{min}}",
+      "fund": "{{bucket}}: {{value}} · servono {{needed}}",
+      "fundMonths": "{{months}} mesi di spesa media ({{spending}} al mese)",
+      "outflow": "{{bucket}}: {{amount}} usciti questo mese",
+      "p4Below": "Sotto la soglia di {{amount}}",
+      "p4Above": "Soglia di {{amount}} superata: è il momento di decidere (vedi il piano)",
+      "trajectory": "{{bucket}}: {{value}} · previsto oggi {{projected}}",
+      "margin": "Margine prima dell'avviso: {{amount}}"
+    }
   }
 }

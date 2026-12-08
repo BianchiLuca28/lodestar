@@ -40,6 +40,7 @@ from lodestar.api import (
     overview,
     positions,
     receipts,
+    rules,
     trades,
     transactions,
 )
@@ -234,5 +235,6 @@ def create_app(
     app.include_router(bank_formats.router)
     app.include_router(trades.router)
     app.include_router(receipts.router)
+    app.include_router(rules.router)
     errors.install(app)
     return app

@@ -294,6 +294,20 @@ A LangGraph graph turns one inbound message into one draft:
 | P4 review threshold   | P4 above €10,000 → ask whether to start EIMI (360 VWCE + 40 EIMI); never applied automatically                | Plan §6.5            |
 | Savings rate target   | Each month's savings rate ≥ `min` (a fraction, e.g. 0.50); months below it are marked on Panoramica           | Plan §3              |
 
+Statuses (decided 08/12/2026, #164), computed in `backend/domain/rules.py` and served by `GET /api/rules/status` in `rules.yaml` order:
+
+| Rule                | ok                       | warning                                | breach            |
+|---------------------|--------------------------|----------------------------------------|-------------------|
+| Discretionary cap   | ≤ 90% of the cap         | between 90% and the cap                | over the cap      |
+| P1 range            | within the range         | above the maximum (a surplus to move)  | below the minimum |
+| Savings rate        | last complete month ≥ `min` | below `min`                         | never             |
+| Emergency fund      | covers the months        | —                                      | below what is needed |
+| Never touch P2/P4   | no outflow this month    | any outflow (account lines or sales) this month | —        |
+| P4 review threshold | below                    | above: time to decide                  | —                 |
+| P3 trajectory       | within the margin        | more than `warning_below` under the projection | —         |
+
+A rule that lacks its data (no income last month, no complete month of spending, no trajectory point for today) or whose kind is not checked yet is `not_evaluated` with a reason code; it is listed, never hidden. The P4 card shows only the threshold, never P4's value. The Piano page shows one card per rule with a traffic light, the numbers and “Piano §…”.
+
 The expected house date lives in `buckets.yaml` (P3 horizon) and is reviewed every January; the P3 rules read it from there.
 
 The Regole form on the Piano page edits these values; the YAML stays hand-editable and validated by a Pydantic schema.

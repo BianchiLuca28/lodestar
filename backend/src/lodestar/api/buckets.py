@@ -4,12 +4,16 @@ The numbers and statuses come from domain/buckets.py.
 """
 
 import datetime as dt
+from dataclasses import dataclass
 from decimal import Decimal
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
+from lodestar.adapters.db.instruments_repo import InstrumentRepository
+from lodestar.adapters.db.prices_repo import PriceRepository
+from lodestar.adapters.db.trades_repo import TradeRepository
 from lodestar.adapters.db.transactions_repo import Filters, TransactionRepository, to_line
 from lodestar.api.instruments import Prices, Repo, Today
 from lodestar.api.overview import get_config, get_ledger, uncounted_categories
@@ -74,6 +78,44 @@ class BucketsOut(BaseModel):
     buckets: list[BucketOut]  # in buckets.yaml order
 
 
+@dataclass(frozen=True)
+class BucketWorth:
+    """What each bucket holds today, shared by Portafoglio and the rules (#164)."""
+
+    balances: dict[str, Decimal]  # per account
+    cash: dict[str, Decimal]  # per bucket
+    investments: dict[str, Decimal]
+    monthly_spending: Decimal | None  # average over the emergency fund rule's months
+
+    def value(self, bucket: str) -> Decimal:
+        zero = Decimal(0)
+        return quantize(self.cash.get(bucket, zero) + self.investments.get(bucket, zero))
+
+
+def bucket_worth(
+    config: AppConfig,
+    ledger: TransactionRepository,
+    trades: TradeRepository,
+    repo: InstrumentRepository,
+    prices: PriceRepository,
+    today: dt.date,
+) -> BucketWorth:
+    balances = {a.name: balance_of(ledger.totals(a.name, today)) for a in config.accounts}
+    cash = cash_by_bucket(balances, {a.name: a.bucket for a in config.accounts})
+    investments: dict[str, Decimal] = {}
+    for position in open_positions(trades, repo, prices):
+        investments[position.bucket] = investments.get(position.bucket, Decimal(0)) + position.value
+    fund = next((r for r in config.rules if isinstance(r, EmergencyFund)), None)
+    lines = [to_line(r) for r in ledger.all_matching(Filters(date_to=today))]
+    spending = average_monthly_spending(
+        lines,
+        today,
+        fund.average_over_months if fund else AVERAGE_OVER_MONTHS,
+        uncounted_categories(config),
+    )
+    return BucketWorth(balances, cash, investments, spending)
+
+
 def _target(target: Range | MonthsOfSpending | Goal | None) -> TargetOut | None:
     if isinstance(target, Range):
         return TargetOut(kind="range", min=target.min, max=target.max, aim=target.aim)
@@ -94,20 +136,8 @@ def list_buckets(
     today: Today,
 ) -> BucketsOut:
     """Each bucket's value today against its target in buckets.yaml."""
-    balances = {a.name: balance_of(ledger.totals(a.name, today)) for a in config.accounts}
-    cash = cash_by_bucket(balances, {a.name: a.bucket for a in config.accounts})
-    investments: dict[str, Decimal] = {}
-    for position in open_positions(trades, repo, prices):
-        investments[position.bucket] = investments.get(position.bucket, Decimal(0)) + position.value
-
-    fund = next((r for r in config.rules if isinstance(r, EmergencyFund)), None)
-    lines = [to_line(r) for r in ledger.all_matching(Filters(date_to=today))]
-    spending = average_monthly_spending(
-        lines,
-        today,
-        fund.average_over_months if fund else AVERAGE_OVER_MONTHS,
-        uncounted_categories(config),
-    )
+    worth = bucket_worth(config, ledger, trades, repo, prices, today)
+    cash, investments, spending = worth.cash, worth.investments, worth.monthly_spending
     trajectories = {r.bucket: r for r in config.rules if isinstance(r, Trajectory) and r.points}
 
     result = []
