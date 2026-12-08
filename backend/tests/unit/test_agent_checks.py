@@ -89,3 +89,13 @@ def test_a_raw_tool_result_copied_into_the_answer_is_removed() -> None:
         "Fallo entro il giorno 3."
     )
     assert plain_text(answer) == "Nessun bonifico trovato:\n\nFallo entro il giorno 3."
+
+
+def test_a_citation_the_code_cannot_resolve_never_reaches_the_user() -> None:
+    answer = (
+        "Il bonifico manca. [regola: Versamenti del mese] Rivedi il tasso [Regola: savings rate]; "
+        "vedi il piano [§ Calendario] e [§6]."
+    )
+    text, rules, sections = citations(answer, ['{"kind": "contributions"}', '"6"'], {"6"})
+    assert text == "Il bonifico manca. Rivedi il tasso; vedi il piano e (§6)."
+    assert rules == [] and sections == ["6"]

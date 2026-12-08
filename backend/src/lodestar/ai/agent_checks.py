@@ -102,6 +102,10 @@ def market_timing(answer: str) -> list[str]:
 _CITATION = re.compile(r"\s*\[(?:§\s*(?P<section>\d+(?:\.\d+)*)|regola:\s*(?P<rule>[a-z0-9_]+))\]")
 
 
+# Any other bracketed citation the model writes ([regola: Versamenti del mese], [§ Calendario]).
+_UNRESOLVED = re.compile(r"[^\S\n]*\[(?:regola|rule|§)[^\]\n]*\]", re.I)
+
+
 def citations(
     answer: str, sources: Sequence[str], plan_sections: set[str]
 ) -> tuple[str, list[str], list[str]]:
@@ -128,6 +132,7 @@ def citations(
         return ""
 
     text = _CITATION.sub(resolve, answer)
+    text = _UNRESOLVED.sub("", text)  # cited some other way (a title, a section name): dropped
     text = re.sub(r"\s+([.,;:!?])", r"\1", text)
     text = re.sub(r"\(§([\d.]+)\)\s*\(§", r"(§\1, §", text)
     return text.strip(), rules, sections
