@@ -15,7 +15,9 @@ from typing import Literal
 
 from lodestar.domain.rules import RuleStatus
 
-DueKind = Literal["january_review", "planned", "coupon", "maturity", "p3_order"]
+DueKind = Literal[
+    "january_review", "planned", "coupon", "maturity", "p3_order", "transfer", "savings_plan"
+]
 
 
 @dataclass(frozen=True)
@@ -61,6 +63,7 @@ class Due:
     amount: Decimal | None = None  # coupon net, planned amount, order's estimated cost
     isin: str | None = None
     nominal: Decimal | None = None
+    overdue: bool = False  # its day has passed and it is still not done
 
 
 @dataclass(frozen=True)
@@ -126,12 +129,28 @@ def build_digest(
     )
 
 
+def _contributions_due(today: date, rule: RuleStatus) -> list[Due]:
+    """This month's transfer and savings-plan purchase still not found in the ledger."""
+    found = []
+    for what, kind, day_key, amount_key in (
+        ("transfer", "transfer", "by_day", "expected"),
+        ("plan", "savings_plan", "plan_by_day", "plan_amount"),
+    ):
+        day, amount = rule.figures.get(day_key), rule.figures.get(amount_key)
+        pending = {f"{what}Due", f"{what}Missing"} & set(rule.notes)
+        if pending and day is not None:
+            when = today.replace(day=int(day))
+            found.append(Due(kind, when, amount=amount, overdue=when < today))  # type: ignore[arg-type]
+    return found
+
+
 def due_this_month(
     today: date,
     order: OrderDue | None,
     coupons: Iterable[CouponDue],
     maturities: Iterable[MaturityDue],
     planned: Iterable[PlannedDue],
+    contributions: RuleStatus | None = None,  # today's: the transfer and plan not done yet
 ) -> list[Due]:
     """What falls in today's month, by date; planned expenses already overdue come too."""
 
@@ -146,6 +165,8 @@ def due_this_month(
     found += [Due("maturity", m.date, m.name) for m in maturities if this_month(m.date)]
     if order is not None and this_month(order.due):
         found.append(Due("p3_order", order.due, order.bond, order.cost, order.isin, order.nominal))
+    if contributions is not None:
+        found += _contributions_due(today, contributions)
     found.sort(key=lambda d: d.date or date.min)
     if today.month == 1:
         found.insert(0, Due("january_review"))

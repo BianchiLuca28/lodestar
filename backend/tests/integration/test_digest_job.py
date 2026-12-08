@@ -51,7 +51,8 @@ class Sent:
 
 def _run(engine: Engine, today: date, send: Sent | None, explain: Any = lambda f: None) -> Any:
     now = datetime(today.year, today.month, today.day, 9, tzinfo=UTC)
-    return digest_if_due(today, now, DigestRepository(engine), _digest, explain, DISCLAIMER, send)
+    repo = DigestRepository(engine)
+    return digest_if_due(today, now, repo, _digest, explain, DISCLAIMER, send, sleep=lambda s: None)
 
 
 def test_sent_once_per_month_even_after_a_restart(engine: Engine) -> None:
@@ -136,3 +137,53 @@ def test_built_from_the_fake_persona_and_explained_by_the_agent() -> None:
         assert stored is not None and sent == [stored.text]
         assert f"💬 Il patrimonio netto è {figure}." in stored.text
         assert stored.text.endswith(config.settings.plan_agent.disclaimer)
+
+
+def test_each_rule_to_look_at_says_its_month_and_why() -> None:
+    today = date(2026, 12, 8)
+    contributions = RuleStatus(
+        "contributions", "breach",
+        figures={"expected": D("650.00"), "paid": None, "by_day": D(2)},
+        notes=("transferMissing",),
+    )  # fmt: skip
+    rate = RuleStatus("savings_rate", "warning", figures={"rate": D("0.25"), "min": D("0.30")},
+                      period="2026-11")  # fmt: skip
+    from lodestar.domain.digest import due_this_month
+
+    due = due_this_month(today, None, [], [], [], contributions=contributions)
+    text = digest_text(build_digest(today, [], [contributions, rate], D(0), due))
+
+    assert ("- Versamenti di dicembre ❌ fuori regola: Bonifico di € 650,00 non trovato: "
+            "andava fatto entro il giorno 2") in text  # fmt: skip
+    assert "- Tasso di risparmio ⚠️ attenzione: novembre 2026: 25% · obiettivo 30%" in text
+    assert (
+        "- Bonifico mensile di € 650,00: andava fatto entro il 02/12, non ancora registrato" in text
+    )
+    assert "Niente in scadenza" not in text
+
+
+def test_a_model_that_fails_to_load_is_retried_before_the_digest_goes_without(
+    engine: Engine,
+) -> None:
+    calls: list[str] = []
+    pauses: list[float] = []
+
+    def flaky(facts: str) -> str:
+        calls.append(facts)
+        if len(calls) < 3:
+            raise ConnectionError("llama-server process has terminated")
+        return "Spiegato."
+
+    now = datetime(2027, 2, 1, 9, tzinfo=UTC)
+    stored = digest_if_due(date(2027, 2, 1), now, DigestRepository(engine), _digest, flaky,
+                           DISCLAIMER, Sent(), sleep=pauses.append)  # fmt: skip
+    assert "💬 Spiegato." in stored.text and len(calls) == 3 and len(pauses) == 2
+
+    def dead(facts: str) -> str:
+        raise ConnectionError("down")
+
+    pauses.clear()
+    later = datetime(2027, 3, 1, 9, tzinfo=UTC)
+    stored = digest_if_due(date(2027, 3, 1), later, DigestRepository(engine), _digest, dead,
+                           DISCLAIMER, Sent(), sleep=pauses.append)  # fmt: skip
+    assert "💬" not in stored.text and stored.sent_at is not None and len(pauses) == 2
