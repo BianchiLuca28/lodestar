@@ -9,9 +9,10 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 
+from lodestar.adapters.db.digests_repo import DigestRepository
 from lodestar.adapters.db.instruments_repo import InstrumentRepository
 from lodestar.adapters.db.prices_repo import PriceRepository
 from lodestar.adapters.db.trades_repo import StoredTrade, TradeRepository
@@ -344,3 +345,20 @@ def trajectory(
         out.append(TrajectoryPointOut(date=day, value=value, at_cost=at_cost,
                                       projected=projected, floor=floor))  # fmt: skip
     return TrajectoryOut(bucket=rule.bucket, warning_below=quantize(rule.warning_below), points=out)
+
+
+class DigestOut(BaseModel):
+    month: str  # YYYY-MM, the month it was sent in
+    text: str  # as sent on Telegram
+    built_at: dt.datetime
+    sent_at: dt.datetime | None  # None: not sent (Telegram off, or not yet)
+
+
+@router.get("/digest")
+def latest_digest(request: Request) -> DigestOut | None:
+    """The latest monthly digest (#172), as Piano shows it; null before the first one."""
+    stored = DigestRepository(request.app.state.engine).latest()
+    if stored is None:
+        return None
+    return DigestOut(month=stored.month, text=stored.text, built_at=stored.built_at,
+                     sent_at=stored.sent_at)  # fmt: skip
