@@ -1,0 +1,129 @@
+"""Checks run in code on every plan-agent answer before the user sees it (design §6.4, #170).
+
+- Grounding (guideline 4, invariant 2): every figure in the answer must appear in a tool result.
+- Passive (guideline 5, invariant 3): no market-timing language (prices rising or falling,
+  "buy the dip", news).
+- Citations: only the rules and plan sections the tools actually returned are kept.
+"""
+
+import re
+from collections.abc import Iterable, Sequence
+from decimal import Decimal, InvalidOperation
+
+# Text that holds numbers which are not figures: dates, citations, plan section references.
+_NOT_FIGURES = re.compile(
+    r"\[[^\]]*\]"  # citations: [§5.6], [regola: discretionary_cap]
+    r"|§\s*\d+(?:\.\d+)*"  # §6.4
+    r"|\b\d{4}-\d{2}-\d{2}\b"  # 2027-01-31
+    r"|\b\d{1,2}/\d{1,2}(?:/\d{2,4})?\b"  # 31/01/2027, 31/01
+)
+# An Italian number: 1.234,56 · 1.000 · 512,40 · 25. Not part of a word (ISINs) or a longer number.
+_ITALIAN = re.compile(r"(?<![\w.,])(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:,\d+)?)(?![\w]|[.,]\d)")
+_UNIT_AFTER = re.compile(r"\s*(?:€|%|euro\b|eur\b)", re.I)
+_UNIT_BEFORE = re.compile(r"€\s*$")
+_PLAIN = re.compile(r"-?\d+(?:\.\d+)?")  # numbers as the tools write them: 1500.00, 0.25
+
+
+def _italian_value(token: str) -> Decimal | None:
+    try:
+        return Decimal(token.replace(".", "").replace(",", "."))
+    except InvalidOperation:
+        return None
+
+
+def figures(text: str) -> list[tuple[str, Decimal]]:
+    """The figures in an answer, as written and as values.
+
+    A figure is a number with € or %, a number with decimals, or any number from 100 up that is
+    not a year. Small whole numbers without a unit (2 lotti, 7 mesi) are counts, not figures.
+    """
+    clean = _NOT_FIGURES.sub(lambda m: " " * len(m.group()), text)
+    found = []
+    for match in _ITALIAN.finditer(clean):
+        token = match.group(1)
+        value = _italian_value(token)
+        if value is None:
+            continue
+        unit = bool(_UNIT_AFTER.match(clean, match.end())) or bool(
+            _UNIT_BEFORE.search(clean[: match.start()])
+        )
+        year = "," not in token and "." not in token and 1900 <= value <= 2100
+        if unit or "," in token or (value >= 100 and not year):
+            found.append((token, value))
+    return found
+
+
+def _known_values(sources: Iterable[str]) -> set[Decimal]:
+    values: set[Decimal] = set()
+    for text in sources:
+        numbers = [Decimal(n) for n in _PLAIN.findall(text)]
+        numbers += [v for t in _ITALIAN.findall(text) if (v := _italian_value(t)) is not None]
+        for n in numbers:
+            values |= {n, abs(n), n * 100}  # a fraction (0.25) is also a percentage (25%)
+    return values
+
+
+def ungrounded(answer: str, sources: Sequence[str]) -> list[str]:
+    """The figures of the answer that no tool result contains, as written in the answer."""
+    known = _known_values(sources)
+    return [token for token, value in figures(answer) if value not in known]
+
+
+_TIMING = [
+    re.compile(p, re.I)
+    for p in (
+        r"buy(ing)? the dip",
+        r"\b(prices?|markets?|yields?|rates?)\s+(are|is|keep)\s+"
+        r"(rising|falling|dropping|going (up|down)|climbing)",
+        r"\b(good|right|best) time to (buy|sell)",
+        r"\bwait (for|until) (a|the)? ?(dip|drop|correction|prices?)",
+        r"\b(prezz[oi]|quotazion[ei]|mercat[oi]|borsa|rendiment[oi]|tass[oi])\s+"
+        r"((st(a|anno)|è|sono|in)\s+){0,2}"
+        r"(salendo|scendendo|crollando|calando|rialzo|ribasso|calo|salita|discesa)",
+        r"\b(approfitt|sfrutt)\w*\s+(del|dei|della|di questo|di questa)\s+"
+        r"(calo|ribass\w*|crollo|sconto|discesa|correzione)",
+        r"\bmomento\s+(giusto|buono|ideale|migliore)\s+per\s+(comprare|vendere|entrare|uscire)",
+        r"\b(aspett|attend)\w*\s+(che|un|una|il)\s+.{0,25}?(scend|sal|calo|ribasso|correzion)",
+        r"\b(secondo|stando a|dalle?)\s+(le\s+)?(notizie|news)\b",
+        r"\b(trend|momentum|rally)\b",
+    )
+]
+
+
+def market_timing(answer: str) -> list[str]:
+    """The market-timing phrases in an answer (invariant 3: suggestions follow the plan only)."""
+    return [m.group(0) for p in _TIMING if (m := p.search(answer))]
+
+
+_CITATION = re.compile(r"\s*\[(?:§\s*(?P<section>\d+(?:\.\d+)*)|regola:\s*(?P<rule>[a-z0-9_]+))\]")
+
+
+def citations(
+    answer: str, sources: Sequence[str], plan_sections: set[str]
+) -> tuple[str, list[str], list[str]]:
+    """The answer with its citation markers resolved, and the rules and sections it cites.
+
+    A citation counts only when a tool returned it (a rule kind or a plan section as a JSON
+    string), so the model cannot cite what it never read. Rule markers leave the text (the UI
+    lists the rules); a section stays inline as (§6.4); a citation not returned is dropped.
+    """
+    returned = "\n".join(sources)
+    rules: list[str] = []
+    sections: list[str] = []
+
+    def resolve(match: re.Match[str]) -> str:
+        section, rule = match.group("section"), match.group("rule")
+        if section is not None:
+            if section in plan_sections and f'"{section}"' in returned:
+                if section not in sections:
+                    sections.append(section)
+                return f" (§{section})"
+            return ""
+        if rule is not None and f'"{rule}"' in returned and rule not in rules:
+            rules.append(rule)
+        return ""
+
+    text = _CITATION.sub(resolve, answer)
+    text = re.sub(r"\s+([.,;:!?])", r"\1", text)
+    text = re.sub(r"\(§([\d.]+)\)\s*\(§", r"(§\1, §", text)
+    return text.strip(), rules, sections
