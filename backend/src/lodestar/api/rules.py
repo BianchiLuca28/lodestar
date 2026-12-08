@@ -6,20 +6,24 @@ checked yet is listed as `not_evaluated`, never hidden.
 """
 
 import datetime as dt
+import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from decimal import Decimal
-from typing import Annotated
+from pathlib import Path
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 
 from lodestar.adapters.db.transactions_repo import Filters, TransactionRepository, to_line
+from lodestar.adapters.rules_file import write_rules
 from lodestar.api.buckets import bucket_worth
 from lodestar.api.instruments import Prices, Repo, Today
 from lodestar.api.overview import get_config, get_ledger, uncounted_categories
 from lodestar.api.plan import P3State, load_p3_state
 from lodestar.api.positions import Trades
+from lodestar.config.loader import ConfigError, with_rules
 from lodestar.config.models import (
     AppConfig,
     Contributions,
@@ -32,6 +36,7 @@ from lodestar.config.models import (
     P4ReviewThreshold,
     QuarterlyOrder,
     Rule,
+    RulesFile,
     SafetyValve,
     SavingsRate,
     Surplus,
@@ -41,6 +46,7 @@ from lodestar.domain import p3
 from lodestar.domain import rules as check
 from lodestar.domain.balances import balance_of
 from lodestar.domain.buckets import Point
+from lodestar.domain.errors import FieldError
 from lodestar.domain.ledger import LineInput
 from lodestar.domain.rules import (
     QUARTER_ENDS,
@@ -264,3 +270,47 @@ def rules_status(
             for s in evaluate(config.rules, facts)
         ],
     )
+
+
+# The Regole form (#169, ADR 0030): read and write rules.yaml.
+
+_WHERE = re.compile(r"rules\[(\d+)\](?:\.([\w\[\].]+))?")
+
+
+def _field(problem: str) -> str:
+    """'rules.yaml → rules[3].transfer.amount: …' → 'rules.3.transfer.amount'."""
+    found = _WHERE.search(problem)
+    if found is None:
+        return "rules"
+    rest = (found.group(2) or "").replace("[", ".").replace("]", "")
+    return ".".join(p for p in ("rules", found.group(1), *rest.split(".")) if p)
+
+
+@router.get("")
+def read_rules(config: Annotated[AppConfig, Depends(get_config)]) -> RulesFile:
+    """rules.yaml as the app holds it, in file order."""
+    return RulesFile(rules=config.rules)
+
+
+@router.put("")
+def write_rules_file(body: dict[str, Any], request: Request) -> RulesFile:
+    """Check the new rules as at startup, write rules.yaml back (comments kept, the old one as
+    rules.yaml.bak) and use them at once. Kinds, order and plan sections can't change here."""
+    config: AppConfig = request.app.state.config
+    new = body.get("rules")
+    if not isinstance(new, list) or len(new) != len(config.rules):
+        raise FieldError("error.rulesShape", "rules", "the same rules, in the same order")
+    for i, (old, item) in enumerate(zip(config.rules, new, strict=True)):
+        if not isinstance(item, dict) or item.get("kind") != old.kind:
+            raise FieldError("error.rulesShape", f"rules.{i}.kind", f"rules[{i}]: kind is fixed")
+        if list(item.get("plan_section") or []) != list(old.plan_section):
+            raise FieldError("error.rulesShape", f"rules.{i}.plan_section",
+                             f"rules[{i}]: plan_section is fixed")  # fmt: skip
+    try:
+        updated = with_rules(config, body)
+    except ConfigError as exc:
+        first = str(exc).splitlines()[0]
+        raise FieldError("error.invalidRule", _field(first), first) from exc
+    write_rules(Path(request.app.state.config_dir) / "rules.yaml", updated.rules)
+    request.app.state.config = updated
+    return RulesFile(rules=updated.rules)

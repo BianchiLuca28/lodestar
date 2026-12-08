@@ -189,3 +189,33 @@ def load_config(directory: Path) -> AppConfig:
     if problems:
         raise ConfigError("\n".join(problems))
     return cfg
+
+
+def _untagged(loc: tuple[int | str, ...], data: Any) -> tuple[int | str, ...]:
+    """Pydantic puts the rule's kind in the path (rules[0].discretionary_cap.limit): drop it."""
+    if len(loc) >= 3 and loc[0] == "rules" and isinstance(loc[1], int):
+        try:
+            kind = data["rules"][loc[1]].get("kind")
+        except (KeyError, IndexError, TypeError, AttributeError):
+            return loc
+        if loc[2] == kind:
+            return (*loc[:2], *loc[3:])
+    return loc
+
+
+def with_rules(cfg: AppConfig, data: Any) -> AppConfig:
+    """The config with new rules (the Regole form, #169), checked exactly as at startup: the
+    same models and the same cross-checks. Problems raise ConfigError naming rules[i].field."""
+    try:
+        rules = RulesFile.model_validate(data).rules
+    except ValidationError as exc:
+        lines = [
+            f"rules.yaml → {_loc(_untagged(err['loc'], data))}: {err['msg']}"
+            for err in exc.errors(include_url=False)
+        ]
+        raise ConfigError("\n".join(lines)) from exc
+    new = cfg.model_copy(update={"rules": rules})
+    problems = [p for p in _cross_check(new) if p.startswith("rules.yaml")]
+    if problems:
+        raise ConfigError("\n".join(problems))
+    return new
