@@ -677,6 +677,36 @@
       "underReview": "Under review: {{list}}",
       "fallback": "Under a year to the house: {{instrument}}",
       "neverBuy": "Never buy"
+    },
+    "planned": {
+      "title": "Planned expenses",
+      "error": "Could not load the planned expenses.",
+      "empty": "No planned expenses.",
+      "add": "New expense",
+      "newTitle": "New planned expense",
+      "editTitle": "Edit planned expense",
+      "name": "Name",
+      "amount": "Amount",
+      "date": "Expected date",
+      "status": "Status",
+      "note": "Note",
+      "actions": "Actions",
+      "dateHint": "Empty: to be decided",
+      "undated": "to be decided",
+      "dueSoon": "within 60 days",
+      "overdue": "overdue",
+      "statusLabel": {
+        "planned": "Planned",
+        "done": "Done",
+        "cancelled": "Cancelled"
+      },
+      "edit": "Edit",
+      "markDone": "Done",
+      "markCancelled": "Cancel",
+      "reopen": "Plan again",
+      "save": "Save",
+      "cancelForm": "Close",
+      "genericError": "Could not save."
     }
   }
 }
