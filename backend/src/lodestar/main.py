@@ -2,7 +2,7 @@
 
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -55,7 +55,7 @@ from lodestar.config.models import AppConfig
 from lodestar.config.settings import Settings
 from lodestar.domain.ports import PriceProvider
 from lodestar.domain.prices import MARKET_CLOSED_AT
-from lodestar.jobs.digest import run_monthly_digest
+from lodestar.jobs.digest import DIGEST_DELAY_MIN, run_monthly_digest
 from lodestar.jobs.parse_inbound import Receipts, parse_pending, safe_sync
 from lodestar.jobs.prices import refresh_prices
 from lodestar.jobs.suggest_categories import CategorySuggester
@@ -221,7 +221,9 @@ def create_app(
             ),
             "interval",
             hours=1,
-            next_run_time=datetime.now(UTC),
+            # A few minutes after startup, so the chat model is not loaded while the other
+            # startup jobs are calling Ollama.
+            next_run_time=datetime.now(UTC) + timedelta(minutes=DIGEST_DELAY_MIN),
             max_instances=1,
             id="digest",
         )

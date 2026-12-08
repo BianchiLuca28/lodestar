@@ -10,6 +10,7 @@ Piano shows the latest one.
 
 import datetime as dt
 import logging
+import time
 from collections.abc import Callable
 from decimal import Decimal
 from typing import TYPE_CHECKING
@@ -251,6 +252,26 @@ def build_from_db(config: AppConfig, engine: Engine, today: dt.date) -> Digest:
     return build_digest(today, statuses(closed_day), now, total, due)
 
 
+DIGEST_DELAY_MIN = 3  # after startup
+EXPLAIN_ATTEMPTS = 3
+EXPLAIN_PAUSE_S = 60.0
+
+
+def _explained(
+    facts: str, explain: Callable[[str], str | None], attempts: int, sleep: Callable[[float], None]
+) -> str | None:
+    for attempt in range(1, attempts + 1):
+        try:
+            return explain(facts)
+        except Exception:  # the model is down or failed to load
+            if attempt == attempts:
+                log.warning("the digest goes out without an explanation", exc_info=True)
+                return None
+            log.info("the digest's explanation failed (attempt %d); retrying", attempt)
+            sleep(EXPLAIN_PAUSE_S)
+    return None
+
+
 def digest_if_due(
     today: dt.date,
     now: dt.datetime,
@@ -259,8 +280,14 @@ def digest_if_due(
     explain: Callable[[str], str | None],
     disclaimer: str,
     send: Callable[[str], None] | None,
+    attempts: int = EXPLAIN_ATTEMPTS,
+    sleep: Callable[[float], None] = time.sleep,
 ) -> StoredDigest | None:
-    """Build this month's digest once, then send it once. Returns it (None if building failed)."""
+    """Build this month's digest once, then send it once. Returns it (None if building failed).
+
+    A model that fails (Ollama's runner can crash while loading onto the GPU) is asked again
+    after a pause, `attempts` times in all; then the digest goes out without the explanation.
+    """
     month = f"{today:%Y-%m}"
     stored = digests.get(month)
     if stored is None:
@@ -269,11 +296,7 @@ def digest_if_due(
         except Exception:
             log.exception("the monthly digest could not be built")
             return None
-        try:
-            explanation = explain(facts)
-        except Exception:  # the model is down or failed: the digest goes out without it
-            log.warning("the digest goes out without an explanation", exc_info=True)
-            explanation = None
+        explanation = _explained(facts, explain, attempts, sleep)
         stored = digests.add(month, full_text(facts, explanation, disclaimer), now)
     if send is not None and stored.sent_at is None:
         try:
