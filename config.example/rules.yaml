@@ -34,6 +34,7 @@ rules:
   - kind: quarterly_order
     bucket: P3
     months: [1, 4, 7, 10]
+    cash_from: { date: 2026-09-30, amount: 2000 } # P3 cash read on the broker that evening
     plan_section: ["5.4"]
 
   - kind: maturity_reinvestment

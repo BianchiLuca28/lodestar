@@ -587,7 +587,8 @@
         "noIncomeLastMonth": "No income last month",
         "noSpendingYet": "Needs at least one full month of spending",
         "noTrajectoryPoint": "No trajectory point for today",
-        "noBalanceYet": "The account has no lines yet"
+        "noBalanceYet": "The account has no lines yet",
+        "noHouseDate": "The expected house date is missing from buckets.yaml"
       },
       "cap": "Spent this month: {{spent}} of {{limit}}",
       "balance": "{{account}}: {{amount}}",
@@ -616,8 +617,66 @@
         "valveThisMonth": "This month reduced contributions: {{reduced}}",
         "quarterOpen": "Quarter ends: {{month}}. With today's balance ({{balance}}, threshold {{above}}) the surplus would be {{surplus}}",
         "surplusToMove": "At the end of {{month}} the balance was {{balance}}: move {{surplus}} to {{subject}} (keep {{keep}})",
-        "noSurplus": "At the end of {{month}} the balance was {{balance}}, within the {{above}} threshold: nothing to move"
+        "noSurplus": "At the end of {{month}} the balance was {{balance}}, within the {{above}} threshold: nothing to move",
+        "orderDue": "P3 order due by {{due}}",
+        "orderPlaced": "This quarter's P3 order placed (month ending {{due}})",
+        "orderMissed": "No P3 order in the order month that ended on {{due}}",
+        "orderNext": "Next P3 order by {{due}}",
+        "noMaturity": "No P3 bond matured in the last year",
+        "reinvestDue": "{{subject}} matured on {{maturity}}: reinvest by {{deadline}}",
+        "reinvestMissing": "{{subject}} matured on {{maturity}}: not reinvested by {{deadline}}",
+        "reinvested": "{{subject}} matured on {{maturity}}: reinvested on {{reinvested}}",
+        "reinvestedLate": "{{subject}} matured on {{maturity}}: reinvested on {{reinvested}}, after {{deadline}}",
+        "bondAfterHouse": "{{subject}} matures on {{maturity}}, after the expected house date ({{house}})",
+        "bondsUntilSwitch": "Bonds maturing by {{house}}; from {{switch}} new money goes to {{subject}}",
+        "switchNow": "Under a year to the house ({{house}}): new money goes to {{subject}}"
       }
+    },
+    "order": {
+      "title": "Next P3 order",
+      "error": "Could not compute the next P3 order.",
+      "due": "By {{date}}",
+      "cash": "P3 cash on the broker: {{amount}}",
+      "reason": {
+        "first": "First order of the alternation: {{country}}",
+        "alternation": "Alternates with the last order: now {{country}}",
+        "reinvestment": "Reinvests a matured bond in the same country: {{country}}",
+        "switch": "Under a year to the house: all to {{instrument}}",
+        "none": "No bond of the pair matures by the expected house date"
+      },
+      "country": {
+        "IT": "Italy",
+        "DE": "Germany"
+      },
+      "bond": "{{name}} · ISIN {{isin}} · maturity {{maturity}}",
+      "amount": "To buy: {{nominal}} nominal, about {{cost}}",
+      "price": "(last price {{price}})",
+      "atPar": "(estimated at par: no price yet)",
+      "lot": "Whole lots of {{lot}} nominal only",
+      "remainder": "Left for next quarter: {{amount}}",
+      "reminder": "Limit order; search the bond by ISIN.",
+      "reminderSwitch": "Limit order; search the instrument by ISIN."
+    },
+    "policy": {
+      "title": "Instrument policy",
+      "error": "Could not load the instrument policy.",
+      "kind": {
+        "govt_bond": "Government bonds"
+      },
+      "coupon": {
+        "fixed": "fixed coupon",
+        "zero": "zero coupon"
+      },
+      "repayment": {
+        "single": "single repayment at maturity"
+      },
+      "maxPrice": "price below {{price}}",
+      "matureBy": {
+        "expected_house_date": "maturing by the expected house date"
+      },
+      "underReview": "Under review: {{list}}",
+      "fallback": "Under a year to the house: {{instrument}}",
+      "neverBuy": "Never buy"
     }
   }
 }

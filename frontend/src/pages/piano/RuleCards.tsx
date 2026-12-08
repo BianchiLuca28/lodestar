@@ -99,6 +99,9 @@ function details(rule: RuleStatus, t: T): string[] {
       ];
     case "contributions":
     case "surplus":
+    case "quarterly_order":
+    case "maturity_reinvestment":
+    case "p3_horizon":
       return notes(rule, t);
     default:
       return [];
@@ -123,6 +126,9 @@ function noteValues(rule: RuleStatus): Record<string, string> {
     }
   }
   values.reduced = reduced.join(", ");
+  for (const [key, day] of Object.entries(rule.dates)) {
+    values[key] = formatDate(day);
+  }
   return values;
 }
 

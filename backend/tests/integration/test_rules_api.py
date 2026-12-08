@@ -46,7 +46,13 @@ def test_every_rule_of_rules_yaml_is_listed_in_order(client: TestClient) -> None
         "emergency_fund", "never_touch", "p4_review_threshold", "savings_rate",
     ]  # fmt: skip
     rules = by_kind(client)
-    assert rules["quarterly_order"]["status"] == "not_evaluated"  # checked in a later slice
+    order = rules["quarterly_order"]  # October, an order month, ended without a P3 order
+    assert (order["status"], order["notes"], order["dates"]) == ("breach", ["orderMissed"],
+                                                                 {"due": "2026-10-31"})  # fmt: skip
+    assert rules["maturity_reinvestment"]["notes"] == ["noMaturity"]
+    horizon = rules["p3_horizon"]
+    assert (horizon["status"], horizon["notes"]) == ("ok", ["bondsUntilSwitch"])
+    assert horizon["dates"] == {"house": "2031-06-30", "switch": "2030-06-30"}
     assert rules["discretionary_cap"]["plan_section"] == ["5.6"]
 
 

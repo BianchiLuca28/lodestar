@@ -18,6 +18,7 @@ const rule = (
   period: null,
   reason: null,
   notes: [],
+  dates: {},
   ...extra,
 });
 
@@ -163,4 +164,85 @@ it("explains the monthly calendar: transfer, savings plan, safety valve and surp
   expect(nbsp(surplus.textContent)).toContain(
     "A fine dicembre 2026 il saldo era 3.000,00 €: sposta 600,00 € su P3 (tieni 2.400,00 €)",
   );
+});
+
+it("shows the next P3 order, picked by the plan's rule, and the instrument policy", async () => {
+  mockApi({
+    "/api/rules/status": { date: "2026-11-20", rules: [] },
+    "/api/plan/p3-order": {
+      date: "2026-11-20",
+      status: "ok",
+      due: "2027-01-31",
+      cash: "2500.00",
+      reason: "alternation",
+      bond: {
+        country: "IT",
+        name: "BTP-01GN31",
+        isin: "IT0000000AA1",
+        maturity: "2031-06-01",
+        lot: "1000",
+      },
+      switch_to: null,
+      price: "97.5",
+      price_known: true,
+      nominal: "2000",
+      cost: "1950.00",
+      remainder: "550.00",
+    },
+    "/api/plan/instrument-policy": {
+      buckets: [
+        {
+          bucket: "P2",
+          allowed: [{ instrument: "XEON" }],
+          under_review: [],
+          fallback: null,
+        },
+        {
+          bucket: "P3",
+          allowed: [
+            {
+              instrument: null,
+              kind: "govt_bond",
+              countries: ["IT", "DE"],
+              coupon: "fixed",
+              repayment: "single",
+              max_price: "100",
+              mature_by: "expected_house_date",
+            },
+          ],
+          under_review: [],
+          fallback: "XEON",
+        },
+      ],
+      never_buy: ["CCT", "crypto"],
+    },
+  });
+  renderPage(<PianoPage />, "/piano");
+
+  const order = await screen.findByRole("article", {
+    name: "Prossimo ordine P3",
+  });
+  const text = nbsp(order.textContent);
+  expect(text).toContain("Entro il 31/01/2027");
+  expect(text).toContain("Liquidità P3 sul broker: 2.500,00 €");
+  expect(text).toContain("Alterna con l'ultimo ordine: ora Italia");
+  expect(text).toContain(
+    "BTP-01GN31 · ISIN IT0000000AA1 · scadenza 01/06/2031",
+  );
+  expect(text).toContain(
+    "Da comprare: 2.000,00 € nominali, circa 1.950,00 € (ultimo prezzo 97,5)",
+  );
+  expect(text).toContain("Resta per il prossimo trimestre: 550,00 €");
+  expect(text).toContain("Ordine limite; cerca il titolo per ISIN.");
+
+  const policy = await screen.findByRole("region", {
+    name: "Politica degli strumenti",
+  });
+  const rules = nbsp(policy.textContent);
+  expect(rules).toContain("XEON");
+  expect(rules).toContain(
+    "Titoli di stato IT, DE · cedola fissa · rimborso unico a scadenza · prezzo sotto 100 · " +
+      "scadenza entro la data prevista per la casa",
+  );
+  expect(within(policy).getByText("CCT")).toBeInTheDocument();
 });

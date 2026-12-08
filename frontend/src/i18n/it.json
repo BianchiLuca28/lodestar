@@ -587,7 +587,8 @@
         "noIncomeLastMonth": "Nessuna entrata il mese scorso",
         "noSpendingYet": "Serve almeno un mese completo di spese",
         "noTrajectoryPoint": "Nessun punto della traiettoria per oggi",
-        "noBalanceYet": "Il conto non ha ancora movimenti"
+        "noBalanceYet": "Il conto non ha ancora movimenti",
+        "noHouseDate": "Manca la data prevista per la casa in buckets.yaml"
       },
       "cap": "Speso questo mese: {{spent}} su {{limit}}",
       "balance": "{{account}}: {{amount}}",
@@ -616,8 +617,66 @@
         "valveThisMonth": "Questo mese versamenti ridotti: {{reduced}}",
         "quarterOpen": "Fine trimestre: {{month}}. Con il saldo di oggi ({{balance}}, soglia {{above}}) l'eccedenza sarebbe {{surplus}}",
         "surplusToMove": "A fine {{month}} il saldo era {{balance}}: sposta {{surplus}} su {{subject}} (tieni {{keep}})",
-        "noSurplus": "A fine {{month}} il saldo era {{balance}}, entro la soglia di {{above}}: niente da spostare"
+        "noSurplus": "A fine {{month}} il saldo era {{balance}}, entro la soglia di {{above}}: niente da spostare",
+        "orderDue": "Ordine P3 da fare entro il {{due}}",
+        "orderPlaced": "Ordine P3 del trimestre fatto (mese entro il {{due}})",
+        "orderMissed": "Nessun ordine P3 nel mese d'ordine, chiuso il {{due}}",
+        "orderNext": "Prossimo ordine P3 entro il {{due}}",
+        "noMaturity": "Nessun titolo P3 scaduto nell'ultimo anno",
+        "reinvestDue": "{{subject}} scaduto il {{maturity}}: da reinvestire entro il {{deadline}}",
+        "reinvestMissing": "{{subject}} scaduto il {{maturity}}: non reinvestito entro il {{deadline}}",
+        "reinvested": "{{subject}} scaduto il {{maturity}}: reinvestito il {{reinvested}}",
+        "reinvestedLate": "{{subject}} scaduto il {{maturity}}: reinvestito il {{reinvested}}, dopo il {{deadline}}",
+        "bondAfterHouse": "{{subject}} scade il {{maturity}}, dopo la data prevista per la casa ({{house}})",
+        "bondsUntilSwitch": "Titoli che scadono entro il {{house}}; dal {{switch}} i nuovi versamenti vanno su {{subject}}",
+        "switchNow": "Meno di un anno alla casa ({{house}}): i nuovi versamenti vanno su {{subject}}"
       }
+    },
+    "order": {
+      "title": "Prossimo ordine P3",
+      "error": "Impossibile calcolare il prossimo ordine P3.",
+      "due": "Entro il {{date}}",
+      "cash": "Liquidità P3 sul broker: {{amount}}",
+      "reason": {
+        "first": "Primo ordine dell'alternanza: {{country}}",
+        "alternation": "Alterna con l'ultimo ordine: ora {{country}}",
+        "reinvestment": "Reinveste un titolo scaduto nello stesso paese: {{country}}",
+        "switch": "Meno di un anno alla casa: tutto su {{instrument}}",
+        "none": "Nessun titolo della coppia scade entro la data prevista per la casa"
+      },
+      "country": {
+        "IT": "Italia",
+        "DE": "Germania"
+      },
+      "bond": "{{name}} · ISIN {{isin}} · scadenza {{maturity}}",
+      "amount": "Da comprare: {{nominal}} nominali, circa {{cost}}",
+      "price": "(ultimo prezzo {{price}})",
+      "atPar": "(stima alla pari: prezzo non disponibile)",
+      "lot": "Solo lotti interi da {{lot}} nominali",
+      "remainder": "Resta per il prossimo trimestre: {{amount}}",
+      "reminder": "Ordine limite; cerca il titolo per ISIN.",
+      "reminderSwitch": "Ordine limite; cerca lo strumento per ISIN."
+    },
+    "policy": {
+      "title": "Politica degli strumenti",
+      "error": "Impossibile caricare la politica degli strumenti.",
+      "kind": {
+        "govt_bond": "Titoli di stato"
+      },
+      "coupon": {
+        "fixed": "cedola fissa",
+        "zero": "zero coupon"
+      },
+      "repayment": {
+        "single": "rimborso unico a scadenza"
+      },
+      "maxPrice": "prezzo sotto {{price}}",
+      "matureBy": {
+        "expected_house_date": "scadenza entro la data prevista per la casa"
+      },
+      "underReview": "In valutazione: {{list}}",
+      "fallback": "Sotto un anno alla casa: {{instrument}}",
+      "neverBuy": "Mai comprare"
     }
   }
 }
