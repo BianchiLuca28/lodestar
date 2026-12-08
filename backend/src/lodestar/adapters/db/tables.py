@@ -264,3 +264,14 @@ class DigestRow(SQLModel, table=True):
     text: str  # as sent on Telegram
     built_at: dt.datetime  # UTC
     sent_at: dt.datetime | None = None  # UTC; None: not sent (Telegram off or failed)
+
+
+class SentAlertRow(SQLModel, table=True):
+    """An event alert sent on Telegram (#173): its key, so the same event is never sent twice."""
+
+    __tablename__: ClassVar[str] = "sent_alerts"
+
+    key: str = Field(primary_key=True)  # kind plus month, date, line or instrument
+    kind: str
+    text: str  # as sent
+    sent_at: dt.datetime  # UTC

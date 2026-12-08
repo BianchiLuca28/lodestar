@@ -191,49 +191,57 @@ def full_text(facts: str, explanation: str | None, disclaimer: str) -> str:
     return "\n\n".join(parts)
 
 
+def rule_statuses(config: AppConfig, engine: Engine, day: dt.date) -> list[RuleStatus]:
+    """Every rule's status on `day`, as Piano computes it."""
+    from lodestar.api.rules import rules_status
+
+    out = rules_status(config, TransactionRepository(engine), TradeRepository(engine),
+                       InstrumentRepository(engine), PriceRepository(engine), day)  # fmt: skip
+    return [
+        RuleStatus(
+            r.kind,
+            r.status,
+            tuple(r.plan_section),
+            dict(r.figures),
+            r.subject,
+            r.period,
+            r.reason,
+            tuple(r.notes),
+            dict(r.dates),
+        )  # fmt: skip
+        for r in out.rules
+    ]
+
+
+def order_due(config: AppConfig, engine: Engine, today: dt.date) -> OrderDue | None:
+    """The next quarterly P3 order, as Piano's "Prossimo ordine P3" card computes it."""
+    from lodestar.api.plan import next_p3_order
+
+    out = next_p3_order(config, TransactionRepository(engine), TradeRepository(engine),
+                        InstrumentRepository(engine), PriceRepository(engine), today)  # fmt: skip
+    if out.due is None:
+        return None
+    bond = out.bond
+    return OrderDue(out.due, bond.name if bond else out.switch_to, bond.isin if bond else None,
+                    out.nominal, out.cost)  # fmt: skip
+
+
 def build_from_db(config: AppConfig, engine: Engine, today: dt.date) -> Digest:
     """The digest from the same code as the Piano and Portafoglio pages."""
     from lodestar.api.bonds import calendar
     from lodestar.api.overview import net_worth
-    from lodestar.api.plan import next_p3_order
     from lodestar.api.planned_expenses import list_planned
-    from lodestar.api.rules import rules_status
 
     ledger, trades = TransactionRepository(engine), TradeRepository(engine)
     repo, prices = InstrumentRepository(engine), PriceRepository(engine)
-
-    def statuses(day: dt.date) -> list[RuleStatus]:
-        out = rules_status(config, ledger, trades, repo, prices, day)
-        return [
-            RuleStatus(
-                r.kind,
-                r.status,
-                tuple(r.plan_section),
-                dict(r.figures),
-                r.subject,
-                r.period,
-                r.reason,
-                tuple(r.notes),
-                dict(r.dates),
-            )  # fmt: skip
-            for r in out.rules
-        ]
-
     worth = net_worth(config, ledger, repo, trades, prices, f"{today:%Y-%m}")
     total = (
         worth[-1].cash + sum((b.value for b in worth[-1].positions), Decimal(0))
         if worth
         else Decimal(0)
     )
-    order_out = next_p3_order(config, ledger, trades, repo, prices, today)
-    order = (
-        OrderDue(order_out.due, order_out.bond.name if order_out.bond else order_out.switch_to,
-                 order_out.bond.isin if order_out.bond else None, order_out.nominal,
-                 order_out.cost)
-        if order_out.due is not None
-        else None
-    )  # fmt: skip
-    now = statuses(today)
+    order = order_due(config, engine, today)
+    now = rule_statuses(config, engine, today)
     bonds = calendar(repo, trades, today)
     planned = [
         PlannedDue(p.name, p.amount, p.expected_date)
@@ -249,7 +257,7 @@ def build_from_db(config: AppConfig, engine: Engine, today: dt.date) -> Digest:
         contributions=next((r for r in now if r.kind == "contributions"), None),
     )
     closed_day = last_day_of_previous_month(today)
-    return build_digest(today, statuses(closed_day), now, total, due)
+    return build_digest(today, rule_statuses(config, engine, closed_day), now, total, due)
 
 
 DIGEST_DELAY_MIN = 3  # after startup

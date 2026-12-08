@@ -21,6 +21,17 @@ plan_agent:
   tool_timeout_s: 15 # per tool call
   answer_timeout_s: 180 # per answer, all model and tool calls included
 
+# Event alerts on Telegram (#173): switch a kind off with false. Each event is sent once.
+alerts:
+  safety_valve: true # the safety valve fired this month
+  contributions: true # transfer or savings plan not found after its day
+  p3_order: true # quarterly P3 order due, with the picked bond
+  coupon: true # coupon received: it goes into the next P3 order
+  maturity: true # a bond matures within 30 days
+  p4_review: true # P4 above its review threshold: time to decide
+  planned_expense: true # a planned expense due within 60 days
+  rule_breach: true # any other rule in breach
+
 ledger:
   adjustment_category: ❓ Varie # balance-check adjustments (Rettifica)
 

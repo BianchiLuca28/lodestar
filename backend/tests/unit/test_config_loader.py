@@ -223,3 +223,14 @@ def test_a_savings_rate_target_outside_0_to_1_is_rejected(cfg_dir: Path, bad: fl
     edit(cfg_dir, "rules.yaml", lambda d: _savings_rate(d).update(min=bad))
     message = error_for(cfg_dir)
     assert "rules.yaml" in message and "min" in message
+
+
+def test_every_alert_kind_has_a_switch_on_in_the_example(cfg_dir: Path) -> None:
+    from lodestar.domain.alerts import KINDS
+
+    raw = yaml.safe_load((cfg_dir / "settings.yaml").read_text("utf-8"))["alerts"]
+    assert raw == dict.fromkeys(KINDS, True)
+    edit(cfg_dir, "settings.yaml", lambda d: d["alerts"].update(coupon=False))
+    assert load_config(cfg_dir).settings.alerts.coupon is False
+    edit(cfg_dir, "settings.yaml", lambda d: d["alerts"].update(prices=True))
+    assert "alerts.prices" in error_for(cfg_dir)  # no other kind exists
