@@ -93,12 +93,12 @@ class PlanAgent:
     def __init__(
         self,
         model: BaseChatModel,
-        limits: AgentLimits = AgentLimits(),
+        limits: AgentLimits | None = None,
         disclaimer: str = "",
         log: StepLog = lambda step: None,
     ) -> None:
         self.model = model
-        self.limits = limits
+        self.limits = limits or AgentLimits()
         self.disclaimer = disclaimer
         self.log = log
 
@@ -121,7 +121,7 @@ class PlanAgent:
         def call(model: Any, messages: list[AnyMessage]) -> AIMessage:
             started = time.monotonic()
             try:
-                reply = model.invoke(messages)
+                reply: AIMessage = model.invoke(messages)
             except Exception as exc:
                 self.log({"step": "model", "error": type(exc).__name__,
                           "ms": round((time.monotonic() - started) * 1000)})  # fmt: skip

@@ -5,7 +5,8 @@ import pytest
 from lodestar.ai.agent_checks import citations, figures, market_timing, ungrounded
 
 SOURCES = [
-    '{"kind": "discretionary_cap", "plan_section": ["5.6"], "figures": {"spent": "512.40", "limit": "700.00"}}',
+    '{"kind": "discretionary_cap", "plan_section": ["5.6"], '
+    '"figures": {"spent": "512.40", "limit": "700.00"}}',
     '{"bucket": "P3", "cash": "1500.00", "rate": "0.25", "date": "2027-01-31"}',
 ]
 
@@ -51,7 +52,10 @@ def test_plain_plan_language_passes() -> None:
 
 
 def test_keeps_only_citations_the_tools_returned_and_strips_rule_markers() -> None:
-    text = "Sei sotto il tetto [regola: discretionary_cap] [§5.6]; vedi anche [§9.9] [regola: made_up]."
+    text = (
+        "Sei sotto il tetto [regola: discretionary_cap] [§5.6]; "
+        "vedi anche [§9.9] [regola: made_up]."
+    )
     clean, rules, sections = citations(text, SOURCES, {"5.6", "9.9"})
     assert rules == ["discretionary_cap"]
     assert sections == ["5.6"]

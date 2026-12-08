@@ -108,7 +108,9 @@ def _wrapped(run: ToolRun, name: str, fetch: Callable[[], Any], args: dict[str, 
     except FutureTimeout:
         run.log({"step": "tool", "name": name, "args": args, "error": "timeout",
                  "ms": round((time.monotonic() - started) * 1000)})  # fmt: skip
-        raise ToolException(f"{name} took longer than {run.timeout_s:g} s; try without it") from None
+        raise ToolException(
+            f"{name} took longer than {run.timeout_s:g} s; try without it"
+        ) from None
     except Exception as exc:
         run.log({"step": "tool", "name": name, "args": args, "error": type(exc).__name__,
                  "ms": round((time.monotonic() - started) * 1000)})  # fmt: skip
@@ -150,7 +152,9 @@ def plan_tools(sources: PlanSources, run: ToolRun) -> list[BaseTool]:
             run, "search_instruments", lambda: sources.instruments(query), {"query": query}
         )
 
-    def tool(fn: Callable[..., str], description: str, schema: type[BaseModel] | None = None) -> BaseTool:
+    def tool(
+        fn: Callable[..., str], description: str, schema: type[BaseModel] | None = None
+    ) -> BaseTool:
         return StructuredTool.from_function(
             fn, name=fn.__name__, description=description, args_schema=schema,
             handle_tool_error=False,
