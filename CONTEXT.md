@@ -122,6 +122,10 @@ The user's written financial plan, a markdown document the agent reads for conte
 **Plan agent** (_Chiedi al piano_):
 The agent on Piano that answers questions about the plan (“Cosa devo fare questo mese?”) from read-only tools. Every figure it writes must come from a tool result, it never comments on markets, and its answers end with the plan's disclaimer (`settings.yaml → plan_agent.disclaimer`).
 
+**Monthly digest** (_Riepilogo mensile_):
+The plan's five numbers, the rules not ok and what is due this month, computed in code and sent on Telegram once a month, on the 1st or the first start after it; the plan agent adds a short explanation when the model answers. The numbers that a month decides (contributions made, discretionary spending against the cap) are about the month just closed; the rest are as of the day it is built. The latest one is shown on Piano.
+_Avoid_: report, newsletter
+
 **Bucket** (_Pilastro_):
 A container of money with one purpose, horizon and risk level (e.g. liquidity, emergency fund, house, long term). Has a target amount and a monthly contribution.
 _Avoid_: pillar (in code), pot, envelope

@@ -90,6 +90,7 @@ BTP Valore/Italia/Più, inflation-linked bonds, CCT, non-Italian/German governme
 
 | When | What |
 | --- | --- |
+| Day 1 | Check the five numbers: Banca Aurora between €1,200 and €2,800; the €650 transfer and the €300 VWCE plan done last month; net worth; P3 against the trajectory; last month's discretionary spending within €550 |
 | Day 3 | Transfer €650 to Broker Orsa |
 | Day 6 | VWCE savings plan executes |
 | End of Jan/Apr/Jul/Oct | Quarterly P3 order; check the liquidity surplus |
