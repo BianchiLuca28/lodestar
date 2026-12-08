@@ -314,6 +314,8 @@ Statuses (decided 08/12/2026, #164), computed in `backend/domain/rules.py` and s
 
 A rule that lacks its data (no income last month, no complete month of spending, no trajectory point for today) or whose kind is not checked yet is `not_evaluated` with a reason code; it is listed, never hidden. The P4 card shows only the threshold, never P4's value. The Piano page shows one card per rule with a traffic light, the numbers and “Piano §…”. The calendar rules (#165) read the month in Europe/Rome: the transfer is a ledger line `from` → `to` this month, and after the valve fired the amount expected is the sum of `reduced_transfer`; the savings plan is a buy of `instrument` (ticker or name) from its `start`. The valve looks at the lowest end-of-day balance this month; an account with no lines yet has none. The surplus does not try to detect the move (the monthly transfer would look like one): it warns for the month after the quarter end only.
 
+**Trajectory chart** (#168, `GET /api/plan/trajectory`): Piano shows the bucket's value at each month end (today for the current month), valued as Portafoglio values it (its accounts' cash plus its positions at the newest price on or before that day), from the first ledger month to the last point, against the projection (dashed) and the band down to `warning_below` under it; no projection outside the points.
+
 The expected house date lives in `buckets.yaml` (P3 horizon) and is reviewed every January; the P3 rules read it from there.
 
 The Regole form on the Piano page edits these values; the YAML stays hand-editable and validated by a Pydantic schema.

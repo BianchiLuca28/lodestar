@@ -26,10 +26,15 @@ from lodestar.config.models import (
     P3Horizon,
     QuarterlyOrder,
     Surplus,
+    Trajectory,
 )
 from lodestar.domain import p3
+from lodestar.domain.buckets import Point, projection
 from lodestar.domain.instruments import InstrumentSpec
 from lodestar.domain.ledger import LineInput
+from lodestar.domain.money import quantize
+from lodestar.domain.net_worth import bucket_value_on, trajectory_days
+from lodestar.domain.positions import Held, Quote
 from lodestar.domain.rules import Status
 from lodestar.domain.trades import trade_value
 
@@ -287,3 +292,55 @@ def instrument_policy(config: Annotated[AppConfig, Depends(get_config)]) -> Inst
         ],
         never_buy=list(policy.never_buy),
     )
+
+
+class TrajectoryPointOut(BaseModel):
+    date: dt.date  # a month end, or today for the current month
+    value: Decimal | None  # None after today
+    at_cost: bool  # some position had no price yet and is valued at cost
+    projected: Decimal | None  # None before the first point and after the last
+    floor: Decimal | None  # projected − warning_below: under it the rule warns
+
+
+class TrajectoryOut(BaseModel):
+    bucket: str | None  # None: rules.yaml has no trajectory rule
+    warning_below: Decimal | None
+    points: list[TrajectoryPointOut]
+
+
+@router.get("/trajectory")
+def trajectory(
+    config: Annotated[AppConfig, Depends(get_config)],
+    ledger: Annotated[TransactionRepository, Depends(get_ledger)],
+    trades: Trades,
+    repo: Repo,
+    prices: Prices,
+    today: Today,
+) -> TrajectoryOut:
+    """The bucket's value at each month end against the plan's trajectory (#168, design §6.2):
+    from the first ledger month to the last point, valued as Portafoglio values it."""
+    rule = _rule(config, Trajectory)
+    if rule is None:
+        return TrajectoryOut(bucket=None, warning_below=None, points=[])
+    lines = [to_line(r) for r in ledger.all_matching(Filters(date_to=today))]
+    first = min((ln.date for ln in lines), default=today)
+    points = [Point(p.date, p.value) for p in rule.points]
+    held = {i.id: Held(i.spec.name, i.spec.asset_class, i.spec.bucket) for i in repo.all()}
+    history = {
+        instrument_id: [Quote(p.date, p.price) for p in stored]
+        for instrument_id, stored in prices.history(today).items()
+    }
+    accounts = {a.name: a.bucket for a in config.accounts}
+    all_trades = trades.all()
+    out = []
+    for day in trajectory_days(first, points, today):
+        value, at_cost = (
+            bucket_value_on(day, lines, all_trades, held, history, accounts, rule.bucket)
+            if day <= today else (None, False)
+        )  # fmt: skip
+        line = projection(points, day)
+        projected = quantize(line) if line is not None else None
+        floor = quantize(line - rule.warning_below) if line is not None else None
+        out.append(TrajectoryPointOut(date=day, value=value, at_cost=at_cost,
+                                      projected=projected, floor=floor))  # fmt: skip
+    return TrajectoryOut(bucket=rule.bucket, warning_below=quantize(rule.warning_below), points=out)
