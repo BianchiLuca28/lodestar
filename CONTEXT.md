@@ -151,7 +151,7 @@ The bond the next P3 order buys, computed in code from the plan's alternation ru
 The planned monthly transfer from the liquidity account into a bucket.
 
 **Planned expense** (_Spesa pianificata_):
-A known future expense with an amount and an optional expected date (e.g. replacing the car).
+A known future expense with an amount and an optional expected date (e.g. replacing the car). Planned, done or cancelled; "due soon" when still planned and dated within 60 days, or past its date.
 
 **Digest** (_Riepilogo mensile_):
 The monthly Telegram summary of rule status and the plan's key numbers.
