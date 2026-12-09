@@ -4,8 +4,9 @@ BACKEND := backend
 FRONTEND := frontend
 CONFIG ?= config
 DATA ?= data
+KNOWLEDGE ?= knowledge
 
-.PHONY: help dev test test-backend test-frontend lint lint-backend lint-frontend gen-api fake-ledger bank-samples inspect-xlsx eval eval-receipts receipt-samples eval-gen-private migrate import import-planned demo dev-demo backup restore
+.PHONY: help dev test test-backend test-frontend lint lint-backend lint-frontend gen-api fake-ledger bank-samples inspect-xlsx eval eval-receipts receipt-samples eval-gen-private migrate import import-planned demo dev-demo backup restore index-knowledge
 
 help: ## List every target
 	@uv run --no-project python -c "import re; [print(f'  {m[1]:<14} {m[2]}') for m in re.finditer(r'^([a-z-]+):.*?## (.*)$$', open('Makefile', encoding='utf-8').read(), re.M)]"
@@ -75,3 +76,6 @@ backup: ## Back up the database now into the folder from settings.yaml (the app 
 
 restore: ## Restore a backup: make restore FILE=data/backups/lodestar-YYYYMMDD-HHMMSS.db (stop the app first)
 	cd $(BACKEND) && uv run python -m lodestar.jobs.backup restore "$(abspath $(FILE))" --data "$(abspath $(DATA))"
+
+index-knowledge: ## Index the course material in knowledge/ now (the app also does it hourly); needs Ollama
+	cd $(BACKEND) && uv run python -m lodestar.jobs.knowledge --config "$(abspath $(CONFIG))" --data "$(abspath $(DATA))" --knowledge "$(abspath $(KNOWLEDGE))"

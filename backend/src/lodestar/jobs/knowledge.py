@@ -1,0 +1,96 @@
+"""Knowledge index job (#185): knowledge/ indexed at startup, hourly, and by a make target.
+
+A file is read again only when it changed (see KnowledgeIndex.sync), so the hourly run costs a
+hash per file. A model that is down is logged, never raised: the app runs without the index and
+the next run catches up. Scanned pages go to the OCR model (`models.vision`), page by page: a
+long scan takes a while the first time, in the background.
+"""
+
+import argparse
+import logging
+import os
+import sys
+from collections.abc import Sequence
+from pathlib import Path
+
+from langchain_core.language_models import BaseChatModel
+
+from lodestar.adapters.db.engine import db_path, migrate
+from lodestar.adapters.db.knowledge_index import KnowledgeIndex, SyncReport
+from lodestar.adapters.embeddings import Embedder, OpenAICompatEmbedder
+from lodestar.adapters.knowledge_files import Ocr
+from lodestar.adapters.llm import chat_model
+from lodestar.ai.graphs.read_receipt import ocr_message
+from lodestar.config.loader import ConfigError, load_config
+from lodestar.config.settings import LLM_URL_ENV
+from lodestar.domain.receipts import ReceiptImage
+
+log = logging.getLogger(__name__)
+OCR_TIMEOUT_S = 300  # a page on a CPU is slow
+KNOWLEDGE_DELAY_MIN = 1  # after startup: the startup jobs call the model first
+
+
+def ocr_with(vision: BaseChatModel) -> Ocr:
+    """A scanned page (a JPEG) read by the OCR model, as receipts are."""
+
+    def read(image: bytes) -> str:
+        message = ocr_message(ReceiptImage(image, "image/jpeg"))
+        return str(vision.invoke([message]).content).strip()
+
+    return read
+
+
+def sync_knowledge(index: KnowledgeIndex, folder: Path, ocr: Ocr | None) -> SyncReport | None:
+    """The index brought in step with the folder; None when a model call failed (logged)."""
+    try:
+        report = index.sync(folder, ocr)
+    except Exception:  # Ollama down, a timeout: the next run takes it up again
+        log.warning("Knowledge index not updated: the model could not be reached", exc_info=True)
+        return None
+    if report.indexed or report.failed or report.removed:
+        log.info(
+            "Knowledge index: %d indexed, %d without text, %d removed",
+            len(report.indexed),
+            len(report.failed),
+            len(report.removed),
+        )
+    return report
+
+
+def main(argv: Sequence[str] | None = None, embedder: Embedder | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Index the files of knowledge/ now.")
+    parser.add_argument("--config", type=Path, default=Path("config"))
+    parser.add_argument("--data", type=Path, default=Path("data"))
+    parser.add_argument("--knowledge", type=Path, default=Path("knowledge"))
+    args = parser.parse_args(argv)
+    try:
+        config = load_config(args.config)
+    except ConfigError as exc:
+        print(exc, file=sys.stderr)
+        return 1
+    base_url = (os.environ.get(LLM_URL_ENV) or config.settings.llm.base_url).rstrip("/")
+    models = config.settings.models
+    db = db_path(args.data)
+    migrate(db)
+    index = KnowledgeIndex(
+        db, embedder or OpenAICompatEmbedder(base_url, models.embed), models.embed
+    )
+    ocr = ocr_with(chat_model(base_url, models.vision, OCR_TIMEOUT_S)) if models.vision else None
+    report = sync_knowledge(index, args.knowledge, ocr)
+    if report is None:
+        print("The model could not be reached: is Ollama running?", file=sys.stderr)
+        return 1
+    if not (report.indexed or report.failed or report.removed):
+        print("The knowledge index is up to date.")
+        return 0
+    print(
+        f"{len(report.indexed)} indexed, {len(report.failed)} without text,"
+        f" {len(report.removed)} removed."
+    )
+    for path in report.failed:
+        print(f"  no text: {path}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -17,6 +17,7 @@ from lodestar.adapters.db.engine import db_path, make_engine, migrate
 from lodestar.adapters.db.examples_index import ExampleIndex
 from lodestar.adapters.db.inbound_repo import InboundRepository
 from lodestar.adapters.db.instruments_repo import InstrumentRepository
+from lodestar.adapters.db.knowledge_index import KnowledgeIndex
 from lodestar.adapters.db.prices_repo import PriceRepository
 from lodestar.adapters.db.transactions_repo import TransactionRepository
 from lodestar.adapters.db.trips_repo import TripRepository
@@ -40,6 +41,7 @@ from lodestar.api import (
     errors,
     health,
     instruments,
+    knowledge,
     overview,
     plan,
     planned_expenses,
@@ -57,6 +59,7 @@ from lodestar.domain.ports import PriceProvider
 from lodestar.domain.prices import MARKET_CLOSED_AT
 from lodestar.jobs.alerts import run_alerts
 from lodestar.jobs.digest import DIGEST_DELAY_MIN, run_monthly_digest
+from lodestar.jobs.knowledge import KNOWLEDGE_DELAY_MIN, ocr_with, sync_knowledge
 from lodestar.jobs.parse_inbound import Receipts, parse_pending, safe_sync
 from lodestar.jobs.prices import refresh_prices
 from lodestar.jobs.suggest_categories import CategorySuggester
@@ -92,9 +95,9 @@ def create_app(
     }
     rome = ZoneInfo(app_config.settings.timezone)
     embed_model = app_config.settings.models.embed
-    examples = ExampleIndex(
-        db, embedder or OpenAICompatEmbedder(settings.llm_base_url, embed_model), embed_model
-    )
+    embedder = embedder or OpenAICompatEmbedder(settings.llm_base_url, embed_model)
+    examples = ExampleIndex(db, embedder, embed_model)
+    knowledge_index = KnowledgeIndex(db, embedder, embed_model)  # the course material (#185)
     # The parse model reads Telegram messages and suggests imported lines' categories.
     parser = chat or chat_model(settings.llm_base_url, app_config.settings.models.parse)
     # The OCR model reads receipt photos (#140, #141); slow on a CPU, so a longer timeout.
@@ -240,6 +243,20 @@ def create_app(
             max_instances=1,
             id="digest",
         )
+        # The knowledge index (#185): a file is read only when new or changed, so the hourly
+        # run is cheap; a minute after startup, after the startup jobs' first model calls.
+        scheduler.add_job(
+            lambda: sync_knowledge(
+                app.state.knowledge,
+                settings.knowledge_dir,
+                ocr_with(app.state.vision) if app.state.vision is not None else None,
+            ),
+            "interval",
+            hours=1,
+            next_run_time=datetime.now(UTC) + timedelta(minutes=KNOWLEDGE_DELAY_MIN),
+            max_instances=1,
+            id="knowledge",
+        )
         scheduler.start()
         try:
             yield
@@ -252,6 +269,7 @@ def create_app(
     app.state.settings = settings
     app.state.db_path = db
     app.state.examples = examples
+    app.state.knowledge = knowledge_index
     app.state.engine = make_engine(db)
     app.state.photos = photos
     app.state.vision = vision  # the OCR model; None: receipts can't be read
@@ -288,6 +306,7 @@ def create_app(
     app.include_router(receipts.router)
     app.include_router(rules.router)
     app.include_router(plan.router)
+    app.include_router(knowledge.router)
     app.include_router(ask.router)
     app.include_router(planned_expenses.router)
     errors.install(app)

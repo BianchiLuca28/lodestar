@@ -10,6 +10,7 @@ services:
       LODESTAR_LLM_BASE_URL: http://host.docker.internal:11434
       LODESTAR_CONFIG_DIR: /app/config
       LODESTAR_DATA_DIR: /app/data
+      LODESTAR_KNOWLEDGE_DIR: /app/knowledge
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
@@ -17,6 +18,8 @@ services:
       # Writable for the Regole form only: the app writes rules.yaml (+ .bak) and nothing else (ADR 0030).
       - ${LODESTAR_CONFIG:-./config}:/app/config
       - ${LODESTAR_DATA:-./data}:/app/data
+      # The course material for the chat (#185): read only, the app never writes there.
+      - ${LODESTAR_KNOWLEDGE:-./knowledge}:/app/knowledge:ro
 
   frontend:
     build: ./frontend

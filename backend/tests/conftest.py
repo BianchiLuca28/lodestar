@@ -40,7 +40,11 @@ def example_config() -> AppConfig:
 @pytest.fixture
 def settings(tmp_path: Path) -> Settings:
     """Settings pointing at a fresh temporary data dir, so each test gets its own SQLite file."""
-    return Settings(llm_base_url=TEST_LLM_URL, data_dir=tmp_path / "data")
+    return Settings(
+        llm_base_url=TEST_LLM_URL,
+        data_dir=tmp_path / "data",
+        knowledge_dir=tmp_path / "knowledge",  # never the real knowledge/
+    )
 
 
 @pytest.fixture
