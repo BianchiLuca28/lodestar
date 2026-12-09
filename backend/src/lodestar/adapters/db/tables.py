@@ -275,3 +275,33 @@ class SentAlertRow(SQLModel, table=True):
     kind: str
     text: str  # as sent
     sent_at: dt.datetime  # UTC
+
+
+class KnowledgeFileRow(SQLModel, table=True):
+    """A file of knowledge/ as last read (#185); `error` set: it gave no text."""
+
+    __tablename__: ClassVar[str] = "knowledge_files"
+
+    path: str = Field(primary_key=True)  # relative to knowledge/, with forward slashes
+    sha256: str
+    model: str  # the embedding model its chunks were embedded with
+    pages: int | None = None  # None: Markdown
+    unread_pages: int  # scanned pages left unread: no OCR model then
+    chunks: int
+    error: str | None = None  # a key the UI translates: unreadable, no_text
+    indexed_at: dt.datetime  # UTC
+
+
+class KnowledgeChunkRow(SQLModel, table=True):
+    """One passage of a knowledge file, with its vector (#185)."""
+
+    __tablename__: ClassVar[str] = "knowledge_chunks"
+
+    id: int | None = Field(default=None, primary_key=True)
+    path: str = Field(foreign_key="knowledge_files.path", index=True, ondelete="CASCADE")
+    ordinal: int  # its place in the file
+    section: str | None = None
+    page_from: int | None = None
+    page_to: int | None = None
+    text: str
+    embedding: bytes

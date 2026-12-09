@@ -36,3 +36,10 @@ def test_telegram_token_and_user_come_from_env() -> None:
     settings = Settings.from_config(load_config(EXAMPLE), environ=environ)
     assert settings.telegram_enabled
     assert (settings.telegram_bot_token, settings.telegram_user_id) == ("123:abc", 42)
+
+
+def test_knowledge_folder_defaults_to_knowledge_and_comes_from_env() -> None:
+    assert Settings.from_config(load_config(EXAMPLE), environ={}).knowledge_dir == Path("knowledge")
+    environ = {"LODESTAR_KNOWLEDGE_DIR": "/app/knowledge"}
+    settings = Settings.from_config(load_config(EXAMPLE), environ=environ)
+    assert settings.knowledge_dir == Path("/app/knowledge")

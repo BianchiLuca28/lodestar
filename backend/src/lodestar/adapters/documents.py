@@ -31,7 +31,8 @@ def _jpeg(image: Image.Image) -> bytes:
     return out.getvalue()
 
 
-def _render(page: pdfium.PdfPage) -> bytes:
+def render_page(page: pdfium.PdfPage) -> bytes:
+    """A page as a JPEG, its longest side MAX_SIDE: what the OCR model reads."""
     width, height = page.get_size()
     return _jpeg(page.render(scale=MAX_SIDE / max(width, height)).to_pil())
 
@@ -48,7 +49,7 @@ def _read_pdf(data: bytes) -> Document | None:
         text = "\n\n".join(p.get_textpage().get_text_bounded().replace("\r\n", "\n") for p in pages)
         if len(_LETTER.findall(text)) >= MIN_LETTERS:
             return Document((), text.strip())
-        return Document(tuple(ReceiptImage(_render(p), "image/jpeg") for p in pages))
+        return Document(tuple(ReceiptImage(render_page(p), "image/jpeg") for p in pages))
     finally:
         pdf.close()
 
@@ -72,6 +73,6 @@ def pdf_preview(data: bytes) -> bytes | None:
     except pdfium.PdfiumError:
         return None
     try:
-        return _render(pdf[0]) if len(pdf) else None
+        return render_page(pdf[0]) if len(pdf) else None
     finally:
         pdf.close()

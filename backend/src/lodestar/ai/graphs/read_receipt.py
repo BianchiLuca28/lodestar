@@ -71,7 +71,7 @@ class State(TypedDict, total=False):
     attempts: int
 
 
-def _ocr_message(image: ReceiptImage) -> HumanMessage:
+def ocr_message(image: ReceiptImage) -> HumanMessage:
     url = f"data:{image.mime};base64,{base64.b64encode(image.data).decode()}"
     return HumanMessage(
         content=[
@@ -117,7 +117,7 @@ def _transcribe(vision: BaseChatModel, document: Document) -> str:
     if document.text is not None:
         return document.text.strip()
     # A phone photo is shrunk first: GLM-OCR reads only the top of a full-size one.
-    texts = (str(vision.invoke([_ocr_message(for_ocr(page))]).content).strip()
+    texts = (str(vision.invoke([ocr_message(for_ocr(page))]).content).strip()
              for page in document.pages)  # fmt: skip
     return "\n\n".join(t for t in texts if t)
 

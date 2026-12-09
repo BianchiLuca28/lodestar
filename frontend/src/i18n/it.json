@@ -14,9 +14,6 @@
     "llmOnline": "LLM attivo",
     "llmOffline": "LLM non raggiungibile"
   },
-  "page": {
-    "placeholder": "In arrivo."
-  },
   "movimenti": {
     "filters": {
       "dateFrom": "Dal",
@@ -801,6 +798,28 @@
         "tool_calls": "Risposta parziale: ho raggiunto il numero massimo di letture.",
         "time": "Risposta parziale: ho raggiunto il tempo massimo."
       }
+    }
+  },
+  "chat": {
+    "loading": "Caricamento…",
+    "comingSoon": "Le domande arrivano presto. Intanto, ecco il materiale che la chat userà per rispondere.",
+    "knowledge": {
+      "title": "Materiale del corso",
+      "intro": "I PDF e le note Markdown nella cartella knowledge/, anche nelle sottocartelle. Vengono letti all'avvio e ogni ora, o subito con make index-knowledge; le pagine scansionate passano dal modello OCR.",
+      "empty": "Nessun file nella cartella knowledge/. Copia lì i PDF del corso o le tue note Markdown: verranno letti entro un'ora.",
+      "error": "Impossibile caricare il materiale del corso.",
+      "pending": "In attesa: verrà letto entro un'ora",
+      "changed": "Modificato: verrà riletto entro un'ora",
+      "pages_one": "{{count}} pagina",
+      "pages_other": "{{count}} pagine",
+      "chunks_one": "{{count}} passaggio",
+      "chunks_other": "{{count}} passaggi",
+      "indexedAt": "indicizzato il {{date}}",
+      "unreadPages_one": "{{count}} pagina scansionata non letta: serve un modello OCR (models.vision)",
+      "unreadPages_other": "{{count}} pagine scansionate non lette: serve un modello OCR (models.vision)",
+      "noText": "Nessun testo leggibile, nemmeno con l'OCR",
+      "noTextNeedsOcr": "Nessun testo: serve un modello OCR (models.vision)",
+      "unreadable": "File illeggibile: è danneggiato o non è un PDF valido"
     }
   }
 }
