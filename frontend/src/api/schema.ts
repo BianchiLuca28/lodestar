@@ -837,6 +837,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/knowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Knowledge */
+        get: operations["list_knowledge_api_knowledge_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/plan/ask": {
         parameters: {
             query?: never;
@@ -1824,6 +1841,32 @@ export interface components {
             buckets: components["schemas"]["BucketPolicyOut"][];
             /** Never Buy */
             never_buy: string[];
+        };
+        /** KnowledgeFileOut */
+        KnowledgeFileOut: {
+            /** Path */
+            path: string;
+            /** Pages */
+            pages: number | null;
+            /** Unread Pages */
+            unread_pages: number;
+            /** Chunks */
+            chunks: number;
+            /** Error */
+            error: string | null;
+            /** Indexed At */
+            indexed_at: string | null;
+            /** Pending */
+            pending: boolean;
+        };
+        /** KnowledgeOut */
+        KnowledgeOut: {
+            /** Folder Found */
+            folder_found: boolean;
+            /** Ocr Available */
+            ocr_available: boolean;
+            /** Files */
+            files: components["schemas"]["KnowledgeFileOut"][];
         };
         /** LeftOut */
         LeftOut: {
@@ -4977,6 +5020,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DigestOut"] | null;
+                };
+            };
+        };
+    };
+    list_knowledge_api_knowledge_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KnowledgeOut"];
                 };
             };
         };

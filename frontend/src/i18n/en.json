@@ -14,9 +14,6 @@
     "llmOnline": "LLM online",
     "llmOffline": "LLM unreachable"
   },
-  "page": {
-    "placeholder": "Coming soon."
-  },
   "movimenti": {
     "filters": {
       "dateFrom": "From",
@@ -801,6 +798,28 @@
         "tool_calls": "Partial answer: the maximum number of reads was reached.",
         "time": "Partial answer: the time limit was reached."
       }
+    }
+  },
+  "chat": {
+    "loading": "Loading…",
+    "comingSoon": "Questions are coming soon. Meanwhile, here is the material the chat will use to answer.",
+    "knowledge": {
+      "title": "Course material",
+      "intro": "The PDFs and Markdown notes in the knowledge/ folder, subfolders included. They are read at startup and hourly, or straight away with make index-knowledge; scanned pages go through the OCR model.",
+      "empty": "No files in the knowledge/ folder. Copy the course PDFs or your Markdown notes there: they are read within an hour.",
+      "error": "Could not load the course material.",
+      "pending": "Waiting: read within an hour",
+      "changed": "Changed: read again within an hour",
+      "pages_one": "{{count}} page",
+      "pages_other": "{{count}} pages",
+      "chunks_one": "{{count}} passage",
+      "chunks_other": "{{count}} passages",
+      "indexedAt": "indexed on {{date}}",
+      "unreadPages_one": "{{count}} scanned page not read: an OCR model is needed (models.vision)",
+      "unreadPages_other": "{{count}} scanned pages not read: an OCR model is needed (models.vision)",
+      "noText": "No readable text, even with OCR",
+      "noTextNeedsOcr": "No text: an OCR model is needed (models.vision)",
+      "unreadable": "Unreadable file: damaged or not a valid PDF"
     }
   }
 }
