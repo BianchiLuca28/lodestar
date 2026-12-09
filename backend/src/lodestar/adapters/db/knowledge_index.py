@@ -126,6 +126,7 @@ class KnowledgeIndex:
         now: dt.datetime | None,
         report: SyncReport,
     ) -> None:
+        problem: str | None = None
         try:
             reading = read_chunks(file, ocr)
         except UnreadableFile as error:
@@ -139,7 +140,7 @@ class KnowledgeIndex:
             for start in range(0, len(chunks), BATCH):  # the model down: raises, nothing written
                 batch = chunks[start : start + BATCH]
                 vectors += self._embedder.embed([embedded_text(c) for c in batch])
-            pages, unread, problem = reading.pages, reading.unread_pages, None
+            pages, unread = reading.pages, reading.unread_pages
             report.indexed.append(path)
         when = (now or dt.datetime.now(dt.UTC)).astimezone(dt.UTC).replace(tzinfo=None)
         conn.execute("DELETE FROM knowledge_files WHERE path = ?", (path,))  # chunks cascade
