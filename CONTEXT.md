@@ -220,4 +220,5 @@ The user's written list of instruments and constraints allowed per bucket, plus 
 ## Knowledge
 
 **Knowledge base**:
-The user's own reference documents (e.g. course notes) indexed locally and cited in chat answers.
+The user's own reference documents (e.g. course notes) indexed locally and cited in chat answers. The PDFs and Markdown notes in `knowledge/`, split into **chunks** (passages of about 500 tokens, with their section and pages) and embedded locally; never committed.
+_Avoid_: corpus, documents DB
