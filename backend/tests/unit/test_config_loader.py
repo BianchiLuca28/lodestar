@@ -234,3 +234,12 @@ def test_every_alert_kind_has_a_switch_on_in_the_example(cfg_dir: Path) -> None:
     assert load_config(cfg_dir).settings.alerts.coupon is False
     edit(cfg_dir, "settings.yaml", lambda d: d["alerts"].update(prices=True))
     assert "alerts.prices" in error_for(cfg_dir)  # no other kind exists
+
+
+def test_the_chat_agent_has_its_own_budgets_with_defaults(cfg_dir: Path) -> None:
+    chat = load_config(cfg_dir).settings.chat_agent
+    assert (chat.max_tool_calls, chat.tool_timeout_s, chat.answer_timeout_s) == (8, 15, 180)
+    edit(cfg_dir, "settings.yaml", lambda d: d.pop("chat_agent"))
+    assert load_config(cfg_dir).settings.chat_agent.max_tool_calls == 8
+    edit(cfg_dir, "settings.yaml", lambda d: d.update(chat_agent={"max_tool_calls": 0}))
+    assert "chat_agent.max_tool_calls" in error_for(cfg_dir)

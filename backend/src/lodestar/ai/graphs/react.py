@@ -113,7 +113,15 @@ def run_loop(
     def call(chat: Any, history: list[AnyMessage]) -> AIMessage:
         started = time.monotonic()
         try:
-            reply: AIMessage = streamed(chat, history) if on_token else chat.invoke(history)
+            if on_token is None:
+                reply: AIMessage = chat.invoke(history)
+            else:
+                try:
+                    reply = streamed(chat, history)
+                except Exception as exc:  # no streaming with tools here: one plain call instead
+                    log({"step": "stream", "error": type(exc).__name__})
+                    on_reset()
+                    reply = chat.invoke(history)
         except ModelUnavailable:
             raise
         except Exception as exc:

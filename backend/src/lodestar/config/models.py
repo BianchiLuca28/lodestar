@@ -128,6 +128,14 @@ class AlertsConfig(Strict):
     rule_breach: bool = True  # any other rule in breach
 
 
+class ChatAgentConfig(Strict):
+    """The chat agent's budgets (design §6.4 guideline 3, #187); its disclaimer is plan_agent's."""
+
+    max_tool_calls: int = Field(default=8, ge=1, le=20)
+    tool_timeout_s: float = Field(default=15, gt=0)
+    answer_timeout_s: float = Field(default=180, gt=0)
+
+
 class SettingsFile(Strict):
     locale: Literal["it", "en"] = "it"
     currency: Literal["EUR"] = "EUR"
@@ -140,6 +148,7 @@ class SettingsFile(Strict):
     backup: BackupConfig = BackupConfig()
     notifications: NotificationsConfig = NotificationsConfig()
     plan_agent: PlanAgentConfig = PlanAgentConfig()
+    chat_agent: ChatAgentConfig = ChatAgentConfig()
     alerts: AlertsConfig = AlertsConfig()
 
 
