@@ -137,7 +137,8 @@ def test_a_course_answer_is_streamed_then_given_with_its_numbered_sources() -> N
     assert answer.verified and answer.tools == ["search_knowledge"]
     assert answer.text == f"Da tre a sei mensilità di spese essenziali [1].\n\n{DISCLAIMER}"
     assert answer.sources == [{"n": 1, "file": "corso.pdf", "pages": "2",
-                               "section": "2. Il fondo emergenza"}]  # fmt: skip
+                               "section": "2. Il fondo emergenza",
+                               "text": search("", 1)[0].text}]  # fmt: skip
     assert ("progress", "search_knowledge") in stream.events
     assert stream.shown() == draft  # the raw draft streamed; the final answer replaces it
     assert not answer.general

@@ -81,7 +81,8 @@ class ToolRun:
     timeout_s: float = 15.0
     outputs: list[str] = field(default_factory=list)  # raw JSON results, for the post-checks
     called: list[str] = field(default_factory=list)  # tool names, in call order
-    # Course passages returned, by the id the model cites them with (K1, K2…): file, pages, section.
+    # Course passages returned, by the id the model cites them with (K1, K2…): file, pages,
+    # section, text.
     passages: dict[str, dict[str, str | None]] = field(default_factory=dict)
 
 
@@ -225,8 +226,10 @@ def knowledge_tool(search: KnowledgeSearch, run: ToolRun) -> BaseTool:
         found = []
         for p in passages:
             key = f"K{len(run.passages) + 1}"
-            run.passages[key] = {"file": p.file, "pages": _pages(p), "section": p.section}
-            found.append({"id": key, **run.passages[key], "text": p.text})
+            # The text goes with it: the Chat page shows the cited passage (#189).
+            run.passages[key] = {"file": p.file, "pages": _pages(p), "section": p.section,
+                                 "text": p.text}  # fmt: skip
+            found.append({"id": key, **run.passages[key]})
         out: dict[str, Any] = {"passages": found}
         if not passages:
             out["note"] = "No course material is indexed: the knowledge/ folder is empty."

@@ -118,7 +118,7 @@ class ChatEvent(BaseModel):
     text: str | None = None
     verified: bool | None = None
     problem: str | None = None
-    sources: list[dict[str, Any]] | None = None  # n, file, pages, section
+    sources: list[dict[str, Any]] | None = None  # n, file, pages, section, text
     transactions: list[dict[str, Any]] | None = None  # id, date, amount, note
     rules: list[str] | None = None
     sections: list[str] | None = None
