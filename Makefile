@@ -42,7 +42,7 @@ bank-samples: ## Regenerate the synthetic bank exports in config.example/bank/ (
 inspect-xlsx: ## Print a bank export's structure (sheets, header, column types), never its values: FILE=path
 	cd $(BACKEND) && uv run python -m lodestar.jobs.inspect_xlsx "$(abspath $(FILE))"
 
-eval: ## Run an eval set: parsing by default; ARGS="--task bank|plan", --live, --compare
+eval: ## Run an eval set: parsing by default; ARGS="--task bank|plan|knowledge|chat", --live, --compare
 	cd $(BACKEND) && uv run python -m lodestar.ai.evals.runner $(ARGS)
 
 eval-receipts: ## Run the receipt eval set: OCR model then parse model (ARGS=--private, --label-private, --vision NAME)

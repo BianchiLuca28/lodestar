@@ -474,7 +474,7 @@ In code (#170): `ai/graphs/plan_agent.py`, prompt `ai/prompts/plan_agent.md`, to
 
 - **Privacy:** no telemetry. The only outbound traffic: Telegram API, the AWS relay (later phase), price providers.
 
-- **Onboarding for others:** `cp -r config.example config`, edit YAML, `docker compose up`, open `localhost`. A setup wizard in the app is a later nice-to-have, not v1.
+- **Onboarding for others:** `cp -r config.example config`, edit YAML, `docker compose up`, open `localhost`. The manual (`docs/manual/`, #192) documents every file and field with its default, limits, effect and validation error, plus first setup, Telegram, backups, updating and troubleshooting; a coverage test fails CI when a settings field, a rule or alert kind, a `make` target or an API route is missing from it. A setup wizard in the app is a later nice-to-have, not v1.
 
 ## 10. Tech stack
 
