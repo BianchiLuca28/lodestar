@@ -115,8 +115,9 @@ def test_every_make_target_is_documented() -> None:
     makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
     targets = re.findall(r"^([a-z-]+):.*?## ", makefile, re.M)
     assert targets
-    page = MANUAL / "operations" / "make-targets.md"
-    assert _missing(page, [f"make {t}" for t in targets]) == []
+    text = _page(MANUAL / "operations" / "make-targets.md")
+    # `make import` or `make import FILE=path.csv`
+    assert [t for t in targets if not re.search(rf"`make {t}[` ]", text)] == []
 
 
 def test_every_api_route_is_documented(app: FastAPI) -> None:

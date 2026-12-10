@@ -1,0 +1,26 @@
+# Updating Lodestar
+
+## Steps
+
+1. **Back up:** `make backup`.
+2. **Get the new version:** `git pull` in the project folder.
+3. **Read what changed:** the merged pull requests on GitHub, and `config.example/` for new settings (`git diff HEAD@{1} -- config.example`).
+4. **Rebuild and start:** `make dev` (stop the running one first with Ctrl+C, or `docker compose down`).
+
+At startup the backend applies database migrations on its own: the schema is brought up to date and your data is kept. Migrations only move forward.
+
+## If a new setting is required
+
+New settings usually have defaults, so your `config/` keeps working. When one is required, the app doesn't start and the log names it:
+
+```
+settings.yaml → portfolio.trade_fees: Field required
+```
+
+Add it from `config.example/` and its page in this manual, then start again.
+
+## Going back
+
+1. `git checkout <the previous version>`.
+2. Restore the backup from step 1 (`make restore FILE=…`): a newer database may not work with older code.
+3. `make dev`.
