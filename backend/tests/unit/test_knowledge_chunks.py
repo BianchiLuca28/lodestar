@@ -20,6 +20,12 @@ def test_headings_are_numbered_or_all_capitals_not_wrapped_lines() -> None:
     assert not is_heading("il rendimento netto si ottiene togliendo le tasse")  # a wrapped line
     assert not is_heading("2027")  # a year, not a section
     assert not is_heading("1.500 euro al mese sono una buona base di partenza per chi inizia")
+    # A wrapped line of body text that happens to start with a number: long, or ends a sentence.
+    assert not is_heading(
+        "30 anni di versamenti costanti producono un capitale molto più grande di"
+    )
+    assert not is_heading("12 mesi.")
+    assert not is_heading("6 mesi di spese:")
 
 
 def test_pdf_pages_become_sections_that_may_span_pages() -> None:

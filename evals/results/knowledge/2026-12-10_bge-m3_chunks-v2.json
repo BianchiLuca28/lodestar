@@ -1,0 +1,490 @@
+{
+  "date": "2026-12-10",
+  "embed_model": "bge-m3",
+  "chunking_version": "2",
+  "cases": 34,
+  "metrics": {
+    "hit_at_1": 0.9117647058823529,
+    "hit_at_5": 0.9705882352941176,
+    "mrr": 0.9362745098039216,
+    "seconds_per_case": 0.03928400882218471
+  },
+  "results": [
+    {
+      "id": "save-first",
+      "pages": [
+        1
+      ],
+      "rank": 1,
+      "returned": [
+        "1",
+        "2",
+        "2",
+        "6",
+        "4"
+      ]
+    },
+    {
+      "id": "savings-rate",
+      "pages": [
+        1
+      ],
+      "rank": 2,
+      "returned": [
+        "2",
+        "1",
+        "9",
+        "4",
+        "2"
+      ]
+    },
+    {
+      "id": "emergency-size",
+      "pages": [
+        2
+      ],
+      "rank": 1,
+      "returned": [
+        "2",
+        "2",
+        "4",
+        "2",
+        "1"
+      ]
+    },
+    {
+      "id": "emergency-self-employed",
+      "pages": [
+        2
+      ],
+      "rank": 1,
+      "returned": [
+        "2",
+        "2",
+        "4",
+        "1",
+        "10"
+      ]
+    },
+    {
+      "id": "emergency-where",
+      "pages": [
+        2
+      ],
+      "rank": 1,
+      "returned": [
+        "2",
+        "2",
+        "8",
+        "14",
+        "10"
+      ]
+    },
+    {
+      "id": "emergency-use",
+      "pages": [
+        2
+      ],
+      "rank": 1,
+      "returned": [
+        "2",
+        "4",
+        "14",
+        "1",
+        "2"
+      ]
+    },
+    {
+      "id": "start-early",
+      "pages": [
+        3
+      ],
+      "rank": 1,
+      "returned": [
+        "3",
+        "1",
+        "12",
+        "11",
+        "14"
+      ]
+    },
+    {
+      "id": "rule-72",
+      "pages": [
+        3
+      ],
+      "rank": 1,
+      "returned": [
+        "3",
+        "3",
+        "6",
+        "9",
+        "3"
+      ]
+    },
+    {
+      "id": "compound-example",
+      "pages": [
+        3
+      ],
+      "rank": 1,
+      "returned": [
+        "3",
+        "3",
+        "2",
+        "1",
+        "4"
+      ]
+    },
+    {
+      "id": "real-return",
+      "pages": [
+        4
+      ],
+      "rank": 1,
+      "returned": [
+        "4",
+        "13",
+        "5",
+        "5",
+        "7"
+      ]
+    },
+    {
+      "id": "cash-inflation",
+      "pages": [
+        4
+      ],
+      "rank": 1,
+      "returned": [
+        "4",
+        "2",
+        "2",
+        "1",
+        "14"
+      ]
+    },
+    {
+      "id": "bond-redemption",
+      "pages": [
+        5
+      ],
+      "rank": 1,
+      "returned": [
+        "5",
+        "5",
+        "6",
+        "7",
+        "5"
+      ]
+    },
+    {
+      "id": "below-par",
+      "pages": [
+        5
+      ],
+      "rank": 1,
+      "returned": [
+        "5",
+        "7",
+        "11",
+        "8",
+        "7"
+      ]
+    },
+    {
+      "id": "yield-to-maturity",
+      "pages": [
+        5
+      ],
+      "rank": 1,
+      "returned": [
+        "5",
+        "7",
+        "3",
+        "6",
+        "8"
+      ]
+    },
+    {
+      "id": "rates-up",
+      "pages": [
+        6
+      ],
+      "rank": 1,
+      "returned": [
+        "6",
+        "6",
+        "5",
+        "11",
+        "7"
+      ]
+    },
+    {
+      "id": "duration",
+      "pages": [
+        6
+      ],
+      "rank": 1,
+      "returned": [
+        "6",
+        "6",
+        "6",
+        "5",
+        "7"
+      ]
+    },
+    {
+      "id": "hold-to-maturity",
+      "pages": [
+        6
+      ],
+      "rank": 1,
+      "returned": [
+        "6",
+        "6",
+        "9",
+        "7",
+        "13"
+      ]
+    },
+    {
+      "id": "ladder",
+      "pages": [
+        6
+      ],
+      "rank": 1,
+      "returned": [
+        "6",
+        "5",
+        "11",
+        "10",
+        "6"
+      ]
+    },
+    {
+      "id": "bot-btp",
+      "pages": [
+        7
+      ],
+      "rank": 1,
+      "returned": [
+        "7",
+        "10",
+        "7",
+        "9",
+        "8"
+      ]
+    },
+    {
+      "id": "bund-spread",
+      "pages": [
+        7
+      ],
+      "rank": 1,
+      "returned": [
+        "7",
+        "13",
+        "7",
+        "10",
+        "6"
+      ]
+    },
+    {
+      "id": "issue-fees",
+      "pages": [
+        7
+      ],
+      "rank": 1,
+      "returned": [
+        "7",
+        "7",
+        "9",
+        "9",
+        "13"
+      ]
+    },
+    {
+      "id": "acc-dist",
+      "pages": [
+        8
+      ],
+      "rank": 1,
+      "returned": [
+        "8",
+        "8",
+        "2",
+        "10",
+        "8"
+      ]
+    },
+    {
+      "id": "synthetic",
+      "pages": [
+        8
+      ],
+      "rank": 1,
+      "returned": [
+        "8",
+        "8",
+        "1",
+        "11",
+        "8"
+      ]
+    },
+    {
+      "id": "ter",
+      "pages": [
+        9
+      ],
+      "rank": 1,
+      "returned": [
+        "9",
+        "8",
+        "9",
+        "10",
+        "8"
+      ]
+    },
+    {
+      "id": "few-big-orders",
+      "pages": [
+        9
+      ],
+      "rank": null,
+      "returned": [
+        "1",
+        "10",
+        "10",
+        "11",
+        "6"
+      ]
+    },
+    {
+      "id": "costs-long-run",
+      "pages": [
+        9
+      ],
+      "rank": 1,
+      "returned": [
+        "9",
+        "4",
+        "9",
+        "13",
+        "3"
+      ]
+    },
+    {
+      "id": "italian-stocks",
+      "pages": [
+        10
+      ],
+      "rank": 1,
+      "returned": [
+        "10",
+        "10",
+        "7",
+        "12",
+        "9"
+      ]
+    },
+    {
+      "id": "asset-allocation",
+      "pages": [
+        10
+      ],
+      "rank": 1,
+      "returned": [
+        "10",
+        "8",
+        "3",
+        "10",
+        "3"
+      ]
+    },
+    {
+      "id": "market-timing",
+      "pages": [
+        11
+      ],
+      "rank": 1,
+      "returned": [
+        "11",
+        "14",
+        "2",
+        "2",
+        "6"
+      ]
+    },
+    {
+      "id": "rebalance-when",
+      "pages": [
+        12
+      ],
+      "rank": 1,
+      "returned": [
+        "12",
+        "12",
+        "14",
+        "12",
+        "3"
+      ]
+    },
+    {
+      "id": "etf-tax",
+      "pages": [
+        13
+      ],
+      "rank": 3,
+      "returned": [
+        "9",
+        "8",
+        "13",
+        "8",
+        "9"
+      ]
+    },
+    {
+      "id": "losses-etf",
+      "pages": [
+        13
+      ],
+      "rank": 1,
+      "returned": [
+        "13",
+        "9",
+        "13",
+        "8",
+        "8"
+      ]
+    },
+    {
+      "id": "crash",
+      "pages": [
+        14
+      ],
+      "rank": 1,
+      "returned": [
+        "14",
+        "14",
+        "2",
+        "11",
+        "14"
+      ]
+    },
+    {
+      "id": "review",
+      "pages": [
+        14
+      ],
+      "rank": 1,
+      "returned": [
+        "14",
+        "12",
+        "1",
+        "6",
+        "11"
+      ]
+    }
+  ]
+}

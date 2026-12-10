@@ -19,11 +19,12 @@ import sqlite_vec  # type: ignore[import-untyped]
 
 from lodestar.adapters.embeddings import Embedder
 from lodestar.adapters.knowledge_files import SUFFIXES, Ocr, UnreadableFile, read_chunks
-from lodestar.domain.knowledge import Chunk
+from lodestar.domain.knowledge import CHUNKING_VERSION, Chunk, Passage
 
 BATCH = 32
 SKIPPED = {"readme.md"}  # the folder's own README, at its top
 _TIME = "%Y-%m-%d %H:%M:%S.%f"  # as SQLAlchemy writes a DateTime in SQLite
+MAX_PASSAGE_CHARS = 2400  # a passage handed to the model, at most (about 600 tokens)
 
 
 @dataclass(frozen=True)
@@ -74,7 +75,7 @@ class KnowledgeIndex:
     def __init__(self, db: Path, embedder: Embedder, model: str) -> None:
         self._db = db
         self._embedder = embedder
-        self._model = model
+        self._embed_model = model
 
     @contextmanager
     def _connect(self) -> Iterator[sqlite3.Connection]:
@@ -88,6 +89,11 @@ class KnowledgeIndex:
             conn.commit()
         finally:
             conn.close()
+
+    @property
+    def _tag(self) -> str:
+        """What a file's chunks were made with: new rules or a new model mean reading it again."""
+        return f"{self._embed_model} chunks-{CHUNKING_VERSION}"
 
     def _stored(self, conn: sqlite3.Connection) -> dict[str, tuple[str, str, str | None, int]]:
         rows = conn.execute("SELECT path, sha256, model, error, unread_pages FROM knowledge_files")
@@ -110,7 +116,7 @@ class KnowledgeIndex:
                 if before is not None:
                     old_sha, old_model, error, unread = before
                     retry = error is not None or (unread > 0 and ocr is not None)
-                    if old_sha == sha and old_model == self._model and not retry:
+                    if old_sha == sha and old_model == self._tag and not retry:
                         continue
                 self._index(conn, path, file, sha, ocr, now, report)
                 conn.commit()  # a later failure keeps the files already indexed
@@ -147,7 +153,7 @@ class KnowledgeIndex:
         conn.execute(
             "INSERT INTO knowledge_files (path, sha256, model, pages, unread_pages, chunks, error,"
             " indexed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            (path, sha, self._model, pages, unread, len(chunks), problem, when.strftime(_TIME)),
+            (path, sha, self._tag, pages, unread, len(chunks), problem, when.strftime(_TIME)),
         )
         conn.executemany(
             "INSERT INTO knowledge_chunks (path, ordinal, section, page_from, page_to, text,"
@@ -185,10 +191,31 @@ class KnowledgeIndex:
                 continue
             _, sha, model, pages, unread, chunks, error, indexed_at = row
             when = dt.datetime.strptime(indexed_at, _TIME).replace(tzinfo=dt.UTC)
-            changed = sha != _sha256(file) or model != self._model
+            changed = sha != _sha256(file) or model != self._tag
             out.append(KnowledgeFile(path, pages, unread, chunks, error, when, pending=changed))
         return out
 
     def chunk_texts(self) -> list[str]:
         with self._connect() as conn:
             return [t for (t,) in conn.execute("SELECT text FROM knowledge_chunks ORDER BY id")]
+
+    def search(self, query: str, k: int = 5) -> list[Passage]:
+        """The k passages closest to `query` (cosine), embedded with this index's model."""
+        [vector] = self._embedder.embed([query])
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT c.path, c.page_from, c.page_to, c.section, c.text FROM knowledge_chunks c"
+                " JOIN knowledge_files f ON f.path = c.path WHERE f.model = ?"
+                " ORDER BY vec_distance_cosine(c.embedding, ?), c.path, c.ordinal LIMIT ?",
+                (self._tag, sqlite_vec.serialize_float32(vector), k),
+            ).fetchall()
+        return [
+            Passage(path, page_from, page_to, section, _capped(text))
+            for path, page_from, page_to, section, text in rows
+        ]
+
+
+def _capped(text: str) -> str:
+    if len(text) <= MAX_PASSAGE_CHARS:
+        return text
+    return text[: MAX_PASSAGE_CHARS - 1].rsplit(" ", 1)[0] + "…"

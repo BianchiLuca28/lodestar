@@ -1,0 +1,34 @@
+{"id": "save-first", "question": "Conviene aspettare la fine del mese per vedere quanto riesco a mettere da parte?", "pages": [1]}
+{"id": "savings-rate", "question": "Che percentuale dello stipendio dovrei riuscire a non spendere?", "pages": [1]}
+{"id": "emergency-size", "question": "Quante mensilità deve coprire la riserva per gli imprevisti?", "pages": [2]}
+{"id": "emergency-self-employed", "question": "Un lavoratore autonomo ha bisogno di una riserva più ampia?", "pages": [2]}
+{"id": "emergency-where", "question": "Posso tenere la riserva per le emergenze in azioni?", "pages": [2]}
+{"id": "emergency-use", "question": "Comprare un telefono nuovo è un buon motivo per usare quella riserva?", "pages": [2]}
+{"id": "start-early", "question": "Perché cominciare presto conta più della somma che verso?", "pages": [3]}
+{"id": "rule-72", "question": "In quanti anni raddoppiano i soldi con un rendimento del 6%?", "pages": [3]}
+{"id": "compound-example", "question": "Quanto si accumula versando 200 euro al mese per trent'anni?", "pages": [3]}
+{"id": "real-return", "question": "Qual è la differenza tra guadagno nominale e guadagno reale?", "pages": [4]}
+{"id": "cash-inflation", "question": "Tenere tutto sul conto corrente mi protegge dal carovita?", "pages": [4]}
+{"id": "bond-redemption", "question": "Cosa ricevo indietro quando un bond arriva alla fine del prestito?", "pages": [5]}
+{"id": "below-par", "question": "Cosa significa comprare un titolo sotto la pari?", "pages": [5]}
+{"id": "yield-to-maturity", "question": "Quale numero devo usare per confrontare due bond diversi?", "pages": [5]}
+{"id": "rates-up", "question": "Perché il prezzo dei bond cala quando la banca centrale alza i tassi?", "pages": [6]}
+{"id": "duration", "question": "Come si misura quanto un'obbligazione è sensibile ai tassi?", "pages": [6]}
+{"id": "hold-to-maturity", "question": "Se tengo il titolo fino alla fine, posso perdere per colpa dei tassi?", "pages": [6]}
+{"id": "ladder", "question": "Come funziona una scala di obbligazioni con scadenze scaglionate?", "pages": [6]}
+{"id": "bot-btp", "question": "Che differenza c'è tra BOT e BTP?", "pages": [7]}
+{"id": "bund-spread", "question": "Perché i titoli tedeschi rendono meno di quelli italiani?", "pages": [7]}
+{"id": "issue-fees", "question": "Si pagano commissioni a sottoscrivere un BTP quando viene emesso?", "pages": [7]}
+{"id": "acc-dist", "question": "Meglio un fondo che reinveste i dividendi o uno che li paga?", "pages": [8]}
+{"id": "synthetic", "question": "Che vuol dire che un fondo indicizzato usa la replica sintetica?", "pages": [8]}
+{"id": "ter", "question": "Quanto costa all'anno tenere un ETF su un indice mondiale?", "pages": [9]}
+{"id": "few-big-orders", "question": "Perché è meglio fare pochi acquisti grandi invece di tanti piccoli?", "pages": [9]}
+{"id": "costs-long-run", "question": "Quanto pesa l'1% di costi in più dopo trent'anni?", "pages": [9]}
+{"id": "italian-stocks", "question": "Comprare dieci azioni italiane basta a ridurre il rischio?", "pages": [10]}
+{"id": "asset-allocation", "question": "Come decido quanta parte del capitale mettere in azioni?", "pages": [10]}
+{"id": "market-timing", "question": "Devo aspettare un calo dei mercati prima di cominciare a investire?", "pages": [11]}
+{"id": "rebalance-when", "question": "Ogni quanto devo riportare le percentuali del portafoglio a quelle decise?", "pages": [12]}
+{"id": "etf-tax", "question": "Quanto si paga di tasse sui guadagni di un ETF?", "pages": [13]}
+{"id": "losses-etf", "question": "Le perdite di una vendita possono ridurre le tasse sui guadagni degli ETF?", "pages": [13]}
+{"id": "crash", "question": "Cosa devo fare se la borsa crolla?", "pages": [14]}
+{"id": "review", "question": "Ogni quanto conviene rivedere il piano?", "pages": [14]}

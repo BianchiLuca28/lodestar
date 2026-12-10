@@ -97,6 +97,15 @@ def test_a_new_embedding_model_reindexes_everything(db: Path, folder: Path) -> N
     assert KnowledgeIndex(db, HashingEmbedder(), "other-embed").sync(folder).indexed == ["a.md"]
 
 
+def test_new_chunking_rules_reindex_everything(
+    db: Path, folder: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (folder / "a.md").write_text("Testo.\n")
+    KnowledgeIndex(db, HashingEmbedder(), "bge-m3").sync(folder)
+    monkeypatch.setattr("lodestar.adapters.db.knowledge_index.CHUNKING_VERSION", "test-next")
+    assert KnowledgeIndex(db, HashingEmbedder(), "bge-m3").sync(folder).indexed == ["a.md"]
+
+
 def test_an_unreadable_file_is_listed_with_its_error_and_never_blocks_the_others(
     db: Path, folder: Path
 ) -> None:

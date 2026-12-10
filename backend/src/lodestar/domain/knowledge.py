@@ -13,6 +13,7 @@ import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
+CHUNKING_VERSION = "2"  # bump when the chunks would come out different: files are re-read
 MAX_TOKENS = 500
 OVERLAP = 0.15
 CHARS_PER_TOKEN = 4
@@ -22,6 +23,7 @@ _LETTER = re.compile(r"[^\W\d_]")
 _MD_HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
 _SENTENCE_END = re.compile(r"(?<=[.!?…])\s+")
 MAX_HEADING = 80  # characters
+MAX_NUMBERED = 70  # a numbered line longer than this is wrapped body text
 
 
 @dataclass(frozen=True)
@@ -36,6 +38,17 @@ class Chunk:
     section: str | None  # None: before the first heading
     page_from: int | None  # None: Markdown
     page_to: int | None
+    text: str
+
+
+@dataclass(frozen=True)
+class Passage:
+    """A chunk found by a search, with where it comes from (#186)."""
+
+    file: str  # relative to knowledge/
+    page_from: int | None  # None: Markdown
+    page_to: int | None
+    section: str | None
     text: str
 
 
@@ -55,7 +68,7 @@ def is_heading(line: str) -> bool:
     if not s or len(s) > MAX_HEADING or s.endswith((",", ";")):
         return False
     if _NUMBERED.match(s):
-        return True
+        return len(s) <= MAX_NUMBERED and not s.endswith((".", ":", "!", "?"))
     letters = _LETTER.findall(s)
     return len(letters) >= 4 and all(ch.isupper() for ch in letters)
 

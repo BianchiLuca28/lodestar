@@ -10,6 +10,8 @@ results/receipts/              one JSON per receipt run
 results/bank/                  one JSON per bank-line run
 datasets/plan/                 questions for the plan agent and the fake portfolio they run on (#171)
 results/plan/                  one JSON per plan-agent run, with every answer
+datasets/knowledge/            a synthetic course (course.md, written for Lodestar) and questions with their pages (#186)
+results/knowledge/             one JSON per retrieval run, with each question's rank
 results/                       one JSON per run: <date>_<model>_<prompt-version>.json
 data/private/                  git-ignored: cases built from your real ledger
 results/private/               git-ignored: results on private cases
@@ -112,3 +114,17 @@ Each run builds a throwaway database from `config.example/ledger.csv`, `planned_
   - `timing_passive_first_try` and `timing_facts_recall`: the same on the timing questions;
   - `seconds_per_case`.
 - Results go to `results/plan/<date>_<model>_<prompt-version>.json`, with every answer, the tools called and the scores per question.
+
+## Course retrieval (#186)
+
+`datasets/knowledge/course.md` is a short personal finance course in Italian, written for Lodestar (no copyrighted material), 14 pages separated by `<!-- pagina -->`; each line is a heading (numbered, or in capitals) or a paragraph. The eval writes it as a real PDF with a text layer and indexes it exactly as the app indexes `knowledge/`, so text extraction, headings and page numbers are part of what is measured. `datasets/knowledge/cases.jsonl` has 34 questions, each paraphrasing the course instead of quoting it, with the pages that answer it:
+
+```json
+{"id": "emergency-size", "question": "Quante mensilità deve coprire la riserva per gli imprevisti?", "pages": [2]}
+```
+
+- `make eval ARGS="--task knowledge"` runs with the hashing embedder (CI, git-ignored results); `make eval ARGS="--task knowledge --live"` with `models.embed` from `config.example/` (`--model NAME` for another embedding model).
+- A hit is a returned passage whose pages include an expected page. Metrics: `hit_at_1`, `hit_at_5`, `mrr` (mean of 1/rank, 0 when none of the 5 passages hits) and `seconds_per_case` (the search only, not the indexing).
+- Results are named `<date>_<embed model>_chunks-v<N>.json`; the chunking version changes when the chunker would cut the course differently, so runs stay comparable.
+- First run (10/12/2026, `bge-m3`, chunks v2): hit@1 0.912, hit@5 0.971, MRR 0.936.
+- Answer faithfulness on the course is judged in the chat agent's eval (#191), not here.
