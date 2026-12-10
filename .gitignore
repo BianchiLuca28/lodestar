@@ -11,6 +11,7 @@ evals/results/*_fake_*.json
 evals/results/bank/*_fake_*.json
 evals/results/receipts/*_fake_*.json
 evals/results/plan/*_fake_*.json
+evals/results/knowledge/*_fake_*.json
 .env
 .env.*
 !.env.example

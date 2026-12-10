@@ -19,11 +19,12 @@ import sqlite_vec  # type: ignore[import-untyped]
 
 from lodestar.adapters.embeddings import Embedder
 from lodestar.adapters.knowledge_files import SUFFIXES, Ocr, UnreadableFile, read_chunks
-from lodestar.domain.knowledge import Chunk
+from lodestar.domain.knowledge import Chunk, Passage
 
 BATCH = 32
 SKIPPED = {"readme.md"}  # the folder's own README, at its top
 _TIME = "%Y-%m-%d %H:%M:%S.%f"  # as SQLAlchemy writes a DateTime in SQLite
+MAX_PASSAGE_CHARS = 2400  # a passage handed to the model, at most (about 600 tokens)
 
 
 @dataclass(frozen=True)
@@ -192,3 +193,24 @@ class KnowledgeIndex:
     def chunk_texts(self) -> list[str]:
         with self._connect() as conn:
             return [t for (t,) in conn.execute("SELECT text FROM knowledge_chunks ORDER BY id")]
+
+    def search(self, query: str, k: int = 5) -> list[Passage]:
+        """The k passages closest to `query` (cosine), embedded with this index's model."""
+        [vector] = self._embedder.embed([query])
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT c.path, c.page_from, c.page_to, c.section, c.text FROM knowledge_chunks c"
+                " JOIN knowledge_files f ON f.path = c.path WHERE f.model = ?"
+                " ORDER BY vec_distance_cosine(c.embedding, ?), c.path, c.ordinal LIMIT ?",
+                (self._model, sqlite_vec.serialize_float32(vector), k),
+            ).fetchall()
+        return [
+            Passage(path, page_from, page_to, section, _capped(text))
+            for path, page_from, page_to, section, text in rows
+        ]
+
+
+def _capped(text: str) -> str:
+    if len(text) <= MAX_PASSAGE_CHARS:
+        return text
+    return text[: MAX_PASSAGE_CHARS - 1].rsplit(" ", 1)[0] + "…"

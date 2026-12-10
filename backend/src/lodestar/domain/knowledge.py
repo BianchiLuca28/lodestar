@@ -40,6 +40,17 @@ class Chunk:
 
 
 @dataclass(frozen=True)
+class Passage:
+    """A chunk found by a search, with where it comes from (#186)."""
+
+    file: str  # relative to knowledge/
+    page_from: int | None  # None: Markdown
+    page_to: int | None
+    section: str | None
+    text: str
+
+
+@dataclass(frozen=True)
 class _Unit:
     page: int | None
     text: str
