@@ -8,6 +8,7 @@ citing nothing labelled as general knowledge, and the disclaimer added when it u
 data or the course. No web search (ADR 0031): nothing leaves the PC.
 """
 
+import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date
@@ -96,13 +97,20 @@ class ChatAgent:
         system = PROMPT_TEMPLATE.format(
             today=today.strftime("%d/%m/%Y"), sections=", ".join(plan_sections) or "none"
         )
+        started = time.monotonic()
         self.log({"step": "question", "question": question, "prompt": PROMPT_VERSION})
+
+        def answered(verified: bool, problem: str | None) -> None:
+            self.log({"step": "answer", "verified": verified, "problem": problem,
+                      "ms": round((time.monotonic() - started) * 1000)})  # fmt: skip
+
         asked = HumanMessage(question)
         messages: list[AnyMessage] = [SystemMessage(system), *history, asked]
         result = run_loop(
             self.model, tools, run, messages, self.limits, self.log, on_token, on_reset
         )
         if result.final is None:
+            answered(False, result.problem)
             return ChatAnswer("", False, result.problem, tools=run.called, limit=result.limit,
                               passages=dict(run.passages))  # fmt: skip
         new = result.messages[len(messages) :]
@@ -115,6 +123,7 @@ class ChatAgent:
         text = f"{GENERAL_LABEL}\n\n{cited.text}" if general else cited.text
         if self.disclaimer and run.called:  # it used the user's data or the course
             text = f"{text}\n\n{self.disclaimer}"
+        answered(True, None)
         return ChatAnswer(
             text, True, None, cited.sources, cited.transactions, cited.rules, cited.sections,
             run.called, result.limit, general, PROMPT_VERSION, kept, dict(run.passages),

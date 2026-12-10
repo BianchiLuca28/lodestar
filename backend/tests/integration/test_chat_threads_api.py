@@ -149,3 +149,55 @@ def test_an_unknown_thread_is_not_found(app: FastAPI) -> None:
 def _close(app: FastAPI) -> Iterator[None]:
     yield
     app.state.conversations.close()
+
+
+def test_an_answers_steps_are_logged_per_thread_served_in_order_and_deleted_with_it(
+    app: FastAPI, settings: Settings
+) -> None:
+    app.state.chat_model = scripted(
+        call("query_ledger", date_from="2026-10-01"), AIMessage("Nessuna spesa trovata.")
+    )
+    client = TestClient(app)
+    thread = ask(client, "Quanto ho speso a ottobre?")[0]["id"]
+    [turn] = client.get(f"/api/chat/threads/{thread}").json()["turns"]
+    question_id = turn["question_id"]
+    assert question_id
+
+    steps = client.get(f"/api/chat/threads/{thread}/steps/{question_id}").json()
+
+    assert [s["step"] for s in steps] == ["question", "model", "tool", "model", "check", "answer"]
+    assert steps[0]["question"] == "Quanto ho speso a ottobre?"
+    tool = steps[2]
+    assert (tool["name"], tool["args"]["date_from"]) == ("query_ledger", "2026-10-01")
+    assert tool["result_chars"] > 0 and "ms" in tool
+    assert "finish" in steps[1] and "input_tokens" in steps[1] and "output_tokens" in steps[1]
+    assert steps[-1]["verified"] is True and steps[-1]["ms"] >= 0
+    assert all(s["at"] for s in steps)
+    log = settings.data_dir / "logs" / "chat_agent.jsonl"
+    assert "<tool_result" not in log.read_text(encoding="utf-8")  # results are never logged
+    assert '"totals"' not in log.read_text(encoding="utf-8")
+
+    unknown = client.get(f"/api/chat/threads/{thread}/steps/nope")
+    assert unknown.status_code == 200 and unknown.json() == []
+    assert client.get(f"/api/chat/threads/other/steps/{question_id}").status_code == 404
+
+    app.state.chat_model = scripted(AIMessage("In generale, ciao."))
+    other = ask(client, "Ciao")[0]["id"]
+    assert client.delete(f"/api/chat/threads/{thread}").status_code == 204
+    text = log.read_text(encoding="utf-8")
+    assert thread not in text and "Quanto ho speso a ottobre?" not in text
+    assert other in text  # the other conversation's steps stay
+
+
+def test_langchain_tracing_is_off_whatever_the_environment(
+    example_config: AppConfig, settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import os
+
+    monkeypatch.setenv("LANGSMITH_TRACING", "true")
+    monkeypatch.setenv("LANGCHAIN_TRACING_V2", "true")
+
+    create_app(example_config, settings, HashingEmbedder()).state.conversations.close()
+
+    assert os.environ["LANGSMITH_TRACING"] == "false"
+    assert os.environ["LANGCHAIN_TRACING_V2"] == "false"
