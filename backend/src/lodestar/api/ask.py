@@ -133,7 +133,7 @@ class ApiSources:
                 "policy": instrument_policy(self.config).model_dump(mode="json")}  # fmt: skip
 
 
-def _ordered_sections(plan: str) -> list[str]:
+def ordered_sections(plan: str) -> list[str]:
     return sorted(plan_sections(plan), key=lambda s: tuple(int(p) for p in s.split(".")))
 
 
@@ -190,7 +190,7 @@ def ask_plan(
             def progress(tool: str) -> None:
                 events.put(_event(type="progress", tool=tool))
 
-            sections = _ordered_sections(config.plan)
+            sections = ordered_sections(config.plan)
             answer = agent.ask(body.question, sources, today, sections, progress=progress)
             events.put(_event(type="answer", text=answer.text, verified=answer.verified,
                               problem=answer.problem, rules=answer.rules,
