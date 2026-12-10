@@ -111,6 +111,9 @@ class ApiSources:
             "filters": {k: str(v) for k, v in applied.items() if v is not None},
             "count": count,
             "totals": {k: f"{v:.2f}" for k, v in asdict(totals).items()},
+            "totals_note": "expense is what the user spent and income what came in, as the app "
+            "counts them; uncounted_expense and uncounted_income (investments, lines left out "
+            "of the stats) are neither; transfer is money moved between the user's accounts.",
             "rows": [to_out(r).model_dump(mode="json", include=set(_ROW_FIELDS)) for r in rows],
         }
 
