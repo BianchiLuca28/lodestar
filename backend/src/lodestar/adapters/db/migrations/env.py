@@ -6,7 +6,7 @@ from alembic import context
 from sqlmodel import SQLModel
 
 import lodestar.adapters.db.tables  # noqa: F401  (registers the tables on SQLModel.metadata)
-from lodestar.adapters.db.engine import make_engine
+from lodestar.adapters.db.engine import include_object, make_engine
 
 url = context.config.get_main_option("sqlalchemy.url")
 if url is None:
@@ -18,6 +18,7 @@ with engine.connect() as connection:
         connection=connection,
         target_metadata=SQLModel.metadata,
         render_as_batch=True,  # SQLite needs batch mode to alter tables
+        include_object=include_object,  # the checkpointer's tables are not ours
     )
     with context.begin_transaction():
         context.run_migrations()

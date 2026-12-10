@@ -305,3 +305,14 @@ class KnowledgeChunkRow(SQLModel, table=True):
     page_to: int | None = None
     text: str
     embedding: bytes
+
+
+class ChatThreadRow(SQLModel, table=True):
+    """A chat conversation (#188); its turns live in the LangGraph checkpointer's tables."""
+
+    __tablename__: ClassVar[str] = "chat_threads"
+
+    id: str = Field(primary_key=True)
+    title: str | None = None  # None until the first question gives it one
+    created_at: dt.datetime  # UTC
+    updated_at: dt.datetime  # UTC: the last question asked
