@@ -854,6 +854,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/chat/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask Chat
+         * @description Ask the chat agent: progress, the draft's tokens, then the checked answer.
+         */
+        post: operations["ask_chat_api_chat_ask_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/plan/ask": {
         parameters: {
             query?: never;
@@ -1238,6 +1258,47 @@ export interface components {
             category: string;
             /** Spent */
             spent: string;
+        };
+        /**
+         * ChatEvent
+         * @description One line of the stream (documented here for the API schema).
+         */
+        ChatEvent: {
+            /** Type */
+            type: string;
+            /** Tool */
+            tool?: string | null;
+            /** Text */
+            text?: string | null;
+            /** Verified */
+            verified?: boolean | null;
+            /** Problem */
+            problem?: string | null;
+            /** Sources */
+            sources?: {
+                [key: string]: unknown;
+            }[] | null;
+            /** Transactions */
+            transactions?: {
+                [key: string]: unknown;
+            }[] | null;
+            /** Rules */
+            rules?: string[] | null;
+            /** Sections */
+            sections?: string[] | null;
+            /** Tools */
+            tools?: string[] | null;
+            /** Limit */
+            limit?: string | null;
+            /** General */
+            general?: boolean | null;
+            /** Key */
+            key?: string | null;
+        };
+        /** ChatIn */
+        ChatIn: {
+            /** Question */
+            question: string;
         };
         /** ColumnOut */
         ColumnOut: {
@@ -5040,6 +5101,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["KnowledgeOut"];
+                };
+            };
+        };
+    };
+    ask_chat_api_chat_ask_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/x-ndjson": unknown;
+                    "application/json": components["schemas"]["ChatEvent"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
