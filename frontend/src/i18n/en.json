@@ -869,6 +869,38 @@
       "allTime": "all time",
       "rows_one": "{{count}} transaction",
       "rows_other": "{{count}} transactions"
+    },
+    "steps": {
+      "show": "Details",
+      "hide": "Hide details",
+      "title": "Steps of the answer",
+      "error": "Could not load the details.",
+      "none": "No steps were logged for this answer.",
+      "question": "Question received",
+      "modelCalls": "Model: calls {{tools}}",
+      "modelAnswers": "Model: writes the answer",
+      "modelError": "Model: error ({{error}})",
+      "tokens": "{{total}} tokens",
+      "tokensSplit": "{{total}} tokens ({{input}} in, {{output}} out)",
+      "finish": "finish: {{finish}}",
+      "took": "{{s}} s",
+      "tool": "Tool {{name}}",
+      "toolWith": "Tool {{name}} ({{args}})",
+      "toolError": "error: {{error}}",
+      "chars_one": "{{n}} character",
+      "chars_other": "{{n}} characters",
+      "checkOk": "Check passed",
+      "checkEmpty": "Check: empty answer",
+      "checkContext": "Check: answer cut off by the model's context",
+      "ungrounded": "Figures not found in the data: {{figures}}",
+      "timing": "Market language: {{words}}",
+      "limit": "Limit: {{limit}}",
+      "unrun": "not run: {{tools}}",
+      "stream": "Streaming failed ({{error}}): answer asked without streaming",
+      "shown": "Answer shown",
+      "withheld": "Answer withheld ({{problem}})",
+      "total": "{{s}} s in total",
+      "tookMs": "{{ms}} ms"
     }
   }
 }

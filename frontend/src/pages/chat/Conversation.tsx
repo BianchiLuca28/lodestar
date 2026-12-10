@@ -2,10 +2,18 @@ import { type FormEvent, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Citations } from "./Citations";
+import { StepLog } from "./StepLog";
 import type { ChatEvent, CitedRow, LedgerQuery, LiveTurn, Source, TurnOut } from "./useChat";
 
 /** The checked answer, or why it was withheld (as on Piano), with what it cites. */
-function Answer({ answer }: { answer: TurnOut | ChatEvent }) {
+function Answer({
+  answer,
+  threadId = null,
+}: {
+  answer: TurnOut | ChatEvent;
+  threadId?: string | null;
+}) {
+  const questionId: string | null = "asked_at" in answer ? (answer.question_id ?? null) : null;
   const { t } = useTranslation();
   return (
     <article aria-label={t("chat.answer")} className="rounded border border-gray-200 p-3 text-sm">
@@ -26,6 +34,7 @@ function Answer({ answer }: { answer: TurnOut | ChatEvent }) {
           sections={answer.sections ?? []}
         />
       )}
+      {threadId && questionId && <StepLog threadId={threadId} questionId={questionId} />}
     </article>
   );
 }
@@ -73,11 +82,13 @@ function Live({ live }: { live: LiveTurn }) {
 
 /** One conversation: its turns, the one being answered, and the question box. */
 export function Conversation({
+  threadId,
   turns,
   loading,
   live,
   onAsk,
 }: {
+  threadId: string | null;
   turns: TurnOut[];
   loading: boolean;
   live: LiveTurn | null;
@@ -106,7 +117,7 @@ export function Conversation({
         {turns.map((turn, i) => (
           <li key={`${turn.asked_at}-${String(i)}`} className="space-y-2">
             <Question text={turn.question} />
-            <Answer answer={turn} />
+            <Answer answer={turn} threadId={threadId} />
           </li>
         ))}
         {live && <Live live={live} />}

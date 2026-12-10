@@ -277,3 +277,53 @@ test("a total from the ledger cites the query it came from, linked to Movimenti"
     category: "🍝 Ristoranti",
   });
 });
+
+test("an answer's Dettagli lists its steps in order, with the times", async () => {
+  const fetchMock = mockApi({
+    "/api/chat/threads": [THREAD],
+    "/api/chat/threads/t1/steps/q1": [
+      { at: "2026-12-01T10:00:00.000Z", step: "question", question: "Ottobre?" },
+      {
+        at: "2026-12-01T10:00:00.100Z",
+        step: "model",
+        tool_calls: ["query_ledger"],
+        tokens: 845,
+        input_tokens: 812,
+        output_tokens: 33,
+        finish: "tool_calls",
+        ms: 1200,
+      },
+      {
+        at: "2026-12-01T10:00:01.300Z",
+        step: "tool",
+        name: "query_ledger",
+        args: { date_from: "2026-10-01" },
+        result_chars: 2340,
+        ms: 35,
+      },
+      { at: "2026-12-01T10:00:02.200Z", step: "check", ungrounded: [], market_timing: [] },
+      { at: "2026-12-01T10:00:02.300Z", step: "answer", verified: true, ms: 2300 },
+    ],
+    "/api/chat/threads/t1": {
+      ...THREAD,
+      turns: [{ ...turn("Ottobre?", ANSWER), question_id: "q1" }],
+    },
+  });
+  renderPage(<ChatPage />, "/chat?thread=t1");
+
+  const answer = await screen.findByRole("article", { name: "Risposta" });
+  expect(fetchMock.mock.calls.some(([u]) => String(u).includes("/steps/"))).toBe(false);
+  fireEvent.click(within(answer).getByRole("button", { name: "Dettagli" }));
+
+  const steps = await within(answer).findByRole("list", { name: "Passi della risposta" });
+  const items = within(steps).getAllByRole("listitem").map((li) => li.textContent);
+  expect(items).toEqual([
+    "+0,0 s Domanda ricevuta",
+    "+0,1 s Modello: chiama query_ledger · 1,2 s · 845 token (812 in, 33 out) · fine: tool_calls",
+    "+1,3 s Strumento query_ledger (date_from: 2026-10-01) · 2340 caratteri · 35 ms",
+    "+2,2 s Verifica superata",
+    "+2,3 s Risposta mostrata · 2,3 s in totale",
+  ]);
+  fireEvent.click(within(answer).getByRole("button", { name: "Nascondi dettagli" }));
+  expect(within(answer).queryByRole("list", { name: "Passi della risposta" })).toBeNull();
+});
