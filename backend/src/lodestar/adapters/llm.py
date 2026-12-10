@@ -13,4 +13,5 @@ def chat_model(base_url: str, model: str, timeout: float = 120) -> BaseChatModel
         temperature=0,
         timeout=timeout,
         max_retries=0,
+        stream_usage=True,  # tokens in a streamed answer too, for the chat's step log (#190)
     )
