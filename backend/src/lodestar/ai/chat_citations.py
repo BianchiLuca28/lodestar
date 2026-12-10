@@ -85,7 +85,8 @@ def _ledger_queries(answer: str, outputs: Sequence[str]) -> list[dict[str, Any]]
         if not (isinstance(data, dict) and isinstance(data.get("totals"), dict)):
             continue
         totals = {_decimal(v) for v in data["totals"].values()}
-        rows = data.get("rows") if isinstance(data.get("rows"), list) else []
+        rows = data.get("rows")
+        rows = rows if isinstance(rows, list) else []
         totals |= {_decimal(r.get("amount")) for r in rows if isinstance(r, dict)}
         totals -= {None, Decimal(0)}
         query = {"filters": data.get("filters") or {}, "count": data.get("count")}
