@@ -57,6 +57,7 @@ export function ChatPage() {
           <KnowledgeList />
         </aside>
         <Conversation
+          threadId={current}
           turns={current ? (thread.data?.turns ?? []) : []}
           loading={current !== null && thread.isPending}
           live={live}

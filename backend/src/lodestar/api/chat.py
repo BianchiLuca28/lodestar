@@ -65,6 +65,7 @@ class TurnOut(BaseModel):
 
     question: str
     asked_at: dt.datetime
+    question_id: str | None = None  # its steps in the chat log (#190); None before #190
     text: str  # "" when withheld
     verified: bool
     problem: str | None = None
@@ -165,8 +166,9 @@ def ask_chat(
     budgets = config.settings.chat_agent
     limits = AgentLimits(budgets.max_tool_calls, budgets.tool_timeout_s, budgets.answer_timeout_s)
     chat_log: AgentLog = state.chat_log
+    question_id = uuid.uuid4().hex[:12]
     agent = ChatAgent(state.chat_model, limits, config.settings.plan_agent.disclaimer,
-                      chat_log.for_question(uuid.uuid4().hex[:12]))  # fmt: skip
+                      chat_log.for_question(question_id, thread_id=thread_id))  # fmt: skip
     sources = ApiSources(config, ledger, trades, repo, prices, planned, today)
     events: queue.Queue[bytes | None] = queue.Queue()
     events.put(_event(type="thread", id=thread_id))
@@ -182,7 +184,8 @@ def ask_chat(
                 history=trim(thread.messages, budgets.history_tokens),
                 passages=thread.passages,
             )  # fmt: skip
-            turn = TurnOut(question=body.question, asked_at=now, text=answer.text,
+            turn = TurnOut(question=body.question, asked_at=now, question_id=question_id,
+                           text=answer.text,
                            verified=answer.verified, problem=answer.problem,
                            sources=answer.sources, transactions=answer.transactions,
                            rules=answer.rules, sections=answer.sections,
@@ -242,9 +245,23 @@ def rename_thread(thread_id: str, body: RenameIn, threads: Threads) -> ThreadOut
 
 
 @router.delete("/threads/{thread_id}", status_code=204)
-def delete_thread(thread_id: str, threads: Threads, conversations: Turns) -> Response:
+def delete_thread(
+    thread_id: str, request: Request, threads: Threads, conversations: Turns
+) -> Response:
     """The conversation and everything kept of it (its checkpoints)."""
     if not threads.delete(thread_id):
         raise NotFound(f"chat thread {thread_id} not found")
     conversations.delete(thread_id)
+    request.app.state.chat_log.forget(thread_id)  # its questions do not stay in data/logs
     return Response(status_code=204)
+
+
+@router.get("/threads/{thread_id}/steps/{question_id}")
+def get_steps(
+    thread_id: str, question_id: str, request: Request, threads: Threads
+) -> list[dict[str, Any]]:
+    """One answer's steps, as logged (#190): model calls, tools with their arguments, result
+    sizes and latency, checks, limits. Tool results are never logged."""
+    _found(threads, thread_id)
+    chat_log: AgentLog = request.app.state.chat_log
+    return chat_log.steps(thread_id, question_id)

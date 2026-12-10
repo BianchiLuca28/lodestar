@@ -869,6 +869,38 @@
       "allTime": "tutto il periodo",
       "rows_one": "{{count}} movimento",
       "rows_other": "{{count}} movimenti"
+    },
+    "steps": {
+      "show": "Dettagli",
+      "hide": "Nascondi dettagli",
+      "title": "Passi della risposta",
+      "error": "Impossibile caricare i dettagli.",
+      "none": "Nessun passo registrato per questa risposta.",
+      "question": "Domanda ricevuta",
+      "modelCalls": "Modello: chiama {{tools}}",
+      "modelAnswers": "Modello: scrive la risposta",
+      "modelError": "Modello: errore ({{error}})",
+      "tokens": "{{total}} token",
+      "tokensSplit": "{{total}} token ({{input}} in, {{output}} out)",
+      "finish": "fine: {{finish}}",
+      "took": "{{s}} s",
+      "tool": "Strumento {{name}}",
+      "toolWith": "Strumento {{name}} ({{args}})",
+      "toolError": "errore: {{error}}",
+      "chars_one": "{{n}} carattere",
+      "chars_other": "{{n}} caratteri",
+      "checkOk": "Verifica superata",
+      "checkEmpty": "Verifica: risposta vuota",
+      "checkContext": "Verifica: risposta tagliata dal contesto del modello",
+      "ungrounded": "Cifre non trovate nei dati: {{figures}}",
+      "timing": "Linguaggio sui mercati: {{words}}",
+      "limit": "Limite: {{limit}}",
+      "unrun": "non eseguiti: {{tools}}",
+      "stream": "Streaming non riuscito ({{error}}): risposta chiesta senza streaming",
+      "shown": "Risposta mostrata",
+      "withheld": "Risposta trattenuta ({{problem}})",
+      "total": "{{s}} s in totale",
+      "tookMs": "{{ms}} ms"
     }
   }
 }

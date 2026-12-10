@@ -238,7 +238,7 @@ def test_the_question_and_every_step_are_logged() -> None:
                  AIMessage("Sei mensilità [fonte: K1].")), steps=steps)  # fmt: skip
     assert steps[0] == {"step": "question", "question": "Quanto deve essere grande il fondo "
                         "emergenza?", "prompt": "chat-v2"}  # fmt: skip
-    assert [s["step"] for s in steps[1:]] == ["model", "tool", "model", "check"]
+    assert [s["step"] for s in steps[1:]] == ["model", "tool", "model", "check", "answer"]
 
 
 def ask_in_thread(model: Scripted, question: str, history: Any = (), passages: Any = None) -> Any:

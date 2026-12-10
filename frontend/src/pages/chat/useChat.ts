@@ -217,3 +217,22 @@ export function useAsk(onThread: (id: string) => void) {
 
   return { live, ask, clear };
 }
+
+/** One logged step of an answer (#190): what the agent did, never what a tool returned. */
+export interface Step {
+  at: string;
+  step: "question" | "model" | "tool" | "check" | "limit" | "stream" | "answer" | string;
+  [field: string]: unknown;
+}
+
+/** An answer's steps, fetched when its "Dettagli" is opened. */
+export function useSteps(threadId: string, questionId: string, open: boolean) {
+  return useQuery({
+    queryKey: ["chat", "steps", threadId, questionId],
+    queryFn: () =>
+      request<Step[]>(
+        `/api/chat/threads/${encodeURIComponent(threadId)}/steps/${encodeURIComponent(questionId)}`,
+      ),
+    enabled: open,
+  });
+}

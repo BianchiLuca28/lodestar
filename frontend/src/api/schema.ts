@@ -964,6 +964,27 @@ export interface paths {
         patch: operations["rename_thread_api_chat_threads__thread_id__patch"];
         trace?: never;
     };
+    "/api/chat/threads/{thread_id}/steps/{question_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Steps
+         * @description One answer's steps, as logged (#190): model calls, tools with their arguments, result
+         *     sizes and latency, checks, limits. Tool results are never logged.
+         */
+        get: operations["get_steps_api_chat_threads__thread_id__steps__question_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/plan/ask": {
         parameters: {
             query?: never;
@@ -2898,6 +2919,8 @@ export interface components {
              * Format: date-time
              */
             asked_at: string;
+            /** Question Id */
+            question_id?: string | null;
             /** Text */
             text: string;
             /** Verified */
@@ -5524,6 +5547,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ThreadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_steps_api_chat_threads__thread_id__steps__question_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
                 };
             };
             /** @description Validation Error */

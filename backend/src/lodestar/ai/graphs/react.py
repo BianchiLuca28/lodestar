@@ -132,6 +132,8 @@ def run_loop(
         usage = getattr(reply, "usage_metadata", None) or {}
         log({"step": "model", "tool_calls": [c["name"] for c in reply.tool_calls],
              "chars": len(text_of(reply)), "tokens": usage.get("total_tokens"),
+             "input_tokens": usage.get("input_tokens"),
+             "output_tokens": usage.get("output_tokens"),
              "finish": reply.response_metadata.get("finish_reason"),
              "ms": round((time.monotonic() - started) * 1000)})  # fmt: skip
         return reply

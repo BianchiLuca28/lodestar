@@ -1,5 +1,6 @@
 """App factory. Run with: uvicorn --factory lodestar.main:create_app"""
 
+import os
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
@@ -285,6 +286,10 @@ def create_app(
     # The chat agent (#187) runs on the same models.chat, with its own budgets and log.
     app.state.chat_model = app.state.plan_chat
     app.state.chat_log = AgentLog(settings.data_dir / "logs" / "chat_agent.jsonl")
+    # No cloud tracing (design §6.4 guideline 9): LangChain/LangSmith stay off whatever the
+    # environment says; the steps go to data/logs only.
+    os.environ["LANGSMITH_TRACING"] = "false"
+    os.environ["LANGCHAIN_TRACING_V2"] = "false"
     app.state.conversations = Conversations(db)  # chat threads, kept by the checkpointer (#188)
 
     def suggest_context() -> ParseContext:
