@@ -1,0 +1,70 @@
+"""Chat citations (#187): only what a tool returned is kept; passages numbered, rows listed."""
+
+import json
+
+from lodestar.ai.chat_citations import GENERAL_LABEL, chat_citations
+
+PASSAGES = {
+    "K1": {"file": "corso.pdf", "pages": "2", "section": "2. Il fondo emergenza"},
+    "K2": {"file": "corso.pdf", "pages": "5-6", "section": "5. Le obbligazioni"},
+    "K3": {"file": "note.md", "pages": None, "section": "Tasse › ETF"},
+}
+LEDGER = json.dumps({
+    "count": 2,
+    "totals": {"expense": "45.50"},
+    "rows": [
+        {"id": 41, "date": "2026-11-03", "amount": "12.50", "note": "Pizzeria"},
+        {"id": 42, "date": "2026-11-05", "amount": "33.00", "note": "Cena"},
+    ],
+})  # fmt: skip
+RULES = json.dumps({"rules": [{"kind": "discretionary_cap", "plan_section": ["5.6"]}]})
+
+
+def test_course_passages_become_numbered_references_in_order_of_first_use() -> None:
+    cited = chat_citations(
+        "Sei mesi di spese [fonte: K2]. Liquido [fonte: K1] e sicuro [fonte: K2].",
+        [], PASSAGES, set(),
+    )  # fmt: skip
+    assert cited.text == "Sei mesi di spese [1]. Liquido [2] e sicuro [1]."
+    assert cited.sources == [
+        {"n": 1, "file": "corso.pdf", "pages": "5-6", "section": "5. Le obbligazioni"},
+        {"n": 2, "file": "corso.pdf", "pages": "2", "section": "2. Il fondo emergenza"},
+    ]
+
+
+def test_several_passages_in_one_marker_and_invented_ids_are_dropped() -> None:
+    cited = chat_citations("Vero [fonte: K1, K3, K9]. Falso [fonte: K7].", [], PASSAGES, set())
+    assert cited.text == "Vero [1][2]. Falso."
+    assert [s["file"] for s in cited.sources] == ["corso.pdf", "note.md"]
+
+
+def test_ledger_rows_cited_by_id_are_listed_with_their_date_and_leave_the_text() -> None:
+    cited = chat_citations(
+        "Hai speso 12,50 € in pizzeria [movimento: 41] e altro [movimento: 99].",
+        [LEDGER], {}, set(),
+    )  # fmt: skip
+    assert cited.text == "Hai speso 12,50 € in pizzeria e altro."
+    assert cited.transactions == [
+        {"id": 41, "date": "2026-11-03", "amount": "12.50", "note": "Pizzeria"}
+    ]
+
+
+def test_plan_rules_and_sections_resolve_as_for_the_plan_agent() -> None:
+    cited = chat_citations(
+        "Sei nel limite [regola: discretionary_cap] [§5.6].", [RULES], {}, {"5.6"}
+    )
+    assert cited.text == "Sei nel limite (§5.6)."
+    assert (cited.rules, cited.sections) == (["discretionary_cap"], ["5.6"])
+
+
+def test_an_answer_citing_nothing_is_labelled_as_general_knowledge() -> None:
+    assert chat_citations("La duration misura il rischio.", [], {}, set()).general
+    assert not chat_citations("Vero [fonte: K1].", [], PASSAGES, set()).general
+    assert "conoscenza generale" in GENERAL_LABEL.lower()
+
+
+def test_other_bracketed_citations_never_reach_the_user() -> None:
+    cited = chat_citations(
+        "Testo [fonte: corso.pdf p. 2] [movimento: pizzeria].", [], PASSAGES, set()
+    )
+    assert cited.text == "Testo."
