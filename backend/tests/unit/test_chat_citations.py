@@ -68,3 +68,33 @@ def test_other_bracketed_citations_never_reach_the_user() -> None:
         "Testo [fonte: corso.pdf p. 2] [movimento: pizzeria].", [], PASSAGES, set()
     )
     assert cited.text == "Testo."
+
+
+MONTH = json.dumps({
+    "filters": {"date_from": "2026-10-01", "date_to": "2026-10-31"},
+    "count": 58,
+    "totals": {"expense": "1676.57", "income": "2100.00", "transfer": "700.00",
+               "uncounted_expense": "16000.00", "uncounted_income": "0.00"},
+    "rows": [],
+})  # fmt: skip
+CINEMA = json.dumps({
+    "filters": {"category": "🎬 Svago", "date_from": "2026-10-01"},
+    "count": 1, "totals": {"expense": "9.00"}, "rows": [],
+})  # fmt: skip
+
+
+def test_a_ledger_query_whose_total_the_answer_gives_is_cited_with_its_filters() -> None:
+    cited = chat_citations("A ottobre hai speso 1.676,57 €.", [MONTH, CINEMA, MONTH], {}, set())
+
+    assert cited.ledger == [
+        {"filters": {"date_from": "2026-10-01", "date_to": "2026-10-31"}, "count": 58}
+    ]  # once, and not the query whose figures the answer does not use
+    assert not cited.general
+
+
+def test_invented_citation_tags_are_removed() -> None:
+    cited = chat_citations(
+        "Hai speso 1.676,57 € [totale: 1676.57]. Ottobre [periodo: 2026-10] è chiuso.",
+        [MONTH], {}, set(),
+    )  # fmt: skip
+    assert cited.text == "Hai speso 1.676,57 €. Ottobre è chiuso."

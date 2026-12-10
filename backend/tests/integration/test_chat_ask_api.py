@@ -123,7 +123,8 @@ def test_a_draft_that_fails_the_checks_is_reset_and_never_left_on_screen(app: Fa
     assert got[-2]["type"] == "reset"
     assert got[-1] == {"type": "answer", "text": "", "verified": False,
                        "problem": "market_timing", "sources": [], "transactions": [],
-                       "rules": [], "sections": [], "tools": [], "general": False}  # fmt: skip
+                       "rules": [], "sections": [], "tools": [], "general": False,
+                       "ledger": []}  # fmt: skip
 
 
 def test_the_model_down_is_an_error_event(app: FastAPI) -> None:

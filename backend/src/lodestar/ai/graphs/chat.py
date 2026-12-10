@@ -58,6 +58,7 @@ class ChatAnswer:
     # their results, the final answer as written; nothing when withheld.
     messages: list[AnyMessage] = field(default_factory=list)
     passages: dict[str, Any] = field(default_factory=dict)  # every passage read in the thread
+    ledger: list[dict[str, Any]] = field(default_factory=list)  # ledger queries cited (#203)
 
 
 class ChatAgent:
@@ -109,10 +110,13 @@ class ChatAgent:
         cited = chat_citations(
             plain_text(result.final), run.outputs, run.passages, set(plan_sections)
         )
-        text = f"{GENERAL_LABEL}\n\n{cited.text}" if cited.general else cited.text
+        # General knowledge: nothing of the user's was read, and nothing earlier is cited (#203).
+        general = cited.general and not run.called
+        text = f"{GENERAL_LABEL}\n\n{cited.text}" if general else cited.text
         if self.disclaimer and run.called:  # it used the user's data or the course
             text = f"{text}\n\n{self.disclaimer}"
         return ChatAnswer(
             text, True, None, cited.sources, cited.transactions, cited.rules, cited.sections,
-            run.called, result.limit, cited.general, PROMPT_VERSION, kept, dict(run.passages),
+            run.called, result.limit, general, PROMPT_VERSION, kept, dict(run.passages),
+            cited.ledger,
         )  # fmt: skip
