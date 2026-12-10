@@ -1,9 +1,14 @@
-"""GET /api/knowledge: the files of knowledge/ and what the index holds of each (#185)."""
+"""GET /api/knowledge: the files of knowledge/ and what the index holds of each (#185);
+GET /api/knowledge/file: one of them, opened from a citation on the Chat page (#189)."""
 
 import datetime as dt
 
 from fastapi import APIRouter, Request
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
+
+from lodestar.adapters.db.knowledge_index import knowledge_files
+from lodestar.domain.errors import NotFound
 
 router = APIRouter(prefix="/api/knowledge", tags=["knowledge"])
 
@@ -43,4 +48,20 @@ def list_knowledge(request: Request) -> KnowledgeOut:
             )
             for f in files
         ],
+    )
+
+
+@router.get("/file", response_class=FileResponse)
+def knowledge_file(path: str, request: Request) -> FileResponse:
+    """A course file, shown in the browser. Only the files the index reads are served: the path
+    must be one of them by name, so nothing else on disk can be reached."""
+    file = knowledge_files(request.app.state.settings.knowledge_dir).get(path)
+    if file is None:
+        raise NotFound(f"knowledge file {path!r} not found")
+    pdf = file.suffix.lower() == ".pdf"
+    return FileResponse(
+        file,
+        media_type="application/pdf" if pdf else "text/plain; charset=utf-8",
+        content_disposition_type="inline",
+        filename=file.name,
     )

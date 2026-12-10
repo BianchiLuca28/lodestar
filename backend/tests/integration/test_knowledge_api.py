@@ -37,3 +37,24 @@ def test_files_are_listed_with_pages_chunks_errors_and_what_waits(
     assert lesson["error"] is None and lesson["pending"] is False and lesson["indexed_at"]
     assert files["nuovo.md"]["pending"] is True and files["nuovo.md"]["indexed_at"] is None
     assert files["rotto.pdf"]["error"] == "unreadable"
+
+
+def test_a_course_file_is_served_for_a_citation_and_nothing_else_is(
+    app: FastAPI, settings: Settings, text_pdf: Callable[[list[list[str]]], bytes]
+) -> None:
+    folder: Path = settings.knowledge_dir
+    (folder / "corso").mkdir(parents=True)
+    (folder / "corso" / "lezione.pdf").write_bytes(text_pdf([CHAPTER]))
+    (folder / "nota.md").write_text("# Nota\n\nTesto.\n", encoding="utf-8")
+    (folder / "segreto.txt").write_text("no")
+    (settings.data_dir / "fuori.md").write_text("# Fuori\n")
+    client = TestClient(app)
+
+    pdf = client.get("/api/knowledge/file", params={"path": "corso/lezione.pdf"})
+    assert pdf.status_code == 200 and pdf.headers["content-type"] == "application/pdf"
+    assert pdf.headers["content-disposition"].startswith("inline")
+    note = client.get("/api/knowledge/file", params={"path": "nota.md"})
+    assert note.headers["content-type"].startswith("text/plain") and "Testo." in note.text
+
+    for path in ["segreto.txt", "../fuori.md", "README.md", "manca.pdf", "corso/../nota.md"]:
+        assert client.get("/api/knowledge/file", params={"path": path}).status_code == 404

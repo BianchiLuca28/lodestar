@@ -1,5 +1,6 @@
-import { useId } from "react";
+import { useEffect, useId } from "react";
 import { useTranslation } from "react-i18next";
+import { useLocation } from "react-router";
 
 import {
   formatDate,
@@ -143,6 +144,13 @@ export function RuleCards() {
   const { t } = useTranslation();
   const titleId = useId();
   const rules = useRules();
+  const { hash } = useLocation();
+  const loaded = rules.data !== undefined;
+
+  // A rule cited on the Chat page links to /piano#rule-<kind> (#189): scroll to it once loaded.
+  useEffect(() => {
+    if (loaded && hash) document.getElementById(hash.slice(1))?.scrollIntoView?.();
+  }, [loaded, hash]);
 
   return (
     <section className="mb-8" aria-labelledby={titleId}>
@@ -160,6 +168,11 @@ export function RuleCards() {
             return (
               <article
                 key={`${rule.kind}-${String(index)}`}
+                id={
+                  rules.data.rules.findIndex((r) => r.kind === rule.kind) === index
+                    ? `rule-${rule.kind}`
+                    : undefined
+                }
                 aria-label={name}
                 className="rounded border border-gray-200 p-3 text-sm"
               >

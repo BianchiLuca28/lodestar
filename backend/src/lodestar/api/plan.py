@@ -17,6 +17,7 @@ from lodestar.adapters.db.instruments_repo import InstrumentRepository
 from lodestar.adapters.db.prices_repo import PriceRepository
 from lodestar.adapters.db.trades_repo import StoredTrade, TradeRepository
 from lodestar.adapters.db.transactions_repo import Filters, TransactionRepository, to_line
+from lodestar.ai.agent_tools import plan_section
 from lodestar.api.instruments import Prices, Repo, Today
 from lodestar.api.overview import get_config, get_ledger
 from lodestar.api.positions import Trades
@@ -31,6 +32,7 @@ from lodestar.config.models import (
 )
 from lodestar.domain import p3
 from lodestar.domain.buckets import Point, projection
+from lodestar.domain.errors import NotFound
 from lodestar.domain.instruments import InstrumentSpec
 from lodestar.domain.ledger import LineInput
 from lodestar.domain.money import quantize
@@ -362,3 +364,17 @@ def latest_digest(request: Request) -> DigestOut | None:
         return None
     return DigestOut(month=stored.month, text=stored.text, built_at=stored.built_at,
                      sent_at=stored.sent_at)  # fmt: skip
+
+
+class PlanSectionOut(BaseModel):
+    section: str
+    text: str  # the heading and everything under it, Markdown
+
+
+@router.get("/sections/{ref}")
+def get_plan_section(ref: str, config: Annotated[AppConfig, Depends(get_config)]) -> PlanSectionOut:
+    """One section of plan.md, as a plan citation on the Chat page opens it (#189)."""
+    found = plan_section(config.plan, ref)
+    if not found["found"]:
+        raise NotFound(f"plan section {ref} not found")
+    return PlanSectionOut(section=ref, text=found["text"])

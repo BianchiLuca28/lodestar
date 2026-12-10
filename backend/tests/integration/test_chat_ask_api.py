@@ -83,8 +83,9 @@ def test_a_course_question_streams_progress_tokens_then_the_cited_answer(
     assert answer["type"] == "answer" and answer["verified"] is True
     assert answer["text"].startswith("Da tre a sei mensilità [1].")
     assert answer["text"].endswith("non sono una consulenza finanziaria personalizzata.")
-    assert answer["sources"] == [{"n": 1, "file": "note.md", "pages": None,
-                                  "section": "Fondo emergenza"}]  # fmt: skip
+    [source] = answer["sources"]
+    assert (source["n"], source["file"], source["pages"]) == (1, "note.md", None)
+    assert source["section"] == "Fondo emergenza" and source["text"].startswith("Da tre a sei")
     assert answer["tools"] == ["search_knowledge"] and answer["general"] is False
     lines = (tmp_path / "data" / "logs" / "chat_agent.jsonl").read_text(encoding="utf-8")
     assert [json.loads(line)["step"] for line in lines.splitlines()][:3] == [
