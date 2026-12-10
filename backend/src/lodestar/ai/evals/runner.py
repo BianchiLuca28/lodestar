@@ -1,11 +1,12 @@
 """Run the parsing eval set and save the metrics per model and prompt version.
 
-Usage: uv run python -m lodestar.ai.evals.runner [--task parse|bank|plan] [--dataset PATH]
+Usage: uv run python -m lodestar.ai.evals.runner [--task parse|bank|plan|knowledge] [--dataset PATH]
        [--results DIR] [--compare]
        [--live [--private] [--config DIR] [--model NAME] [--no-examples] [--no-hint]]
 
 --task parse (default) runs the Telegram parsing set; --task bank the imported bank lines (#137);
---task plan the plan agent on questions about the fake persona (#171).
+--task plan the plan agent on questions about the fake persona (#171); --task knowledge the
+retrieval of course pages by search_knowledge (#186).
 
 Without --live the scripted fake answers (CI); with --live the real graph calls the LLM.
 """
@@ -185,11 +186,11 @@ def main() -> None:
     parser.add_argument("--compare", action="store_true", help="show before/after vs last result")
     parser.add_argument("--live", action="store_true", help="run the real parse graph")
     parser.add_argument("--config", type=Path)
-    parser.add_argument("--model", help="override models.parse")
+    parser.add_argument("--model", help="override models.parse (knowledge: models.embed)")
     parser.add_argument(
         "--no-examples", action="store_true", help="parse without few-shot retrieval"
     )
-    parser.add_argument("--task", choices=("parse", "bank", "plan"), default="parse")
+    parser.add_argument("--task", choices=("parse", "bank", "plan", "knowledge"), default="parse")
     parser.add_argument("--no-hint", action="store_true", help="bank: hide the bank's own category")
     args = parser.parse_args()
     if args.task == "bank":
@@ -197,6 +198,9 @@ def main() -> None:
         return
     if args.task == "plan":
         run_plan_task(args)
+        return
+    if args.task == "knowledge":
+        run_knowledge_task(args)
         return
     dataset, results, config = paths(args.private)
     dataset, results, config = (
@@ -262,6 +266,33 @@ def run_plan_task(args: argparse.Namespace) -> None:
                                     config_dir=config)  # fmt: skip
     else:
         path, table = plan.run_scripted(cases, results, date.today(), args.compare)
+    print(table)
+    print(f"\nSaved {path}")
+
+
+def run_knowledge_task(args: argparse.Namespace) -> None:
+    from lodestar.adapters.embeddings import Embedder, HashingEmbedder, OpenAICompatEmbedder
+    from lodestar.ai.evals import knowledge
+
+    if args.private:
+        raise SystemExit("--task knowledge has no private set yet: the synthetic course only")
+    cases = knowledge.load_cases(args.dataset or knowledge.DEFAULT_DATASET)
+    embedder: Embedder = HashingEmbedder()
+    model = "fake"
+    if args.live:
+        import os
+
+        from lodestar.config.loader import load_config
+        from lodestar.config.settings import LLM_URL_ENV
+
+        settings = load_config(args.config or DEFAULT_CONFIG).settings
+        base_url = (os.environ.get(LLM_URL_ENV) or settings.llm.base_url).rstrip("/")
+        model = args.model or settings.models.embed
+        embedder = OpenAICompatEmbedder(base_url, model)
+    path, table = knowledge.run_knowledge(
+        cases, knowledge.DEFAULT_COURSE, embedder, model,
+        args.results or knowledge.DEFAULT_RESULTS, date.today(), args.compare,
+    )  # fmt: skip
     print(table)
     print(f"\nSaved {path}")
 
