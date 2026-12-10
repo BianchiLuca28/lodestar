@@ -802,7 +802,6 @@
   },
   "chat": {
     "loading": "Loading…",
-    "comingSoon": "Questions are coming soon. Meanwhile, here is the material the chat will use to answer.",
     "knowledge": {
       "title": "Course material",
       "intro": "The PDFs and Markdown notes in the knowledge/ folder, subfolders included. They are read at startup and hourly, or straight away with make index-knowledge; scanned pages go through the OCR model.",
@@ -820,6 +819,49 @@
       "noText": "No readable text, even with OCR",
       "noTextNeedsOcr": "No text: an OCR model is needed (models.vision)",
       "unreadable": "Unreadable file: damaged or not a valid PDF"
+    },
+    "new": "New conversation",
+    "label": "Your question",
+    "placeholder": "Ask about your spending, the plan, the portfolio or the course material…",
+    "send": "Send",
+    "empty": "Ask a question: I'll answer from your data, the plan and the course material, citing the sources.",
+    "thinking": "Thinking…",
+    "checking": "Checking…",
+    "draft": "Draft being checked",
+    "answer": "Answer",
+    "failed": "The chat could not answer: try again.",
+    "progress": {
+      "title": "What I'm reading",
+      "search_knowledge": "Searching the course material…",
+      "query_ledger": "Reading the ledger…"
+    },
+    "threads": {
+      "title": "Conversations",
+      "empty": "No conversations.",
+      "error": "Could not load the conversations.",
+      "untitled": "New conversation",
+      "rename": "Rename “{{title}}”",
+      "newTitle": "New title",
+      "save": "Save",
+      "delete": "Delete “{{title}}”",
+      "confirmDelete": "Delete the conversation “{{title}}”? Its questions and answers will be lost.",
+      "deleteConfirm": "Delete"
+    },
+    "cite": {
+      "title": "Sources",
+      "sources": "Course material",
+      "transactions": "Cited transactions",
+      "rules": "Cited rules",
+      "sections": "Cited plan sections",
+      "pagesOne": ", p. {{pages}}",
+      "pagesMany": ", pp. {{pages}}",
+      "passage": "Passage [{{n}}]",
+      "noText": "The passage's text is not available.",
+      "openAtPage": "Open the file at page {{page}}",
+      "openFile": "Open the file",
+      "close": "Close",
+      "section": "Plan §{{section}}",
+      "sectionError": "Could not load the plan section."
     }
   }
 }

@@ -802,7 +802,6 @@
   },
   "chat": {
     "loading": "Caricamento…",
-    "comingSoon": "Le domande arrivano presto. Intanto, ecco il materiale che la chat userà per rispondere.",
     "knowledge": {
       "title": "Materiale del corso",
       "intro": "I PDF e le note Markdown nella cartella knowledge/, anche nelle sottocartelle. Vengono letti all'avvio e ogni ora, o subito con make index-knowledge; le pagine scansionate passano dal modello OCR.",
@@ -820,6 +819,49 @@
       "noText": "Nessun testo leggibile, nemmeno con l'OCR",
       "noTextNeedsOcr": "Nessun testo: serve un modello OCR (models.vision)",
       "unreadable": "File illeggibile: è danneggiato o non è un PDF valido"
+    },
+    "new": "Nuova conversazione",
+    "label": "La tua domanda",
+    "placeholder": "Chiedi delle tue spese, del piano, del portafoglio o del materiale del corso…",
+    "send": "Invia",
+    "empty": "Fai una domanda: risponderò dai tuoi dati, dal piano e dal materiale del corso, citando le fonti.",
+    "thinking": "Sto pensando…",
+    "checking": "Sto verificando…",
+    "draft": "Bozza in verifica",
+    "answer": "Risposta",
+    "failed": "La chat non è riuscita a rispondere: riprova.",
+    "progress": {
+      "title": "Cosa sto leggendo",
+      "search_knowledge": "Sto cercando nel materiale del corso…",
+      "query_ledger": "Sto leggendo il registro…"
+    },
+    "threads": {
+      "title": "Conversazioni",
+      "empty": "Nessuna conversazione.",
+      "error": "Impossibile caricare le conversazioni.",
+      "untitled": "Nuova conversazione",
+      "rename": "Rinomina «{{title}}»",
+      "newTitle": "Nuovo titolo",
+      "save": "Salva",
+      "delete": "Elimina «{{title}}»",
+      "confirmDelete": "Eliminare la conversazione «{{title}}»? Domande e risposte andranno perse.",
+      "deleteConfirm": "Elimina"
+    },
+    "cite": {
+      "title": "Fonti",
+      "sources": "Materiale del corso",
+      "transactions": "Movimenti citati",
+      "rules": "Regole citate",
+      "sections": "Sezioni del piano citate",
+      "pagesOne": ", p. {{pages}}",
+      "pagesMany": ", pp. {{pages}}",
+      "passage": "Passaggio [{{n}}]",
+      "noText": "Il testo del passaggio non è disponibile.",
+      "openAtPage": "Apri il file a pagina {{page}}",
+      "openFile": "Apri il file",
+      "close": "Chiudi",
+      "section": "Piano §{{section}}",
+      "sectionError": "Impossibile caricare la sezione del piano."
     }
   }
 }

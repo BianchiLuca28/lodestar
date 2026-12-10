@@ -837,6 +837,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/plan/sections/{ref}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Plan Section
+         * @description One section of plan.md, as a plan citation on the Chat page opens it (#189).
+         */
+        get: operations["get_plan_section_api_plan_sections__ref__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/knowledge": {
         parameters: {
             query?: never;
@@ -846,6 +866,27 @@ export interface paths {
         };
         /** List Knowledge */
         get: operations["list_knowledge_api_knowledge_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/knowledge/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Knowledge File
+         * @description A course file, shown in the browser. Only the files the index reads are served: the path
+         *     must be one of them by name, so nothing else on disk can be reached.
+         */
+        get: operations["knowledge_file_api_knowledge_file_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2210,6 +2251,13 @@ export interface components {
             created_at: string;
             /** Pending */
             pending: number;
+        };
+        /** PlanSectionOut */
+        PlanSectionOut: {
+            /** Section */
+            section: string;
+            /** Text */
+            text: string;
         };
         /** PlannedIn */
         PlannedIn: {
@@ -5229,6 +5277,37 @@ export interface operations {
             };
         };
     };
+    get_plan_section_api_plan_sections__ref__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanSectionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_knowledge_api_knowledge_get: {
         parameters: {
             query?: never;
@@ -5245,6 +5324,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["KnowledgeOut"];
+                };
+            };
+        };
+    };
+    knowledge_file_api_knowledge_file_get: {
+        parameters: {
+            query: {
+                path: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

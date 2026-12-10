@@ -1,0 +1,246 @@
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+
+import { mockApi, renderPage, Reply, Stream } from "@/test-utils";
+
+import { ChatPage } from "./ChatPage";
+
+const THREAD = {
+  id: "t1",
+  title: "Quanto ho speso in pizza?",
+  created_at: "2026-12-01T10:00:00Z",
+  updated_at: "2026-12-01T10:00:00Z",
+};
+const OTHER = { ...THREAD, id: "t2", title: "Il fondo emergenza" };
+
+const ANSWER = {
+  type: "answer",
+  text: "Hai speso 12,50 € [1]. Il fondo copre sei mesi.",
+  verified: true,
+  sources: [
+    {
+      n: 1,
+      file: "corso/lezione.pdf",
+      pages: "12-13",
+      section: "2. Il fondo emergenza",
+      text: "Il fondo copre da tre a sei mensilità di spese essenziali.",
+    },
+  ],
+  transactions: [{ id: 41, date: "2026-11-08", amount: "12.50", note: "Pizza" }],
+  rules: ["p1_range"],
+  sections: ["5.2"],
+  tools: ["query_ledger", "search_knowledge"],
+};
+
+function turn(question: string, answer: Record<string, unknown>) {
+  const rest = Object.fromEntries(
+    Object.entries(answer).filter(([key]) => key !== "type" && key !== "tools"),
+  );
+  return { question, asked_at: "2026-12-01T10:00:00Z", ...rest };
+}
+
+async function askQuestion(text: string) {
+  const box = await screen.findByLabelText("La tua domanda");
+  fireEvent.change(box, { target: { value: text } });
+  fireEvent.click(screen.getByRole("button", { name: "Invia" }));
+}
+
+test("a question opens a thread, shows progress, then the answer with its citations", async () => {
+  const turns: unknown[] = [];
+  let release: () => void = () => undefined;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const encoder = new TextEncoder();
+  const line = (e: unknown) => encoder.encode(JSON.stringify(e) + "\n");
+  mockApi({
+    "/api/chat/threads": () => (turns.length ? [THREAD] : []),
+    "/api/chat/threads/t1": () => ({ ...THREAD, turns }),
+    "POST /api/chat/ask": () =>
+      new Response(
+        new ReadableStream({
+          async start(controller) {
+            controller.enqueue(line({ type: "thread", id: "t1" }));
+            controller.enqueue(line({ type: "progress", tool: "query_ledger" }));
+            controller.enqueue(line({ type: "progress", tool: "search_knowledge" }));
+            controller.enqueue(line({ type: "token", text: "Hai speso " }));
+            controller.enqueue(line({ type: "token", text: "12,50 €" }));
+            await gate;
+            turns.push(turn("Quanto ho speso in pizza?", ANSWER));
+            controller.enqueue(line(ANSWER));
+            controller.close();
+          },
+        }),
+      ),
+  });
+  renderPage(<ChatPage />, "/chat");
+  expect(await screen.findByText(/Fai una domanda/)).toBeInTheDocument();
+
+  await askQuestion("Quanto ho speso in pizza?");
+
+  expect(await screen.findByText("Sto leggendo il registro…")).toBeInTheDocument();
+  expect(screen.getByText("Sto cercando nel materiale del corso…")).toBeInTheDocument();
+  const draft = await screen.findByLabelText("Bozza in verifica");
+  expect(draft).toHaveTextContent("Sto verificando…");
+  expect(draft).toHaveTextContent("Hai speso 12,50 €");
+  expect(screen.getByTestId("location")).toHaveTextContent("/chat?thread=t1");
+
+  release();
+  const answer = await screen.findByRole("article", { name: "Risposta" });
+  expect(answer).toHaveTextContent("Hai speso 12,50 € [1]. Il fondo copre sei mesi.");
+  expect(screen.queryByLabelText("Bozza in verifica")).not.toBeInTheDocument();
+  expect(await screen.findByRole("button", { name: THREAD.title })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+
+  const row = within(answer).getByRole("link", { name: /08\/11\/2026 · 12,50.€ · Pizza/ });
+  expect(row).toHaveAttribute("href", "/movimenti?date_from=2026-11-08&date_to=2026-11-08");
+  expect(within(answer).getByRole("link", { name: /Liquidità/ })).toHaveAttribute(
+    "href",
+    "/piano#rule-p1_range",
+  );
+});
+
+test("a course citation opens a popover with the passage and a link to the file at its page", async () => {
+  mockApi({
+    "/api/chat/threads": [THREAD],
+    "/api/chat/threads/t1": { ...THREAD, turns: [turn("Il fondo?", ANSWER)] },
+  });
+  renderPage(<ChatPage />, "/chat?thread=t1");
+
+  const cite = await screen.findByRole("button", {
+    name: "[1] corso/lezione.pdf, pp. 12-13 › 2. Il fondo emergenza",
+  });
+  fireEvent.click(cite);
+  const popover = screen.getByRole("dialog", { name: "Passaggio [1]" });
+  expect(popover).toHaveTextContent("Il fondo copre da tre a sei mensilità di spese essenziali.");
+  const link = within(popover).getByRole("link", { name: "Apri il file a pagina 12" });
+  expect(link).toHaveAttribute("href", "/api/knowledge/file?path=corso%2Flezione.pdf#page=12");
+  expect(link).toHaveAttribute("target", "_blank");
+
+  fireEvent.keyDown(window, { key: "Escape" });
+  expect(screen.queryByRole("dialog", { name: "Passaggio [1]" })).not.toBeInTheDocument();
+});
+
+test("a plan section citation opens its text in place", async () => {
+  mockApi({
+    "/api/chat/threads": [THREAD],
+    "/api/chat/threads/t1": { ...THREAD, turns: [turn("Il P1?", ANSWER)] },
+    "/api/plan/sections/5.2": { section: "5.2", text: "## 5.2 Liquidità\n\nTra 1.500 e 3.500 €." },
+  });
+  renderPage(<ChatPage />, "/chat?thread=t1");
+
+  fireEvent.click(await screen.findByRole("button", { name: "Piano §5.2" }));
+
+  expect(await screen.findByText(/Tra 1.500 e 3.500 €/)).toBeInTheDocument();
+});
+
+test("a withheld answer says why, as on Piano, and cites nothing", async () => {
+  mockApi({
+    "/api/chat/threads": [THREAD],
+    "/api/chat/threads/t1": {
+      ...THREAD,
+      turns: [turn("Compro ora?", { text: "", verified: false, problem: "market_timing", sources: [] })],
+    },
+  });
+  renderPage(<ChatPage />, "/chat?thread=t1");
+
+  const answer = await screen.findByRole("article", { name: "Risposta" });
+  expect(answer).toHaveTextContent("La risposta parlava di andamenti di mercato");
+  expect(within(answer).queryByRole("group", { name: "Fonti" })).not.toBeInTheDocument();
+});
+
+test("the model down shows error.modelUnavailable", async () => {
+  mockApi({
+    "/api/chat/threads": [],
+    "POST /api/chat/ask": new Stream([
+      { type: "thread", id: "t9" },
+      { type: "error", key: "error.modelUnavailable" },
+    ]),
+    "/api/chat/threads/t9": { ...THREAD, id: "t9", title: null, turns: [] },
+  });
+  renderPage(<ChatPage />, "/chat");
+
+  await askQuestion("Ciao?");
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("Il modello non risponde");
+  expect(screen.getByText("Ciao?")).toBeInTheDocument();
+});
+
+test("a request that fails without a stream also says the model is down", async () => {
+  mockApi({
+    "/api/chat/threads": [],
+    "POST /api/chat/ask": () => {
+      throw new TypeError("network"); // fetch itself fails: the backend is not there
+    },
+  });
+  renderPage(<ChatPage />, "/chat");
+
+  await askQuestion("Ciao?");
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("Il modello non risponde");
+});
+
+test("a follow-up is asked in the open thread", async () => {
+  const fetchMock = mockApi({
+    "/api/chat/threads": [THREAD],
+    "/api/chat/threads/t1": { ...THREAD, turns: [turn("Quanto ho speso in pizza?", ANSWER)] },
+    "POST /api/chat/ask": new Stream([{ type: "thread", id: "t1" }, ANSWER]),
+  });
+  renderPage(<ChatPage />, "/chat?thread=t1");
+  await screen.findByRole("article", { name: "Risposta" });
+
+  await askQuestion("E a ottobre?");
+
+  await waitFor(() => {
+    const asked = fetchMock.mock.calls.find(([url]) => String(url) === "/api/chat/ask");
+    expect(JSON.parse(String(asked?.[1]?.body))).toEqual({ question: "E a ottobre?", thread_id: "t1" });
+  });
+});
+
+test("threads are opened, renamed and deleted with confirmation; new clears the URL", async () => {
+  let threads = [THREAD, OTHER];
+  const fetchMock = mockApi({
+    "/api/chat/threads": () => threads,
+    "/api/chat/threads/t1": { ...THREAD, turns: [] },
+    "/api/chat/threads/t2": { ...OTHER, turns: [] },
+    "PATCH /api/chat/threads/t2": (_url: URL, init?: RequestInit) => {
+      const { title } = JSON.parse(String(init?.body)) as { title: string };
+      threads = threads.map((t) => (t.id === "t2" ? { ...t, title } : t));
+      return { ...OTHER, title };
+    },
+    "DELETE /api/chat/threads/t2": () => {
+      threads = threads.filter((t) => t.id !== "t2");
+      return new Reply(204);
+    },
+  });
+  renderPage(<ChatPage />, "/chat?thread=t1");
+  const list = await screen.findByRole("navigation", { name: "Conversazioni" });
+
+  fireEvent.click(await within(list).findByRole("button", { name: "Il fondo emergenza" }));
+  expect(screen.getByTestId("location")).toHaveTextContent("/chat?thread=t2");
+
+  fireEvent.click(within(list).getByRole("button", { name: "Rinomina «Il fondo emergenza»" }));
+  const input = within(list).getByLabelText("Nuovo titolo");
+  fireEvent.change(input, { target: { value: "Fondo" } });
+  fireEvent.click(within(list).getByRole("button", { name: "Salva" }));
+  expect(await within(list).findByRole("button", { name: "Fondo" })).toBeInTheDocument();
+
+  fireEvent.click(within(list).getByRole("button", { name: "Elimina «Fondo»" }));
+  const dialog = screen.getByRole("dialog");
+  expect(dialog).toHaveTextContent("Eliminare la conversazione «Fondo»?");
+  fireEvent.click(within(dialog).getByRole("button", { name: "Annulla" }));
+  expect(fetchMock.mock.calls.some(([, init]) => init?.method === "DELETE")).toBe(false);
+
+  fireEvent.click(within(list).getByRole("button", { name: "Elimina «Fondo»" }));
+  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Elimina" }));
+  await waitFor(() =>
+    expect(within(list).queryByRole("button", { name: "Fondo" })).not.toBeInTheDocument(),
+  );
+  expect(screen.getByTestId("location")).toHaveTextContent(/^\/chat$/);
+
+  fireEvent.click(within(list).getByRole("button", { name: THREAD.title }));
+  expect(screen.getByTestId("location")).toHaveTextContent("/chat?thread=t1");
+  fireEvent.click(screen.getByRole("button", { name: "Nuova conversazione" }));
+  expect(screen.getByTestId("location")).toHaveTextContent(/^\/chat$/);
+});
