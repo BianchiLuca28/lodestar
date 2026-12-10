@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 
 import { mockApi, renderPage } from "@/test-utils";
 
@@ -245,4 +245,16 @@ it("shows the next P3 order, picked by the plan's rule, and the instrument polic
       "scadenza entro la data prevista per la casa",
   );
   expect(within(policy).getByText("CCT")).toBeInTheDocument();
+});
+
+it("gives each rule kind an anchor a Chat citation links to, and scrolls to it", async () => {
+  const scrolled = vi.fn();
+  Element.prototype.scrollIntoView = scrolled;
+  mockApi({ "/api/rules/status": STATUS });
+  renderPage(<PianoPage />, "/piano#rule-p1_range");
+
+  const card = await screen.findByRole("article", { name: /Banca Aurora/ });
+  expect(card).toHaveAttribute("id", "rule-p1_range");
+  await waitFor(() => expect(scrolled).toHaveBeenCalled());
+  expect(scrolled.mock.contexts[0]).toBe(card);
 });
