@@ -2,7 +2,7 @@ import { type FormEvent, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Citations } from "./Citations";
-import type { ChatEvent, CitedRow, LiveTurn, Source, TurnOut } from "./useChat";
+import type { ChatEvent, CitedRow, LedgerQuery, LiveTurn, Source, TurnOut } from "./useChat";
 
 /** The checked answer, or why it was withheld (as on Piano), with what it cites. */
 function Answer({ answer }: { answer: TurnOut | ChatEvent }) {
@@ -21,6 +21,7 @@ function Answer({ answer }: { answer: TurnOut | ChatEvent }) {
         <Citations
           sources={(answer.sources ?? []) as unknown as Source[]}
           transactions={(answer.transactions ?? []) as unknown as CitedRow[]}
+          ledger={(answer.ledger ?? []) as unknown as LedgerQuery[]}
           rules={answer.rules ?? []}
           sections={answer.sections ?? []}
         />

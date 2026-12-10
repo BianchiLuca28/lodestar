@@ -861,7 +861,14 @@
       "openFile": "Apri il file",
       "close": "Chiudi",
       "section": "Piano §{{section}}",
-      "sectionError": "Impossibile caricare la sezione del piano."
+      "sectionError": "Impossibile caricare la sezione del piano.",
+      "ledger": "Registro",
+      "ledgerQueries": "Movimenti letti",
+      "since": "dal {{date}}",
+      "until": "fino al {{date}}",
+      "allTime": "tutto il periodo",
+      "rows_one": "{{count}} movimento",
+      "rows_other": "{{count}} movimenti"
     }
   }
 }

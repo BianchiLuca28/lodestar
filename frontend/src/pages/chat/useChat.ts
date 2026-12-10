@@ -27,6 +27,22 @@ export interface CitedRow {
   note: string | null;
 }
 
+/** A ledger query a total in the answer came from (#203): the filters it applied. */
+export interface LedgerQuery {
+  filters: Partial<Record<"date_from" | "date_to" | "account" | "category" | "tag" | "text", string>>;
+  count: number | null;
+}
+
+/** Movimenti with the same filters as a cited ledger query. */
+export function ledgerUrl(query: LedgerQuery): string {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query.filters)) {
+    if (value) params.set(key === "text" ? "q" : key, value);
+  }
+  const search = params.toString();
+  return search ? `/movimenti?${search}` : "/movimenti";
+}
+
 const THREADS = ["chat", "threads"] as const;
 const thread = (id: string) => ["chat", "thread", id] as const;
 

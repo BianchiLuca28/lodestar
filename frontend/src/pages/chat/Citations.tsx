@@ -6,7 +6,14 @@ import { Link } from "react-router";
 import { formatDate, formatMoney } from "@/lib/format";
 import { useRules } from "@/pages/piano/useRules";
 
-import { type CitedRow, fileUrl, type Source, usePlanSection } from "./useChat";
+import {
+  type CitedRow,
+  fileUrl,
+  type LedgerQuery,
+  ledgerUrl,
+  type Source,
+  usePlanSection,
+} from "./useChat";
 
 const chip = "rounded border border-gray-300 px-1.5 py-0.5 text-xs hover:bg-gray-50";
 
@@ -110,15 +117,41 @@ export function Citations({
   transactions,
   rules,
   sections,
+  ledger = [],
 }: {
   sources: Source[];
   transactions: CitedRow[];
   rules: string[];
   sections: string[];
+  ledger?: LedgerQuery[];
 }) {
   const { t } = useTranslation();
   const statuses = useRules().data?.rules ?? [];
-  if (!sources.length && !transactions.length && !rules.length && !sections.length) return null;
+  if (
+    !sources.length &&
+    !transactions.length &&
+    !rules.length &&
+    !sections.length &&
+    !ledger.length
+  )
+    return null;
+
+  /** "Registro · 01/10/2026–31/10/2026 · 🍝 Ristoranti · 58 movimenti" */
+  const ledgerLabel = (query: LedgerQuery) => {
+    const { date_from: from, date_to: to, account, category, tag, text } = query.filters;
+    const period =
+      from && to
+        ? `${formatDate(from)}–${formatDate(to)}`
+        : from
+          ? t("chat.cite.since", { date: formatDate(from) })
+          : to
+            ? t("chat.cite.until", { date: formatDate(to) })
+            : t("chat.cite.allTime");
+    const count = query.count === null ? null : t("chat.cite.rows", { count: query.count });
+    return [t("chat.cite.ledger"), period, account, category, tag, text && `«${text}»`, count]
+      .filter(Boolean)
+      .join(" · ");
+  };
 
   const ruleName = (kind: string) => {
     const subject = statuses.find((r) => r.kind === kind)?.subject ?? "";
@@ -131,6 +164,17 @@ export function Citations({
         <ul aria-label={t("chat.cite.sources")} className="space-y-1">
           {sources.map((s) => (
             <Passage key={s.n} source={s} />
+          ))}
+        </ul>
+      )}
+      {ledger.length > 0 && (
+        <ul aria-label={t("chat.cite.ledgerQueries")} className="flex flex-wrap gap-1">
+          {ledger.map((query) => (
+            <li key={ledgerUrl(query)}>
+              <Link className={chip} to={ledgerUrl(query)}>
+                {ledgerLabel(query)}
+              </Link>
+            </li>
           ))}
         </ul>
       )}
