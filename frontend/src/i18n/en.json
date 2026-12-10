@@ -861,7 +861,14 @@
       "openFile": "Open the file",
       "close": "Close",
       "section": "Plan §{{section}}",
-      "sectionError": "Could not load the plan section."
+      "sectionError": "Could not load the plan section.",
+      "ledger": "Ledger",
+      "ledgerQueries": "Transactions read",
+      "since": "from {{date}}",
+      "until": "until {{date}}",
+      "allTime": "all time",
+      "rows_one": "{{count}} transaction",
+      "rows_other": "{{count}} transactions"
     }
   }
 }

@@ -72,6 +72,7 @@ class TurnOut(BaseModel):
     transactions: list[dict[str, Any]] = []
     rules: list[str] = []
     sections: list[str] = []
+    ledger: list[dict[str, Any]] = []  # the ledger queries cited: filters, count (#203)
     general: bool = False
     limit: str | None = None
 
@@ -125,6 +126,7 @@ class ChatEvent(BaseModel):
     tools: list[str] | None = None
     limit: str | None = None
     general: bool | None = None
+    ledger: list[dict[str, Any]] | None = None  # filters, count
     key: str | None = None
 
 
@@ -184,14 +186,16 @@ def ask_chat(
                            verified=answer.verified, problem=answer.problem,
                            sources=answer.sources, transactions=answer.transactions,
                            rules=answer.rules, sections=answer.sections,
-                           general=answer.general, limit=answer.limit)  # fmt: skip
+                           ledger=answer.ledger, general=answer.general,
+                           limit=answer.limit)  # fmt: skip
             conversations.append(thread_id, answer.messages, answer.passages,
                                  turn.model_dump(mode="json"))  # fmt: skip
             events.put(_event(type="answer", text=answer.text, verified=answer.verified,
                               problem=answer.problem, sources=answer.sources,
                               transactions=answer.transactions, rules=answer.rules,
                               sections=answer.sections, tools=answer.tools,
-                              limit=answer.limit, general=answer.general))  # fmt: skip
+                              limit=answer.limit, general=answer.general,
+                              ledger=answer.ledger))  # fmt: skip
         except ModelUnavailable:
             log.warning("the chat agent's model did not answer", exc_info=True)
             events.put(_event(type="error", key="error.modelUnavailable"))

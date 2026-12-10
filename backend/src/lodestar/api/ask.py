@@ -15,7 +15,7 @@ import queue
 import threading
 import uuid
 from collections.abc import Iterator
-from decimal import Decimal
+from dataclasses import asdict
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Request
@@ -37,7 +37,7 @@ from lodestar.ai.agent_tools import LedgerQuery
 from lodestar.ai.graphs.plan_agent import AgentLimits, ModelUnavailable, PlanAgent
 from lodestar.api.buckets import list_buckets
 from lodestar.api.instruments import Prices, Repo, Today, list_instruments
-from lodestar.api.overview import get_config, get_ledger
+from lodestar.api.overview import get_config, get_ledger, uncounted_categories
 from lodestar.api.plan import instrument_policy, next_p3_order
 from lodestar.api.planned_expenses import Planned, list_planned
 from lodestar.api.positions import Trades, list_positions
@@ -45,7 +45,7 @@ from lodestar.api.rules import rules_status
 from lodestar.api.transactions import to_out
 from lodestar.config.loader import plan_sections
 from lodestar.config.models import AppConfig
-from lodestar.domain.direction import direction_of
+from lodestar.domain.stats import ledger_totals
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/plan", tags=["plan"])
@@ -100,14 +100,20 @@ class ApiSources:
         filters = Filters(query.date_from, query.date_to, query.account,
                           self._category(query.category), query.tag, query.text)  # fmt: skip
         rows, count = self.ledger_repo.list(filters, query.limit, 0, NEWEST_FIRST)
-        totals: dict[str, Decimal] = {"expense": Decimal(0), "income": Decimal(0),
-                                      "transfer": Decimal(0)}  # fmt: skip
-        for row in self.ledger_repo.all_matching(filters):
-            line = to_line(row)
-            totals[direction_of(line.from_account, line.to_account).value] += line.amount
+        lines = [to_line(row) for row in self.ledger_repo.all_matching(filters)]
+        # Spending and income as Panoramica counts them (#203): investments and lines excluded
+        # from stats are reported apart, so "quanto ho speso" matches the page.
+        totals = ledger_totals(lines, uncounted_categories(self.config))
+        applied = {"date_from": filters.date_from, "date_to": filters.date_to,
+                   "account": filters.account, "category": filters.category,
+                   "tag": filters.tag, "text": filters.q}  # fmt: skip
         return {
+            "filters": {k: str(v) for k, v in applied.items() if v is not None},
             "count": count,
-            "totals": {k: f"{v:.2f}" for k, v in totals.items()},
+            "totals": {k: f"{v:.2f}" for k, v in asdict(totals).items()},
+            "totals_note": "expense is what the user spent and income what came in, as the app "
+            "counts them; uncounted_expense and uncounted_income (investments, lines left out "
+            "of the stats) are neither; transfer is money moved between the user's accounts.",
             "rows": [to_out(r).model_dump(mode="json", include=set(_ROW_FIELDS)) for r in rows],
         }
 

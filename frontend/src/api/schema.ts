@@ -1384,6 +1384,10 @@ export interface components {
             limit?: string | null;
             /** General */
             general?: boolean | null;
+            /** Ledger */
+            ledger?: {
+                [key: string]: unknown;
+            }[] | null;
             /** Key */
             key?: string | null;
         };
@@ -2924,6 +2928,13 @@ export interface components {
              * @default []
              */
             sections: string[];
+            /**
+             * Ledger
+             * @default []
+             */
+            ledger: {
+                [key: string]: unknown;
+            }[];
             /**
              * General
              * @default false

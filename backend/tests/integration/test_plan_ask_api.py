@@ -99,9 +99,15 @@ def test_query_ledger_totals_come_from_code_and_ground_the_answer(app: FastAPI) 
         line = {"date": "2026-11-10", "amount": amount, "from_account": ACCOUNT,
                 "category": CATEGORY}  # fmt: skip
         assert client.post("/api/transactions", json=line).status_code == 201
+    bought = {"date": "2026-11-12", "amount": "500.00", "from_account": ACCOUNT,
+              "category": "📊 Investimenti"}  # fmt: skip
+    assert client.post("/api/transactions", json=bought).status_code == 201
     model = Scripted(
         messages=iter([
             call("query_ledger", category="ristoranti", date_from="2026-11-01"),  # no emoji
+            AIMessage("", tool_calls=[{"name": "query_ledger", "id": "id-month",
+                                       "args": {"date_from": "2026-11-01",
+                                                "date_to": "2026-11-30"}}]),
             AIMessage("A novembre hai speso 19,75 € in 2 righe."),
         ]),
         seen=[],
@@ -112,7 +118,17 @@ def test_query_ledger_totals_come_from_code_and_ground_the_answer(app: FastAPI) 
     answer = events(client, "Quanto ho speso a novembre?")[-1]
 
     assert answer["verified"] is True
-    result = json.loads(str(model.seen[-1][-1].content).split("\n", 1)[1].rsplit("\n", 1)[0])
+
+    def result_of(message: Any) -> Any:
+        return json.loads(str(message.content).split("\n", 1)[1].rsplit("\n", 1)[0])
+
+    result = result_of(model.seen[-2][-1])
     assert result["count"] == 2
-    assert result["totals"] == {"expense": "19.75", "income": "0.00", "transfer": "0.00"}
+    zero = {"income": "0.00", "transfer": "0.00", "uncounted_expense": "0.00",
+            "uncounted_income": "0.00"}  # fmt: skip
+    assert result["totals"] == {"expense": "19.75", **zero}
+    assert result["filters"] == {"category": CATEGORY, "date_from": "2026-11-01"}
     assert [r["amount"] for r in result["rows"]] == ["7.25", "12.50"]  # newest first
+    month = result_of(model.seen[-1][-1])  # the month as Panoramica counts it (#203)
+    assert month["totals"]["expense"] == "19.75"
+    assert month["totals"]["uncounted_expense"] == "500.00"  # the investment, apart

@@ -237,7 +237,7 @@ def test_the_question_and_every_step_are_logged() -> None:
     ask(scripted(calls("search_knowledge", args={"query": "fondo"}),
                  AIMessage("Sei mensilità [fonte: K1].")), steps=steps)  # fmt: skip
     assert steps[0] == {"step": "question", "question": "Quanto deve essere grande il fondo "
-                        "emergenza?", "prompt": "chat-v1"}  # fmt: skip
+                        "emergenza?", "prompt": "chat-v2"}  # fmt: skip
     assert [s["step"] for s in steps[1:]] == ["model", "tool", "model", "check"]
 
 
@@ -285,3 +285,19 @@ def test_a_withheld_answer_keeps_nothing_for_the_model() -> None:
     timing = "Aspetta che il mercato scenda prima di comprare."
     answer = ask_in_thread(scripted(AIMessage(timing), AIMessage(timing)), "Compro?")
     assert not answer.verified and answer.messages == []
+
+
+def test_a_total_from_the_ledger_is_cited_as_its_query_and_is_not_general_knowledge() -> None:
+    model = scripted(calls("query_ledger", args={"date_from": "2026-11-01"}),
+                     AIMessage("A novembre hai speso 12,50 € [totale: 12.50]."))  # fmt: skip
+    answer = ask(model)
+    assert answer.verified and not answer.general
+    assert answer.text.startswith("A novembre hai speso 12,50 €.")
+    assert answer.text.endswith(DISCLAIMER)
+    assert answer.ledger == [{"filters": {}, "count": 1}]
+
+
+def test_an_answer_after_reading_data_is_never_labelled_general_knowledge() -> None:
+    model = scripted(calls("get_rule_status"), AIMessage("Il fondo emergenza è a posto."))
+    answer = ask(model)
+    assert not answer.general and GENERAL_LABEL not in answer.text

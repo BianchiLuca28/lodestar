@@ -244,3 +244,36 @@ test("threads are opened, renamed and deleted with confirmation; new clears the 
   fireEvent.click(screen.getByRole("button", { name: "Nuova conversazione" }));
   expect(screen.getByTestId("location")).toHaveTextContent(/^\/chat$/);
 });
+
+test("a total from the ledger cites the query it came from, linked to Movimenti", async () => {
+  mockApi({
+    "/api/chat/threads": [THREAD],
+    "/api/chat/threads/t1": {
+      ...THREAD,
+      turns: [
+        turn("Quanto ho speso a ottobre?", {
+          text: "A ottobre hai speso 1.676,57 €.",
+          verified: true,
+          ledger: [
+            {
+              filters: { date_from: "2026-10-01", date_to: "2026-10-31", category: "🍝 Ristoranti" },
+              count: 58,
+            },
+          ],
+        }),
+      ],
+    },
+  });
+  renderPage(<ChatPage />, "/chat?thread=t1");
+
+  const link = await screen.findByRole("link", {
+    name: "Registro · 01/10/2026–31/10/2026 · 🍝 Ristoranti · 58 movimenti",
+  });
+  const href = new URL(link.getAttribute("href") ?? "", "http://localhost");
+  expect(href.pathname).toBe("/movimenti");
+  expect(Object.fromEntries(href.searchParams)).toEqual({
+    date_from: "2026-10-01",
+    date_to: "2026-10-31",
+    category: "🍝 Ristoranti",
+  });
+});
