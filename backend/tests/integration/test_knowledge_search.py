@@ -97,6 +97,7 @@ def test_the_tool_returns_passages_as_data_inside_tool_result_tags(index: Knowle
     body = json.loads(match.group(1))
     assert len(body["passages"]) == 2
     assert body["passages"][0] == {
+        "id": "K1",
         "file": "corso.pdf",
         "pages": "1",
         "section": "1. Il fondo emergenza",
@@ -123,3 +124,18 @@ def test_the_description_says_what_when_and_its_limits(index: KnowledgeIndex) ->
     description = knowledge_tool(index.search, ToolRun()).description.lower()
     for words in ("course material", "pages", "cite", "concept", "not the user's own", "data"):
         assert words in description
+
+
+def test_passage_ids_run_on_across_searches_and_are_remembered_for_citations(
+    index: KnowledgeIndex,
+) -> None:
+    run = ToolRun()
+    tool = knowledge_tool(index.search, run)
+    tool.invoke({"query": "fondo emergenza", "k": 2})
+    out = tool.invoke({"query": "ETF indice", "k": 1})
+
+    assert '"id": "K3"' in out
+    assert list(run.passages) == ["K1", "K2", "K3"]
+    assert run.passages["K3"] == {
+        "file": "corso.pdf", "pages": "3", "section": "3. Gli ETF",
+    }  # fmt: skip

@@ -330,7 +330,7 @@ def run_monthly_digest(
     from zoneinfo import ZoneInfo
 
     from lodestar.ai.graphs.plan_agent import AgentLimits, PlanAgent
-    from lodestar.api.ask import ApiSources, _ordered_sections
+    from lodestar.api.ask import ApiSources, ordered_sections
 
     today = now.astimezone(ZoneInfo(config.settings.timezone)).date()
     settings = config.settings.plan_agent
@@ -344,7 +344,7 @@ def run_monthly_digest(
         sources = ApiSources(config, TransactionRepository(engine), TradeRepository(engine),
                              InstrumentRepository(engine), PriceRepository(engine),
                              PlannedExpenseRepository(engine), today)  # fmt: skip
-        answer = agent.ask(QUESTION, sources, today, _ordered_sections(config.plan), facts=facts)
+        answer = agent.ask(QUESTION, sources, today, ordered_sections(config.plan), facts=facts)
         return answer.text if answer.verified else None
 
     return digest_if_due(

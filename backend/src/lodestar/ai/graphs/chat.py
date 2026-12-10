@@ -1,0 +1,103 @@
+"""The chat agent: any question about the ledger, the plan, the portfolio or the course material
+(design §6.4, ADR 0021, #187).
+
+The ReAct loop, its budgets and its checks are the plan agent's (graphs/react.py); the tools are
+the plan agent's seven plus search_knowledge. The answer is streamed as a draft (on_token,
+on_reset) and given whole once checked: citations resolved in code (chat_citations), an answer
+citing nothing labelled as general knowledge, and the disclaimer added when it used the user's
+data or the course. No web search (ADR 0031): nothing leaves the PC.
+"""
+
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, field
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+from langchain_core.language_models import BaseChatModel
+from langchain_core.messages import AnyMessage, HumanMessage, SystemMessage
+
+from lodestar.ai.agent_checks import plain_text
+from lodestar.ai.agent_tools import (
+    KnowledgeSearch,
+    PlanSources,
+    StepLog,
+    ToolRun,
+    knowledge_tool,
+    plan_tools,
+)
+from lodestar.ai.chat_citations import GENERAL_LABEL, chat_citations
+from lodestar.ai.graphs.react import AgentLimits, Limit, Problem, run_loop
+
+PROMPT_PATH = Path(__file__).parents[1] / "prompts" / "chat.md"
+
+
+def _prompt() -> tuple[str, str]:
+    first, _, body = PROMPT_PATH.read_text(encoding="utf-8").partition("\n")
+    return first.removeprefix("version:").strip(), body.strip()
+
+
+PROMPT_VERSION, PROMPT_TEMPLATE = _prompt()
+
+
+@dataclass(frozen=True)
+class ChatAnswer:
+    text: str  # as shown, label and disclaimer included; "" when withheld
+    verified: bool
+    problem: Problem | None = None  # why an answer was withheld
+    sources: list[dict[str, Any]] = field(default_factory=list)  # course passages: n, file, pages
+    transactions: list[dict[str, Any]] = field(default_factory=list)  # ledger rows cited
+    rules: list[str] = field(default_factory=list)
+    sections: list[str] = field(default_factory=list)
+    tools: list[str] = field(default_factory=list)  # tools called, in order
+    limit: Limit | None = None
+    general: bool = False  # cites nothing: general knowledge, labelled
+    prompt_version: str = PROMPT_VERSION
+
+
+class ChatAgent:
+    def __init__(
+        self,
+        model: BaseChatModel,
+        limits: AgentLimits | None = None,
+        disclaimer: str = "",
+        log: StepLog = lambda step: None,
+    ) -> None:
+        self.model = model
+        self.limits = limits or AgentLimits()
+        self.disclaimer = disclaimer
+        self.log = log
+
+    def ask(
+        self,
+        question: str,
+        sources: PlanSources,
+        search: KnowledgeSearch,
+        today: date,
+        plan_sections: Sequence[str],
+        progress: Callable[[str], None] = lambda name: None,
+        on_token: Callable[[str], None] | None = None,
+        on_reset: Callable[[], None] = lambda: None,
+    ) -> ChatAnswer:
+        run = ToolRun(progress=progress, log=self.log, timeout_s=self.limits.tool_timeout_s)
+        tools = [*plan_tools(sources, run), knowledge_tool(search, run)]
+        system = PROMPT_TEMPLATE.format(
+            today=today.strftime("%d/%m/%Y"), sections=", ".join(plan_sections) or "none"
+        )
+        self.log({"step": "question", "question": question, "prompt": PROMPT_VERSION})
+        messages: list[AnyMessage] = [SystemMessage(system), HumanMessage(question)]
+        result = run_loop(
+            self.model, tools, run, messages, self.limits, self.log, on_token, on_reset
+        )
+        if result.final is None:
+            return ChatAnswer("", False, result.problem, tools=run.called, limit=result.limit)
+        cited = chat_citations(
+            plain_text(result.final), run.outputs, run.passages, set(plan_sections)
+        )
+        text = f"{GENERAL_LABEL}\n\n{cited.text}" if cited.general else cited.text
+        if self.disclaimer and run.called:  # it used the user's data or the course
+            text = f"{text}\n\n{self.disclaimer}"
+        return ChatAnswer(
+            text, True, None, cited.sources, cited.transactions, cited.rules, cited.sections,
+            run.called, result.limit, cited.general,
+        )  # fmt: skip

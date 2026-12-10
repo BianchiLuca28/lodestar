@@ -1,0 +1,240 @@
+"""The chat agent (#187): plan tools plus search_knowledge, cited, checked, streamed."""
+
+import json
+import re
+from collections.abc import Iterator
+from datetime import date
+from typing import Any
+
+import pytest
+from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
+from langchain_core.messages import AIMessage, AIMessageChunk, BaseMessage, ToolMessage
+
+from lodestar.ai.agent_tools import LedgerQuery
+from lodestar.ai.chat_citations import GENERAL_LABEL
+from lodestar.ai.graphs.chat import ChatAgent
+from lodestar.ai.graphs.react import AgentLimits, ModelUnavailable
+from lodestar.domain.knowledge import Passage
+
+TODAY = date(2026, 12, 10)
+DISCLAIMER = "Non è una consulenza finanziaria personalizzata."
+PLAN = "# Piano\n\n## 2 Fondo emergenza\n\nSei mesi di spese.\n"
+
+
+class Scripted(GenericFakeChatModel):
+    """Replies with the scripted messages in order; streams them in words and tool-call chunks,
+    as ChatOpenAI does, unless `streams` is False."""
+
+    seen: list[list[BaseMessage]] = []
+    bound: list[str] = []
+    streams: bool = True
+
+    def bind_tools(self, tools: Any, **kwargs: Any) -> Any:
+        self.bound = [t.name for t in tools]
+        return self
+
+    def invoke(self, input: Any, *args: Any, **kwargs: Any) -> Any:  # noqa: A002
+        self.seen.append(list(input))
+        return next(self.messages)
+
+    def stream(self, input: Any, *args: Any, **kwargs: Any) -> Iterator[Any]:  # noqa: A002
+        if not self.streams:
+            raise NotImplementedError("no streaming with tools")
+        self.seen.append(list(input))
+        message: AIMessage = next(self.messages)
+        for word in re.findall(r"\S+\s*", str(message.content)):
+            yield AIMessageChunk(content=word)
+        chunks = [{"name": c["name"], "args": json.dumps(c["args"]), "id": c["id"], "index": i}
+                  for i, c in enumerate(message.tool_calls)]  # fmt: skip
+        yield AIMessageChunk(content="", tool_call_chunks=chunks)
+
+
+def scripted(*replies: AIMessage, streams: bool = True) -> Scripted:
+    return Scripted(messages=iter(replies), seen=[], streams=streams)
+
+
+def calls(*names: str, args: dict[str, Any] | None = None, text: str = "") -> AIMessage:
+    return AIMessage(text, tool_calls=[{"name": n, "args": args or {}, "id": f"c{i}-{n}"}
+                                       for i, n in enumerate(names)])  # fmt: skip
+
+
+class Sources:
+    plan = PLAN
+
+    def rule_status(self) -> Any:
+        return {"rules": [{"kind": "emergency_fund", "status": "ok", "plan_section": ["2"],
+                           "figures": {"months": "6.2"}}]}  # fmt: skip
+
+    def next_p3_order(self) -> Any:
+        return {}
+
+    def ledger(self, query: LedgerQuery) -> Any:
+        row = {"id": 41, "date": "2026-11-03", "amount": "12.50", "note": "Pizza"}
+        return {"count": 1, "totals": {"expense": "12.50"}, "rows": [row]}
+
+    def portfolio(self) -> Any:
+        raise RuntimeError("database locked")
+
+    def planned_expenses(self) -> Any:
+        return []
+
+    def instruments(self, query: str) -> Any:
+        return []
+
+
+def search(query: str, k: int) -> list[Passage]:
+    return [Passage("corso.pdf", 2, 2, "2. Il fondo emergenza",
+                    "Il fondo copre da tre a sei mensilità di spese essenziali.")][:k]  # fmt: skip
+
+
+class Stream:
+    def __init__(self) -> None:
+        self.events: list[tuple[str, str]] = []
+
+    def token(self, piece: str) -> None:
+        self.events.append(("token", piece))
+
+    def reset(self) -> None:
+        self.events.append(("reset", ""))
+
+    def progress(self, tool: str) -> None:
+        self.events.append(("progress", tool))
+
+    def shown(self) -> str:
+        """The draft text on screen at the end: tokens since the last reset."""
+        text = ""
+        for kind, value in self.events:
+            text = "" if kind == "reset" else text + value if kind == "token" else text
+        return text
+
+
+def ask(model: Scripted, stream: Stream | None = None, steps: list[Any] | None = None,
+        **limits: Any) -> Any:  # fmt: skip
+    agent = ChatAgent(model, AgentLimits(**limits), DISCLAIMER,
+                      steps.append if steps is not None else (lambda s: None))  # fmt: skip
+    s = stream or Stream()
+    return agent.ask("Quanto deve essere grande il fondo emergenza?", Sources(), search, TODAY,
+                     ["2"], progress=s.progress, on_token=s.token, on_reset=s.reset)  # fmt: skip
+
+
+def test_the_tools_are_the_plan_tools_plus_search_knowledge() -> None:
+    model = scripted(AIMessage("Ciao!"))
+    ask(model)
+    assert model.bound == [
+        "get_rule_status", "get_next_p3_order", "query_ledger", "get_portfolio",
+        "get_planned_expenses", "read_plan_section", "search_instruments", "search_knowledge",
+    ]  # fmt: skip
+
+
+def test_a_course_answer_is_streamed_then_given_with_its_numbered_sources() -> None:
+    draft = "Da tre a sei mensilità di spese essenziali [fonte: K1]."
+    model = scripted(calls("search_knowledge", args={"query": "fondo emergenza"}),
+                     AIMessage(draft))  # fmt: skip
+    stream = Stream()
+
+    answer = ask(model, stream)
+
+    assert answer.verified and answer.tools == ["search_knowledge"]
+    assert answer.text == f"Da tre a sei mensilità di spese essenziali [1].\n\n{DISCLAIMER}"
+    assert answer.sources == [{"n": 1, "file": "corso.pdf", "pages": "2",
+                               "section": "2. Il fondo emergenza"}]  # fmt: skip
+    assert ("progress", "search_knowledge") in stream.events
+    assert stream.shown() == draft  # the raw draft streamed; the final answer replaces it
+    assert not answer.general
+
+
+def test_a_ledger_row_cited_comes_back_with_its_date() -> None:
+    model = scripted(calls("query_ledger", args={"text": "pizza"}),
+                     AIMessage("Hai speso 12,50 € [movimento: 41]."))  # fmt: skip
+    answer = ask(model)
+    assert answer.text.startswith("Hai speso 12,50 €.")
+    assert answer.transactions == [{"id": 41, "date": "2026-11-03", "amount": "12.50",
+                                    "note": "Pizza"}]  # fmt: skip
+
+
+def test_an_invented_figure_resets_the_draft_and_the_rewrite_is_given() -> None:
+    model = scripted(calls("search_knowledge", args={"query": "fondo"}),
+                     AIMessage("Servono 9.000 € [fonte: K1]."),
+                     AIMessage("Da tre a sei mensilità [fonte: K1]."))  # fmt: skip
+    stream = Stream()
+
+    answer = ask(model, stream)
+
+    assert answer.verified and answer.text.startswith("Da tre a sei mensilità [1].")
+    assert ("reset", "") in stream.events
+    assert stream.shown() == "Da tre a sei mensilità [fonte: K1]."
+    assert "9.000" in str(model.seen[-1][-1].content)  # told what to fix
+
+
+def test_market_timing_twice_is_withheld_and_nothing_stays_on_screen() -> None:
+    timing = AIMessage("Aspetta che il mercato scenda prima di comprare.")
+    model = scripted(timing, timing)
+    stream = Stream()
+
+    answer = ask(model, stream)
+
+    assert (answer.verified, answer.problem, answer.text) == (False, "market_timing", "")
+    assert stream.shown() == ""
+
+
+def test_the_tool_call_budget_stops_the_tools_and_says_what_is_missing() -> None:
+    model = scripted(calls("get_rule_status", "query_ledger"), AIMessage("Il piano dice [§2]."))
+    answer = ask(model, max_tool_calls=1)
+    assert answer.limit == "tool_calls" and answer.verified
+    assert "Limit reached" in str(model.seen[-1][-1].content)
+
+
+def test_a_tool_error_comes_back_to_the_model_which_answers_anyway() -> None:
+    model = scripted(calls("get_portfolio"), AIMessage("Non riesco a leggere il portafoglio."))
+    answer = ask(model)
+    assert answer.verified
+    [error] = [m for m in model.seen[-1] if isinstance(m, ToolMessage)]
+    assert "database locked" in str(error.content)
+
+
+def test_an_answer_without_sources_is_labelled_general_knowledge_without_disclaimer() -> None:
+    answer = ask(scripted(AIMessage("In generale, la duration misura il rischio di tasso.")))
+    assert answer.general and answer.text == (
+        f"{GENERAL_LABEL}\n\nIn generale, la duration misura il rischio di tasso."
+    )
+
+
+def test_text_before_a_tool_call_is_a_draft_that_is_reset() -> None:
+    model = scripted(calls("search_knowledge", args={"query": "fondo"}, text="Controllo... "),
+                     AIMessage("Sei mensilità [fonte: K1]."))  # fmt: skip
+    stream = Stream()
+    ask(model, stream)
+    assert stream.events.index(("reset", "")) < stream.events.index(
+        ("progress", "search_knowledge")
+    )
+    assert stream.shown() == "Sei mensilità [fonte: K1]."
+
+
+def test_a_model_that_cannot_stream_with_tools_still_answers_without_tokens() -> None:
+    model = scripted(calls("search_knowledge", args={"query": "fondo"}),
+                     AIMessage("Sei mensilità [fonte: K1]."), streams=False)  # fmt: skip
+    stream = Stream()
+    answer = ask(model, stream)
+    assert answer.verified and answer.sources
+    assert not [e for e in stream.events if e[0] == "token"]
+
+
+def test_a_model_that_is_down_is_reported() -> None:
+    class Down(Scripted):
+        def stream(self, input: Any, *args: Any, **kwargs: Any) -> Iterator[Any]:  # noqa: A002
+            raise ConnectionError("refused")
+
+        def invoke(self, input: Any, *args: Any, **kwargs: Any) -> Any:  # noqa: A002
+            raise ConnectionError("refused")
+
+    with pytest.raises(ModelUnavailable):
+        ask(Down(messages=iter([])))
+
+
+def test_the_question_and_every_step_are_logged() -> None:
+    steps: list[Any] = []
+    ask(scripted(calls("search_knowledge", args={"query": "fondo"}),
+                 AIMessage("Sei mensilità [fonte: K1].")), steps=steps)  # fmt: skip
+    assert steps[0] == {"step": "question", "question": "Quanto deve essere grande il fondo "
+                        "emergenza?", "prompt": "chat-v1"}  # fmt: skip
+    assert [s["step"] for s in steps[1:]] == ["model", "tool", "model", "check"]

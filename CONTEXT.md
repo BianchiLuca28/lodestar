@@ -122,6 +122,10 @@ The user's written financial plan, a markdown document the agent reads for conte
 **Plan agent** (_Chiedi al piano_):
 The agent on Piano that answers questions about the plan (“Cosa devo fare questo mese?”) from read-only tools. Every figure it writes must come from a tool result, it never comments on markets, and its answers end with the plan's disclaimer (`settings.yaml → plan_agent.disclaimer`).
 
+**Chat agent** (_Chat_):
+The agent on the Chat page that answers any question about the ledger, the plan, the portfolio and the knowledge base, with the plan agent's tools plus `search_knowledge` and the same checks. Its sources are cited: course passages as numbered references with file and pages, ledger rows by date, rules and plan sections. An answer that cites nothing is labelled **general knowledge** (_conoscenza generale_).
+_Avoid_: assistant, bot (the bot is the Telegram side)
+
 **Monthly digest** (_Riepilogo mensile_):
 The plan's five numbers, the rules not ok and what is due this month, computed in code and sent on Telegram once a month, on the 1st or the first start after it; the plan agent adds a short explanation when the model answers. The numbers that a month decides (contributions made, discretionary spending against the cap) are about the month just closed; the rest are as of the day it is built. The latest one is shown on Piano.
 _Avoid_: report, newsletter

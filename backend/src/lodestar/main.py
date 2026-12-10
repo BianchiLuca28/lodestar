@@ -51,6 +51,7 @@ from lodestar.api import (
     trades,
     transactions,
 )
+from lodestar.api import chat as chat_api
 from lodestar.config.catalog import catalog_of
 from lodestar.config.loader import load_config
 from lodestar.config.models import AppConfig
@@ -280,6 +281,9 @@ def create_app(
         settings.llm_base_url, app_config.settings.models.chat, agent.answer_timeout_s
     )
     app.state.agent_log = AgentLog(settings.data_dir / "logs" / "plan_agent.jsonl")
+    # The chat agent (#187) runs on the same models.chat, with its own budgets and log.
+    app.state.chat_model = app.state.plan_chat
+    app.state.chat_log = AgentLog(settings.data_dir / "logs" / "chat_agent.jsonl")
 
     def suggest_context() -> ParseContext:
         # The user's subcategory names as of now, as the Telegram parser sees them.
@@ -307,6 +311,7 @@ def create_app(
     app.include_router(rules.router)
     app.include_router(plan.router)
     app.include_router(knowledge.router)
+    app.include_router(chat_api.router)
     app.include_router(ask.router)
     app.include_router(planned_expenses.router)
     errors.install(app)

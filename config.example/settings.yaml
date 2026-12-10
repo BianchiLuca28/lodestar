@@ -21,6 +21,12 @@ plan_agent:
   tool_timeout_s: 15 # per tool call
   answer_timeout_s: 180 # per answer, all model and tool calls included
 
+# The chat agent on the Chat page (#187): the same budgets; its answers end with the disclaimer above.
+chat_agent:
+  max_tool_calls: 8 # tool calls per question
+  tool_timeout_s: 15 # per tool call
+  answer_timeout_s: 180 # per answer, all model and tool calls included
+
 # Event alerts on Telegram (#173): switch a kind off with false. Each event is sent once.
 alerts:
   safety_valve: true # the safety valve fired this month

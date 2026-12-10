@@ -335,7 +335,7 @@ In code (#170): `ai/graphs/plan_agent.py`, prompt `ai/prompts/plan_agent.md`, to
 - **Search (#186):** `search_knowledge(query, k)` returns the k passages closest to the query (default 5, at most 8; exact cosine scan), each with its file, pages (`12` or `12-13`; null for a note), section and text capped at 2,400 characters, as `<tool_result>` data. With nothing indexed it says so. A change to the chunking rules bumps `CHUNKING_VERSION`, and every file is read again at the next run.
 - **Indexing:** the PDF and Markdown files in `knowledge/` (subfolders included, its README excepted) are split by section (~500 tokens, 15% overlap), embedded with `bge-m3` (the section title in front of each passage), stored in SQLite via `sqlite-vec` (#185). A PDF section starts at a line shaped like a heading (numbered, or all in capitals) and may span pages; each chunk keeps its pages. A Markdown section is its heading path (“Obbligazioni › Cedole”). Chunks are cut at paragraph, then sentence, then word boundaries; tokens are estimated in code (≈ 4 characters each). A PDF page without a text layer is a scan: it is rendered and read by the OCR model (`models.vision`), page by page, which is slow the first time; with no OCR model its pages are counted as unread and read once one is configured. A file is read again only when new, changed (content hash), embedded with another model, unreadable last time, or holding unread scans. It runs a minute after startup, hourly, and with `make index-knowledge`; the model down is logged, never fatal, and a file half-read is taken up again at the next run. `knowledge/` is mounted read only in Docker. The Chat page lists each file with its pages, passages, date indexed, and why it has no text (unreadable, or scans waiting for OCR).
 
-- **Chat:** a ReAct agent (ADR 0021) with the plan-agent tools plus `search_knowledge`. The model decides by itself which tools to call and in what order. Every answer cites its sources: page numbers for the course material, rule names for the plan, dates for ledger rows.
+- **Chat:** a ReAct agent (ADR 0021) with the plan-agent tools plus `search_knowledge` (#187, `ai/graphs/chat.py`, prompt `chat.md`), on `models.chat`. It shares the plan agent's loop, budgets and checks (`ai/graphs/react.py`); its budgets are `settings.yaml → chat_agent` and its disclaimer is `plan_agent.disclaimer`, added when the answer used a tool. The model decides by itself which tools to call and in what order. Every answer cites its sources, and code keeps only what a tool returned in that question: `[fonte: K2]` for a course passage (each `search_knowledge` passage has an id, K1, K2…) becomes a numbered reference `[1]` with file, pages and section listed; `[movimento: id]` for a ledger row from `query_ledger` leaves the text and is listed with its date, amount and note; `[regola: kind]` and `[§6.4]` as on Piano. An answer citing nothing is general knowledge and is labelled “ℹ️ Risposta di conoscenza generale…” by code; the prompt asks the model to mark general-knowledge parts of mixed answers and to write no figures in them (they would fail grounding). No web search (ADR 0031). `POST /api/chat/ask` streams NDJSON: `progress` per tool, `token` (the draft as the model writes it), `reset` (drop the draft: the turn became tool calls, or the answer failed a check and is being rewritten), then `answer`, which always replaces the draft and is empty when withheld; `error` when the model is down. A model that cannot stream with tools is called once without streaming (no tokens, same answer). Steps are logged to `data/logs/chat_agent.jsonl`.
 
 - **Agent guidelines (chat and plan agent).** These must be met before the agent ships.
   1. **Loop.** Hand-written LangGraph ReAct graph: `agent` node (chat model with `bind_tools`) → `tools` node (`ToolNode`) → back to `agent` until it answers. It uses native tool calling over the OpenAI-compatible endpoint; the model in `models.chat` must support it, and the eval checks that.
@@ -359,7 +359,7 @@ In code (#170): `ai/graphs/plan_agent.py`, prompt `ai/prompts/plan_agent.md`, to
       - Unit tests with a fake chat model that emits scripted tool calls.
       - An agent eval set scored on the trajectory (the right tools with the right arguments) and on the answer (faithful to tool results, cited, passive).
       - The eval runs before any prompt, tool or model change.
-  12. **Web search** is an open point (ADR 0021): it is outside invariant 4's network list and needs the user's decision.
+  12. **No web search** (ADR 0031): the chat answers from local tools only; general knowledge is labelled.
 
 - **Guardrails:** no market-timing advice; financial answers end with the plan's disclaimer; questions outside the data and the knowledge base are answered as general knowledge, labelled as such.
 
@@ -637,6 +637,7 @@ Each phase becomes a GitHub milestone; each item below becomes an issue.
 | 0028 | Document reading also copies what the document was for (`purpose`) into the parser's message; the OCR text is kept and shown in the Inbox | The whole OCR text to the parser; one step from OCR text to lines; item lists only | The category comes from what was bought, not only the shop's name; the parser keeps short messages; works for invoices and bills too |
 | 0029 | Invoices and bills are read from photos and PDFs (a digital PDF's own text, a scan's pages through the OCR model); the total is the amount to pay; a bill is dated on its due date, even ahead; the issuer is never the customer | The issue date; no future dates; always OCR a PDF | A direct debit matches the bill already recorded; exact text where the PDF has it |
 | 0030 | The Regole form writes `rules.yaml` back in place (ruamel.yaml round trip, `.bak` kept); `config/` is mounted read-write | Rule overrides in the database; mounting only `rules.yaml` writable; re-dumping with PyYAML | One source of truth the user can still edit by hand; comments survive |
+| 0031 | No web search in the chat; general knowledge labelled by code | Opt-in self-hosted SearXNG; a hosted search API | Invariant 4 kept: no query leaves the PC; news and prices must not drive a passive plan |
 
 ## 14. Risks and open points
 
@@ -668,7 +669,7 @@ Each phase becomes a GitHub milestone; each item below becomes an issue.
 
 - ~~Exact format of Intesa and Fineco XLSX exports~~: in §5 → Bank exports (#133).
 
-- Web search for the chat (ADR 0021): a new outbound destination outside invariant 4; for example, an opt-in self-hosted SearXNG with queries stripped of personal data. Decide before v0.6.
+- ~~Web search for the chat (ADR 0021)~~: none (ADR 0031).
 
 - Whether the 7 sheets contain rows in “LOG EU” or “DA COPIARE” missing from the main log (checked by the importer in v0.1).
 
