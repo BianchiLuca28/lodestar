@@ -32,7 +32,8 @@ GENERAL_LABEL = (
 _SOURCE = re.compile(r"\[fonte:\s*(?P<ids>[^\]\n]*)\]", re.I)
 _ROW = re.compile(r"\s*\[movimento:\s*(?P<id>[^\]\n]*)\]", re.I)
 _ROW_FIELDS = ("id", "date", "amount", "note")
-_INVENTED = re.compile(r"[^\S\n]*\[[^\W\d_][\w ]*:[^\]\n]*\]")  # [totale: …], [periodo: …]
+# [totale: …], [periodo: …], [totals]: tags the model invents; [1] (a passage) is not one.
+_INVENTED = re.compile(r"[^\S\n]*\[[^\W\d_][\w ]*(?::[^\]\n]*)?\]")
 
 
 @dataclass(frozen=True)

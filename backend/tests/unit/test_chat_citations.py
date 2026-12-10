@@ -98,3 +98,5 @@ def test_invented_citation_tags_are_removed() -> None:
         [MONTH], {}, set(),
     )  # fmt: skip
     assert cited.text == "Hai speso 1.676,57 €. Ottobre è chiuso."
+    bare = chat_citations("Hai speso 1.676,57 € [totals]. Vedi [1].", [MONTH], {}, set())
+    assert bare.text == "Hai speso 1.676,57 €. Vedi [1]."  # a bare word goes, a number stays
