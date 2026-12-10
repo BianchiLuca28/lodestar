@@ -157,3 +157,4 @@ Each run builds the plan eval's throwaway database, writes the course as a PDF i
   - `<kind>_facts_recall` per kind of question.
 - Faithfulness here means the checks of design §6.4: every figure in the model's first draft comes from a tool result. There is no LLM judge.
 - Results go to `results/chat/<date>_<model>_<prompt-version>.json`.
+- First run (10/12/2026, `gpt-oss:20b`, `bge-m3`, chat-v2): tool recall 0.794, facts recall 0.765 (course 1.000, plan 0.857, mixed 0.833, ledger 0.625, timing 0.562), answered 1.000, faithful and passive on the first try 0.971, cite recall 0.719, label right 1.000, 6.3 s per question. A second identical run gave the same figures within 0.05.
