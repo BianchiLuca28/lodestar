@@ -61,6 +61,35 @@ def _totals(lines: Iterable[LineInput]) -> tuple[Decimal, Decimal]:
     return quantize(income), quantize(expenses)
 
 
+@dataclass(frozen=True)
+class LedgerTotals:
+    """Totals of some ledger lines, spending and income counted as Panoramica counts them."""
+
+    expense: Decimal  # counted expenses (refunds not netted), as the month summary
+    income: Decimal  # counted incomes, refunds included
+    transfer: Decimal  # moves between the user's own accounts
+    uncounted_expense: Decimal  # expenses left out of stats: investments, lines excluded
+    uncounted_income: Decimal  # incomes left out of stats: e.g. coupons, sales
+
+
+def ledger_totals(lines: Iterable[LineInput], uncounted: Collection[str] = ()) -> LedgerTotals:
+    """What query_ledger reports (#203), so the agents give the same spending as Panoramica."""
+    every = list(lines)
+    counted = _counted(every, date.min, date.max, uncounted)
+    income, expenses = _totals(counted)
+    kept = {id(line) for line in counted}
+    left_out = [
+        line
+        for line in every
+        if id(line) not in kept and (line.from_account is None) != (line.to_account is None)
+    ]
+    out_income, out_expenses = _totals(left_out)
+    transfer = sum(
+        (line.amount for line in every if line.from_account and line.to_account), Decimal(0)
+    )
+    return LedgerTotals(expenses, income, quantize(transfer), out_expenses, out_income)
+
+
 def expenses_between(
     lines: Iterable[LineInput], start: date, end: date, uncounted: Collection[str] = ()
 ) -> Decimal:

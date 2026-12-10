@@ -4,8 +4,10 @@ from decimal import Decimal
 from lodestar.domain.ledger import LineInput
 from lodestar.domain.stats import (
     CategorySpending,
+    LedgerTotals,
     TripTotal,
     month_summary,
+    ledger_totals,
     months_back,
     savings_rate_by_month,
     spending_by_category,
@@ -281,3 +283,28 @@ def test_the_monthly_rates_ignore_transfers_excluded_lines_and_uncounted_categor
 
 def test_an_empty_ledger_has_no_monthly_rates() -> None:
     assert savings_rate_by_month([], MARCH) == []
+
+
+def test_ledger_totals_count_spending_and_income_as_panoramica_and_report_the_rest_apart() -> None:
+    oct1, oct2 = date(2026, 10, 1), date(2026, 10, 2)
+    lines = [
+        line(oct1, "40.00"),  # a dinner: spending
+        line(oct1, "10.00", from_account=None, to_account=BANK),  # a refund: income
+        line(oct1, "2000.00", "💰 Stipendio", from_account=None, to_account=BANK),
+        line(oct2, "5000.00", "📊 Investimenti", from_account=BROKER),  # a bond bought
+        line(oct2, "300.00", "🍝 Ristoranti", excluded=True),  # left out of stats by hand
+        line(oct2, "120.00", "📊 Investimenti", from_account=None, to_account=BROKER),  # coupon
+        line(oct2, "700.00", "↔️ Trasferimento", to_account=BROKER),
+    ]
+
+    totals = ledger_totals(lines, {"📊 Investimenti"})
+
+    assert totals == LedgerTotals(
+        expense=Decimal("40.00"),
+        income=Decimal("2010.00"),
+        transfer=Decimal("700.00"),
+        uncounted_expense=Decimal("5300.00"),
+        uncounted_income=Decimal("120.00"),
+    )
+    month = month_summary(lines, oct1, FUN, None, {"📊 Investimenti"})
+    assert (totals.expense, totals.income) == (month.expenses, month.income)

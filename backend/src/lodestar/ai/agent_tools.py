@@ -180,8 +180,11 @@ def plan_tools(sources: PlanSources, run: ToolRun) -> list[BaseTool]:
              "the bond with its ISIN, nominal, estimated cost and the remainder that waits."),
         tool(query_ledger,
              "Ledger lines matching the filters, newest first (at most 50), with the count and "
-             "the totals of every matching line by direction, computed in code. Use the totals; "
-             "never add amounts yourself.", LedgerQuery),
+             "the totals of every matching line, computed in code. expense and income are "
+             "spending and income as the app counts them: use expense for 'how much did I "
+             "spend'. Investment purchases and lines left out of the stats are apart, in "
+             "uncounted_expense and uncounted_income; transfer is money moved between the "
+             "user's own accounts. Use the totals; never add amounts yourself.", LedgerQuery),
         tool(get_portfolio,
              "Each bucket's value today against its target, and the open positions with cost, "
              "value and gain."),
