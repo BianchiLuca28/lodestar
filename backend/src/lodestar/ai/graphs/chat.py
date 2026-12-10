@@ -8,14 +8,14 @@ citing nothing labelled as general knowledge, and the disclaimer added when it u
 data or the course. No web search (ADR 0031): nothing leaves the PC.
 """
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 from typing import Any
 
 from langchain_core.language_models import BaseChatModel
-from langchain_core.messages import AnyMessage, HumanMessage, SystemMessage
+from langchain_core.messages import AIMessage, AnyMessage, HumanMessage, SystemMessage
 
 from lodestar.ai.agent_checks import plain_text
 from lodestar.ai.agent_tools import (
@@ -27,6 +27,7 @@ from lodestar.ai.agent_tools import (
     plan_tools,
 )
 from lodestar.ai.chat_citations import GENERAL_LABEL, chat_citations
+from lodestar.ai.conversation import complete_steps, tool_outputs
 from lodestar.ai.graphs.react import AgentLimits, Limit, Problem, run_loop
 
 PROMPT_PATH = Path(__file__).parents[1] / "prompts" / "chat.md"
@@ -53,6 +54,10 @@ class ChatAnswer:
     limit: Limit | None = None
     general: bool = False  # cites nothing: general knowledge, labelled
     prompt_version: str = PROMPT_VERSION
+    # What the thread keeps of this turn for the model (#188): the question, the tool calls with
+    # their results, the final answer as written; nothing when withheld.
+    messages: list[AnyMessage] = field(default_factory=list)
+    passages: dict[str, Any] = field(default_factory=dict)  # every passage read in the thread
 
 
 class ChatAgent:
@@ -78,19 +83,29 @@ class ChatAgent:
         progress: Callable[[str], None] = lambda name: None,
         on_token: Callable[[str], None] | None = None,
         on_reset: Callable[[], None] = lambda: None,
+        history: Sequence[AnyMessage] = (),
+        passages: Mapping[str, Any] | None = None,
     ) -> ChatAnswer:
+        """Answer a question; `history` is the thread's earlier turns, already trimmed, and
+        `passages` the course passages read in it, so their ids go on and still resolve."""
         run = ToolRun(progress=progress, log=self.log, timeout_s=self.limits.tool_timeout_s)
+        run.passages.update(passages or {})
+        run.outputs.extend(tool_outputs(history))  # earlier results still in view ground too
         tools = [*plan_tools(sources, run), knowledge_tool(search, run)]
         system = PROMPT_TEMPLATE.format(
             today=today.strftime("%d/%m/%Y"), sections=", ".join(plan_sections) or "none"
         )
         self.log({"step": "question", "question": question, "prompt": PROMPT_VERSION})
-        messages: list[AnyMessage] = [SystemMessage(system), HumanMessage(question)]
+        asked = HumanMessage(question)
+        messages: list[AnyMessage] = [SystemMessage(system), *history, asked]
         result = run_loop(
             self.model, tools, run, messages, self.limits, self.log, on_token, on_reset
         )
         if result.final is None:
-            return ChatAnswer("", False, result.problem, tools=run.called, limit=result.limit)
+            return ChatAnswer("", False, result.problem, tools=run.called, limit=result.limit,
+                              passages=dict(run.passages))  # fmt: skip
+        new = result.messages[len(messages) :]
+        kept = [asked, *complete_steps(new), AIMessage(result.final)]
         cited = chat_citations(
             plain_text(result.final), run.outputs, run.passages, set(plan_sections)
         )
@@ -99,5 +114,5 @@ class ChatAgent:
             text = f"{text}\n\n{self.disclaimer}"
         return ChatAnswer(
             text, True, None, cited.sources, cited.transactions, cited.rules, cited.sections,
-            run.called, result.limit, cited.general,
+            run.called, result.limit, cited.general, PROMPT_VERSION, kept, dict(run.passages),
         )  # fmt: skip
