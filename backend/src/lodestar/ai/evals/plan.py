@@ -215,9 +215,18 @@ def _seed(client: TestClient, portfolio: Path) -> None:
 
 @contextmanager
 def eval_app(
-    chat: BaseChatModel, config_dir: Path = DEFAULT_CONFIG, portfolio: Path = PORTFOLIO
+    chat: BaseChatModel,
+    config_dir: Path = DEFAULT_CONFIG,
+    portfolio: Path = PORTFOLIO,
+    embedder: Any = None,
+    course: Path | None = None,
+    log_name: str = "plan_agent.jsonl",
 ) -> Iterator[tuple[FastAPI, TestClient, Path]]:
-    """The app on a throwaway copy of the fake persona: ledger, planned expenses, portfolio."""
+    """The app on a throwaway copy of the fake persona: ledger, planned expenses, portfolio.
+
+    With `course` (the chat eval, #191) the synthetic course is written as a PDF into the app's
+    knowledge folder and indexed with `embedder` (a hashing one when None), as Chat reads it.
+    """
     from lodestar.adapters.embeddings import HashingEmbedder
     from lodestar.ai.evals.graph_predictor import fake_ledger_db
     from lodestar.api.instruments import get_today
@@ -233,14 +242,23 @@ def eval_app(
         data = Path(work)
         fake_ledger_db(config_dir, data)
         run_import(config_dir / "planned_expenses.csv", data)
-        settings = Settings(llm_base_url=Settings.from_config(config).llm_base_url, data_dir=data)
+        settings = Settings(llm_base_url=Settings.from_config(config).llm_base_url, data_dir=data,
+                            knowledge_dir=data / "knowledge")  # fmt: skip
         prices = {"yfinance": _NoPrices(), "borsa_italiana": _NoPrices()}
-        app = create_app(config, settings, HashingEmbedder(), prices, chat=chat)
+        app = create_app(config, settings, embedder or HashingEmbedder(), prices, chat=chat)
         app.dependency_overrides[get_today] = lambda: date(2026, 10, 31)
         client = TestClient(app)  # no lifespan: no scheduler, no price refresh
         _seed(client, portfolio)
         app.state.plan_chat = chat
-        yield app, client, data / "logs" / "plan_agent.jsonl"
+        app.state.chat_model = chat
+        if course is not None:
+            from lodestar.ai.evals.knowledge import PDF_NAME, load_course
+            from lodestar.ai.evals.text_pdf import text_pdf
+
+            settings.knowledge_dir.mkdir(parents=True, exist_ok=True)
+            (settings.knowledge_dir / PDF_NAME).write_bytes(text_pdf(load_course(course)))
+            app.state.knowledge.sync(settings.knowledge_dir)
+        yield app, client, data / "logs" / log_name
         client.close()
         app.state.engine.dispose()
         gc.collect()  # close connections no one holds any more, so the folder can go

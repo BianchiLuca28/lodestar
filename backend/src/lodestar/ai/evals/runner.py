@@ -190,7 +190,9 @@ def main() -> None:
     parser.add_argument(
         "--no-examples", action="store_true", help="parse without few-shot retrieval"
     )
-    parser.add_argument("--task", choices=("parse", "bank", "plan", "knowledge"), default="parse")
+    parser.add_argument(
+        "--task", choices=("parse", "bank", "plan", "knowledge", "chat"), default="parse"
+    )
     parser.add_argument("--no-hint", action="store_true", help="bank: hide the bank's own category")
     args = parser.parse_args()
     if args.task == "bank":
@@ -198,6 +200,9 @@ def main() -> None:
         return
     if args.task == "plan":
         run_plan_task(args)
+        return
+    if args.task == "chat":
+        run_chat_task(args)
         return
     if args.task == "knowledge":
         run_knowledge_task(args)
@@ -266,6 +271,22 @@ def run_plan_task(args: argparse.Namespace) -> None:
                                     config_dir=config)  # fmt: skip
     else:
         path, table = plan.run_scripted(cases, results, date.today(), args.compare)
+    print(table)
+    print(f"\nSaved {path}")
+
+
+def run_chat_task(args: argparse.Namespace) -> None:
+    from lodestar.ai.evals import chat, plan
+
+    if args.private:
+        raise SystemExit("--task chat has no private set: the fake persona and the course only")
+    cases = chat.load_chat_cases(args.dataset or chat.DEFAULT_DATASET)
+    results = args.results or chat.DEFAULT_RESULTS
+    if args.live:
+        path, table = chat.run_live(cases, results, date.today(), args.model, args.compare,
+                                    args.config or plan.DEFAULT_CONFIG)  # fmt: skip
+    else:
+        path, table = chat.run_scripted(cases, results, date.today(), args.compare)
     print(table)
     print(f"\nSaved {path}")
 
