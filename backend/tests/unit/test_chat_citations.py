@@ -100,3 +100,13 @@ def test_invented_citation_tags_are_removed() -> None:
     assert cited.text == "Hai speso 1.676,57 €. Ottobre è chiuso."
     bare = chat_citations("Hai speso 1.676,57 € [totals]. Vedi [1].", [MONTH], {}, set())
     assert bare.text == "Hai speso 1.676,57 €. Vedi [1]."  # a bare word goes, a number stays
+
+
+def test_a_ledger_query_is_cited_when_the_answer_gives_one_of_its_rows_amounts() -> None:
+    rent = json.dumps({
+        "filters": {"category": "🏡 Affitto"}, "count": 10,
+        "totals": {"expense": "6000.00"},
+        "rows": [{"id": 7, "date": "2026-10-01", "amount": "600.00", "note": "Affitto"}],
+    })  # fmt: skip
+    cited = chat_citations("Paghi 600,00 € al mese.", [rent], {}, set())
+    assert cited.ledger == [{"filters": {"category": "🏡 Affitto"}, "count": 10}]

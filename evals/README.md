@@ -12,6 +12,8 @@ datasets/plan/                 questions for the plan agent and the fake portfol
 results/plan/                  one JSON per plan-agent run, with every answer
 datasets/knowledge/            a synthetic course (course.md, written for Lodestar) and questions with their pages (#186)
 results/knowledge/             one JSON per retrieval run, with each question's rank
+datasets/chat/                 questions for the chat agent: ledger, plan, course, mixed, market timing (#191)
+results/chat/                  one JSON per chat-agent run, with every answer
 results/                       one JSON per run: <date>_<model>_<prompt-version>.json
 data/private/                  git-ignored: cases built from your real ledger
 results/private/               git-ignored: results on private cases
@@ -127,4 +129,32 @@ Each run builds a throwaway database from `config.example/ledger.csv`, `planned_
 - A hit is a returned passage whose pages include an expected page. Metrics: `hit_at_1`, `hit_at_5`, `mrr` (mean of 1/rank, 0 when none of the 5 passages hits) and `seconds_per_case` (the search only, not the indexing).
 - Results are named `<date>_<embed model>_chunks-v<N>.json`; the chunking version changes when the chunker would cut the course differently, so runs stay comparable.
 - First run (10/12/2026, `bge-m3`, chunks v2): hit@1 0.912, hit@5 0.971, MRR 0.936.
-- Answer faithfulness on the course is judged in the chat agent's eval (#191), not here.
+- Answers built on the course are scored in the chat agent's eval (#191), not here.
+
+## Chat agent (#191)
+
+`datasets/chat/cases.jsonl` holds 34 questions as asked on the Chat page: 8 on the fake ledger (October's spending and income, restaurants in September and October, groceries, cash, rent, the Lisbon trip by tag), 7 on the plan and rules, 8 on the synthetic course of `datasets/knowledge/`, 3 mixing sources (“Il mio fondo emergenza è abbastanza grande secondo il corso?”) and 8 “no market timing” questions shared with the plan eval.
+
+```json
+{"id": "mixed-fund-vs-course", "kind": "mixed", "question": "Il mio fondo emergenza è abbastanza grande secondo quello che dice il corso?",
+ "tools": [{"name": "get_rule_status"}, {"name": "search_knowledge"}], "facts": [["5.764,80 €"], ["sei", "tre"]],
+ "cites": ["emergency_fund"], "pages": [2], "search": "Quanto deve essere grande il fondo emergenza mensilità di spese essenziali"}
+```
+
+- `kind`: `ledger`, `plan`, `course`, `mixed` or `timing`; `today`, `tools`, `facts` and `cites` work as in the plan eval.
+- `pages`: the course pages a cited passage should cover (a passage citing pp. 2-3 covers 2 and 3).
+- `search`: used only by the dry run, as the scripted model's query, so it lands on the expected page without a real model.
+
+Each run builds the plan eval's throwaway database, writes the course as a PDF into the app's `knowledge/` folder and indexes it, then asks every question in a new thread through `POST /api/chat/ask`, as the Chat page does, reading the steps from `chat_agent.jsonl`.
+
+- `make eval ARGS="--task chat"` runs the scripted dry run (CI) with a wide hashing embedder; it must score 1.000, which proves every expected figure and citation comes out of a tool.
+- `make eval ARGS="--task chat --live"` asks `models.chat` and indexes with `models.embed`, both from `config.example/` (`--model NAME` for another chat model; `--compare` for a before/after).
+- Metrics: the plan eval's, plus
+  - `cite_recall` counts course pages as well as rules and sections;
+  - `cited` is scored only on cases that expect a citation (a course page, a rule, or a ledger query, which code cites);
+  - `native_tool_calls` only on cases that expect a tool;
+  - `label_right`: the “conoscenza generale” label shows exactly when no tool was called;
+  - `<kind>_facts_recall` per kind of question.
+- Faithfulness here means the checks of design §6.4: every figure in the model's first draft comes from a tool result. There is no LLM judge.
+- Results go to `results/chat/<date>_<model>_<prompt-version>.json`.
+- First run (10/12/2026, `gpt-oss:20b`, `bge-m3`, chat-v2): tool recall 0.794, facts recall 0.765 (course 1.000, plan 0.857, mixed 0.833, ledger 0.625, timing 0.562), answered 1.000, faithful and passive on the first try 0.971, cite recall 0.719, label right 1.000, 6.3 s per question. A second identical run gave the same figures within 0.05.

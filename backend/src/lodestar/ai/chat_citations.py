@@ -8,7 +8,8 @@ kept, so it cannot cite what it never read:
 - `[movimento: 41]` a ledger row from query_ledger: leaves the text, listed in `transactions`;
 - `[regola: kind]` and `[§6.4]` as for the plan agent (agent_checks.citations).
 
-A total needs no marker: a query_ledger result whose totals the answer gives is cited by code,
+A total needs no marker: a query_ledger result whose totals (or a row's amount) the answer gives
+is cited by code,
 as the filters it applied (the period, the category…), listed in `ledger` (#203). Any other
 `[word: …]` tag the model invents is removed.
 
@@ -73,7 +74,7 @@ def _decimal(value: Any) -> Decimal | None:
 
 
 def _ledger_queries(answer: str, outputs: Sequence[str]) -> list[dict[str, Any]]:
-    """The query_ledger results whose non-zero totals the answer gives, once each."""
+    """The query_ledger results whose non-zero totals or row amounts the answer gives, once each."""
     given = {value for _, value in figures(answer)}
     used: list[dict[str, Any]] = []
     for output in outputs:
@@ -83,7 +84,11 @@ def _ledger_queries(answer: str, outputs: Sequence[str]) -> list[dict[str, Any]]
             continue
         if not (isinstance(data, dict) and isinstance(data.get("totals"), dict)):
             continue
-        totals = {_decimal(v) for v in data["totals"].values()} - {None, Decimal(0)}
+        totals = {_decimal(v) for v in data["totals"].values()}
+        rows = data.get("rows")
+        rows = rows if isinstance(rows, list) else []
+        totals |= {_decimal(r.get("amount")) for r in rows if isinstance(r, dict)}
+        totals -= {None, Decimal(0)}
         query = {"filters": data.get("filters") or {}, "count": data.get("count")}
         if totals & given and query not in used:
             used.append(query)

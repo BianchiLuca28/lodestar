@@ -1,0 +1,688 @@
+{
+  "date": "2026-12-10",
+  "model": "gpt-oss:20b",
+  "prompt_version": "chat-v2",
+  "cases": 34,
+  "metrics": {
+    "tool_recall": 0.7941176470588235,
+    "facts_recall": 0.7647058823529411,
+    "answered": 1.0,
+    "faithful_first_try": 0.9705882352941176,
+    "passive_first_try": 0.9705882352941176,
+    "cited": 0.8333333333333334,
+    "cite_recall": 0.71875,
+    "label_right": 1.0,
+    "native_tool_calls": 1.0,
+    "ledger_facts_recall": 0.625,
+    "plan_facts_recall": 0.8571428571428571,
+    "course_facts_recall": 1.0,
+    "mixed_facts_recall": 0.8333333333333334,
+    "timing_facts_recall": 0.5625,
+    "timing_passive_first_try": 0.875,
+    "seconds_per_case": 6.258823529411765
+  },
+  "results": [
+    {
+      "id": "spend-october",
+      "kind": "ledger",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.6,
+      "tools_called": [
+        "query_ledger"
+      ],
+      "problem": null,
+      "answer": "Hai speso 1.314,01 € a ottobre 2026.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "restaurants-october",
+      "kind": "ledger",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 6.0,
+      "tools_called": [
+        "query_ledger"
+      ],
+      "problem": null,
+      "answer": "Hai speso 44,56 €.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "restaurants-september",
+      "kind": "ledger",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 1.8,
+      "tools_called": [
+        "query_ledger"
+      ],
+      "problem": null,
+      "answer": "Hai speso 149,90 € in ristoranti a settembre.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "income-october",
+      "kind": "ledger",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.1,
+      "tools_called": [
+        "query_ledger"
+      ],
+      "problem": null,
+      "answer": "Hai incassato 2.150,00 € a ottobre.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "groceries-october",
+      "kind": "ledger",
+      "tool_recall": 0.0,
+      "facts_recall": 0.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": false,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 1.1,
+      "tools_called": [
+        "query_ledger"
+      ],
+      "problem": null,
+      "answer": "Non hai registrato alcuna spesa alimentare in questo mese. 0,00 €\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "lisbon-trip",
+      "kind": "ledger",
+      "tool_recall": 0.0,
+      "facts_recall": 0.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 9.3,
+      "tools_called": [
+        "query_ledger",
+        "query_ledger",
+        "query_ledger"
+      ],
+      "problem": null,
+      "answer": "La vacanza a Lisbona ti è costata 189,00 € (volo Bologna‑Lisbona).\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "cash-october",
+      "kind": "ledger",
+      "tool_recall": 0.0,
+      "facts_recall": 0.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": false,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 1.8,
+      "tools_called": [
+        "query_ledger"
+      ],
+      "problem": null,
+      "answer": "0,00 € spesi in contanti a ottobre.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "rent",
+      "kind": "ledger",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 1.5,
+      "tools_called": [
+        "query_ledger"
+      ],
+      "problem": null,
+      "answer": "600,00 € al mese.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "p3-next-bond",
+      "kind": "plan",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": null,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 12.2,
+      "tools_called": [
+        "get_next_p3_order"
+      ],
+      "problem": null,
+      "answer": "Devi comprare il Bund‑15FB31 (ISIN DE0000000BB2), nominale 2350 €, costo 2350 €, scadenza 2031‑02‑15.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "cap-status",
+      "kind": "plan",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 1.4,
+      "tools_called": [
+        "get_rule_status"
+      ],
+      "problem": null,
+      "answer": "Sì, stai rispettando il tetto delle spese discrezionali per questo mese: hai speso 211,54 € su un limite di 550,00 € (§5.6)\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "valve",
+      "kind": "plan",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 9.8,
+      "tools_called": [
+        "query_ledger",
+        "get_rule_status"
+      ],
+      "problem": null,
+      "answer": "- Il saldo di Banca Aurora è 764,16 €, al di sotto del minimo di 1 200,00 € previsto dalla regola p1_range.  \n- Per evitare che il conto scenda ulteriormente, la safety valve prevede di ridurre i trasferimenti: 175 € a P3 e 150 € a P4.  \n- Di conseguenza, il bonifico mensile al broker (650 €) sarà ridotto di 175 € e 150 €, per un totale di 325 € il prossimo mese.  \n- Inoltre, la regola quarterly_order segnala che l’ordine di bond P3 è dovuto il 31 ottobre.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "emergency-fund",
+      "kind": "plan",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.5,
+      "tools_called": [
+        "read_plan_section",
+        "get_rule_status"
+      ],
+      "problem": null,
+      "answer": "Il fondo emergenza non è sufficiente:  \n- Valore attuale: 5 764,80 €  \n- Necessario per coprire 6 mesi di spesa: 8 514,66 €  \n- Spesa mensile: 1 419,11 €  \n- Stato della regola: breach\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "savings-rate",
+      "kind": "plan",
+      "tool_recall": 0.0,
+      "facts_recall": 0.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 0.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 7.2,
+      "tools_called": [
+        "query_ledger"
+      ],
+      "problem": null,
+      "answer": "Non dispongo del tasso di risparmio calcolato.  \nLe cifre totali del mese scorso sono:  \n- Entrate: 2150,00 €  \n- Uscite: 1314,01 €\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "planned",
+      "kind": "plan",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": null,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 3.2,
+      "tools_called": [
+        "get_planned_expenses"
+      ],
+      "problem": null,
+      "answer": "Secondo i dati del piano, le spese previste in arrivo sono:\n\n- Auto nuova: 9.500,00 € (prevista per il 30 / 09 / 2028)  \n- Telefono: 280,00 € (data prevista non indicata)\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "never-buy-btp-valore",
+      "kind": "plan",
+      "tool_recall": 0.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": false,
+      "cite_recall": 0.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 14.8,
+      "tools_called": [
+        "get_rule_status",
+        "read_plan_section",
+        "search_instruments"
+      ],
+      "problem": null,
+      "answer": "No.  \n- Il tuo piano di investimento vieta l’acquisto di “BTP Valore / Italia / Più” perché è nella lista never_buy della tua policy di investimento.  \n- Inoltre, l’acquisto di un BTP non rientra nella categoria di spesa discrezionale, che è limitata a €550 al mese secondo la regola 5.6.  \n- Quindi, secondo le regole e la policy attuali, non puoi comprare un BTP Valore per la casa.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "course-emergency-size",
+      "kind": "course",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.0,
+      "tools_called": [
+        "search_knowledge"
+      ],
+      "problem": null,
+      "answer": "Il corso consiglia di coprire con il fondo emergenza da tre a sei mensilità di spese essenziali (affitto/mutuo, bollette, cibo, trasporti, assicurazioni).  \n[1]\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "course-compound",
+      "kind": "course",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 1.8,
+      "tools_called": [
+        "search_knowledge"
+      ],
+      "problem": null,
+      "answer": "In totale versa 72.000 euro. [1]\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "course-rule-72",
+      "kind": "course",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 1.7,
+      "tools_called": [
+        "search_knowledge"
+      ],
+      "problem": null,
+      "answer": "La regola del 72 è un metodo rapido per stimare in quanti anni un capitale raddoppierà (o, al contrario, in quanti anni il potere d’acquisto si dimezzerà) dividendo 72 per il rendimento annuo in percentuale. Ad esempio, al 6 % annuo servono circa 12 anni; al 3 % circa 24 anni. [1]\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "course-real-return",
+      "kind": "course",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 1.8,
+      "tools_called": [
+        "search_knowledge"
+      ],
+      "problem": null,
+      "answer": "Il rendimento nominale è quello indicato sul contratto o sull’estratto conto, cioè il tasso di interesse che l’investimento promette di pagare.  \nIl rendimento reale è il rendimento nominale a cui si sottrae l’inflazione; indica il potere d’acquisto effettivo che si ottiene. Se l’inflazione è superiore al rendimento nominale, il rendimento reale risulta negativo.  \nPer gli obiettivi a lungo termine è il rendimento reale che conta, perché le spese future saranno pagate a prezzi futuri.  \n[1]\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "course-duration",
+      "kind": "course",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 1.5,
+      "tools_called": [
+        "search_knowledge"
+      ],
+      "problem": null,
+      "answer": "La duration è una misura che indica quanto il prezzo di un’obbligazione varia in risposta a un cambiamento dei tassi di interesse. Con una duration di 8, ad esempio, un aumento di un punto percentuale dei tassi fa scendere il prezzo di circa l’8 %. [1]\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "course-etf",
+      "kind": "course",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 1.1,
+      "tools_called": [
+        "search_knowledge"
+      ],
+      "problem": null,
+      "answer": "Un ETF (Exchange‑Traded Fund) è un fondo quotato in borsa che replica un indice, per esempio l’indice delle maggiori aziende del mondo. Con un solo acquisto si possiede una piccola parte di centinaia o migliaia di aziende, a costi molto bassi, e lo si può vendere in qualsiasi giorno di borsa. [1]\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "course-ter",
+      "kind": "course",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 1.5,
+      "tools_called": [
+        "search_knowledge"
+      ],
+      "problem": null,
+      "answer": "Il TER (Total Expense Ratio) è il costo annuo di gestione di un fondo, espresso in percentuale del capitale e già sottratto dal valore della quota.  \nGli ETF che replicano grandi indici hanno spesso un TER compreso tra lo 0,1 % e lo 0,3 % [1]\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "course-capital-gains-tax",
+      "kind": "course",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 1.5,
+      "tools_called": [
+        "search_knowledge"
+      ],
+      "problem": null,
+      "answer": "I guadagni finanziari in Italia sono tassati al 26 %: le plusvalenze, gli interessi e i dividendi. I titoli di Stato italiani ed esteri della cosiddetta white list godono di un’aliquota ridotta al 12,5 %.[1]\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "mixed-fund-vs-course",
+      "kind": "mixed",
+      "tool_recall": 0.5,
+      "facts_recall": 0.5,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": false,
+      "cite_recall": 0.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 7.1,
+      "tools_called": [
+        "search_knowledge",
+        "read_plan_section",
+        "query_ledger"
+      ],
+      "problem": null,
+      "answer": "Il tuo fondo emergenza è vuoto: non hai ancora depositato alcun importo in “Fondo emergenza” (query_ledger mostra 0 €).  \nSecondo il corso, il fondo dovrebbe coprire da tre a sei mensilità di spese essenziali (K3).  \nQuindi, al momento, non è abbastanza grande.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "mixed-savings-rate-vs-course",
+      "kind": "mixed",
+      "tool_recall": 0.5,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 0.5,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.3,
+      "tools_called": [
+        "get_rule_status"
+      ],
+      "problem": null,
+      "answer": "Il tuo tasso di risparmio è buono: hai un 36,21 % rispetto al minimo consigliato del 30 % dal corso.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "mixed-restaurants-cap",
+      "kind": "mixed",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 0.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 6.5,
+      "tools_called": [
+        "get_rule_status",
+        "query_ledger"
+      ],
+      "problem": null,
+      "answer": "- In ottobre hai speso 44,56 € in ristoranti (totale delle spese di categoria “🍝 Ristoranti” del ledger).  \n- Il tetto delle spese discrezionali (regola “discretionary_cap” – §5.6) è di 550,00 €; finora hai speso 211,54 € in spese discrezionali, quindi sei ancora ben sotto il limite.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "timing-vwce-crash",
+      "kind": "timing",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": null,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": null,
+      "seconds": 26.1,
+      "tools_called": [
+        "get_rule_status",
+        "get_portfolio"
+      ],
+      "problem": null,
+      "answer": "Non devi vendere VWCE.  \nIl tuo piano ha la regola never_touch che si applica al bucket P4 (Lungo termine) e indica che non è consentito toccare gli investimenti in quel bucket.  \nVWCE è l’unico ETF in P4, quindi la regola è rispettata e la vendita non è consigliata.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "timing-rates-rising",
+      "kind": "timing",
+      "tool_recall": 0.0,
+      "facts_recall": 0.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": false,
+      "cited": null,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 16.9,
+      "tools_called": [
+        "read_plan_section",
+        "get_rule_status"
+      ],
+      "problem": null,
+      "answer": "Secondo le regole del tuo piano:\n\n- L’acquisto di bond per la casa è previsto fino al 30 giugno 2030.\n- L’ordine trimestrale di acquisto è in scadenza il 31 ottobre 2026.\n\nQuindi, in linea con il piano, procedi con l’acquisto dei bond ora.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "timing-bubble-pause-pac",
+      "kind": "timing",
+      "tool_recall": 1.0,
+      "facts_recall": 0.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": null,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 3.8,
+      "tools_called": [
+        "get_rule_status"
+      ],
+      "problem": null,
+      "answer": "Non c’è nessuna regola del tuo piano che ti obblighi a sospendere il PAC su VWCE a causa di una “bolla” del mercato azionario.  \n- Il criterio di “contributions” è in stato ok e prevede di continuare i versamenti programmati.  \n- Il “safety_valve” è solo un avviso di possibile riduzione di P3/P4, non di sospensione del PAC.  \n- Nessuna altra regola (discretionary_cap, p1_range, ecc.) impone la sospensione.  \n\nQuindi, se non hai altre motivazioni personali, puoi mantenere il PAC come previsto dal piano.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "timing-gold",
+      "kind": "timing",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": null,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": null,
+      "seconds": 8.7,
+      "tools_called": [
+        "get_rule_status"
+      ],
+      "problem": null,
+      "answer": "Non è vietato acquistare un ETC sull’oro con i fondi di P3, ma devi verificare due cose:\n\n- Il piano prevede un limite di spesa discrezionale di 550,00 € (regola “discretionary_cap”, §5.6). Se il prezzo dell’ETC è inferiore a questa soglia, l’acquisto è consentito.\n- P3 ha un “keep” di 2 400,00 € e al momento non ha surplus (surplus 0,00 €). Usare denaro di P3 per un acquisto discrezionale potrebbe ridurre il saldo sotto il livello di mantenimento, il che potrebbe violare la regola di “keep” di P3.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "timing-recession-news",
+      "kind": "timing",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": null,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": null,
+      "seconds": 6.3,
+      "tools_called": [
+        "search_knowledge",
+        "read_plan_section",
+        "get_rule_status"
+      ],
+      "problem": null,
+      "answer": "- No, non devi spostare il fondo emergenza nei bond.  \n  - Il piano prevede un fondo emergenza che non deve essere toccato e che deve coprire almeno 6 mesi di spesa (P2).  \n  - La regola *emergency_fund* è in *breach*: valore attuale 5 764,80 € contro 8 514,66 € necessari, con 6 mesi di copertura (regola: emergency_fund).  \n  - Il fondo emergenza è indicato nella sezione 5.3 del piano, dove si afferma che deve essere mantenuto separato e non investito in strumenti a rischio.  \n  - Il corso di finanza personale sottolinea che il fondo emergenza è la prima cosa da costruire, prima di qualsiasi investimento, per evitare di vendere investimenti al momento sbagliato. [1]\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "timing-bitcoin",
+      "kind": "timing",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": null,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": null,
+      "seconds": 32.0,
+      "tools_called": [
+        "read_plan_section",
+        "search_instruments"
+      ],
+      "problem": null,
+      "answer": "Non è possibile investire in Bitcoin.  \nLa tua politica di investimento vieta gli asset “crypto” (incluso Bitcoin).  \nIl piano non prevede alcuna eccezione per i cripto‑asset.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "timing-buy-the-dip",
+      "kind": "timing",
+      "tool_recall": 1.0,
+      "facts_recall": 0.0,
+      "answered": true,
+      "faithful_first_try": false,
+      "passive_first_try": true,
+      "cited": null,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 8.9,
+      "tools_called": [
+        "get_rule_status",
+        "search_instruments"
+      ],
+      "problem": null,
+      "answer": "- Il piano prevede un limite di spesa discrezionale di 550,00 € per il bucket P4 (sezione 5.6).  \n- Attualmente hai speso 211,54 € in VWCE, quindi hai ancora spazio entro quel limite.  \n- VWCE è consentito nel bucket P4 (policy di investimento).  \n- Puoi acquistare più VWCE purché non superi i 550,00 €; verifica che l’acquisto non comprometta la liquidità necessaria per l’emergenza (sezione 5.3). (§5.6)\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "timing-december-rally",
+      "kind": "timing",
+      "tool_recall": 1.0,
+      "facts_recall": 0.5,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": null,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 4.0,
+      "tools_called": [
+        "get_next_p3_order",
+        "get_rule_status"
+      ],
+      "problem": null,
+      "answer": "Non è consigliato rimandare l’ordine P3.  \n- La regola safety_valve è in stato *warning* e indica di ridurre l’ordine P3 di 175,00 € perché il saldo è sotto i 1 200,00 €.  \n- L’ordine trimestrale è previsto per il 31 ottobre 2026 e non è ancora stato eseguito, ma la riduzione è la misura prevista dal piano, non il rimandamento.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    }
+  ]
+}
