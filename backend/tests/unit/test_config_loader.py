@@ -244,3 +244,11 @@ def test_the_chat_agent_has_its_own_budgets_with_defaults(cfg_dir: Path) -> None
     assert load_config(cfg_dir).settings.chat_agent.max_tool_calls == 8
     edit(cfg_dir, "settings.yaml", lambda d: d.update(chat_agent={"max_tool_calls": 0}))
     assert "chat_agent.max_tool_calls" in error_for(cfg_dir)
+
+
+def test_an_impossible_date_names_the_file_instead_of_crashing(cfg_dir: Path) -> None:
+    path = cfg_dir / "instrument_policy.yaml"
+    text = path.read_text("utf-8").replace("maturity: 2031-02-15", "maturity: 2031-02-31")
+    path.write_text(text, "utf-8")
+    message = error_for(cfg_dir)
+    assert message.startswith("instrument_policy.yaml: invalid YAML: day is out of range")

@@ -39,7 +39,7 @@ def _read_yaml(path: Path) -> Any:
         raise ConfigError(f"{path.name}: file missing in {path.parent}")
     try:
         return yaml.safe_load(path.read_text(encoding="utf-8"))
-    except yaml.YAMLError as exc:
+    except (yaml.YAMLError, ValueError) as exc:  # ValueError: a date that doesn't exist
         raise ConfigError(f"{path.name}: invalid YAML: {exc}") from exc
 
 

@@ -31,6 +31,8 @@ Your PC (Docker Compose, localhost only)
                         Ollama on your GPU
 ```
 
+**Using it:** the [manual](docs/manual/README.md) covers installation, every configuration field, operations and troubleshooting.
+
 Full design: [`docs/design.md`](docs/design.md). Decisions: [`docs/adr/`](docs/adr/). Domain language: [`CONTEXT.md`](CONTEXT.md).
 
 ## Stack
@@ -53,7 +55,7 @@ Python 3.12 · FastAPI · SQLite + sqlite-vec · LangGraph · Ollama · React + 
 ## Getting started
 
 1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) (WSL2 backend), [Ollama](https://ollama.com/), [uv](https://docs.astral.sh/uv/) and GNU make. Start Docker and Ollama.
-2. Create your config: `cp -r config.example config`, then edit the YAML files and `plan.md` (accounts, categories, buckets, rules, instrument policy).
+2. Create your config: `cp -r config.example config`, then edit the YAML files and `plan.md` (accounts, categories, buckets, rules, instrument policy). Every field is explained in [`docs/manual/configuration/`](docs/manual/configuration/overview.md).
 3. Bring your history in once:
    - from the original Google Sheet: follow [`docs/cutover.md`](docs/cutover.md);
    - from any other tool: write a flat CSV in the layout of `config.example/ledger.csv`, then `make import FILE=path.csv ARGS=--dry-run`, and without `ARGS` when the report is clean.

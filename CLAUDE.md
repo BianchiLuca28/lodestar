@@ -6,6 +6,7 @@ Local-first, AI-assisted personal finance tracker for one user per install. Expe
 
 - `docs/design.md` is the spec. Before starting any issue, read the sections it touches (§5 data model, §6 AI design, §7 relay, §8 UX, §11 roadmap). If the design and the issue disagree, the design wins until a new ADR says otherwise.
 - `CONTEXT.md` is the domain glossary. Use its terms in code, tests, commits and UI keys; add a term there when you introduce a new domain concept.
+- `docs/manual/` is the user's manual (English, Italian UI labels quoted). Keep it in step when you add or change a config field, a rule or alert kind, a `make` target or an API route: `tests/integration/test_manual_coverage.py` fails until it is documented.
 - `docs/adr/` records why things are the way they are. Read the matching ADR before changing anything it covers.
 - Layer rules: `backend/CLAUDE.md`, `frontend/CLAUDE.md`, `infra/CLAUDE.md`, loaded when you work there.
 
