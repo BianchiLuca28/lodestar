@@ -35,10 +35,6 @@ def _utc(value: dt.datetime) -> dt.datetime:
     return value.replace(tzinfo=dt.UTC) if value.tzinfo is None else value.astimezone(dt.UTC)
 
 
-def _naive(value: dt.datetime) -> dt.datetime:
-    return value.astimezone(dt.UTC).replace(tzinfo=None)
-
-
 def _out(row: ChatThreadRow) -> ChatThread:
     return ChatThread(row.id, row.title, _utc(row.created_at), _utc(row.updated_at))
 
@@ -60,8 +56,8 @@ class ChatThreadRepository:
 
     def create(self, thread_id: str, now: dt.datetime, title: str | None = None) -> ChatThread:
         with Session(self._engine) as session:
-            row = ChatThreadRow(id=thread_id, title=title, created_at=_naive(now),
-                                updated_at=_naive(now))  # fmt: skip
+            row = ChatThreadRow(id=thread_id, title=title, created_at=now,
+                                updated_at=now)  # fmt: skip
             session.add(row)
             session.commit()
             return _out(row)
@@ -72,7 +68,7 @@ class ChatThreadRepository:
             row = session.get(ChatThreadRow, thread_id)
             if row is None:
                 return
-            row.updated_at = _naive(now)
+            row.updated_at = now
             if row.title is None:
                 row.title = title_of(question)
             session.add(row)

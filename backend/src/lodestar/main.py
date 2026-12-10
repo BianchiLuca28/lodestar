@@ -28,6 +28,7 @@ from lodestar.adapters.prices.yfinance import YFinanceProvider
 from lodestar.adapters.receipt_store import FOLDER as RECEIPTS
 from lodestar.adapters.receipt_store import ReceiptStore
 from lodestar.adapters.telegram import HttpTelegramClient
+from lodestar.ai.conversation import Conversations
 from lodestar.ai.graphs.parse_message import ParseContext
 from lodestar.api import (
     ask,
@@ -284,6 +285,7 @@ def create_app(
     # The chat agent (#187) runs on the same models.chat, with its own budgets and log.
     app.state.chat_model = app.state.plan_chat
     app.state.chat_log = AgentLog(settings.data_dir / "logs" / "chat_agent.jsonl")
+    app.state.conversations = Conversations(db)  # chat threads, kept by the checkpointer (#188)
 
     def suggest_context() -> ParseContext:
         # The user's subcategory names as of now, as the Telegram parser sees them.

@@ -239,6 +239,7 @@ def test_every_alert_kind_has_a_switch_on_in_the_example(cfg_dir: Path) -> None:
 def test_the_chat_agent_has_its_own_budgets_with_defaults(cfg_dir: Path) -> None:
     chat = load_config(cfg_dir).settings.chat_agent
     assert (chat.max_tool_calls, chat.tool_timeout_s, chat.answer_timeout_s) == (8, 15, 180)
+    assert chat.history_tokens == 6000
     edit(cfg_dir, "settings.yaml", lambda d: d.pop("chat_agent"))
     assert load_config(cfg_dir).settings.chat_agent.max_tool_calls == 8
     edit(cfg_dir, "settings.yaml", lambda d: d.update(chat_agent={"max_tool_calls": 0}))

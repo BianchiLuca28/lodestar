@@ -26,6 +26,7 @@ chat_agent:
   max_tool_calls: 8 # tool calls per question
   tool_timeout_s: 15 # per tool call
   answer_timeout_s: 180 # per answer, all model and tool calls included
+  history_tokens: 6000 # earlier turns of a conversation sent with each question, at most
 
 # Event alerts on Telegram (#173): switch a kind off with false. Each event is sent once.
 alerts:

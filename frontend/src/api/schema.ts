@@ -865,13 +865,62 @@ export interface paths {
         put?: never;
         /**
          * Ask Chat
-         * @description Ask the chat agent: progress, the draft's tokens, then the checked answer.
+         * @description Ask the chat agent: the thread, progress, the draft's tokens, then the checked answer.
          */
         post: operations["ask_chat_api_chat_ask_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/chat/threads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Threads
+         * @description Every conversation, the one with the latest question first.
+         */
+        get: operations["list_threads_api_chat_threads_get"];
+        put?: never;
+        /**
+         * Create Thread
+         * @description A new, empty conversation; its first question gives it its title.
+         */
+        post: operations["create_thread_api_chat_threads_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chat/threads/{thread_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Thread
+         * @description A conversation with every question and its checked answer, oldest first.
+         */
+        get: operations["get_thread_api_chat_threads__thread_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Thread
+         * @description The conversation and everything kept of it (its checkpoints).
+         */
+        delete: operations["delete_thread_api_chat_threads__thread_id__delete"];
+        options?: never;
+        head?: never;
+        /** Rename Thread */
+        patch: operations["rename_thread_api_chat_threads__thread_id__patch"];
         trace?: never;
     };
     "/api/plan/ask": {
@@ -1266,6 +1315,8 @@ export interface components {
         ChatEvent: {
             /** Type */
             type: string;
+            /** Id */
+            id?: string | null;
             /** Tool */
             tool?: string | null;
             /** Text */
@@ -1299,6 +1350,8 @@ export interface components {
         ChatIn: {
             /** Question */
             question: string;
+            /** Thread Id */
+            thread_id?: string | null;
         };
         /** ColumnOut */
         ColumnOut: {
@@ -2312,11 +2365,6 @@ export interface components {
             /** Stale */
             stale: boolean;
         };
-        /** RenameIn */
-        RenameIn: {
-            /** Label */
-            label: string;
-        };
         /** RuleStatusOut */
         RuleStatusOut: {
             /** Kind */
@@ -2487,6 +2535,42 @@ export interface components {
             last_poll: string | null;
             /** Gap Warning */
             gap_warning: boolean;
+        };
+        /** ThreadDetail */
+        ThreadDetail: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Turns */
+            turns: components["schemas"]["TurnOut"][];
+        };
+        /** ThreadOut */
+        ThreadOut: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /** TotalsOut */
         TotalsOut: {
@@ -2750,6 +2834,56 @@ export interface components {
              */
             last_day: string;
         };
+        /**
+         * TurnOut
+         * @description One question and its checked answer, as the Chat page shows it.
+         */
+        TurnOut: {
+            /** Question */
+            question: string;
+            /**
+             * Asked At
+             * Format: date-time
+             */
+            asked_at: string;
+            /** Text */
+            text: string;
+            /** Verified */
+            verified: boolean;
+            /** Problem */
+            problem?: string | null;
+            /**
+             * Sources
+             * @default []
+             */
+            sources: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Transactions
+             * @default []
+             */
+            transactions: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Rules
+             * @default []
+             */
+            rules: string[];
+            /**
+             * Sections
+             * @default []
+             */
+            sections: string[];
+            /**
+             * General
+             * @default false
+             */
+            general: boolean;
+            /** Limit */
+            limit?: string | null;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -2762,6 +2896,11 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** RenameIn */
+        lodestar__api__bank_formats__RenameIn: {
+            /** Label */
+            label: string;
         };
         /** BucketOut */
         lodestar__api__buckets__BucketOut: {
@@ -2795,6 +2934,11 @@ export interface components {
             monthly_contribution: string;
             /** Share */
             share?: string | null;
+        };
+        /** RenameIn */
+        lodestar__api__chat__RenameIn: {
+            /** Title */
+            title: string;
         };
         /** BucketOut */
         lodestar__api__config__BucketOut: {
@@ -4575,7 +4719,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RenameIn"];
+                "application/json": components["schemas"]["lodestar__api__bank_formats__RenameIn"];
             };
         };
         responses: {
@@ -5126,6 +5270,141 @@ export interface operations {
                 content: {
                     "application/x-ndjson": unknown;
                     "application/json": components["schemas"]["ChatEvent"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_threads_api_chat_threads_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadOut"][];
+                };
+            };
+        };
+    };
+    create_thread_api_chat_threads_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadOut"];
+                };
+            };
+        };
+    };
+    get_thread_api_chat_threads__thread_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_thread_api_chat_threads__thread_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rename_thread_api_chat_threads__thread_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["lodestar__api__chat__RenameIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadOut"];
                 };
             };
             /** @description Validation Error */
