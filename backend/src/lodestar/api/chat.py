@@ -2,6 +2,7 @@
 
 The response is newline-delimited JSON, one event per line:
 
+    {"type": "thread", "id": "…"}                       first: the thread the question is in
     {"type": "progress", "tool": "search_knowledge"}     while the agent reads
     {"type": "token", "text": "Da tre "}                 the draft, as the model writes it
     {"type": "reset"}                                    drop the draft shown so far
@@ -11,8 +12,13 @@ The response is newline-delimited JSON, one event per line:
 A draft is unchecked: it is reset when the turn turns out to be tool calls or when the answer
 fails a check, and the `answer` event always replaces it, empty when the answer was withheld.
 The tools read the same code as the Piano page (`ApiSources`) and the knowledge index.
+
+Threads (#188): a question goes into `thread_id`, or into a new thread titled by the question.
+The thread's earlier turns, trimmed to `chat_agent.history_tokens`, go with it; the turn is kept
+afterwards by the checkpointer (ai/conversation.py). /api/chat/threads lists, renames and deletes.
 """
 
+import datetime as dt
 import logging
 import queue
 import threading
@@ -20,12 +26,14 @@ import uuid
 from collections.abc import Iterator
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from lodestar.adapters.agent_log import AgentLog
+from lodestar.adapters.db.chat_threads_repo import ChatThread, ChatThreadRepository
 from lodestar.adapters.db.transactions_repo import TransactionRepository
+from lodestar.ai.conversation import Conversations, trim
 from lodestar.ai.graphs.chat import ChatAgent
 from lodestar.ai.graphs.react import AgentLimits, ModelUnavailable
 from lodestar.api.ask import ApiSources, ordered_sections
@@ -34,6 +42,7 @@ from lodestar.api.overview import get_config, get_ledger
 from lodestar.api.planned_expenses import Planned
 from lodestar.api.positions import Trades
 from lodestar.config.models import AppConfig
+from lodestar.domain.errors import NotFound
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/chat", tags=["chat"])
@@ -41,12 +50,70 @@ router = APIRouter(prefix="/api/chat", tags=["chat"])
 
 class ChatIn(BaseModel):
     question: str = Field(min_length=1, max_length=1000)
+    thread_id: str | None = None  # None: a new thread
+
+
+class ThreadOut(BaseModel):
+    id: str
+    title: str | None  # None: no question yet
+    created_at: dt.datetime
+    updated_at: dt.datetime  # the last question
+
+
+class TurnOut(BaseModel):
+    """One question and its checked answer, as the Chat page shows it."""
+
+    question: str
+    asked_at: dt.datetime
+    text: str  # "" when withheld
+    verified: bool
+    problem: str | None = None
+    sources: list[dict[str, Any]] = []
+    transactions: list[dict[str, Any]] = []
+    rules: list[str] = []
+    sections: list[str] = []
+    general: bool = False
+    limit: str | None = None
+
+
+class ThreadDetail(ThreadOut):
+    turns: list[TurnOut]
+
+
+class RenameIn(BaseModel):
+    title: str = Field(min_length=1, max_length=80)
+
+
+def get_threads(request: Request) -> ChatThreadRepository:
+    return ChatThreadRepository(request.app.state.engine)
+
+
+def get_conversations(request: Request) -> Conversations:
+    conversations: Conversations = request.app.state.conversations
+    return conversations
+
+
+Threads = Annotated[ChatThreadRepository, Depends(get_threads)]
+Turns = Annotated[Conversations, Depends(get_conversations)]
+
+
+def _thread_out(thread: ChatThread) -> ThreadOut:
+    return ThreadOut(id=thread.id, title=thread.title, created_at=thread.created_at,
+                     updated_at=thread.updated_at)  # fmt: skip
+
+
+def _found(threads: ChatThreadRepository, thread_id: str) -> ChatThread:
+    thread = threads.get(thread_id)
+    if thread is None:
+        raise NotFound(f"chat thread {thread_id} not found")
+    return thread
 
 
 class ChatEvent(BaseModel):
     """One line of the stream (documented here for the API schema)."""
 
-    type: str  # progress · token · reset · answer · error
+    type: str  # thread · progress · token · reset · answer · error
+    id: str | None = None  # thread: its id
     tool: str | None = None
     text: str | None = None
     verified: bool | None = None
@@ -80,9 +147,19 @@ def ask_chat(
     prices: Prices,
     planned: Planned,
     today: Today,
+    threads: Threads,
+    conversations: Turns,
 ) -> StreamingResponse:
-    """Ask the chat agent: progress, the draft's tokens, then the checked answer."""
+    """Ask the chat agent: the thread, progress, the draft's tokens, then the checked answer."""
     state = request.app.state
+    now = dt.datetime.now(dt.UTC)
+    if body.thread_id is None:
+        thread_id = uuid.uuid4().hex
+        threads.create(thread_id, now)
+    else:
+        thread_id = _found(threads, body.thread_id).id
+    threads.asked(thread_id, body.question, now)
+    thread = conversations.get(thread_id)
     budgets = config.settings.chat_agent
     limits = AgentLimits(budgets.max_tool_calls, budgets.tool_timeout_s, budgets.answer_timeout_s)
     chat_log: AgentLog = state.chat_log
@@ -90,6 +167,7 @@ def ask_chat(
                       chat_log.for_question(uuid.uuid4().hex[:12]))  # fmt: skip
     sources = ApiSources(config, ledger, trades, repo, prices, planned, today)
     events: queue.Queue[bytes | None] = queue.Queue()
+    events.put(_event(type="thread", id=thread_id))
 
     def work() -> None:
         try:
@@ -99,7 +177,16 @@ def ask_chat(
                 progress=lambda tool: events.put(_event(type="progress", tool=tool)),
                 on_token=lambda text: events.put(_event(type="token", text=text)),
                 on_reset=lambda: events.put(_event(type="reset")),
+                history=trim(thread.messages, budgets.history_tokens),
+                passages=thread.passages,
             )  # fmt: skip
+            turn = TurnOut(question=body.question, asked_at=now, text=answer.text,
+                           verified=answer.verified, problem=answer.problem,
+                           sources=answer.sources, transactions=answer.transactions,
+                           rules=answer.rules, sections=answer.sections,
+                           general=answer.general, limit=answer.limit)  # fmt: skip
+            conversations.append(thread_id, answer.messages, answer.passages,
+                                 turn.model_dump(mode="json"))  # fmt: skip
             events.put(_event(type="answer", text=answer.text, verified=answer.verified,
                               problem=answer.problem, sources=answer.sources,
                               transactions=answer.transactions, rules=answer.rules,
@@ -120,3 +207,40 @@ def ask_chat(
             yield item
 
     return StreamingResponse(stream(), media_type="application/x-ndjson")
+
+
+@router.get("/threads")
+def list_threads(threads: Threads) -> list[ThreadOut]:
+    """Every conversation, the one with the latest question first."""
+    return [_thread_out(t) for t in threads.list()]
+
+
+@router.post("/threads", status_code=201)
+def create_thread(threads: Threads) -> ThreadOut:
+    """A new, empty conversation; its first question gives it its title."""
+    return _thread_out(threads.create(uuid.uuid4().hex, dt.datetime.now(dt.UTC)))
+
+
+@router.get("/threads/{thread_id}")
+def get_thread(thread_id: str, threads: Threads, conversations: Turns) -> ThreadDetail:
+    """A conversation with every question and its checked answer, oldest first."""
+    thread = _thread_out(_found(threads, thread_id))
+    turns = [TurnOut.model_validate(t) for t in conversations.get(thread_id).turns]
+    return ThreadDetail(**thread.model_dump(), turns=turns)
+
+
+@router.patch("/threads/{thread_id}")
+def rename_thread(thread_id: str, body: RenameIn, threads: Threads) -> ThreadOut:
+    renamed = threads.rename(thread_id, " ".join(body.title.split()))
+    if renamed is None:
+        raise NotFound(f"chat thread {thread_id} not found")
+    return _thread_out(renamed)
+
+
+@router.delete("/threads/{thread_id}", status_code=204)
+def delete_thread(thread_id: str, threads: Threads, conversations: Turns) -> Response:
+    """The conversation and everything kept of it (its checkpoints)."""
+    if not threads.delete(thread_id):
+        raise NotFound(f"chat thread {thread_id} not found")
+    conversations.delete(thread_id)
+    return Response(status_code=204)

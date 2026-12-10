@@ -126,6 +126,10 @@ The agent on Piano that answers questions about the plan (“Cosa devo fare ques
 The agent on the Chat page that answers any question about the ledger, the plan, the portfolio and the knowledge base, with the plan agent's tools plus `search_knowledge` and the same checks. Its sources are cited: course passages as numbered references with file and pages, ledger rows by date, rules and plan sections. An answer that cites nothing is labelled **general knowledge** (_conoscenza generale_).
 _Avoid_: assistant, bot (the bot is the Telegram side)
 
+**Thread** (_Conversazione_):
+One chat conversation: its questions and checked answers, kept between restarts. The chat agent sees its earlier turns, trimmed to fit the model's context; the Chat page shows them all. Titled by its first question until renamed.
+_Avoid_: session, chat (the chat is the page)
+
 **Monthly digest** (_Riepilogo mensile_):
 The plan's five numbers, the rules not ok and what is due this month, computed in code and sent on Telegram once a month, on the 1st or the first start after it; the plan agent adds a short explanation when the model answers. The numbers that a month decides (contributions made, discretionary spending against the cap) are about the month just closed; the rest are as of the day it is built. The latest one is shown on Piano.
 _Avoid_: report, newsletter

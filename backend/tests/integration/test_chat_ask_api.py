@@ -75,7 +75,8 @@ def test_a_course_question_streams_progress_tokens_then_the_cited_answer(
 
     got = events(TestClient(app), "Quanto deve essere grande il fondo emergenza?")
 
-    assert got[0] == {"type": "progress", "tool": "search_knowledge"}
+    assert got[0]["type"] == "thread"  # a new thread for a question without one (#188)
+    assert got[1] == {"type": "progress", "tool": "search_knowledge"}
     tokens = "".join(e["text"] for e in got if e["type"] == "token")
     assert tokens == "Da tre a sei mensilità [fonte: K1]."
     answer = got[-1]

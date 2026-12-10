@@ -134,6 +134,10 @@ class ChatAgentConfig(Strict):
     max_tool_calls: int = Field(default=8, ge=1, le=20)
     tool_timeout_s: float = Field(default=15, gt=0)
     answer_timeout_s: float = Field(default=180, gt=0)
+    # Earlier turns of a thread sent with a question, at most (#188): estimated in code; the
+    # rest of the model's context is left for the prompt, this question's tool results and the
+    # answer.
+    history_tokens: int = Field(default=6000, ge=500, le=100_000)
 
 
 class SettingsFile(Strict):

@@ -12,6 +12,19 @@ MIGRATIONS_DIR = Path(__file__).parent / "migrations"
 DB_FILE = "lodestar.db"
 
 
+# Tables other code creates in the database: LangGraph's checkpointer keeps the chat threads
+# there (#188), so they are backed up and restored with everything else. Migrations never touch
+# them.
+FOREIGN_TABLES = frozenset({"checkpoints", "writes"})
+
+
+def include_object(
+    obj: Any, name: str | None, type_: str, reflected: bool, compare_to: Any
+) -> bool:
+    """For Alembic: leave the tables other code owns alone."""
+    return not (type_ == "table" and name in FOREIGN_TABLES)
+
+
 def db_path(data_dir: Path) -> Path:
     return data_dir / DB_FILE
 

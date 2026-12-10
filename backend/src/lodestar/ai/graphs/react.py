@@ -17,7 +17,7 @@ calls, or when the answer failed a check and is rewritten. The caller shows the 
 
 import time
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Annotated, Any, Literal, TypedDict
 
 from langchain_core.language_models import BaseChatModel
@@ -59,6 +59,7 @@ class LoopResult:
     final: str | None  # the checked answer; None when withheld
     problem: Problem | None
     limit: Limit | None
+    messages: list[AnyMessage] = field(default_factory=list)  # the whole exchange, as it ended
 
 
 class State(TypedDict, total=False):
@@ -218,4 +219,6 @@ def run_loop(
     state = graph.compile().invoke(
         {"messages": messages}, {"recursion_limit": 4 * limits.max_tool_calls + 12}
     )
-    return LoopResult(state.get("final"), state.get("problem"), state.get("limit"))
+    return LoopResult(
+        state.get("final"), state.get("problem"), state.get("limit"), state["messages"]
+    )

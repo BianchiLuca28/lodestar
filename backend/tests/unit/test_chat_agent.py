@@ -238,3 +238,49 @@ def test_the_question_and_every_step_are_logged() -> None:
     assert steps[0] == {"step": "question", "question": "Quanto deve essere grande il fondo "
                         "emergenza?", "prompt": "chat-v1"}  # fmt: skip
     assert [s["step"] for s in steps[1:]] == ["model", "tool", "model", "check"]
+
+
+def ask_in_thread(model: Scripted, question: str, history: Any = (), passages: Any = None) -> Any:
+    agent = ChatAgent(model, AgentLimits(), DISCLAIMER)
+    return agent.ask(question, Sources(), search, TODAY, ["2"], history=history,
+                     passages=passages)  # fmt: skip
+
+
+def test_a_turn_keeps_the_question_the_tool_steps_and_the_final_answer_only() -> None:
+    model = scripted(calls("search_knowledge", args={"query": "fondo"}),
+                     AIMessage("Servono 9.000 € [fonte: K1]."),
+                     AIMessage("Sei mensilità [fonte: K1]."))  # fmt: skip
+    answer = ask_in_thread(model, "Quanto è grande il fondo?")
+    kinds = [(type(m).__name__, str(m.content)[:12]) for m in answer.messages]
+    assert kinds == [("HumanMessage", "Quanto è gra"), ("AIMessage", ""),
+                     ("ToolMessage", "<tool_result"), ("AIMessage", "Sei mensilit")]  # fmt: skip
+    assert list(answer.passages) == ["K1"]
+
+
+def test_a_follow_up_sees_the_earlier_turn_and_its_passages_keep_their_ids() -> None:
+    first_model = scripted(calls("search_knowledge", args={"query": "fondo"}),
+                           AIMessage("Sei mensilità [fonte: K1]."))  # fmt: skip
+    first = ask_in_thread(first_model, "Il fondo?")
+    reply = "Su un conto deposito [fonte: K2], sei mesi [fonte: K1]."
+    model = scripted(calls("search_knowledge", args={"query": "conto"}), AIMessage(reply))
+
+    second = ask_in_thread(model, "E dove lo tengo?", first.messages, first.passages)
+
+    sent = [str(m.content) for m in model.seen[0]]
+    assert "Il fondo?" in sent and "Sei mensilità [fonte: K1]." in sent
+    assert '"id": "K2"' in str(model.seen[-1][-1].content)  # ids go on across the thread
+    assert [s["n"] for s in second.sources] == [1, 2] and list(second.passages) == ["K1", "K2"]
+
+
+def test_figures_and_rows_read_in_an_earlier_turn_ground_a_follow_up() -> None:
+    first = ask_in_thread(scripted(calls("query_ledger", args={"text": "pizza"}),
+                                   AIMessage("12,50 € [movimento: 41].")), "Pizza?")  # fmt: skip
+    second = ask_in_thread(scripted(AIMessage("Erano 12,50 € [movimento: 41].")),
+                           "Quanto era?", first.messages, first.passages)  # fmt: skip
+    assert second.verified and second.transactions[0]["id"] == 41
+
+
+def test_a_withheld_answer_keeps_nothing_for_the_model() -> None:
+    timing = "Aspetta che il mercato scenda prima di comprare."
+    answer = ask_in_thread(scripted(AIMessage(timing), AIMessage(timing)), "Compro?")
+    assert not answer.verified and answer.messages == []

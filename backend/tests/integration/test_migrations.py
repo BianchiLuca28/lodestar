@@ -22,6 +22,7 @@ TABLES = {
     "sent_alerts",
     "knowledge_files",
     "knowledge_chunks",
+    "chat_threads",
     "draft_versions",
     "inbound_messages",
     "app_state",
@@ -31,7 +32,7 @@ TABLES = {
     "bank_imports",
     "bank_formats",
 }
-HEAD = "0028"
+HEAD = "0029"
 
 
 def tables(db: Path) -> set[str]:
@@ -108,6 +109,32 @@ def test_models_match_migrations(tmp_path: Path) -> None:
         diff = compare_metadata(MigrationContext.configure(conn), SQLModel.metadata)
     engine.dispose()
     assert diff == [], "SQLModel tables and migrations disagree; add a migration"
+
+
+def test_the_checkpointer_tables_are_left_alone_by_migrations(tmp_path: Path) -> None:
+    import sqlite3
+
+    from alembic.autogenerate import compare_metadata
+    from alembic.runtime.migration import MigrationContext
+    from langgraph.checkpoint.sqlite import SqliteSaver
+    from sqlmodel import SQLModel
+
+    import lodestar.adapters.db.tables  # noqa: F401
+    from lodestar.adapters.db.engine import include_object, make_engine
+
+    db = tmp_path / "lodestar.db"
+    migrate(db)
+    conn = sqlite3.connect(db)
+    SqliteSaver(conn).setup()
+    conn.close()
+    migrate(db)  # again: nothing to do, nothing dropped
+    engine = make_engine(db)
+    with engine.connect() as connection:
+        context = MigrationContext.configure(connection, opts={"include_object": include_object})
+        diff = compare_metadata(context, SQLModel.metadata)
+    engine.dispose()
+    assert diff == []
+    assert {"checkpoints", "writes"} <= tables(db)
 
 
 def test_0013_makes_imported_instruments_manual_and_keeps_them(tmp_path: Path) -> None:
