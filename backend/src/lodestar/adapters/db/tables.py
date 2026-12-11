@@ -4,7 +4,7 @@ config names, not foreign keys."""
 import datetime as dt
 from typing import ClassVar
 
-from sqlalchemy import CheckConstraint, UniqueConstraint
+from sqlalchemy import CheckConstraint, ForeignKeyConstraint, Index, UniqueConstraint
 from sqlmodel import Field, SQLModel
 
 SOURCES = ("manual", "telegram", "receipt", "bank_xlsx", "import", "adjustment")
@@ -278,11 +278,12 @@ class SentAlertRow(SQLModel, table=True):
 
 
 class KnowledgeFileRow(SQLModel, table=True):
-    """A file of knowledge/ as last read (#185); `error` set: it gave no text."""
+    """A file of knowledge/ or of the manual as last read (#185, #194); `error` set: no text."""
 
     __tablename__: ClassVar[str] = "knowledge_files"
 
-    path: str = Field(primary_key=True)  # relative to knowledge/, with forward slashes
+    source: str = Field(primary_key=True)  # "knowledge" (the user's) or "manual" (Lodestar's)
+    path: str = Field(primary_key=True)  # relative to its folder, with forward slashes
     sha256: str
     model: str  # the embedding model its chunks were embedded with
     pages: int | None = None  # None: Markdown
@@ -296,9 +297,18 @@ class KnowledgeChunkRow(SQLModel, table=True):
     """One passage of a knowledge file, with its vector (#185)."""
 
     __tablename__: ClassVar[str] = "knowledge_chunks"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["source", "path"],
+            ["knowledge_files.source", "knowledge_files.path"],
+            ondelete="CASCADE",
+        ),
+        Index("ix_knowledge_chunks_source_path", "source", "path"),
+    )
 
     id: int | None = Field(default=None, primary_key=True)
-    path: str = Field(foreign_key="knowledge_files.path", index=True, ondelete="CASCADE")
+    source: str
+    path: str
     ordinal: int  # its place in the file
     section: str | None = None
     page_from: int | None = None

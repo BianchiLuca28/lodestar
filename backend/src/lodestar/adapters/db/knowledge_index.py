@@ -5,6 +5,10 @@ it gave no text last time, or it has scanned pages left unread and an OCR model 
 Each file is written in one transaction once all its chunks are embedded: a model that goes down
 halfway leaves the file as it was, and the next run takes it up again. A file that gives no
 text is recorded with its error and never stops the others.
+
+One index per source (#194): "knowledge", the user's folder, and "manual", Lodestar's own
+manual (docs/manual). They share the tables, keyed by source, and never mix: a sync or a search
+sees only its own source's files.
 """
 
 import datetime as dt
@@ -72,8 +76,9 @@ def embedded_text(chunk: Chunk) -> str:
 
 
 class KnowledgeIndex:
-    def __init__(self, db: Path, embedder: Embedder, model: str) -> None:
+    def __init__(self, db: Path, embedder: Embedder, model: str, source: str = "knowledge") -> None:
         self._db = db
+        self.source = source
         self._embedder = embedder
         self._embed_model = model
 
@@ -96,7 +101,10 @@ class KnowledgeIndex:
         return f"{self._embed_model} chunks-{CHUNKING_VERSION}"
 
     def _stored(self, conn: sqlite3.Connection) -> dict[str, tuple[str, str, str | None, int]]:
-        rows = conn.execute("SELECT path, sha256, model, error, unread_pages FROM knowledge_files")
+        rows = conn.execute(
+            "SELECT path, sha256, model, error, unread_pages FROM knowledge_files WHERE source = ?",
+            (self.source,),
+        )
         return {path: (sha, model, error, unread) for path, sha, model, error, unread in rows}
 
     def sync(
@@ -107,7 +115,9 @@ class KnowledgeIndex:
         with self._connect() as conn:
             stored = self._stored(conn)
             for path in sorted(set(stored) - set(on_disk)):
-                conn.execute("DELETE FROM knowledge_files WHERE path = ?", (path,))
+                conn.execute(
+                    "DELETE FROM knowledge_files WHERE source = ? AND path = ?", (self.source, path)
+                )
                 report.removed.append(path)
             conn.commit()
             for path, file in on_disk.items():
@@ -149,17 +159,30 @@ class KnowledgeIndex:
             pages, unread = reading.pages, reading.unread_pages
             report.indexed.append(path)
         when = (now or dt.datetime.now(dt.UTC)).astimezone(dt.UTC).replace(tzinfo=None)
-        conn.execute("DELETE FROM knowledge_files WHERE path = ?", (path,))  # chunks cascade
+        conn.execute(  # its chunks cascade
+            "DELETE FROM knowledge_files WHERE source = ? AND path = ?", (self.source, path)
+        )
         conn.execute(
-            "INSERT INTO knowledge_files (path, sha256, model, pages, unread_pages, chunks, error,"
-            " indexed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            (path, sha, self._tag, pages, unread, len(chunks), problem, when.strftime(_TIME)),
+            "INSERT INTO knowledge_files (source, path, sha256, model, pages, unread_pages, chunks,"
+            " error, indexed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                self.source,
+                path,
+                sha,
+                self._tag,
+                pages,
+                unread,
+                len(chunks),
+                problem,
+                when.strftime(_TIME),
+            ),
         )
         conn.executemany(
-            "INSERT INTO knowledge_chunks (path, ordinal, section, page_from, page_to, text,"
-            " embedding) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO knowledge_chunks (source, path, ordinal, section, page_from, page_to,"
+            " text, embedding) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             [
                 (
+                    self.source,
                     path,
                     c.ordinal,
                     c.section,
@@ -180,7 +203,8 @@ class KnowledgeIndex:
                 row[0]: row
                 for row in conn.execute(
                     "SELECT path, sha256, model, pages, unread_pages, chunks, error, indexed_at"
-                    " FROM knowledge_files"
+                    " FROM knowledge_files WHERE source = ?",
+                    (self.source,),
                 )
             }
         out = []
@@ -197,7 +221,10 @@ class KnowledgeIndex:
 
     def chunk_texts(self) -> list[str]:
         with self._connect() as conn:
-            return [t for (t,) in conn.execute("SELECT text FROM knowledge_chunks ORDER BY id")]
+            rows = conn.execute(
+                "SELECT text FROM knowledge_chunks WHERE source = ? ORDER BY id", (self.source,)
+            )
+            return [t for (t,) in rows]
 
     def search(self, query: str, k: int = 5) -> list[Passage]:
         """The k passages closest to `query` (cosine), embedded with this index's model."""
@@ -205,9 +232,10 @@ class KnowledgeIndex:
         with self._connect() as conn:
             rows = conn.execute(
                 "SELECT c.path, c.page_from, c.page_to, c.section, c.text FROM knowledge_chunks c"
-                " JOIN knowledge_files f ON f.path = c.path WHERE f.model = ?"
+                " JOIN knowledge_files f ON f.source = c.source AND f.path = c.path"
+                " WHERE f.source = ? AND f.model = ?"
                 " ORDER BY vec_distance_cosine(c.embedding, ?), c.path, c.ordinal LIMIT ?",
-                (self._tag, sqlite_vec.serialize_float32(vector), k),
+                (self.source, self._tag, sqlite_vec.serialize_float32(vector), k),
             ).fetchall()
         return [
             Passage(path, page_from, page_to, section, _capped(text))
