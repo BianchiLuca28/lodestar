@@ -21,6 +21,7 @@ from lodestar.adapters.plan_writer import apply as write_files
 from lodestar.adapters.plan_writer import check, preview, render
 from lodestar.api.instruments import Today
 from lodestar.api.overview import uncounted_categories
+from lodestar.config.first_start import clear_example
 from lodestar.config.models import AppConfig
 from lodestar.config.plan_files import BuiltPlan, build_plan
 from lodestar.config.proposal import PlanProposal
@@ -112,6 +113,7 @@ def apply_proposal(request: Request, repo: Repo, today: Today) -> AppliedOut:
         raise Conflict("error.planProposalInvalid", "; ".join(problems))
     written = write_files(config_dir, texts)
     request.app.state.config = loaded
+    clear_example(config_dir)  # the plan is the user's now (#196)
     planned = PlannedExpenseRepository(request.app.state.engine)
     known = {p.spec.name.casefold() for p in planned.all()}
     added = []

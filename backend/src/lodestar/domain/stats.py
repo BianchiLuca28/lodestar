@@ -97,6 +97,13 @@ def expenses_between(
     return _totals(_counted(lines, start, end, uncounted))[1]
 
 
+def income_between(
+    lines: Iterable[LineInput], start: date, end: date, uncounted: Collection[str] = ()
+) -> Decimal:
+    """Counted income in [start, end), as the month summary counts it."""
+    return _totals(_counted(lines, start, end, uncounted))[0]
+
+
 def _rate(income: Decimal, expenses: Decimal) -> Decimal | None:
     return ((income - expenses) / income).quantize(RATE) if income else None
 

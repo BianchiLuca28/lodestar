@@ -13,6 +13,10 @@ KNOWLEDGE_DIR_ENV = "LODESTAR_KNOWLEDGE_DIR"
 MANUAL_DIR_ENV = "LODESTAR_MANUAL_DIR"
 # The user's manual (#194): in the repository next to the backend; Docker copies it to /app/manual.
 DEFAULT_MANUAL_DIR = Path(__file__).resolve().parents[4] / "docs" / "manual"
+EXAMPLE_DIR_ENV = "LODESTAR_EXAMPLE_CONFIG_DIR"
+# The fake persona's config (#196), copied at a first start without config/.
+# Docker sets it to /app/config.example.
+DEFAULT_EXAMPLE_DIR = Path(__file__).resolve().parents[4] / "config.example"
 LLM_URL_ENV = "LODESTAR_LLM_BASE_URL"
 BOT_TOKEN_ENV = "LODESTAR_TELEGRAM_BOT_TOKEN"
 BOT_USER_ENV = "LODESTAR_TELEGRAM_USER_ID"
@@ -48,3 +52,7 @@ class Settings:
     @staticmethod
     def config_dir() -> Path:
         return Path(os.environ.get(CONFIG_DIR_ENV, "config"))
+
+    @staticmethod
+    def example_config_dir() -> Path:
+        return Path(os.environ.get(EXAMPLE_DIR_ENV) or DEFAULT_EXAMPLE_DIR)
