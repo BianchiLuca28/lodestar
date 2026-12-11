@@ -111,6 +111,7 @@ def create_app(
     embedder = embedder or OpenAICompatEmbedder(settings.llm_base_url, embed_model)
     examples = ExampleIndex(db, embedder, embed_model)
     knowledge_index = KnowledgeIndex(db, embedder, embed_model)  # the course material (#185)
+    manual_index = KnowledgeIndex(db, embedder, embed_model, source="manual")  # the manual (#194)
     # The parse model reads Telegram messages and suggests imported lines' categories.
     parser = chat or chat_model(settings.llm_base_url, app_config.settings.models.parse)
     # The OCR model reads receipt photos (#140, #141); slow on a CPU, so a longer timeout.
@@ -258,14 +259,17 @@ def create_app(
             max_instances=1,
             id="digest",
         )
-        # The knowledge index (#185): a file is read only when new or changed, so the hourly
-        # run is cheap; a minute after startup, after the startup jobs' first model calls.
+
+        # The knowledge index (#185) and the manual's (#194): a file is read only when new or
+        # changed, so the hourly run is cheap; a minute after startup, after the startup jobs'
+        # first model calls.
+        def sync_indexes() -> None:
+            ocr = ocr_with(app.state.vision) if app.state.vision is not None else None
+            sync_knowledge(app.state.knowledge, settings.knowledge_dir, ocr)
+            sync_knowledge(app.state.manual, settings.manual_dir, None)
+
         scheduler.add_job(
-            lambda: sync_knowledge(
-                app.state.knowledge,
-                settings.knowledge_dir,
-                ocr_with(app.state.vision) if app.state.vision is not None else None,
-            ),
+            sync_indexes,
             "interval",
             hours=1,
             next_run_time=datetime.now(UTC) + timedelta(minutes=KNOWLEDGE_DELAY_MIN),
@@ -285,6 +289,7 @@ def create_app(
     app.state.db_path = db
     app.state.examples = examples
     app.state.knowledge = knowledge_index
+    app.state.manual = manual_index
     app.state.engine = make_engine(db)
     app.state.photos = photos
     app.state.vision = vision  # the OCR model; None: receipts can't be read
