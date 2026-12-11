@@ -93,14 +93,22 @@ it("editing one line sends every line with that one replaced", async () => {
   expect(body.lines[1]?.note).toBe("Rimborso");
 });
 
-it("approve all skips possible duplicates", async () => {
-  const api = mockApi({ "/api/drafts": TWO, "POST /api/drafts": draft(1, [line()], { status: "approved" }) });
+it("approve all skips what the import's approve all skips, and says why per reason", async () => {
+  const drafts = [
+    ...TWO,
+    draft(3, [line()], { review_note: "coupon not in the bond calendar" }),
+    draft(4, [line({ category: "" })]),
+  ];
+  const api = mockApi({ "/api/drafts": drafts, "POST /api/drafts": draft(1, [line()], { status: "approved" }) });
   renderPage(<InboxPage />, "/inbox");
 
   fireEvent.click(await screen.findByRole("button", { name: "Approva tutte (1)" }));
   await waitFor(() => expect(sent(api, "POST", "/api/drafts")).toHaveLength(1));
   expect(sent(api, "POST", "/api/drafts")[0]?.[0].pathname).toBe("/api/drafts/1/approve");
-  expect(await screen.findByText(/1 bozza con possibile duplicato da controllare/)).toBeInTheDocument();
+  const result = await screen.findByRole("status", { name: "Esito approvazione" });
+  expect(result.textContent).toBe(
+    "1 approvata · 3 restano: 1 senza categoria, 1 possibile duplicato, 1 da controllare",
+  );
 });
 
 it("shows why a draft needs review", async () => {

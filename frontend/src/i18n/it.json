@@ -170,8 +170,6 @@
     "confirmRejectDuplicates_one": "Conferma: rifiuta {{count}} bozza",
     "confirmRejectDuplicates_other": "Conferma: rifiuta {{count}} bozze",
     "cancel": "Annulla",
-    "skipped_one": "{{count}} bozza con possibile duplicato da controllare a mano.",
-    "skipped_other": "{{count}} bozze con possibile duplicato da controllare a mano.",
     "pendingCount_one": "{{count}} bozza in attesa",
     "pendingCount_other": "{{count}} bozze in attesa",
     "source": {

@@ -170,8 +170,6 @@
     "confirmRejectDuplicates_one": "Confirm: reject {{count}} draft",
     "confirmRejectDuplicates_other": "Confirm: reject {{count}} drafts",
     "cancel": "Cancel",
-    "skipped_one": "{{count}} draft with a possible duplicate to check by hand.",
-    "skipped_other": "{{count}} drafts with a possible duplicate to check by hand.",
     "pendingCount_one": "{{count}} pending draft",
     "pendingCount_other": "{{count}} pending drafts",
     "source": {

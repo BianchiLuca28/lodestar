@@ -165,12 +165,16 @@ export function useReceiptUpload() {
   });
 }
 
-/** Every line has a category: the draft can be approved as it is. */
-/** Every line has a category, and it is not a trade to record with the trade form (#139). */
-export function isComplete(draft: Draft): boolean {
-  return draft.proposal == null && draft.lines.every((l) => l.category !== "");
-}
-
 export function hasDuplicate(draft: Draft): boolean {
   return draft.lines.some((l) => l.possible_duplicates.length > 0);
+}
+
+/** Why a draft can't be approved in bulk as it is, or null: the same reasons, in the same
+ * order, as the server's `held_back` for an import's "Approva tutte" (#136, #209). */
+export function heldBack(draft: Draft): string | null {
+  if (draft.proposal != null) return "tradeProposal";
+  if (draft.lines.some((l) => l.category === "")) return "noCategory";
+  if (hasDuplicate(draft)) return "possibleDuplicate";
+  if (draft.review_note) return "reviewNote";
+  return null;
 }

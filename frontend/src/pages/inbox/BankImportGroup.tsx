@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { formatDate } from "@/lib/format";
 
 import { RejectDuplicates } from "./RejectDuplicates";
-import { type Draft, hasDuplicate, isComplete, type PendingImport } from "./useDrafts";
+import { type Draft, hasDuplicate, heldBack, type PendingImport } from "./useDrafts";
 
 /**
  * One bank import's drafts, together (issue #136): which file, account and day, how many are
@@ -30,7 +30,7 @@ export function BankImportGroup({
   const { t } = useTranslation();
   const titleId = useId();
   // As the backend's bulk approval decides: complete, no possible duplicate, no note to read.
-  const ready = drafts.filter((d) => isComplete(d) && !hasDuplicate(d) && !d.review_note).length;
+  const ready = drafts.filter((d) => heldBack(d) === null).length;
   const stay = drafts.length - ready;
   const categorising = drafts.filter((d) => d.categorising).length;
   const duplicates = drafts.filter(hasDuplicate).map((d) => d.id);
