@@ -122,6 +122,9 @@ The user's written financial plan, a markdown document the agent reads for conte
 **Plan proposal** (_Proposta di piano_):
 A draft of the whole plan as typed answers (profile, flows, emergency fund, house, long term, spending, planned expenses, disclaimer). Code builds `plan.md` and the plan's config files from it; Piano previews them as diffs and only "Applica" writes them (ADR 0032). One proposal is pending at a time.
 
+**Plan interview** (_Costruisci il piano_):
+The questions on Piano that fill a plan proposal, one at a time, each with a suggestion code computes and why. The model only reads the answers; code checks every value against the user's words (ADR 0033). It resumes where it was left, and a first start without `config/` opens it at once.
+
 **Plan agent** (_Chiedi al piano_):
 The agent on Piano that answers questions about the plan (“Cosa devo fare questo mese?”) from read-only tools. Every figure it writes must come from a tool result, it never comments on markets, and its answers end with the plan's disclaimer (`settings.yaml → plan_agent.disclaimer`).
 

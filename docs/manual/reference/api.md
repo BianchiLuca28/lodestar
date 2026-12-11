@@ -12,7 +12,7 @@ The interface talks to the backend through this API. You don't need it to use Lo
 | Route | What it does |
 | --- | --- |
 | `GET /api/health` | The version, whether the model endpoint answers, the database, the latest backup and Telegram's state (the badge at the top right). |
-| `GET /api/config` | The configuration the interface needs: accounts, categories, buckets. |
+| `GET /api/config` | The configuration the interface needs: accounts, categories, buckets, and whether `config/` is still the example copied at the first start (`example_plan`). |
 
 ## Movimenti: the ledger
 
@@ -94,6 +94,13 @@ The interface talks to the backend through this API. You don't need it to use Lo
 | `GET /api/plan/proposal` | The pending plan proposal, with each file it would write as a diff against yours and any problem that stops it; `null` when there is none. |
 | `POST /api/plan/proposal` | Submit a plan proposal (the answers, as JSON); it replaces any pending one. The plan interview will send it; you can too. |
 | `POST /api/plan/proposal/apply` | "Applica": checks the new files as at startup, writes the ones that change (each previous one kept as `.bak`), switches the app to them and adds the new planned expenses. |
+| `GET /api/plan/interview` | Where the plan interview is: the current question with its suggestion and why, the answers so far, or done. |
+| `POST /api/plan/interview/start` | "Inizia": opens the interview, or resumes it. |
+| `POST /api/plan/interview/answer` | "Invia": the answer in words (`{"text": …}`); the only route that calls the model. |
+| `POST /api/plan/interview/accept` | "Usa il suggerimento" (no model call). |
+| `POST /api/plan/interview/skip` | "Salta", for an optional question (no model call). |
+| `POST /api/plan/interview/back` | "Indietro": reopens the last answer. |
+| `DELETE /api/plan/interview` | "Ricomincia da capo": deletes every answer. |
 | `POST /api/plan/proposal/discard` | "Scarta": drops the pending proposal; nothing is written. |
 | `GET /api/planned-expenses` | Planned expenses: planned by date, then done, then cancelled. |
 | `POST /api/planned-expenses` | Adds one. |
