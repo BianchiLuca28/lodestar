@@ -191,7 +191,8 @@ def build_plan(
     p4: dict[str, Any] = {"allowed": [p.long_term.instrument]}
     if p.long_term.review_add:
         p4["under_review"] = [p.long_term.review_add]
-    never_buy = _never_buy(sorted(set(countries) | set(p.emergency.short_bond_countries)))
+    extra = [c for c in p.emergency.short_bond_countries if c not in countries]
+    never_buy = _never_buy([*countries, *extra])
     policy: dict[str, Any] = {
         "buckets": {
             "P2": {"allowed": p2_allowed},
@@ -287,7 +288,7 @@ def _plan_md(
         f" executed by day {lt.savings_plan_day} |",
         f"| Living costs | ~{eur(fl.essential_spending)} | through the month |",
         "",
-        f"Each month at least {p.spending.savings_rate * 100:g}% of income is saved.",
+        f"Each month at least {(p.spending.savings_rate * 100).normalize():f}% of income is saved.",
         "",
         "## 4 Pillars",
         "",

@@ -26,7 +26,12 @@ def pad_braces(text: str) -> str:
     lines = []
     for line in text.split("\n"):
         code, hash_, comment = line.partition(" #")
-        lines.append(_CLOSE.sub(" }", _OPEN.sub("{ ", code)) + hash_ + comment)
+        padded = _CLOSE.sub(" }", _OPEN.sub("{ ", code))
+        if hash_:  # the comment stays where it was: give back the spaces the braces took
+            grown = len(padded) - len(code)
+            trimmed = padded.rstrip(" ")
+            padded = trimmed + " " * max(len(padded) - len(trimmed) - grown, 0)
+        lines.append(padded + hash_ + comment)
     return "\n".join(lines)
 
 
@@ -36,12 +41,18 @@ def _decimal(representer: RoundTripRepresenter, value: Decimal) -> Any:
     return representer.represent_scalar("tag:yaml.org,2002:float", str(value))
 
 
+def _null(representer: RoundTripRepresenter, value: None) -> Any:
+    return representer.represent_scalar("tag:yaml.org,2002:null", "null")
+
+
 def roundtrip_yaml() -> YAML:
     yaml = YAML()
     yaml.preserve_quotes = True
     yaml.width = 4096  # never re-wrap the user's long lines
     yaml.indent(mapping=2, sequence=4, offset=2)
     yaml.representer.add_representer(Decimal, _decimal)
+    yaml.representer.add_representer(type(None), _null)
+    yaml.representer.ignore_aliases = lambda data: True  # an equal value twice: no &id001
     return yaml
 
 
