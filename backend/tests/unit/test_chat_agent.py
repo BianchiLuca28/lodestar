@@ -318,3 +318,30 @@ def test_an_answer_from_the_manual_alone_is_cited_with_no_financial_disclaimer()
     assert "search_manual" in model.bound
     assert answer.text == "Lascia fuori i possibili duplicati [1]."
     assert answer.sources[0]["source"] == "manual" and not answer.general
+
+
+def nothing(query: str, k: int) -> list[Passage]:
+    return []
+
+
+def test_a_search_that_found_nothing_is_not_a_source_so_the_answer_is_labelled() -> None:
+    """#212: the manual not indexed yet; whatever the model writes is its general knowledge."""
+    model = scripted(calls("search_manual", args={"query": "filtrare movimenti"}),
+                     AIMessage("Apri Movimenti e premi l'imbuto."))  # fmt: skip
+    agent = ChatAgent(model, AgentLimits(), DISCLAIMER)
+    answer = agent.ask("Come filtro i movimenti?", Sources(), nothing, TODAY, ["2"],
+                       manual=nothing)  # fmt: skip
+    assert answer.general and answer.text == (
+        f"{GENERAL_LABEL}\n\nApri Movimenti e premi l'imbuto."
+    )  # labelled, and no disclaimer: nothing of the user's was read
+    [note] = [m for m in model.seen[-1] if isinstance(m, ToolMessage)]
+    assert "ask again in a minute" in str(note.content)
+
+
+def test_an_empty_search_next_to_a_tool_that_read_data_leaves_the_answer_unlabelled() -> None:
+    model = scripted(calls("search_knowledge", args={"query": "fondo"}),
+                     calls("get_rule_status"),
+                     AIMessage("Il fondo è in regola."))  # fmt: skip
+    agent = ChatAgent(model, AgentLimits(), DISCLAIMER)
+    answer = agent.ask("Il fondo va bene?", Sources(), nothing, TODAY, ["2"])
+    assert not answer.general and answer.text.endswith(DISCLAIMER)

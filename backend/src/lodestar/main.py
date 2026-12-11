@@ -261,23 +261,34 @@ def create_app(
             id="digest",
         )
 
-        # The knowledge index (#185) and the manual's (#194): a file is read only when new or
-        # changed, so the hourly run is cheap; a minute after startup, after the startup jobs'
-        # first model calls.
-        def sync_indexes() -> None:
-            ocr = ocr_with(app.state.vision) if app.state.vision is not None else None
-            sync_knowledge(app.state.knowledge, settings.knowledge_dir, ocr)
-            sync_knowledge(app.state.manual, settings.manual_dir, None)
-
+        # The knowledge index (#185): a file is read only when new or changed, so the hourly run
+        # is cheap; a minute after startup, after the startup jobs' first model calls, since a
+        # scan may keep the OCR model busy.
         scheduler.add_job(
-            sync_indexes,
+            lambda: sync_knowledge(
+                app.state.knowledge,
+                settings.knowledge_dir,
+                ocr_with(app.state.vision) if app.state.vision is not None else None,
+            ),
             "interval",
             hours=1,
             next_run_time=datetime.now(UTC) + timedelta(minutes=KNOWLEDGE_DELAY_MIN),
             max_instances=1,
             id="knowledge",
         )
+        # The manual (#194) at once (#212): a few short pages, embedded in seconds the first
+        # time and never again while unchanged, so a question about the app right after
+        # startup finds it.
+        scheduler.add_job(
+            lambda: sync_knowledge(app.state.manual, settings.manual_dir, None),
+            "interval",
+            hours=1,
+            next_run_time=datetime.now(UTC),
+            max_instances=1,
+            id="manual",
+        )
         scheduler.start()
+        app.state.scheduler = scheduler
         try:
             yield
         finally:

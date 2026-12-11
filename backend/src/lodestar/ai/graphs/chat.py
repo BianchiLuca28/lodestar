@@ -124,11 +124,15 @@ class ChatAgent:
             plain_text(result.final), run.outputs, run.passages, set(plan_sections)
         )
         # General knowledge: nothing of the user's was read, and nothing earlier is cited (#203).
-        general = cited.general and not run.called
+        # A search that found nothing read nothing (#212).
+        read = list(run.called)
+        for name in run.empty:
+            read.remove(name)
+        general = cited.general and not read
         text = f"{GENERAL_LABEL}\n\n{cited.text}" if general else cited.text
         # The disclaimer goes with what used the user's data or the course; an answer about the
         # app alone, from the manual, gives no financial indication (#194).
-        if self.disclaimer and set(run.called) - {"search_manual"}:
+        if self.disclaimer and set(read) - {"search_manual"}:
             text = f"{text}\n\n{self.disclaimer}"
         answered(True, None)
         return ChatAnswer(

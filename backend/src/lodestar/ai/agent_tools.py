@@ -81,6 +81,7 @@ class ToolRun:
     timeout_s: float = 15.0
     outputs: list[str] = field(default_factory=list)  # raw JSON results, for the post-checks
     called: list[str] = field(default_factory=list)  # tool names, in call order
+    empty: list[str] = field(default_factory=list)  # searches that found nothing (#212)
     # Course passages returned, by the id the model cites them with (K1, K2…): file, pages,
     # section, text.
     passages: dict[str, dict[str, str | None]] = field(default_factory=dict)
@@ -254,6 +255,7 @@ def _passage_tool(
         out: dict[str, Any] = {"passages": found}
         if not passages:
             out["note"] = empty
+            run.empty.append(name)  # read nothing: not a source of the answer
         return out
 
     def search_source(**args: Any) -> str:
@@ -280,5 +282,9 @@ def manual_tool(search: KnowledgeSearch, run: ToolRun) -> BaseTool:
     return _passage_tool(
         search, run, name="search_manual", prefix="M", source="manual",
         description=MANUAL_DESCRIPTION,
-        empty="The manual is not indexed yet: it is read a minute after startup.",
+        empty=(
+            "The manual is not indexed yet: Lodestar is still preparing it after startup. Tell "
+            "the user so and to ask again in a minute. Do not describe how the app works from "
+            "memory: its pages, buttons and settings are not what other apps have."
+        ),
     )  # fmt: skip
