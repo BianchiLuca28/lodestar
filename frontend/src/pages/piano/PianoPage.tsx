@@ -6,6 +6,7 @@ import { DigestCard } from "./DigestCard";
 import { InstrumentPolicy } from "./InstrumentPolicy";
 import { NextP3Order } from "./NextP3Order";
 import { PlannedExpenses } from "./PlannedExpenses";
+import { PlanProposalCard } from "./PlanProposalCard";
 import { RuleCards } from "./RuleCards";
 import { RulesForm } from "./RulesForm";
 import { TrajectoryChart } from "./TrajectoryChart";
@@ -27,6 +28,7 @@ export function PianoPage() {
         </button>
       </div>
       {editing && <RulesForm onClose={() => setEditing(false)} />}
+      <PlanProposalCard />
       <RuleCards />
       <DigestCard />
       <AskPlan />

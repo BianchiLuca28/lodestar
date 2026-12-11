@@ -38,7 +38,7 @@ class Flows(Strict):
     transfer_day: int = Field(ge=1, le=28)
 
 
-class EmergencyFund(Strict):
+class EmergencyAnswers(Strict):
     months_of_spending: int = Field(default=6, ge=1, le=24)
     average_over_months: int = Field(default=12, ge=1, le=36)
     holdings: list[P2Holding] = Field(min_length=1)
@@ -112,7 +112,7 @@ class PlanProposal(Strict):
     profile: Profile
     goals: list[str] = []  # in the user's words; the template's when empty
     flows: Flows
-    emergency: EmergencyFund
+    emergency: EmergencyAnswers
     house: House
     long_term: LongTerm
     spending: Spending

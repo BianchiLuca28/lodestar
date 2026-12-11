@@ -461,6 +461,7 @@ In code (#170): `ai/graphs/plan_agent.py`, prompt `ai/prompts/plan_agent.md`, to
         rules.yaml             # rule thresholds (also edited via the Regole form; previous copy in rules.yaml.bak)
         instrument_policy.yaml # allowed instruments, blacklist, maturity window, preferences
         plan.md                # the financial plan the agent reads
+                               # plan.md and the plan's YAML can also be built from a plan proposal on Piano (ADR 0032; .bak kept)
       knowledge/               # git-ignored: Coletti PDFs or any user material
       data/                    # git-ignored: lodestar.db, raw uploads
       .env                     # git-ignored: Telegram token, AWS profile, age public key

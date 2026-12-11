@@ -44,7 +44,7 @@ class FileOut(BaseModel):
     diff: str  # unified diff of the current file against the new one; empty when unchanged
 
 
-class ProposalOut(BaseModel):
+class PlanProposalOut(BaseModel):
     id: int
     created_at: dt.datetime
     proposal: PlanProposal
@@ -68,12 +68,12 @@ def _built(stored: StoredProposal, request: Request, today: dt.date) -> BuiltPla
     return build_plan(stored.proposal, config, today, spending)
 
 
-def _out(stored: StoredProposal, request: Request, today: dt.date) -> ProposalOut:
+def _out(stored: StoredProposal, request: Request, today: dt.date) -> PlanProposalOut:
     built = _built(stored, request, today)
     config_dir = Path(request.app.state.config_dir)
     texts = render(config_dir, built)
     problems = list(built.problems) or check(config_dir, texts)[1]
-    return ProposalOut(
+    return PlanProposalOut(
         id=stored.id, created_at=stored.created_at, proposal=stored.proposal,
         spending=built.spending, spending_from_ledger=built.spending_from_ledger,
         files=[FileOut(name=f.name, changed=f.changed, diff=f.diff)
@@ -83,14 +83,16 @@ def _out(stored: StoredProposal, request: Request, today: dt.date) -> ProposalOu
 
 
 @router.get("")
-def pending_proposal(request: Request, repo: Repo, today: Today) -> ProposalOut | None:
+def pending_proposal(request: Request, repo: Repo, today: Today) -> PlanProposalOut | None:
     """The pending plan proposal with its preview, or null when there is none."""
     stored = repo.pending()
     return None if stored is None else _out(stored, request, today)
 
 
 @router.post("")
-def submit_proposal(body: PlanProposal, request: Request, repo: Repo, today: Today) -> ProposalOut:
+def submit_proposal(
+    body: PlanProposal, request: Request, repo: Repo, today: Today
+) -> PlanProposalOut:
     """Store a plan proposal as the pending one (an earlier pending one is discarded)."""
     stored = repo.submit(body, dt.datetime.now(dt.UTC))
     return _out(stored, request, today)

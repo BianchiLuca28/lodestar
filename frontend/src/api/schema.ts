@@ -857,6 +857,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/plan/proposal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pending Proposal
+         * @description The pending plan proposal with its preview, or null when there is none.
+         */
+        get: operations["pending_proposal_api_plan_proposal_get"];
+        put?: never;
+        /**
+         * Submit Proposal
+         * @description Store a plan proposal as the pending one (an earlier pending one is discarded).
+         */
+        post: operations["submit_proposal_api_plan_proposal_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plan/proposal/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply Proposal
+         * @description Check, write and use the pending proposal's files; add its new planned expenses.
+         */
+        post: operations["apply_proposal_api_plan_proposal_apply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plan/proposal/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Discard Proposal
+         * @description Drop the pending proposal; nothing is written.
+         */
+        post: operations["discard_proposal_api_plan_proposal_discard_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/knowledge": {
         parameters: {
             query?: never;
@@ -1132,6 +1196,13 @@ export interface components {
             /** Mature By */
             mature_by?: string | null;
         };
+        /** AppliedOut */
+        AppliedOut: {
+            /** Written */
+            written: string[];
+            /** Planned Added */
+            planned_added: string[];
+        };
         /** ApprovedOut */
         ApprovedOut: {
             /** Approved */
@@ -1265,6 +1336,44 @@ export interface components {
             /** Skipped */
             skipped: components["schemas"]["SkippedOut"][];
             final_balance?: components["schemas"]["FinalBalanceOut"] | null;
+        };
+        /** Bond */
+        "Bond-Input": {
+            /**
+             * Country
+             * @enum {string}
+             */
+            country: "IT" | "DE" | "FR" | "ES";
+            /** Name */
+            name: string;
+            /** Isin */
+            isin: string;
+            /**
+             * Maturity
+             * Format: date
+             */
+            maturity: string;
+            /** Lot */
+            lot?: number | string | null;
+        };
+        /** Bond */
+        "Bond-Output": {
+            /**
+             * Country
+             * @enum {string}
+             */
+            country: "IT" | "DE" | "FR" | "ES";
+            /** Name */
+            name: string;
+            /** Isin */
+            isin: string;
+            /**
+             * Maturity
+             * Format: date
+             */
+            maturity: string;
+            /** Lot */
+            lot?: string | null;
         };
         /** BondCalendarOut */
         BondCalendarOut: {
@@ -1810,6 +1919,28 @@ export interface components {
              */
             created_at: string;
         };
+        /** EmergencyAnswers */
+        EmergencyAnswers: {
+            /**
+             * Months Of Spending
+             * @default 6
+             */
+            months_of_spending: number;
+            /**
+             * Average Over Months
+             * @default 12
+             */
+            average_over_months: number;
+            /** Holdings */
+            holdings: ("money_market_etf" | "deposit_account" | "short_bonds")[];
+            /** Deposit Account */
+            deposit_account?: string | null;
+            /**
+             * Short Bond Countries
+             * @default []
+             */
+            short_bond_countries: ("IT" | "DE" | "FR" | "ES")[];
+        };
         /** EmergencyFund */
         EmergencyFund: {
             /** Plan Section */
@@ -1835,6 +1966,15 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** FileOut */
+        FileOut: {
+            /** Name */
+            name: string;
+            /** Changed */
+            changed: boolean;
+            /** Diff */
+            diff: string;
+        };
         /**
          * FinalBalanceOut
          * @description The balance the bank states at the end of the export's period (#138).
@@ -1847,6 +1987,28 @@ export interface components {
             date: string;
             /** Amount */
             amount: string;
+        };
+        /** Flows */
+        "Flows-Input": {
+            /** Essential Spending */
+            essential_spending: number | string;
+            /** Liquidity Account */
+            liquidity_account: string;
+            /** Broker Account */
+            broker_account: string;
+            /** Transfer Day */
+            transfer_day: number;
+        };
+        /** Flows */
+        "Flows-Output": {
+            /** Essential Spending */
+            essential_spending: string;
+            /** Liquidity Account */
+            liquidity_account: string;
+            /** Broker Account */
+            broker_account: string;
+            /** Transfer Day */
+            transfer_day: number;
         };
         /** FormatPreviewLineOut */
         FormatPreviewLineOut: {
@@ -1908,6 +2070,92 @@ export interface components {
             account: string;
             /** Nominal */
             nominal: string;
+        };
+        /** House */
+        "House-Input": {
+            /**
+             * House Date
+             * Format: date
+             */
+            house_date: string;
+            /** Target */
+            target: number | string;
+            /** Monthly Contribution */
+            monthly_contribution: number | string;
+            /** Current Value */
+            current_value: number | string;
+            /** Cash */
+            cash: number | string;
+            /**
+             * Cash Date
+             * Format: date
+             */
+            cash_date: string;
+            /** Pair */
+            pair: components["schemas"]["Bond-Input"][];
+            /**
+             * Order Months
+             * @default [
+             *       1,
+             *       4,
+             *       7,
+             *       10
+             *     ]
+             */
+            order_months: number[];
+            /**
+             * Reinvest Within Days
+             * @default 30
+             */
+            reinvest_within_days: number;
+            /**
+             * Switch Months Before
+             * @default 12
+             */
+            switch_months_before: number;
+        };
+        /** House */
+        "House-Output": {
+            /**
+             * House Date
+             * Format: date
+             */
+            house_date: string;
+            /** Target */
+            target: string;
+            /** Monthly Contribution */
+            monthly_contribution: string;
+            /** Current Value */
+            current_value: string;
+            /** Cash */
+            cash: string;
+            /**
+             * Cash Date
+             * Format: date
+             */
+            cash_date: string;
+            /** Pair */
+            pair: components["schemas"]["Bond-Output"][];
+            /**
+             * Order Months
+             * @default [
+             *       1,
+             *       4,
+             *       7,
+             *       10
+             *     ]
+             */
+            order_months: number[];
+            /**
+             * Reinvest Within Days
+             * @default 30
+             */
+            reinvest_within_days: number;
+            /**
+             * Switch Months Before
+             * @default 12
+             */
+            switch_months_before: number;
         };
         /** IncompleteOut */
         IncompleteOut: {
@@ -2106,6 +2354,56 @@ export interface components {
             /** Base Url */
             base_url: string;
         };
+        /** LongTerm */
+        "LongTerm-Input": {
+            /** Monthly Contribution */
+            monthly_contribution: number | string;
+            /**
+             * Instrument
+             * @default VWCE
+             * @enum {string}
+             */
+            instrument: "VWCE" | "SWDA";
+            /** Savings Plan Day */
+            savings_plan_day: number;
+            /** Review Above */
+            review_above: number | string;
+            /**
+             * Review Add
+             * @default EIMI
+             */
+            review_add: "EIMI" | null;
+            /**
+             * Horizon
+             * @default 25+ years
+             */
+            horizon: string;
+        };
+        /** LongTerm */
+        "LongTerm-Output": {
+            /** Monthly Contribution */
+            monthly_contribution: string;
+            /**
+             * Instrument
+             * @default VWCE
+             * @enum {string}
+             */
+            instrument: "VWCE" | "SWDA";
+            /** Savings Plan Day */
+            savings_plan_day: number;
+            /** Review Above */
+            review_above: string;
+            /**
+             * Review Add
+             * @default EIMI
+             */
+            review_add: "EIMI" | null;
+            /**
+             * Horizon
+             * @default 25+ years
+             */
+            horizon: string;
+        };
         /** MaturityOut */
         MaturityOut: {
             /** Instrument Id */
@@ -2294,6 +2592,67 @@ export interface components {
             /** Pending */
             pending: number;
         };
+        /** PlanProposal */
+        "PlanProposal-Input": {
+            profile: components["schemas"]["Profile-Input"];
+            /**
+             * Goals
+             * @default []
+             */
+            goals: string[];
+            flows: components["schemas"]["Flows-Input"];
+            emergency: components["schemas"]["EmergencyAnswers"];
+            house: components["schemas"]["House-Input"];
+            long_term: components["schemas"]["LongTerm-Input"];
+            spending: components["schemas"]["Spending-Input"];
+            /**
+             * Planned
+             * @default []
+             */
+            planned: components["schemas"]["PlannedItem-Input"][];
+            /** Disclaimer */
+            disclaimer: string;
+        };
+        /** PlanProposal */
+        "PlanProposal-Output": {
+            profile: components["schemas"]["Profile-Output"];
+            /**
+             * Goals
+             * @default []
+             */
+            goals: string[];
+            flows: components["schemas"]["Flows-Output"];
+            emergency: components["schemas"]["EmergencyAnswers"];
+            house: components["schemas"]["House-Output"];
+            long_term: components["schemas"]["LongTerm-Output"];
+            spending: components["schemas"]["Spending-Output"];
+            /**
+             * Planned
+             * @default []
+             */
+            planned: components["schemas"]["PlannedItem-Output"][];
+            /** Disclaimer */
+            disclaimer: string;
+        };
+        /** PlanProposalOut */
+        PlanProposalOut: {
+            /** Id */
+            id: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            proposal: components["schemas"]["PlanProposal-Output"];
+            /** Spending */
+            spending: string;
+            /** Spending From Ledger */
+            spending_from_ledger: boolean;
+            /** Files */
+            files: components["schemas"]["FileOut"][];
+            /** Problems */
+            problems: string[];
+        };
         /** PlanSectionOut */
         PlanSectionOut: {
             /** Section */
@@ -2311,6 +2670,28 @@ export interface components {
             expected_date?: string | null;
             /** Note */
             note?: string | null;
+        };
+        /** PlannedItem */
+        "PlannedItem-Input": {
+            /** Name */
+            name: string;
+            /** Amount */
+            amount: number | string;
+            /** Expected */
+            expected?: string | null;
+            /** Expected Date */
+            expected_date?: string | null;
+        };
+        /** PlannedItem */
+        "PlannedItem-Output": {
+            /** Name */
+            name: string;
+            /** Amount */
+            amount: string;
+            /** Expected */
+            expected?: string | null;
+            /** Expected Date */
+            expected_date?: string | null;
         };
         /** PlannedOut */
         PlannedOut: {
@@ -2405,6 +2786,50 @@ export interface components {
             price: string;
             /** Source */
             source: string;
+        };
+        /** Profile */
+        "Profile-Input": {
+            /** Name */
+            name: string;
+            /** Age */
+            age?: number | null;
+            /** City */
+            city?: string | null;
+            /** Job */
+            job?: string | null;
+            /** Net Income */
+            net_income: number | string;
+            /**
+             * Payments Per Year
+             * @default 12
+             */
+            payments_per_year: number;
+            /** Salary Day */
+            salary_day?: number | null;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** Profile */
+        "Profile-Output": {
+            /** Name */
+            name: string;
+            /** Age */
+            age?: number | null;
+            /** City */
+            city?: string | null;
+            /** Job */
+            job?: string | null;
+            /** Net Income */
+            net_income: string;
+            /**
+             * Payments Per Year
+             * @default 12
+             */
+            payments_per_year: number;
+            /** Salary Day */
+            salary_day?: number | null;
+            /** Notes */
+            notes?: string | null;
         };
         /**
          * ProposalOut
@@ -2569,6 +2994,24 @@ export interface components {
             reason: string;
             /** Ref */
             ref?: number | null;
+        };
+        /** Spending */
+        "Spending-Input": {
+            /** Discretionary */
+            discretionary: string[];
+            /** Cap */
+            cap: number | string;
+            /** Savings Rate */
+            savings_rate: number | string;
+        };
+        /** Spending */
+        "Spending-Output": {
+            /** Discretionary */
+            discretionary: string[];
+            /** Cap */
+            cap: string;
+            /** Savings Rate */
+            savings_rate: string;
         };
         /** StatusIn */
         StatusIn: {
@@ -5367,6 +5810,99 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pending_proposal_api_plan_proposal_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanProposalOut"] | null;
+                };
+            };
+        };
+    };
+    submit_proposal_api_plan_proposal_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanProposal-Input"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanProposalOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apply_proposal_api_plan_proposal_apply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppliedOut"];
+                };
+            };
+        };
+    };
+    discard_proposal_api_plan_proposal_discard_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
         };
