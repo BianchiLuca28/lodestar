@@ -404,9 +404,20 @@ def match_name(text: str, names: Sequence[str]) -> str | None:
     return found[0] if len(found) == 1 else None
 
 
+_NAMES = ("text", "option", "category", "account", "isin")
+
+
+def _written(slot: Slot, text: str, answer: str) -> bool:
+    """The words are in the answer; for names, emoji and punctuation aside ("ristoranti" for
+    "🍝 Ristoranti"). Numbers are compared as written, so "18,00" never passes for 1.800."""
+    if grounded(text, answer):
+        return True
+    return slot.kind in _NAMES and bool(_plain(text)) and _plain(text) in _plain(answer)
+
+
 def _read_slot(slot: Slot, text: str, answer: str, f: Figures) -> Any:
     """The value of `text` for `slot`, or a Problem."""
-    if not grounded(text, answer):
+    if not _written(slot, text, answer):
         return Problem("not_written", {"words": text})
     match slot.kind:
         case "text":

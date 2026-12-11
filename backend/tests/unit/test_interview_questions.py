@@ -7,9 +7,7 @@ from typing import Any
 
 from lodestar.config.interview import (
     BY_ID,
-    Figures,
     Interpretation,
-    KnownBond,
     Problem,
     SlotText,
     build_proposal,
@@ -19,22 +17,7 @@ from lodestar.config.interview import (
     read_answer,
     suggest,
 )
-
-TODAY = date(2026, 12, 11)
-FIGURES = Figures(
-    today=TODAY,
-    accounts=(("Banca Aurora", "bank", "P1", True), ("Broker Orsa", "broker", "P3", False),
-              ("Libretto Postale", "postal", "P2", False)),
-    categories=("🍝 Ristoranti", "🎬 Svago", "🛒 Spesa"),
-    discretionary=("🍝 Ristoranti", "🎬 Svago"),
-    disclaimer="Non è consulenza.",
-    income=D("2148.40"), spending=D("1493.12"),
-    category_spending={"🍝 Ristoranti": D(180), "🎬 Svago": D("95.50")},
-    p3_value=D(2000), p3_cash=D(400),
-    bonds=(KnownBond("BTP-01GN31", "IT0000000AA1", date(2031, 6, 1)),
-           KnownBond("Bund-15FB31", "DE0000000BB2", date(2031, 2, 15)),
-           KnownBond("BTP-01GN35", "IT0000000CC3", date(2035, 6, 1))),
-)  # fmt: skip
+from plan_proposals import FIGURES, TODAY
 
 MARTA: dict[str, dict[str, Any]] = {
     "name": {"name": "Marta Esempio"}, "net_income": {"amount": "2150.00"},
@@ -214,3 +197,12 @@ def test_new_accounts_named_in_the_answers_go_into_the_proposal() -> None:
     assert [(a.name, a.bucket, a.is_default) for a in p.new_accounts] == [
         ("Banca Nuova", "P1", True)
     ]
+
+
+def test_a_name_copied_from_the_list_counts_when_the_user_wrote_it_without_the_emoji() -> None:
+    copied = read("discretionary", say("answer", ("category", "🍝 Ristoranti")), "ristoranti")
+    assert copied == {"category": ["🍝 Ristoranti"]}
+    # numbers stay as written: "18,00" is never read as 1.800
+    assert read("net_income", say("answer", ("amount", "1.800")), "18,00") == Problem(
+        "not_written", {"words": "1.800"}
+    )
