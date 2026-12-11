@@ -104,7 +104,7 @@ def test_a_pdf_bill_from_telegram_is_drafted_on_its_due_date_still_ahead(app: Fa
     client = from_telegram(app)
     [draft] = client.get("/api/drafts").json()
     assert draft["source"] == "receipt"
-    assert draft["review_note"] is None
+    assert draft["review_notes"] == []
     assert [(line["date"], line["amount"]) for line in draft["lines"]] == [("2026-11-02", "54.80")]
     assert "TOTALE DA PAGARE 54,80" in draft["photo_text"]  # the PDF's own text
 

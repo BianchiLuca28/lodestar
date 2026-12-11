@@ -15,6 +15,7 @@ from lodestar.ai.graphs.parse_message import ParseContext
 from lodestar.ai.graphs.suggest_category import BankMovement, suggest_category
 from lodestar.config.loader import load_config
 from lodestar.domain.ledger import LineInput
+from lodestar.domain.review_notes import decode, note
 
 EXAMPLE = Path(__file__).parents[3] / "config.example"
 
@@ -127,7 +128,7 @@ def test_an_invalid_pick_is_retried_with_the_errors() -> None:
 def test_two_invalid_picks_leave_the_category_empty_with_a_note(bad: object) -> None:
     result = suggest_category(model(bad, bad), context(), movement(), PAST)
     assert (result.category, result.subcategory) == ("", None)  # never an invented category
-    assert result.review_note is not None and "category not suggested" in result.review_note
+    assert [n.code for n in decode(result.review_note)] == ["category_not_suggested"]
     assert result.attempts == 2
 
 
@@ -135,7 +136,9 @@ def test_no_fitting_category_leaves_it_empty_without_a_retry() -> None:
     fake = model({"category": None, "subcategory": None})
     result = suggest_category(fake, context(), movement(), PAST)
     assert (result.category, result.attempts) == ("", 1)
-    assert result.review_note is not None and "no category fits" in result.review_note
+    assert decode(result.review_note) == [
+        note("category_not_suggested", detail="no category fits this movement")
+    ]
 
 
 def test_an_unreachable_model_raises_for_the_caller_to_handle() -> None:

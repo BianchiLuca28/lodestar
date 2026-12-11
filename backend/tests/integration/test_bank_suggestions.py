@@ -91,7 +91,7 @@ def test_imported_lines_arrive_with_a_suggested_category(
         "🥦 Spesa",
         "Supermercato",
     )
-    assert coop["categorising"] is False and coop["review_note"] is None
+    assert coop["categorising"] is False and coop["review_notes"] == []
     assert coop["version"] == 2  # the suggestion is a new version, by the AI
     detail = client.get(f"/api/drafts/{coop['id']}").json()
     assert [v["author"] for v in detail["versions"]] == ["ai", "ai"]
@@ -105,7 +105,7 @@ def test_imported_lines_arrive_with_a_suggested_category(
     phone = by_note(drafts, "Ricarica Telefonica")
     assert phone["lines"][0]["category"] == ""
     assert phone["categorising"] is False
-    assert "no category fits" in phone["review_note"]
+    assert [n["code"] for n in phone["review_notes"]] == ["category_not_suggested"]
 
 
 def test_with_the_model_down_the_import_works_and_lines_wait_with_a_note(
@@ -120,14 +120,14 @@ def test_with_the_model_down_the_import_works_and_lines_wait_with_a_note(
     drafts = pending(client)
     assert {d["lines"][0]["category"] for d in drafts} == {""}
     assert all(d["categorising"] for d in drafts)
-    assert all("did not answer" in d["review_note"] for d in drafts)
+    assert all([n["code"] for n in d["review_notes"]] == ["model_down"] for d in drafts)
     assert model.refused == 1  # it stopped at the first failure: no 14 timeouts in a row
 
     model.down = False  # Ollama is back: the next run fills them in
     assert app.state.suggester.run() == 14
     coop = by_note(pending(client), "Coop")
     assert coop["lines"][0]["category"] == "🥦 Spesa"
-    assert (coop["categorising"], coop["review_note"]) == (False, None)
+    assert (coop["categorising"], coop["review_notes"]) == (False, [])
 
 
 def test_a_line_the_user_edits_first_keeps_the_user_s_choice(

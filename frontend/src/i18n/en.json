@@ -309,6 +309,25 @@
       "saveImport": "Save and import",
       "cancel": "Cancel",
       "failed": "Something went wrong. Try again."
+    },
+    "review": {
+      "no_lines": "The message produced no lines.",
+      "amount_not_written": "Line {{line}}: the amount {{amount}} is not written in the message.",
+      "future_date": "Line {{line}}: the date {{date}} is in the future.",
+      "invalid_line": "Line {{line}}: {{error}}",
+      "unreadable_date": "Line {{line}}: couldn't read the date «{{words}}», set to {{date}}: check it.",
+      "model_answer": "The model's answer couldn't be read: complete the draft by hand.",
+      "receipt_total": "The total wasn't read with certainty: check it on the photo.",
+      "receipt_date": "The date wasn't read with certainty: check it on the photo.",
+      "receipt_merchant": "The shop read may be the customer: check who issued the document.",
+      "receipt_merchant_missing": "Shop not found: write its name in the note.",
+      "receipt_due_date": "Due date «{{words}}» not used: the issue date applies.",
+      "receipt_lines_total": "The lines add up to {{drafted}}, the document says {{total}}.",
+      "receipt_lines_day": "A line doesn't have the document's date ({{date}}).",
+      "category_not_suggested": "Category not suggested: choose it yourself.",
+      "model_down": "The model isn't answering: the category will come when it's back, or choose it now.",
+      "coupon_not_in_calendar": "Coupon not expected by the calendar: check the bond and the amount.",
+      "text": "{{text}}"
     }
   },
   "panoramica": {

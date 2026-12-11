@@ -4,6 +4,7 @@ import type { components } from "@/api/schema";
 import { request, send, type TransactionInput } from "@/pages/movimenti/useTransactions";
 
 export type Draft = components["schemas"]["DraftOut"];
+export type ReviewNote = components["schemas"]["ReviewNoteOut"];
 export type DraftLine = components["schemas"]["DraftLineOut"];
 export type BankImport = components["schemas"]["BankImportOut"];
 export type PendingImport = components["schemas"]["PendingImportOut"];
@@ -175,6 +176,6 @@ export function heldBack(draft: Draft): string | null {
   if (draft.proposal != null) return "tradeProposal";
   if (draft.lines.some((l) => l.category === "")) return "noCategory";
   if (hasDuplicate(draft)) return "possibleDuplicate";
-  if (draft.review_note) return "reviewNote";
+  if (draft.review_notes.length > 0) return "reviewNote";
   return null;
 }

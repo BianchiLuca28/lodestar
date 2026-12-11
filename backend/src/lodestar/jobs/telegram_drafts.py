@@ -17,6 +17,8 @@ from lodestar.adapters.telegram import TelegramClient, parse_update, replied_mes
 from lodestar.domain.drafts import possible_duplicates
 from lodestar.domain.errors import Conflict, FieldError, NotFound
 from lodestar.domain.ledger import Catalog, LineInput
+from lodestar.domain.review_notes import decode
+from lodestar.jobs.telegram_notes import italian
 
 log = logging.getLogger(__name__)
 
@@ -61,8 +63,7 @@ def summary(
     rows = [title, *(_line(line) for line in shown.lines)]
     if version is not None:  # an older version: its notes no longer apply
         return "\n".join(rows)
-    if stored.draft.review_note:
-        rows += [f"⚠️ {note}" for note in stored.draft.review_note.splitlines()]
+    rows += [f"⚠️ {italian(note)}" for note in decode(stored.draft.review_note)]
     if any(possible_duplicates(line, drafts.near(line)) for line in stored.lines):
         rows.append("⚠️ possibile duplicato")
     return "\n".join(rows)

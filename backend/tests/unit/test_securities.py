@@ -7,6 +7,7 @@ from decimal import Decimal
 from lodestar.domain.bank_formats import Proposal, SecurityMovement, Skipped
 from lodestar.domain.coupons import Bond
 from lodestar.domain.instruments import InstrumentSpec
+from lodestar.domain.review_notes import decode
 from lodestar.domain.securities import (
     KnownInstrument,
     RecordedTrade,
@@ -155,7 +156,7 @@ def test_a_coupon_the_calendar_does_not_expect_is_flagged() -> None:
     [line] = plan(move(15, day(16), "31.25", "coupon", "Ced.su 2.500,000 XYZ")).lines
     assert line.amount == Decimal("31.25")  # no withholding row: the gross is what came in
     assert line.note == "Ced.su 2.500,000 XYZ"
-    assert line.review_note is not None and "bond calendar" in line.review_note
+    assert [n.code for n in decode(line.review_note)] == ["coupon_not_in_calendar"]
 
 
 def test_without_a_coupon_category_the_model_suggests_one() -> None:

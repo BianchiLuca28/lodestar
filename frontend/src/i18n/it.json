@@ -309,6 +309,25 @@
       "saveImport": "Salva e importa",
       "cancel": "Annulla",
       "failed": "Operazione non riuscita. Riprova."
+    },
+    "review": {
+      "no_lines": "Il messaggio non ha prodotto nessuna riga.",
+      "amount_not_written": "Riga {{line}}: l'importo {{amount}} non è scritto nel messaggio.",
+      "future_date": "Riga {{line}}: la data {{date}} è nel futuro.",
+      "invalid_line": "Riga {{line}}: {{error}}",
+      "unreadable_date": "Riga {{line}}: non capisco la data «{{words}}», messa al {{date}}: controllala.",
+      "model_answer": "La risposta del modello non si legge: completa la bozza a mano.",
+      "receipt_total": "Il totale non è stato letto con certezza: controllalo sulla foto.",
+      "receipt_date": "La data non è stata letta con certezza: controllala sulla foto.",
+      "receipt_merchant": "Il negozio letto potrebbe essere il cliente: controlla chi ha emesso il documento.",
+      "receipt_merchant_missing": "Negozio non trovato: scrivine il nome nella nota.",
+      "receipt_due_date": "Scadenza «{{words}}» non usata: vale la data di emissione.",
+      "receipt_lines_total": "Le righe sommano {{drafted}}, il documento dice {{total}}.",
+      "receipt_lines_day": "Una riga non ha la data del documento ({{date}}).",
+      "category_not_suggested": "Categoria non suggerita: sceglila tu.",
+      "model_down": "Il modello non risponde: la categoria arriverà quando torna, o sceglila ora.",
+      "coupon_not_in_calendar": "Cedola non prevista dal calendario: controlla il titolo e l'importo.",
+      "text": "{{text}}"
     }
   },
   "panoramica": {

@@ -475,8 +475,8 @@ def test_a_coupon_and_its_withholding_are_one_net_income_line_named_from_the_cal
         "📊 Investimenti",
         "Cedole",
     )
-    assert (coupon["review_note"], coupon["proposal"], coupon["categorising"]) == (
-        None,
+    assert (coupon["review_notes"], coupon["proposal"], coupon["categorising"]) == (
+        [],
         None,
         False,
     )
@@ -486,7 +486,7 @@ def test_a_coupon_and_its_withholding_are_one_net_income_line_named_from_the_cal
 def test_a_coupon_the_calendar_does_not_know_is_flagged(client: TestClient) -> None:
     fineco_upload(client)  # no bonds recorded
     [coupon] = by_row(client, "Ced.su 2.500,000 BTP-15NV32 2,5%")
-    assert "bond calendar" in coupon["review_note"]
+    assert [n["code"] for n in coupon["review_notes"]] == ["coupon_not_in_calendar"]
 
 
 def test_a_redemption_and_the_dossier_stamp_duty(client: TestClient) -> None:

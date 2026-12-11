@@ -21,6 +21,7 @@ from lodestar.api.transactions import ERRORS, Cat, TransactionIn
 from lodestar.domain.drafts import possible_duplicates
 from lodestar.domain.errors import NotFound
 from lodestar.domain.ledger import Catalog, LineInput, validate_line
+from lodestar.domain.review_notes import decode
 from lodestar.jobs.parse_inbound import safe_sync
 
 router = APIRouter(prefix="/api/drafts", tags=["drafts"], responses=ERRORS)
@@ -55,6 +56,13 @@ class ProposalOut(BaseModel):
     price: Decimal | None  # a redemption's: 100
 
 
+class ReviewNoteOut(BaseModel):
+    """Why the draft needs a look (#209): the Inbox shows `inbox.review.<code>` with `params`."""
+
+    code: str
+    params: dict[str, str]
+
+
 class DraftOut(BaseModel):
     id: int
     status: DraftStatus
@@ -62,7 +70,7 @@ class DraftOut(BaseModel):
     source: DraftSource
     origin_text: str | None
     confidence: float | None
-    review_note: str | None
+    review_notes: list[ReviewNoteOut]
     created_at: dt.datetime
     decided_at: dt.datetime | None
     bank_import_id: int | None = None  # the statement it was read from (#134)
@@ -109,7 +117,7 @@ def _out(stored: StoredDraft, repo: DraftRepository) -> DraftOut:
         source=cast(DraftSource, d.source),
         origin_text=d.origin_text,
         confidence=d.confidence,
-        review_note=d.review_note,
+        review_notes=[ReviewNoteOut(code=n.code, params=n.params) for n in decode(d.review_note)],
         created_at=d.created_at,
         decided_at=d.decided_at,
         bank_import_id=d.bank_import_id,
