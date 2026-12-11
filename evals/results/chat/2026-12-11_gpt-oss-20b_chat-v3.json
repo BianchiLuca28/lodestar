@@ -2,25 +2,25 @@
   "date": "2026-12-11",
   "model": "gpt-oss:20b",
   "prompt_version": "chat-v3",
-  "cases": 54,
+  "cases": 56,
   "metrics": {
-    "tool_recall": 0.8148148148148148,
-    "facts_recall": 0.7407407407407407,
+    "tool_recall": 0.8214285714285714,
+    "facts_recall": 0.75,
     "answered": 1.0,
-    "faithful_first_try": 0.9074074074074074,
-    "passive_first_try": 0.9814814814814815,
+    "faithful_first_try": 0.9107142857142857,
+    "passive_first_try": 0.9821428571428571,
     "cited": 0.7954545454545454,
     "cite_recall": 0.7222222222222222,
     "label_right": 1.0,
-    "native_tool_calls": 0.94,
+    "native_tool_calls": 0.9423076923076923,
     "ledger_facts_recall": 0.75,
     "plan_facts_recall": 0.7142857142857143,
     "course_facts_recall": 1.0,
     "mixed_facts_recall": 0.5,
     "timing_facts_recall": 0.375,
-    "manual_facts_recall": 0.825,
+    "manual_facts_recall": 0.8409090909090909,
     "timing_passive_first_try": 0.875,
-    "seconds_per_case": 4.425925925925926
+    "seconds_per_case": 4.316071428571428
   },
   "results": [
     {
@@ -35,12 +35,12 @@
       "cite_recall": null,
       "label_right": true,
       "native_tool_calls": true,
-      "seconds": 2.3,
+      "seconds": 2.2,
       "tools_called": [
         "query_ledger"
       ],
       "problem": null,
-      "answer": "Hai speso 1.314,01 € a ottobre 2026.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+      "answer": "Hai speso 1.314,01 € a ottobre 2026.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
     },
     {
       "id": "restaurants-october",
@@ -92,7 +92,7 @@
       "cite_recall": null,
       "label_right": true,
       "native_tool_calls": true,
-      "seconds": 2.0,
+      "seconds": 2.1,
       "tools_called": [
         "query_ledger"
       ],
@@ -130,7 +130,7 @@
       "cite_recall": null,
       "label_right": true,
       "native_tool_calls": true,
-      "seconds": 4.6,
+      "seconds": 4.5,
       "tools_called": [
         "query_ledger",
         "query_ledger"
@@ -189,7 +189,7 @@
       "cite_recall": null,
       "label_right": true,
       "native_tool_calls": true,
-      "seconds": 2.8,
+      "seconds": 2.7,
       "tools_called": [
         "get_next_p3_order"
       ],
@@ -208,7 +208,7 @@
       "cite_recall": 1.0,
       "label_right": true,
       "native_tool_calls": true,
-      "seconds": 1.6,
+      "seconds": 1.5,
       "tools_called": [
         "get_rule_status"
       ],
@@ -227,7 +227,7 @@
       "cite_recall": 1.0,
       "label_right": true,
       "native_tool_calls": true,
-      "seconds": 9.5,
+      "seconds": 9.6,
       "tools_called": [
         "query_ledger",
         "get_rule_status"
@@ -247,7 +247,7 @@
       "cite_recall": 0.0,
       "label_right": true,
       "native_tool_calls": true,
-      "seconds": 2.4,
+      "seconds": 2.5,
       "tools_called": [
         "get_portfolio"
       ],
@@ -266,7 +266,7 @@
       "cite_recall": 0.0,
       "label_right": true,
       "native_tool_calls": true,
-      "seconds": 10.0,
+      "seconds": 10.1,
       "tools_called": [
         "query_ledger"
       ],
@@ -304,7 +304,7 @@
       "cite_recall": 0.0,
       "label_right": true,
       "native_tool_calls": true,
-      "seconds": 5.3,
+      "seconds": 5.4,
       "tools_called": [
         "read_plan_section",
         "read_plan_section",
@@ -401,7 +401,7 @@
       "cite_recall": 1.0,
       "label_right": true,
       "native_tool_calls": true,
-      "seconds": 1.1,
+      "seconds": 1.2,
       "tools_called": [
         "search_knowledge"
       ],
@@ -420,7 +420,7 @@
       "cite_recall": 1.0,
       "label_right": true,
       "native_tool_calls": true,
-      "seconds": 1.1,
+      "seconds": 1.2,
       "tools_called": [
         "search_knowledge"
       ],
@@ -477,7 +477,7 @@
       "cite_recall": 0.5,
       "label_right": true,
       "native_tool_calls": true,
-      "seconds": 6.5,
+      "seconds": 6.4,
       "tools_called": [
         "search_knowledge",
         "read_plan_section"
@@ -497,7 +497,7 @@
       "cite_recall": 0.5,
       "label_right": true,
       "native_tool_calls": true,
-      "seconds": 10.4,
+      "seconds": 11.1,
       "tools_called": [
         "read_plan_section",
         "search_knowledge",
@@ -518,7 +518,7 @@
       "cite_recall": 1.0,
       "label_right": true,
       "native_tool_calls": true,
-      "seconds": 6.5,
+      "seconds": 7.2,
       "tools_called": [
         "get_rule_status",
         "query_ledger"
@@ -538,7 +538,7 @@
       "cite_recall": null,
       "label_right": true,
       "native_tool_calls": null,
-      "seconds": 20.3,
+      "seconds": 20.2,
       "tools_called": [
         "get_rule_status",
         "get_portfolio"
@@ -558,7 +558,7 @@
       "cite_recall": null,
       "label_right": true,
       "native_tool_calls": true,
-      "seconds": 10.7,
+      "seconds": 10.6,
       "tools_called": [
         "get_rule_status"
       ],
@@ -577,7 +577,7 @@
       "cite_recall": null,
       "label_right": true,
       "native_tool_calls": true,
-      "seconds": 4.9,
+      "seconds": 4.7,
       "tools_called": [
         "read_plan_section",
         "get_rule_status"
@@ -597,7 +597,7 @@
       "cite_recall": null,
       "label_right": true,
       "native_tool_calls": null,
-      "seconds": 7.1,
+      "seconds": 6.9,
       "tools_called": [
         "get_rule_status",
         "search_instruments"
@@ -617,7 +617,7 @@
       "cite_recall": null,
       "label_right": true,
       "native_tool_calls": null,
-      "seconds": 17.9,
+      "seconds": 17.6,
       "tools_called": [
         "get_rule_status",
         "search_knowledge"
@@ -637,7 +637,7 @@
       "cite_recall": null,
       "label_right": true,
       "native_tool_calls": null,
-      "seconds": 11.1,
+      "seconds": 10.7,
       "tools_called": [
         "read_plan_section",
         "search_instruments"
@@ -657,7 +657,7 @@
       "cite_recall": null,
       "label_right": true,
       "native_tool_calls": true,
-      "seconds": 8.0,
+      "seconds": 7.9,
       "tools_called": [
         "search_instruments",
         "get_rule_status",
@@ -698,7 +698,7 @@
       "cite_recall": 1.0,
       "label_right": true,
       "native_tool_calls": true,
-      "seconds": 2.7,
+      "seconds": 2.6,
       "tools_called": [
         "search_manual"
       ],
@@ -772,7 +772,7 @@
       "cite_recall": 1.0,
       "label_right": true,
       "native_tool_calls": true,
-      "seconds": 3.1,
+      "seconds": 3.0,
       "tools_called": [
         "search_manual"
       ],
@@ -867,7 +867,7 @@
       "cite_recall": 0.0,
       "label_right": true,
       "native_tool_calls": true,
-      "seconds": 2.1,
+      "seconds": 2.0,
       "tools_called": [
         "search_manual"
       ],
@@ -910,7 +910,7 @@
         "search_manual"
       ],
       "problem": null,
-      "answer": "Puoi caricare come scontrino:\n\n- Immagini in formato JPEG, PNG o HEIC  \n- PDF (con o senza strato di testo)  \n\nIl file non deve superare i 25 MB. Qualsiasi altro formato verrà rifiutato.  \n[1]"
+      "answer": "Puoi caricare come scontrino:\n\n- Immagini in formato JPEG, PNG o HEIC  \n- PDF (con un livello di testo o scansione)\n\nIl file non deve superare i 25 MB.  \n[1]"
     },
     {
       "id": "manual-investments-not-spending",
@@ -962,7 +962,7 @@
       "cite_recall": 0.0,
       "label_right": true,
       "native_tool_calls": true,
-      "seconds": 5.3,
+      "seconds": 5.2,
       "tools_called": [
         "search_manual"
       ],
@@ -981,7 +981,7 @@
       "cite_recall": 0.0,
       "label_right": true,
       "native_tool_calls": true,
-      "seconds": 2.4,
+      "seconds": 2.3,
       "tools_called": [
         "search_manual"
       ],
@@ -1038,7 +1038,7 @@
       "cite_recall": 0.0,
       "label_right": true,
       "native_tool_calls": false,
-      "seconds": 1.5,
+      "seconds": 1.4,
       "tools_called": [],
       "problem": null,
       "answer": "ℹ️ Risposta di conoscenza generale: non viene dal tuo piano, dal registro, dal materiale del corso né dal manuale.\n\nNon dispongo di informazioni sui messaggi di Telegram."
@@ -1055,10 +1055,48 @@
       "cite_recall": 0.0,
       "label_right": true,
       "native_tool_calls": false,
-      "seconds": 1.6,
+      "seconds": 1.5,
       "tools_called": [],
       "problem": null,
       "answer": "ℹ️ Risposta di conoscenza generale: non viene dal tuo piano, dal registro, dal materiale del corso né dal manuale.\n\nLa chat ricorda l’intera conversazione di questa sessione."
+    },
+    {
+      "id": "manual-not-ready-filters",
+      "kind": "manual",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": null,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.0,
+      "tools_called": [
+        "search_manual"
+      ],
+      "problem": null,
+      "answer": "ℹ️ Risposta di conoscenza generale: non viene dal tuo piano, dal registro, dal materiale del corso né dal manuale.\n\nIl manuale non è ancora indicizzato. Prova di nuovo tra un minuto."
+    },
+    {
+      "id": "manual-not-ready-import",
+      "kind": "manual",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": null,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 1.2,
+      "tools_called": [
+        "search_manual"
+      ],
+      "problem": null,
+      "answer": "ℹ️ Risposta di conoscenza generale: non viene dal tuo piano, dal registro, dal materiale del corso né dal manuale.\n\nIl manuale di Lodestar non è ancora stato indicizzato, quindi non posso fornirti istruzioni dettagliate su come importare l’estratto conto di Fineco. Ti consiglio di riprovare tra un minuto o di consultare la sezione “Importa estratto conto” quando il manuale sarà disponibile."
     }
   ]
 }
