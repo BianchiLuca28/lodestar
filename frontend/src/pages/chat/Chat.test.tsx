@@ -122,6 +122,38 @@ test("a course citation opens a popover with the passage and a link to the file 
   expect(screen.queryByRole("dialog", { name: "Passaggio [1]" })).not.toBeInTheDocument();
 });
 
+test("a manual citation is listed apart and opens the manual page", async () => {
+  const answer = {
+    ...ANSWER,
+    text: "Usa «Approva tutte» [1]. Il fondo copre sei mesi [2].",
+    sources: [
+      {
+        n: 1,
+        file: "pages/inbox.md",
+        pages: null,
+        section: "Inbox › «Approva tutte»",
+        text: "Approva le bozze complete.",
+        source: "manual",
+      },
+      { ...ANSWER.sources[0], n: 2, source: "knowledge" },
+    ],
+  };
+  mockApi({
+    "/api/chat/threads": [THREAD],
+    "/api/chat/threads/t1": { ...THREAD, turns: [turn("Come approvo?", answer)] },
+  });
+  renderPage(<ChatPage />, "/chat?thread=t1");
+
+  const manual = await screen.findByRole("list", { name: "Manuale" });
+  const course = screen.getByRole("list", { name: "Materiale del corso" });
+  expect(within(course).getAllByRole("button")).toHaveLength(1);
+  fireEvent.click(within(manual).getByRole("button", { name: "[1] Manuale · Inbox › «Approva tutte»" }));
+  const popover = screen.getByRole("dialog", { name: "Passaggio [1]" });
+  expect(popover).toHaveTextContent("Approva le bozze complete.");
+  const link = within(popover).getByRole("link", { name: "Apri la pagina del manuale" });
+  expect(link).toHaveAttribute("href", "/api/manual/file?path=pages%2Finbox.md");
+});
+
 test("a plan section citation opens its text in place", async () => {
   mockApi({
     "/api/chat/threads": [THREAD],

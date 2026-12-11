@@ -17,8 +17,11 @@ import {
 
 const chip = "rounded border border-gray-300 px-1.5 py-0.5 text-xs hover:bg-gray-50";
 
-/** "corso.pdf, p. 12 › 2. Il fondo emergenza": where a passage comes from. */
+/** "corso.pdf, p. 12 › 2. Il fondo emergenza", or "Manuale · Inbox › Approva tutte":
+ * where a passage comes from. */
 function where(source: Source, t: TFunction): string {
+  if (source.source === "manual")
+    return [t("chat.cite.manualName"), source.section ?? source.file].join(" · ");
   const pages = source.pages
     ? t(source.pages.includes("-") ? "chat.cite.pagesMany" : "chat.cite.pagesOne", {
         pages: source.pages,
@@ -69,9 +72,11 @@ function Passage({ source }: { source: Source }) {
           )}
           <div className="mt-2 flex justify-between gap-2 text-xs">
             <a href={fileUrl(source)} target="_blank" rel="noreferrer" className="text-blue-800 underline">
-              {source.pages
-                ? t("chat.cite.openAtPage", { page: source.pages.split("-")[0] })
-                : t("chat.cite.openFile")}
+              {source.source === "manual"
+                ? t("chat.cite.openManual")
+                : source.pages
+                  ? t("chat.cite.openAtPage", { page: source.pages.split("-")[0] })
+                  : t("chat.cite.openFile")}
             </a>
             <button type="button" className="text-gray-600" onClick={() => setOpen(false)}>
               {t("chat.cite.close")}
@@ -127,6 +132,8 @@ export function Citations({
 }) {
   const { t } = useTranslation();
   const statuses = useRules().data?.rules ?? [];
+  const course = sources.filter((s) => s.source !== "manual");
+  const manual = sources.filter((s) => s.source === "manual");
   if (
     !sources.length &&
     !transactions.length &&
@@ -160,9 +167,16 @@ export function Citations({
 
   return (
     <div aria-label={t("chat.cite.title")} role="group" className="mt-2 space-y-2 border-t border-gray-100 pt-2">
-      {sources.length > 0 && (
+      {course.length > 0 && (
         <ul aria-label={t("chat.cite.sources")} className="space-y-1">
-          {sources.map((s) => (
+          {course.map((s) => (
+            <Passage key={s.n} source={s} />
+          ))}
+        </ul>
+      )}
+      {manual.length > 0 && (
+        <ul aria-label={t("chat.cite.manual")} className="space-y-1">
+          {manual.map((s) => (
             <Passage key={s.n} source={s} />
           ))}
         </ul>
