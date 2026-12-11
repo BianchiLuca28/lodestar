@@ -47,6 +47,7 @@ from lodestar.api import (
     manual,
     overview,
     plan,
+    plan_proposal,
     planned_expenses,
     positions,
     receipts,
@@ -346,6 +347,7 @@ def create_app(
     app.include_router(receipts.router)
     app.include_router(rules.router)
     app.include_router(plan.router)
+    app.include_router(plan_proposal.router)
     app.include_router(knowledge.router)
     app.include_router(manual.router)
     app.include_router(chat_api.router)

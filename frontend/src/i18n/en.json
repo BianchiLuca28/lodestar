@@ -92,6 +92,7 @@
     "fromTradeHint": "Written by a trade: changed from Portafoglio"
   },
   "error": {
+    "planProposalInvalid": "The plan proposal doesn't pass the checks: fix the problems shown and try again.",
     "domain": "Invalid operation.",
     "invalidAmount": "Invalid amount: it must be above zero, with at most two decimals.",
     "invalidTransaction": "Invalid transaction.",
@@ -575,6 +576,20 @@
     "calendar": "Calendar"
   },
   "piano": {
+    "proposal": {
+      "title": "Plan proposal",
+      "intro": "Proposal of {{date}}: this is what would change in your files. Nothing is written until you press \"Apply\".",
+      "spendingLedger": "The numbers use your average spending from the ledger: {{amount}} a month.",
+      "spendingEstimate": "The numbers use the spending you estimated, {{amount}} a month: the ledger has no full month yet.",
+      "problems": "It can't be applied:",
+      "files": "Proposal files",
+      "changed": "changes",
+      "unchanged": "unchanged",
+      "apply": "Apply",
+      "discard": "Discard",
+      "applied": "Plan applied. Files updated: {{files}} (the previous version is in .bak).",
+      "plannedAdded": "Planned expenses added: {{names}}."
+    },
     "loading": "Loading…",
     "rules": {
       "title": "Plan rules",

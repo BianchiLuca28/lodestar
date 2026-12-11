@@ -91,6 +91,10 @@ The interface talks to the backend through this API. You don't need it to use Lo
 | `GET /api/plan/digest` | The latest monthly digest, as sent. |
 | `GET /api/plan/sections/{ref}` | One section of `plan.md`. |
 | `POST /api/plan/ask` | "Chiedi al piano": streams progress, then the checked answer, one JSON object per line. |
+| `GET /api/plan/proposal` | The pending plan proposal, with each file it would write as a diff against yours and any problem that stops it; `null` when there is none. |
+| `POST /api/plan/proposal` | Submit a plan proposal (the answers, as JSON); it replaces any pending one. The plan interview will send it; you can too. |
+| `POST /api/plan/proposal/apply` | "Applica": checks the new files as at startup, writes the ones that change (each previous one kept as `.bak`), switches the app to them and adds the new planned expenses. |
+| `POST /api/plan/proposal/discard` | "Scarta": drops the pending proposal; nothing is written. |
 | `GET /api/planned-expenses` | Planned expenses: planned by date, then done, then cancelled. |
 | `POST /api/planned-expenses` | Adds one. |
 | `PUT /api/planned-expenses/{expense_id}` | Edits one. |

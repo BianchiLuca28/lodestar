@@ -119,6 +119,9 @@ A draft whose line resembles an existing transaction (same account and amount, c
 **Plan** (_Piano_):
 The user's written financial plan, a markdown document the agent reads for context.
 
+**Plan proposal** (_Proposta di piano_):
+A draft of the whole plan as typed answers (profile, flows, emergency fund, house, long term, spending, planned expenses, disclaimer). Code builds `plan.md` and the plan's config files from it; Piano previews them as diffs and only "Applica" writes them (ADR 0032). One proposal is pending at a time.
+
 **Plan agent** (_Chiedi al piano_):
 The agent on Piano that answers questions about the plan (“Cosa devo fare questo mese?”) from read-only tools. Every figure it writes must come from a tool result, it never comments on markets, and its answers end with the plan's disclaimer (`settings.yaml → plan_agent.disclaimer`).
 

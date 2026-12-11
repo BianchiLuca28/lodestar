@@ -92,6 +92,7 @@
     "fromTradeHint": "Generato da un'operazione: si modifica da Portafoglio"
   },
   "error": {
+    "planProposalInvalid": "La proposta di piano non supera i controlli: correggi i problemi indicati e riprova.",
     "domain": "Operazione non valida.",
     "invalidAmount": "Importo non valido: deve essere maggiore di zero, con al massimo due decimali.",
     "invalidTransaction": "Movimento non valido.",
@@ -575,6 +576,20 @@
     "calendar": "Calendario"
   },
   "piano": {
+    "proposal": {
+      "title": "Proposta di piano",
+      "intro": "Proposta del {{date}}: ecco cosa cambierebbe nei tuoi file. Nulla viene scritto finché non premi «Applica».",
+      "spendingLedger": "I numeri usano la tua spesa media dal registro: {{amount}} al mese.",
+      "spendingEstimate": "I numeri usano la spesa che hai stimato, {{amount}} al mese: il registro non ha ancora un mese completo.",
+      "problems": "Non si può applicare:",
+      "files": "File della proposta",
+      "changed": "cambia",
+      "unchanged": "invariato",
+      "apply": "Applica",
+      "discard": "Scarta",
+      "applied": "Piano applicato. File aggiornati: {{files}} (la versione precedente è in .bak).",
+      "plannedAdded": "Spese pianificate aggiunte: {{names}}."
+    },
     "loading": "Caricamento…",
     "rules": {
       "title": "Regole del piano",
