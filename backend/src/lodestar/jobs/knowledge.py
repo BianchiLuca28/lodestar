@@ -22,7 +22,7 @@ from lodestar.adapters.knowledge_files import Ocr
 from lodestar.adapters.llm import chat_model
 from lodestar.ai.graphs.read_receipt import ocr_message
 from lodestar.config.loader import ConfigError, load_config
-from lodestar.config.settings import LLM_URL_ENV
+from lodestar.config.settings import DEFAULT_MANUAL_DIR, LLM_URL_ENV
 from lodestar.domain.receipts import ReceiptImage
 
 log = logging.getLogger(__name__)
@@ -58,10 +58,13 @@ def sync_knowledge(index: KnowledgeIndex, folder: Path, ocr: Ocr | None) -> Sync
 
 
 def main(argv: Sequence[str] | None = None, embedder: Embedder | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Index the files of knowledge/ now.")
+    parser = argparse.ArgumentParser(
+        description="Index the files of knowledge/ and the manual now."
+    )
     parser.add_argument("--config", type=Path, default=Path("config"))
     parser.add_argument("--data", type=Path, default=Path("data"))
     parser.add_argument("--knowledge", type=Path, default=Path("knowledge"))
+    parser.add_argument("--manual", type=Path, default=DEFAULT_MANUAL_DIR)
     args = parser.parse_args(argv)
     try:
         config = load_config(args.config)
@@ -72,9 +75,16 @@ def main(argv: Sequence[str] | None = None, embedder: Embedder | None = None) ->
     models = config.settings.models
     db = db_path(args.data)
     migrate(db)
-    index = KnowledgeIndex(
-        db, embedder or OpenAICompatEmbedder(base_url, models.embed), models.embed
+    embed = embedder or OpenAICompatEmbedder(base_url, models.embed)
+    manual = sync_knowledge(
+        KnowledgeIndex(db, embed, models.embed, source="manual"), args.manual, None
     )
+    if manual is None:
+        print("The model could not be reached: is Ollama running?", file=sys.stderr)
+        return 1
+    if manual.indexed or manual.removed:
+        print(f"Manual: {len(manual.indexed)} pages indexed, {len(manual.removed)} removed.")
+    index = KnowledgeIndex(db, embed, models.embed)
     ocr = ocr_with(chat_model(base_url, models.vision, OCR_TIMEOUT_S)) if models.vision else None
     report = sync_knowledge(index, args.knowledge, ocr)
     if report is None:

@@ -13,6 +13,8 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-dev --no-install-project
 
 COPY src ./src
+# The user's manual (#194): docker-compose.yml passes docs/manual as the "manual" build context.
+COPY --from=manual . ./manual
 RUN uv sync --locked --no-dev
 
 EXPOSE 8000

@@ -3,7 +3,8 @@
 The model cites what it relied on with markers; only what a tool returned in this question is
 kept, so it cannot cite what it never read:
 
-- `[fonte: K2]` a course passage from search_knowledge: becomes `[1]`, `[2]` in the text, numbered
+- `[fonte: K2]` a course passage from search_knowledge, `[fonte: M1]` a manual passage from
+  search_manual (#194): becomes `[1]`, `[2]` in the text, numbered
   by first use, with the file, pages and section listed in `sources`;
 - `[movimento: 41]` a ledger row from query_ledger: leaves the text, listed in `transactions`;
 - `[regola: kind]` and `[§6.4]` as for the plan agent (agent_checks.citations).
@@ -26,8 +27,8 @@ from typing import Any
 from lodestar.ai.agent_checks import citations, figures
 
 GENERAL_LABEL = (
-    "ℹ️ Risposta di conoscenza generale: non viene dal tuo piano, dal registro né dal materiale "
-    "del corso."
+    "ℹ️ Risposta di conoscenza generale: non viene dal tuo piano, dal registro, dal materiale "
+    "del corso né dal manuale."
 )
 
 _SOURCE = re.compile(r"\[fonte:\s*(?P<ids>[^\]\n]*)\]", re.I)

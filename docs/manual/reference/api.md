@@ -109,3 +109,4 @@ The interface talks to the backend through this API. You don't need it to use Lo
 | `GET /api/chat/threads/{thread_id}/steps/{question_id}` | One answer's steps ("Dettagli"). |
 | `GET /api/knowledge` | Your course files and how each was indexed. |
 | `GET /api/knowledge/file` | One indexed course file, to open a citation. Only indexed files in `knowledge/` are served. |
+| `GET /api/manual/file` | One page of this manual (`path` like `pages/inbox.md`), as plain text, to open a chat citation. Only the pages the manual index reads are served. |

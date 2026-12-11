@@ -32,7 +32,7 @@ TABLES = {
     "bank_imports",
     "bank_formats",
 }
-HEAD = "0029"
+HEAD = "0030"
 
 
 def tables(db: Path) -> set[str]:
@@ -365,3 +365,40 @@ def test_0024_a_receipt_draft_keeps_its_photo_and_text(tmp_path: Path) -> None:
     with sqlite3.connect(db) as conn:
         texts = conn.execute("SELECT ocr_text FROM inbound_messages").fetchall()
     assert texts == [("TOTALE 4,48",)]
+
+
+def test_0030_keeps_the_indexed_course_files_as_source_knowledge(tmp_path: Path) -> None:
+    db = tmp_path / "lodestar.db"
+    upgrade_to(db, "0029")
+    with sqlite3.connect(db) as conn:  # a course file already indexed, with one chunk
+        conn.execute(
+            "INSERT INTO knowledge_files (path, sha256, model, pages, unread_pages, chunks,"
+            " indexed_at) VALUES ('corso.pdf', 'abc', 'bge-m3', 3, 0, 1, '2026-12-01 10:00:00')"
+        )
+        conn.execute(
+            "INSERT INTO knowledge_chunks (path, ordinal, text, embedding)"
+            " VALUES ('corso.pdf', 0, 'Il fondo emergenza', x'00')"
+        )
+    migrate(db)
+    with sqlite3.connect(db) as conn:
+        conn.execute("PRAGMA foreign_keys=ON")
+        assert conn.execute("SELECT source, path FROM knowledge_files").fetchall() == [
+            ("knowledge", "corso.pdf")
+        ]
+        assert conn.execute("SELECT source, text FROM knowledge_chunks").fetchall() == [
+            ("knowledge", "Il fondo emergenza")
+        ]
+        # the same path in the manual is another file; deleting one leaves the other's chunks
+        conn.execute(
+            "INSERT INTO knowledge_files (source, path, sha256, model, unread_pages, chunks,"
+            " indexed_at) VALUES ('manual', 'corso.pdf', 'def', 'bge-m3', 0, 0,"
+            " '2026-12-01 10:00:00')"
+        )
+        conn.execute("DELETE FROM knowledge_files WHERE source = 'manual'")
+        assert conn.execute("SELECT COUNT(*) FROM knowledge_chunks").fetchone() == (1,)
+        conn.execute("DELETE FROM knowledge_files WHERE source = 'knowledge'")
+        assert conn.execute("SELECT COUNT(*) FROM knowledge_chunks").fetchone() == (0,)
+    downgrade_to(db, "0029")
+    with sqlite3.connect(db) as conn:
+        columns = {row[1] for row in conn.execute("PRAGMA table_info(knowledge_files)")}
+    assert "source" not in columns

@@ -17,6 +17,7 @@ export interface Source {
   pages: string | null; // "12" or "12-13"; null for Markdown
   section: string | null;
   text?: string | null;
+  source?: "knowledge" | "manual"; // absent on answers from before #194: the course
 }
 
 /** A cited ledger row (#187). */
@@ -96,6 +97,7 @@ export function usePlanSection(ref: string, open: boolean) {
 
 /** Where a cited course file opens: the file itself, at its first cited page. */
 export function fileUrl(source: Source): string {
+  if (source.source === "manual") return `/api/manual/file?path=${encodeURIComponent(source.file)}`;
   const url = `/api/knowledge/file?path=${encodeURIComponent(source.file)}`;
   const first = source.pages?.split("-")[0];
   return first ? `${url}#page=${first}` : url;

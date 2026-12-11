@@ -138,5 +138,5 @@ def test_passage_ids_run_on_across_searches_and_are_remembered_for_citations(
     assert list(run.passages) == ["K1", "K2", "K3"]
     assert run.passages["K3"] == {
         "file": "corso.pdf", "pages": "3", "section": "3. Gli ETF",
-        "text": "Un ETF replica un indice azionario con costi bassi.",
+        "text": "Un ETF replica un indice azionario con costi bassi.", "source": "knowledge",
     }  # fmt: skip

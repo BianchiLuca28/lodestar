@@ -258,6 +258,7 @@ def eval_app(
             settings.knowledge_dir.mkdir(parents=True, exist_ok=True)
             (settings.knowledge_dir / PDF_NAME).write_bytes(text_pdf(load_course(course)))
             app.state.knowledge.sync(settings.knowledge_dir)
+            app.state.manual.sync(settings.manual_dir)  # the real manual, in git (#194)
         yield app, client, data / "logs" / log_name
         client.close()
         app.state.engine.dispose()

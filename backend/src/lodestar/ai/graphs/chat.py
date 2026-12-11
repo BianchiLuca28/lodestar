@@ -25,6 +25,7 @@ from lodestar.ai.agent_tools import (
     StepLog,
     ToolRun,
     knowledge_tool,
+    manual_tool,
     plan_tools,
 )
 from lodestar.ai.chat_citations import GENERAL_LABEL, chat_citations
@@ -47,7 +48,8 @@ class ChatAnswer:
     text: str  # as shown, label and disclaimer included; "" when withheld
     verified: bool
     problem: Problem | None = None  # why an answer was withheld
-    sources: list[dict[str, Any]] = field(default_factory=list)  # course passages: n, file, pages
+    # passages cited: n, file, pages, section, text, source ("knowledge" or "manual")
+    sources: list[dict[str, Any]] = field(default_factory=list)
     transactions: list[dict[str, Any]] = field(default_factory=list)  # ledger rows cited
     rules: list[str] = field(default_factory=list)
     sections: list[str] = field(default_factory=list)
@@ -87,6 +89,7 @@ class ChatAgent:
         on_reset: Callable[[], None] = lambda: None,
         history: Sequence[AnyMessage] = (),
         passages: Mapping[str, Any] | None = None,
+        manual: KnowledgeSearch | None = None,
     ) -> ChatAnswer:
         """Answer a question; `history` is the thread's earlier turns, already trimmed, and
         `passages` the course passages read in it, so their ids go on and still resolve."""
@@ -94,6 +97,8 @@ class ChatAgent:
         run.passages.update(passages or {})
         run.outputs.extend(tool_outputs(history))  # earlier results still in view ground too
         tools = [*plan_tools(sources, run), knowledge_tool(search, run)]
+        if manual is not None:  # the app's own manual (#194)
+            tools.append(manual_tool(manual, run))
         system = PROMPT_TEMPLATE.format(
             today=today.strftime("%d/%m/%Y"), sections=", ".join(plan_sections) or "none"
         )
@@ -121,7 +126,9 @@ class ChatAgent:
         # General knowledge: nothing of the user's was read, and nothing earlier is cited (#203).
         general = cited.general and not run.called
         text = f"{GENERAL_LABEL}\n\n{cited.text}" if general else cited.text
-        if self.disclaimer and run.called:  # it used the user's data or the course
+        # The disclaimer goes with what used the user's data or the course; an answer about the
+        # app alone, from the manual, gives no financial indication (#194).
+        if self.disclaimer and set(run.called) - {"search_manual"}:
             text = f"{text}\n\n{self.disclaimer}"
         answered(True, None)
         return ChatAnswer(

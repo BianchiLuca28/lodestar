@@ -853,6 +853,7 @@
     "progress": {
       "title": "What I'm reading",
       "search_knowledge": "Searching the course material…",
+      "search_manual": "Searching the manual…",
       "query_ledger": "Reading the ledger…"
     },
     "threads": {
@@ -879,6 +880,9 @@
       "noText": "The passage's text is not available.",
       "openAtPage": "Open the file at page {{page}}",
       "openFile": "Open the file",
+      "manual": "Manual",
+      "manualName": "Manual",
+      "openManual": "Open the manual page",
       "close": "Close",
       "section": "Plan §{{section}}",
       "sectionError": "Could not load the plan section.",

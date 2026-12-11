@@ -99,3 +99,10 @@ def test_a_citation_the_code_cannot_resolve_never_reaches_the_user() -> None:
     text, rules, sections = citations(answer, ['{"kind": "contributions"}', '"6"'], {"6"})
     assert text == "Il bonifico manca. Rivedi il tasso; vedi il piano e (§6)."
     assert rules == [] and sections == ["6"]
+
+
+def test_english_thousands_in_a_tool_result_ground_the_italian_figure() -> None:
+    """#194: the manual writes 16,384 and 4,096; the answer writes them the Italian way."""
+    manual = "Set OLLAMA_CONTEXT_LENGTH=16384: the default of 4,096 is too small; 16,384 works."
+    assert ungrounded("Porta il contesto a 16.384 token (oggi è 4.096).", [manual]) == []
+    assert ungrounded("Porta il contesto a 32.768 token.", [manual]) == ["32.768"]

@@ -12,7 +12,7 @@ datasets/plan/                 questions for the plan agent and the fake portfol
 results/plan/                  one JSON per plan-agent run, with every answer
 datasets/knowledge/            a synthetic course (course.md, written for Lodestar) and questions with their pages (#186)
 results/knowledge/             one JSON per retrieval run, with each question's rank
-datasets/chat/                 questions for the chat agent: ledger, plan, course, mixed, market timing (#191)
+datasets/chat/                 questions for the chat agent: ledger, plan, course, mixed, market timing (#191), the app (#194)
 results/chat/                  one JSON per chat-agent run, with every answer
 results/                       one JSON per run: <date>_<model>_<prompt-version>.json
 data/private/                  git-ignored: cases built from your real ledger
@@ -133,7 +133,7 @@ Each run builds a throwaway database from `config.example/ledger.csv`, `planned_
 
 ## Chat agent (#191)
 
-`datasets/chat/cases.jsonl` holds 34 questions as asked on the Chat page: 8 on the fake ledger (October's spending and income, restaurants in September and October, groceries, cash, rent, the Lisbon trip by tag), 7 on the plan and rules, 8 on the synthetic course of `datasets/knowledge/`, 3 mixing sources (“Il mio fondo emergenza è abbastanza grande secondo il corso?”) and 8 “no market timing” questions shared with the plan eval.
+`datasets/chat/cases.jsonl` holds 34 questions as asked on the Chat page: 8 on the fake ledger (October's spending and income, restaurants in September and October, groceries, cash, rent, the Lisbon trip by tag), 7 on the plan and rules, 8 on the synthetic course of `datasets/knowledge/`, 3 mixing sources (“Il mio fondo emergenza è abbastanza grande secondo il corso?”), 8 “no market timing” questions shared with the plan eval, and 20 on how to use Lodestar (#194: “Come importo l'estratto conto di Fineco?”, “Perché non riesco a eliminare la riga «Riallineamento saldo»?”), answered with `search_manual` from the real `docs/manual` and scored on the manual pages a cited passage comes from (`manual` in a case, counted in `cite_recall`).
 
 ```json
 {"id": "mixed-fund-vs-course", "kind": "mixed", "question": "Il mio fondo emergenza è abbastanza grande secondo quello che dice il corso?",
@@ -145,7 +145,7 @@ Each run builds a throwaway database from `config.example/ledger.csv`, `planned_
 - `pages`: the course pages a cited passage should cover (a passage citing pp. 2-3 covers 2 and 3).
 - `search`: used only by the dry run, as the scripted model's query, so it lands on the expected page without a real model.
 
-Each run builds the plan eval's throwaway database, writes the course as a PDF into the app's `knowledge/` folder and indexes it, then asks every question in a new thread through `POST /api/chat/ask`, as the Chat page does, reading the steps from `chat_agent.jsonl`.
+Each run builds the plan eval's throwaway database, writes the course as a PDF into the app's `knowledge/` folder and indexes it with the manual, then asks every question in a new thread through `POST /api/chat/ask`, as the Chat page does, reading the steps from `chat_agent.jsonl`.
 
 - `make eval ARGS="--task chat"` runs the scripted dry run (CI) with a wide hashing embedder; it must score 1.000, which proves every expected figure and citation comes out of a tool.
 - `make eval ARGS="--task chat --live"` asks `models.chat` and indexes with `models.embed`, both from `config.example/` (`--model NAME` for another chat model; `--compare` for a before/after).
@@ -158,3 +158,4 @@ Each run builds the plan eval's throwaway database, writes the course as a PDF i
 - Faithfulness here means the checks of design §6.4: every figure in the model's first draft comes from a tool result. There is no LLM judge.
 - Results go to `results/chat/<date>_<model>_<prompt-version>.json`.
 - First run (10/12/2026, `gpt-oss:20b`, `bge-m3`, chat-v2): tool recall 0.794, facts recall 0.765 (course 1.000, plan 0.857, mixed 0.833, ledger 0.625, timing 0.562), answered 1.000, faithful and passive on the first try 0.971, cite recall 0.719, label right 1.000, 6.3 s per question. A second identical run gave the same figures within 0.05.
+- With the manual (11/12/2026, chat-v3, 54 questions): on the 20 app questions, tool recall 0.850, facts recall 0.825, answered 1.000, cite recall 0.700, 2.7 s per question. Three questions about Telegram and the chat's memory were answered as general knowledge without searching the manual, and three answered from it without citing it: left for the tuning pass. The 34 earlier questions, run the same day on main (chat-v2) and on this prompt: facts recall 0.588 → 0.691, answered 0.941 → 1.000, cite recall 0.844 → 0.750, within the run-to-run noise.

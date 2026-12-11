@@ -230,3 +230,7 @@ The user's written list of instruments and constraints allowed per bucket, plus 
 **Knowledge base**:
 The user's own reference documents (e.g. course notes) indexed locally and cited in chat answers. The PDFs and Markdown notes in `knowledge/`, split into **chunks** (passages of about 500 tokens, with their section and pages) and embedded locally; never committed.
 _Avoid_: corpus, documents DB
+
+**Manual**:
+Lodestar's own user manual (`docs/manual`), indexed next to the knowledge base but kept apart from it, so the chat can answer questions about the app and cite the page. In git, written by the project, never the user's.
+_Avoid_: help docs, docs (alone)

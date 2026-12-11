@@ -66,9 +66,15 @@ def test_make_index_knowledge_indexes_the_folder_and_prints_what_it_did(
     folder = tmp_path / "knowledge"
     folder.mkdir()
     (folder / "note.md").write_text("# ETF\n\nUn ETF replica un indice.\n")
-    args = ["--config", str(config), "--data", str(tmp_path / "data"), "--knowledge", str(folder)]
+    manual = tmp_path / "manual"
+    manual.mkdir()
+    (manual / "inbox.md").write_text("# Inbox\n\nLe bozze aspettano la tua approvazione.\n")
+    args = ["--config", str(config), "--data", str(tmp_path / "data"), "--knowledge", str(folder),
+            "--manual", str(manual)]  # fmt: skip
 
     assert main(args, embedder=HashingEmbedder()) == 0
-    assert "1 indexed" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "1 indexed" in out and "Manual: 1 pages indexed" in out  # the manual too (#194)
     assert main(args, embedder=HashingEmbedder()) == 0
-    assert "up to date" in capsys.readouterr().out.lower()
+    out = capsys.readouterr().out
+    assert "up to date" in out.lower() and "Manual" not in out

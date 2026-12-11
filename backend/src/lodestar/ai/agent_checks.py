@@ -22,6 +22,8 @@ _ITALIAN = re.compile(r"(?<![\w.,])(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:,\d+)?)(?
 _UNIT_AFTER = re.compile(r"\s*(?:€|%|euro\b|eur\b)", re.I)
 _UNIT_BEFORE = re.compile(r"€\s*$")
 _PLAIN = re.compile(r"-?\d+(?:\.\d+)?")  # numbers as the tools write them: 1500.00, 0.25
+# English thousands, as the manual writes them (#194): 16,384 is sixteen thousand, not 16.384.
+_ENGLISH_THOUSANDS = re.compile(r"(?<![\w.,])\d{1,3}(?:,\d{3})+(?:\.\d+)?(?![\w]|[.,]\d)")
 # Thousands grouped with a space, as models often write them: 2 312,50 (also no-break spaces).
 _SPACE_GROUP = re.compile(r"(?<=\d)[^\S\r\n\t](?=\d{3}(?!\d))")  # any space but a line break
 
@@ -61,6 +63,7 @@ def _known_values(sources: Iterable[str]) -> set[Decimal]:
     for text in sources:
         numbers = [Decimal(n) for n in _PLAIN.findall(text)]
         numbers += [v for t in _ITALIAN.findall(text) if (v := _italian_value(t)) is not None]
+        numbers += [Decimal(t.replace(",", "")) for t in _ENGLISH_THOUSANDS.findall(text)]
         for n in numbers:
             # a fraction (0.25, -0.133) is also a percentage (25%, 13,3%)
             values |= {n, abs(n), n * 100, abs(n) * 100}
