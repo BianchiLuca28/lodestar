@@ -24,19 +24,12 @@ Without a token, or without the user ID, the bot is simply off and everything el
 
 ## What you can send
 
-- **An expense or income in Italian:** "pizza 12 contanti", "cena da Zi Nenè 50€, Marco me ne ha ridati 25", "stipendio 2150". The bot answers "📥 Ricevuto", then sends back the draft with ✅ Approva / ❌ Rifiuta. A tap does the same as approving or rejecting in the Inbox.
-- **A correction:** reply to a draft's message ("era contanti", "erano 15"): the new version comes back with the buttons and the old message says it was replaced.
-- **A receipt, invoice or bill:** as a photo or a PDF. It's read by the OCR model, then turned into a draft like a message. Any other file gets "📄 Leggo solo foto e PDF di scontrini, fatture e bollette".
-- **Commands:**
-  - `/viaggio <nome> [anno] [giorni]` opens a trip: new expenses get its tag (14 days if you don't give the days; repeat it to extend);
-  - `/fine` closes the trip;
-  - `/annulla` cancels your last message or rejects the last draft;
-  - `/stato` gives a short summary;
-  - `/aiuto` lists all this.
+- **An expense or income in Italian** ("pizza 12 contanti", "stipendio 2150"): it comes back as a draft with ✅ Approva / ❌ Rifiuta.
+- **A correction:** reply to a draft's message ("era contanti").
+- **A receipt, invoice or bill**, as a photo or a PDF.
+- **Commands:** `/viaggio`, `/fine`, `/annulla`, `/stato`, `/aiuto`.
 
-Buttons and commands don't need the model, so they work while Ollama is off; messages wait and are read when it's back.
-
-Drafts you decide in the Inbox are updated in the chat too ("✅ Approvata (dall'app)"), so a draft is never decided twice.
+How each of these works, what the bot answers and what happens when the model is off is on the [Inbox](../pages/inbox.md#from-telegram) page.
 
 ## What Lodestar sends you
 
