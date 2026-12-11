@@ -173,7 +173,9 @@ def test_each_of_the_six_pages_has_its_own_manual_page() -> None:
 def test_every_bot_command_is_documented_on_the_inbox_page() -> None:
     commands = re.findall(r"^/(\w+)", HELP, re.M)
     assert len(commands) >= 5
-    assert _missing(PAGES / "inbox.md", [f"/{c}" for c in commands]) == []
+    text = _page(PAGES / "inbox.md")
+    # `/fine` or `/viaggio <nome> [anno] [giorni]`
+    assert [c for c in commands if not re.search(rf"`/{c}[` ]", text)] == []
 
 
 def test_every_draft_status_is_documented_on_the_inbox_page() -> None:
@@ -198,12 +200,34 @@ def _glossary_anchors() -> set[str]:
 
 
 def test_every_page_links_the_glossary_and_every_glossary_link_resolves() -> None:
+    assert (PAGES / "../../../CONTEXT.md").resolve() == ROOT / "CONTEXT.md"
     anchors = _glossary_anchors()
     unlinked, broken = [], []
     for page in _app_pages():
         text = _page(PAGES / f"{page}.md")
-        links = re.findall(r"\]\(\.\./\.\./CONTEXT\.md#([\w-]+)\)", text)
+        links = re.findall(r"\]\(\.\./\.\./\.\./CONTEXT\.md#([\w-]+)\)", text)
         if not links:
             unlinked.append(page)
         broken += [f"{page}: #{a}" for a in links if a not in anchors]
     assert (unlinked, broken) == ([], [])
+
+
+def _anchor(heading: str) -> str:
+    """GitHub's anchor for a heading: lower case, punctuation dropped, spaces to dashes."""
+    return re.sub(r"[^\w\- ]", "", heading).strip().lower().replace(" ", "-")
+
+
+def test_every_link_between_manual_pages_resolves() -> None:
+    broken = []
+    for page in MANUAL.rglob("*.md"):
+        text = page.read_text(encoding="utf-8")
+        for target, anchor in re.findall(r"\]\(([^)#\s:]+\.md)(?:#([\w-]+))?\)", text):
+            path = (page.parent / target).resolve()
+            name = f"{page.relative_to(MANUAL)} → {target}#{anchor}"
+            if not path.is_file():
+                broken.append(name)
+            elif anchor:
+                headings = re.findall(r"^#+ (.+)$", path.read_text(encoding="utf-8"), re.M)
+                if anchor not in {_anchor(h) for h in headings}:
+                    broken.append(name)
+    assert broken == []
