@@ -881,6 +881,7 @@
         "isin_not_allowed": "«{{words}}» non è l'ISIN di un titolo di stato italiano, tedesco, francese o spagnolo.",
         "missing": "Manca un valore: {{slot}}.",
         "two_values": "Ho trovato due valori per {{slot}}: scrivine uno solo.",
+        "market_timing": "Il piano segue il calendario, non l'andamento dei mercati: riscrivi senza riferimenti ai prezzi.",
         "unclear": "Non ho capito la risposta: puoi dirla in un altro modo?",
         "required": "Questa domanda serve al piano: non si può saltare.",
         "no_suggestion": "Qui non c'è un suggerimento: scrivi la tua risposta.",

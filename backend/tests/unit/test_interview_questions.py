@@ -120,6 +120,16 @@ def test_unclear_or_out_of_range_answers_are_asked_again() -> None:
     assert read("name", say("skip"), "salta") == Problem("required")
 
 
+def test_an_answer_that_times_the_market_is_refused_and_nothing_is_kept() -> None:
+    timing = Problem("market_timing")
+    assert read("goals", say("answer", ("goal", "investo solo quando il mercato scende")),
+                "investo solo quando il mercato scende") == timing  # fmt: skip
+    assert read("p4_contribution", say("answer", ("amount", "300")),
+                "300, ma di più se la borsa crolla") == timing  # fmt: skip
+    assert read("p4_contribution", say("accept"), "sì, e compro sui ribassi") == timing
+    assert read("goals", say("skip"), "salta") == {}
+
+
 def test_accepting_the_suggestion_takes_codes_value() -> None:
     assert read("emergency_months", say("accept"), "va bene") == {"months": 6}
     assert read("house_target", say("accept"), "ok") == Problem("no_suggestion")

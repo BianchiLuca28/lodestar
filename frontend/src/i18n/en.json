@@ -881,6 +881,7 @@
         "isin_not_allowed": "\"{{words}}\" isn't the ISIN of an Italian, German, French or Spanish government bond.",
         "missing": "A value is missing: {{slot}}.",
         "two_values": "I found two values for {{slot}}: write just one.",
+        "market_timing": "The plan follows its calendar, not the markets: write it again without referring to prices.",
         "unclear": "I didn't understand the answer: can you put it another way?",
         "required": "The plan needs this question: it can't be skipped.",
         "no_suggestion": "There's no suggestion here: write your answer.",
