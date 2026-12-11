@@ -18,7 +18,8 @@ COUNTRIES = ("IT", "DE", "FR", "ES")  # the government bonds the plan's template
 
 _WORDS = ("uno due tre quattro cinque sei sette otto nove dieci undici dodici tredici quattordici"
           " quindici sedici diciassette diciotto diciannove venti ventuno ventidue ventitre"
-          " ventiquattro venticinque ventisei ventisette ventotto ventinove trenta trentuno")  # fmt: skip
+          " ventiquattro venticinque ventisei ventisette ventotto ventinove trenta"
+          " trentuno")  # fmt: skip
 NUMBER_WORDS = {word: n for n, word in enumerate(_WORDS.split(), start=1)}
 
 _NUMBER = re.compile(r"(?<![\w.,])(\d+(?:[.,]\d+)*)(?:\s*(k|mila)\b)?(?![\d.,]*\d)", re.I)
