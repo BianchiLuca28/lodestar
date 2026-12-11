@@ -68,3 +68,14 @@ def test_manual_pages_count_only_when_a_cited_manual_passage_comes_from_them() -
     row = score_case(case(kind="manual", manual=["pages/inbox.md", "pages/movimenti.md"]),
                      outcome(answer))  # fmt: skip
     assert row["cite_recall"] == 0.5 and row["cited"] is True
+
+
+def test_with_the_manual_not_ready_a_search_of_it_reads_nothing_so_the_label_is_due() -> None:
+    """#212: labelled is right when only the empty manual was searched, wrong otherwise."""
+    steps = [{"step": "tool", "name": "search_manual", "args": {"query": "filtri"}},
+             {"step": "check", "ungrounded": [], "market_timing": []}]  # fmt: skip
+    labelled = {**ANSWER, "sources": [], "rules": [], "general": True}
+    not_ready = case(kind="manual", manual_ready=False, tools=[ToolCall(name="search_manual")])
+    assert score_case(not_ready, outcome(labelled, steps))["label_right"] is True
+    ready = case(kind="manual", tools=[ToolCall(name="search_manual")])
+    assert score_case(ready, outcome(labelled, steps))["label_right"] is False

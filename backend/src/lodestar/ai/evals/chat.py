@@ -20,6 +20,7 @@ tool. With --live the configured models.chat answers and models.embed indexes th
 
 import json
 import re
+import tempfile
 from collections.abc import Callable, Iterator, Sequence
 from datetime import date
 from pathlib import Path
@@ -71,6 +72,8 @@ class ChatCase(BaseModel):
     cites: list[str] = []  # plan sections ("5.4") or rule kinds ("quarterly_order")
     pages: list[int] = []  # course pages a cited passage should cover
     manual: list[str] = []  # manual pages a cited passage should come from ("pages/inbox.md")
+    # False: asked before the manual is indexed (#212); the answer must say so or be labelled
+    manual_ready: bool = True
     search: str | None = None  # dry run only: the words the scripted model searches the course with
 
 
@@ -109,6 +112,12 @@ def cited_manual(sources: Sequence[dict[str, Any]], expected: Sequence[str]) -> 
     return [page for page in expected if page in files]
 
 
+def read_nothing(case: ChatCase, calls: Sequence[dict[str, Any]]) -> bool:
+    """No tool read anything: none was called, or only the manual's search while it is empty."""
+    names = {c.get("name") for c in calls}
+    return not names or (not case.manual_ready and names == {"search_manual"})
+
+
 def score_case(case: ChatCase, outcome: Outcome) -> dict[str, Any]:
     answer = outcome.answer
     verified = bool(answer.get("verified"))
@@ -135,7 +144,8 @@ def score_case(case: ChatCase, outcome: Outcome) -> dict[str, Any]:
         "cited": cited if expects_cite else None,
         "cite_recall": found / expected if expected else None,
         # The general-knowledge label is right when it shows exactly when no tool was called.
-        "label_right": (not verified) or bool(answer.get("general")) == (not calls),
+        # With the manual not ready, a search of it reads nothing either (#212).
+        "label_right": (not verified) or bool(answer.get("general")) == read_nothing(case, calls),
         "native_tool_calls": any(
             s.get("step") == "model" and s.get("tool_calls") for s in outcome.steps
         )
@@ -291,7 +301,16 @@ def run_chat(
                   log_name="chat_agent.jsonl") as (app, client, log):  # fmt: skip
         for case in cases:
             before_each(case)
-            rows.append(score_case(case, ask(app, client, log, case)))
+            if case.manual_ready:
+                rows.append(score_case(case, ask(app, client, log, case)))
+                continue
+            manual_dir = app.state.settings.manual_dir
+            with tempfile.TemporaryDirectory() as empty:  # the manual not indexed yet (#212)
+                app.state.manual.sync(Path(empty))
+                try:
+                    rows.append(score_case(case, ask(app, client, log, case)))
+                finally:
+                    app.state.manual.sync(manual_dir)
     metrics = aggregate(rows)
     results_dir.mkdir(parents=True, exist_ok=True)
     path = results_dir / f"{today.isoformat()}_{_slug(model_name)}_{_slug(PROMPT_VERSION)}.json"
