@@ -4,6 +4,8 @@ Commands need no LLM, so they run before parsing and work while Ollama is off. T
 time the user sent them: a trip opened or closed late (PC off) still tags the right messages.
 """
 
+import logging
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
@@ -12,7 +14,11 @@ from lodestar.adapters.db.inbound_repo import InboundRepository
 from lodestar.adapters.db.tables import InboundMessage
 from lodestar.adapters.db.trips_repo import TripRepository
 from lodestar.adapters.telegram import TelegramClient, command_of
+from lodestar.domain.digest import OrderDue
+from lodestar.domain.rules import RuleStatus
 from lodestar.domain.trips import ROME, parse_trip_args, trip_tag
+from lodestar.jobs.digest import RULE_TITLES
+from lodestar.jobs.digest import STATUS as RULE_STATUS
 from lodestar.jobs.parse_inbound import PHOTO_KINDS
 from lodestar.jobs.telegram_drafts import STATUS, best_effort, latest_message, summary
 
@@ -25,7 +31,7 @@ HELP = "\n".join(
         " (14 giorni se non indichi i giorni; ripetilo per prolungarlo)",
         "/fine — chiude il viaggio",
         "/annulla — annulla l'ultimo messaggio o rifiuta l'ultima bozza",
-        "/stato — riepilogo",
+        "/stato — regole del piano, prossimo ordine P3 e viaggio attivo",
         "/aiuto — questo messaggio",
     ]
 )
@@ -36,7 +42,29 @@ VIAGGIO_USAGE = (
 NO_TRIP = "Nessun viaggio attivo"
 NOTHING_TO_CANCEL = "Niente da annullare"
 UNKNOWN = "Comando sconosciuto: /aiuto per la lista"
-STATO = "Il riepilogo del piano arriva con la v0.5."
+PLAN_UNAVAILABLE = "Stato del piano non disponibile: controlla Piano nell'app."
+ALL_OK = "Tutte le regole sono in regola ✅"
+
+log = logging.getLogger(__name__)
+
+# The rules' statuses and the next P3 order as of now, as Piano computes them (#209).
+PlanStatus = Callable[[], tuple[list[RuleStatus], OrderDue | None]]
+
+
+def plan_lines(rules: list[RuleStatus], order: OrderDue | None) -> list[str]:
+    """/stato's plan part: the rules not in order (warning or breach) and the next P3 order.
+    Rules not evaluated are left out: they say data is missing, not that something is wrong."""
+    wrong = [r for r in rules if r.status in ("warning", "breach")]
+    lines = ["📋 Piano:"]
+    if wrong:
+        for rule in wrong:
+            title = RULE_TITLES.get(rule.kind, rule.kind).format(subject=rule.subject or "")
+            lines.append(f"- {title} {RULE_STATUS[rule.status]}")
+    else:
+        lines.append(ALL_OK)
+    if order is not None:
+        lines.append(f"Prossimo ordine P3 entro il {order.due:%d/%m/%Y}")
+    return lines
 
 
 def _utc(value: datetime) -> datetime:
@@ -54,6 +82,7 @@ class _Bot:
     drafts: DraftRepository
     trips: TripRepository
     now: datetime
+    plan: PlanStatus | None = None
 
     def viaggio(self, args: str, sent_at: datetime) -> str:
         parsed = parse_trip_args(args)
@@ -108,7 +137,14 @@ class _Bot:
     def stato(self) -> str:
         trip = self.trips.current(self.now)
         line = f"🧳 Viaggio «{trip.tag}» attivo fino al {_day(trip.ends_at)}" if trip else NO_TRIP
-        return f"{STATO}\n{line}"
+        try:
+            if self.plan is None:
+                raise LookupError("no plan wired")
+            plan = plan_lines(*self.plan())
+        except Exception:  # the trip still answers; Piano shows the rest
+            log.warning("/stato: the plan's state could not be computed", exc_info=True)
+            plan = [PLAN_UNAVAILABLE]
+        return "\n".join([*plan, line])
 
     def answer(self, command: InboundMessage, name: str, args: str) -> str:
         sent_at = _utc(command.sent_at)
@@ -133,9 +169,10 @@ def handle_commands(
     drafts: DraftRepository,
     trips: TripRepository,
     now: datetime | None = None,
+    plan: PlanStatus | None = None,
 ) -> int:
     """Run every pending command in the order sent; returns how many were handled."""
-    bot = _Bot(client, inbound, drafts, trips, now or datetime.now(UTC))
+    bot = _Bot(client, inbound, drafts, trips, now or datetime.now(UTC), plan)
     handled = 0
     for message in inbound.pending():
         command = command_of(message.text) if message.kind == "text" else None

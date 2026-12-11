@@ -58,10 +58,13 @@ from lodestar.config.catalog import catalog_of
 from lodestar.config.loader import load_config
 from lodestar.config.models import AppConfig
 from lodestar.config.settings import Settings
+from lodestar.domain.digest import OrderDue
 from lodestar.domain.ports import PriceProvider
 from lodestar.domain.prices import MARKET_CLOSED_AT
+from lodestar.domain.rules import RuleStatus
+from lodestar.domain.trips import ROME
 from lodestar.jobs.alerts import run_alerts
-from lodestar.jobs.digest import DIGEST_DELAY_MIN, run_monthly_digest
+from lodestar.jobs.digest import DIGEST_DELAY_MIN, order_due, rule_statuses, run_monthly_digest
 from lodestar.jobs.knowledge import KNOWLEDGE_DELAY_MIN, ocr_with, sync_knowledge
 from lodestar.jobs.parse_inbound import Receipts, parse_pending, safe_sync
 from lodestar.jobs.prices import refresh_prices
@@ -74,6 +77,13 @@ from lodestar.jobs.telegram_drafts import (
     notify_drafts,
 )
 from lodestar.jobs.telegram_poll import safe_poll
+
+
+def plan_status(app: FastAPI) -> tuple[list[RuleStatus], OrderDue | None]:
+    """/stato's plan part (#209): today's rule statuses and the next P3 order, as on Piano."""
+    config, engine = app.state.config, app.state.engine
+    today = datetime.now(ROME).date()
+    return rule_statuses(config, engine, today), order_due(config, engine, today)
 
 
 def create_app(
@@ -183,7 +193,9 @@ def create_app(
                     catalog_of(app.state.config),
                     on_approved=lambda: safe_sync(app.state.examples),
                 )
-                handle_commands(client, inbound, drafts, trips)  # also needs no LLM
+                handle_commands(  # also needs no LLM: /stato's plan comes from code
+                    client, inbound, drafts, trips, plan=lambda: plan_status(app)
+                )
                 announce_expired(client, trips, user)  # a trip ran out by itself
                 answer_replies_to_decided(client, inbound, drafts)
                 close_decided(client, drafts, user)  # Inbox decisions show in the chat
