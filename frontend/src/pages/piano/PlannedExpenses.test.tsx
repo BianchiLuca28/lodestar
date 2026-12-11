@@ -147,6 +147,8 @@ it("refuses an amount that isn't a positive number of euros", async () => {
   });
   fireEvent.click(within(form).getByRole("button", { name: "Salva" }));
 
-  expect(await within(form).findByText(/Importo non valido/)).toBeInTheDocument();
+  expect(
+    await within(form).findByText(/Importo non valido/),
+  ).toBeInTheDocument();
   expect(sent(fetchMock, "POST", "/api/planned-expenses")).toHaveLength(0);
 });

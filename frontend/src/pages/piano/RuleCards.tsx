@@ -149,7 +149,8 @@ export function RuleCards() {
 
   // A rule cited on the Chat page links to /piano#rule-<kind> (#189): scroll to it once loaded.
   useEffect(() => {
-    if (loaded && hash) document.getElementById(hash.slice(1))?.scrollIntoView?.();
+    if (loaded && hash)
+      document.getElementById(hash.slice(1))?.scrollIntoView?.();
   }, [loaded, hash]);
 
   return (
@@ -169,7 +170,8 @@ export function RuleCards() {
               <article
                 key={`${rule.kind}-${String(index)}`}
                 id={
-                  rules.data.rules.findIndex((r) => r.kind === rule.kind) === index
+                  rules.data.rules.findIndex((r) => r.kind === rule.kind) ===
+                  index
                     ? `rule-${rule.kind}`
                     : undefined
                 }

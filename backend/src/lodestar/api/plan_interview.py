@@ -45,13 +45,13 @@ PARAM_KINDS: dict[str, ValueKind] = {
 }  # fmt: skip
 
 
-class ValueOut(BaseModel):
+class InterviewValueOut(BaseModel):
     name: str
     kind: ValueKind
     value: Any  # amounts and rates as strings, dates ISO, lists for several values
 
 
-class SlotOut(BaseModel):
+class InterviewSlotOut(BaseModel):
     name: str
     kind: ValueKind
     many: bool
@@ -59,37 +59,37 @@ class SlotOut(BaseModel):
     options: list[str]
 
 
-class RetryOut(BaseModel):
+class InterviewRetryOut(BaseModel):
     reason: str  # piano.interview.retry.<reason>
-    params: list[ValueOut]
+    params: list[InterviewValueOut]
 
 
-class QuestionOut(BaseModel):
+class InterviewQuestionOut(BaseModel):
     id: str  # piano.interview.q.<id>.text
     section: str
     optional: bool
     items: bool
-    slots: list[SlotOut]
-    suggestion: list[ValueOut] | None
+    slots: list[InterviewSlotOut]
+    suggestion: list[InterviewValueOut] | None
     why: str | None  # piano.interview.q.<id>.why.<why>
-    why_params: list[ValueOut]
-    retry: RetryOut | None
+    why_params: list[InterviewValueOut]
+    retry: InterviewRetryOut | None
 
 
-class TurnOut(BaseModel):
+class InterviewTurnOut(BaseModel):
     question: str
     answer: str | None  # the user's words; null for a button
     outcome: Literal["answered", "accepted", "skipped", "retry", "back"]
     reason: str | None = None
-    value: list[ValueOut] | None = None
+    value: list[InterviewValueOut] | None = None
 
 
 class InterviewOut(BaseModel):
     status: Literal["none", "asking", "done"]
-    question: QuestionOut | None
+    question: InterviewQuestionOut | None
     answered: int
     total: int
-    transcript: list[TurnOut]
+    transcript: list[InterviewTurnOut]
     proposal_id: int | None
     example_plan: bool  # config/ is still the example copied at the first start
 
@@ -106,32 +106,46 @@ def get_interview(request: Request) -> PlanInterview:
 Interview = Annotated[PlanInterview, Depends(get_interview)]
 
 
-def _values(qid: str, values: dict[str, Any]) -> list[ValueOut]:
+def _values(qid: str, values: dict[str, Any]) -> list[InterviewValueOut]:
     q = BY_ID[qid]
     if q.items:
-        return [ValueOut(name="items", kind="items", value=values.get("items", []))]
+        return [InterviewValueOut(name="items", kind="items", value=values.get("items", []))]
     kinds = {s.name: s.kind for s in q.slots}
-    return [ValueOut(name=name, kind=kinds[name], value=value)
+    return [InterviewValueOut(name=name, kind=kinds[name], value=value)
             for name, value in values.items() if name in kinds]  # fmt: skip
 
 
-def _params(params: dict[str, Any]) -> list[ValueOut]:
-    return [ValueOut(name=k, kind=PARAM_KINDS.get(k, "text"), value=v) for k, v in params.items()]
+def _params(params: dict[str, Any]) -> list[InterviewValueOut]:
+    return [
+        InterviewValueOut(name=k, kind=PARAM_KINDS.get(k, "text"), value=v)
+        for k, v in params.items()
+    ]
 
 
-def _question(current: dict[str, Any]) -> QuestionOut:
+def _question(current: dict[str, Any]) -> InterviewQuestionOut:
     q = BY_ID[current["id"]]
     suggestion = current.get("suggestion")
     retry = current.get("retry")
-    return QuestionOut(
-        id=q.id, section=q.section, optional=q.optional, items=q.items,
-        slots=[SlotOut(name=s.name, kind=s.kind, many=s.many, required=s.required,
-                       options=list(s.options)) for s in q.slots],
+    slots = [InterviewSlotOut(name=s.name, kind=s.kind, many=s.many, required=s.required,
+                              options=list(s.options)) for s in q.slots]  # fmt: skip
+    again = (
+        InterviewRetryOut(reason=retry["reason"], params=_params(retry["params"]))
+        if retry
+        else None
+    )
+    return InterviewQuestionOut(
+        id=q.id, section=q.section, optional=q.optional, items=q.items, slots=slots,
         suggestion=_values(q.id, suggestion["values"]) if suggestion else None,
         why=suggestion["why"] if suggestion else None,
         why_params=_params(suggestion["params"]) if suggestion else [],
-        retry=RetryOut(reason=retry["reason"], params=_params(retry["params"])) if retry else None,
+        retry=again,
     )  # fmt: skip
+
+
+def _turn_out(t: dict[str, Any]) -> InterviewTurnOut:
+    value = _values(t["question"], t["value"]) if t.get("value") else None
+    return InterviewTurnOut(question=t["question"], answer=t.get("answer"), outcome=t["outcome"],
+                            reason=t.get("reason"), value=value)  # fmt: skip
 
 
 def _out(state: InterviewState, request: Request) -> InterviewOut:
@@ -143,10 +157,7 @@ def _out(state: InterviewState, request: Request) -> InterviewOut:
         status="done" if status == "done" else "asking" if current else "none",
         question=_question(current) if current else None,
         answered=answered, total=total,
-        transcript=[TurnOut(question=t["question"], answer=t.get("answer"), outcome=t["outcome"],
-                            reason=t.get("reason"),
-                            value=_values(t["question"], t["value"]) if t.get("value") else None)
-                    for t in state.get("transcript", [])],
+        transcript=[_turn_out(t) for t in state.get("transcript", [])],
         proposal_id=state.get("proposal_id"),
         example_plan=is_example(Path(request.app.state.config_dir)),
     )  # fmt: skip

@@ -46,7 +46,9 @@ it("draws P3 against the plan's projection and the warning band, in Italian", as
         .map((c) => plain(c.textContent))
         .join(" | "),
     );
-  expect(rows[0]).toBe("Data | Valore P3 | Traiettoria del piano | Soglia di avviso");
+  expect(rows[0]).toBe(
+    "Data | Valore P3 | Traiettoria del piano | Soglia di avviso",
+  );
   expect(rows[1]).toBe("31/05/2026 | 400,00 € | — | —");
   expect(rows[2]).toBe("30/06/2026 | 650,00 € | 1.000,00 € | -1.000,00 €");
   expect(rows[3]).toBe("20/11/2026 | 1.900,00 € | 2.250,00 € | 250,00 €");

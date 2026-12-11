@@ -833,6 +833,292 @@
         "tool_calls": "Partial answer: the maximum number of reads was reached.",
         "time": "Partial answer: the time limit was reached."
       }
+    },
+    "interview": {
+      "title": "Build your plan",
+      "open": "Build your plan",
+      "intro": "I'll ask one question at a time, each with a suggestion computed from your data and why. Answer in your own words or accept the suggestion. At the end you'll see the proposal below: nothing changes until you press \"Applica\". The interview is saved: you can resume it any time.",
+      "start": "Start",
+      "close": "Close",
+      "answers": "Answers given",
+      "progress": "question {{n}} of {{total}}",
+      "suggestion": "Suggestion",
+      "accept": "Use the suggestion",
+      "answer": "Your answer",
+      "placeholder": "Write your answer…",
+      "send": "Send",
+      "skip": "Skip",
+      "back": "Back",
+      "skipped": "skipped",
+      "reading": "Reading your answer…",
+      "done": "Done: the plan proposal is below. Check the files and press \"Applica\" if it's right.",
+      "restart": "Start over",
+      "restartConfirm": "Delete every answer and start over?",
+      "disclaimer": "Lodestar applies the plan you choose, with its template's instruments: it isn't personalised financial advice. For important decisions, see an independent adviser.",
+      "example": "You're using the example plan (Marta, Lodestar's fake persona). Build your own with a few questions: no files to edit.",
+      "section": {
+        "profile": "Profile",
+        "goals": "Goals",
+        "flows": "Monthly flows",
+        "emergency": "Emergency fund (P2)",
+        "house": "House (P3)",
+        "long_term": "Long term (P4)",
+        "spending": "Spending",
+        "planned": "Planned expenses",
+        "disclaimer": "Disclaimer"
+      },
+      "retry": {
+        "not_written": "I can't find \"{{words}}\" in your answer: write the value as you mean it.",
+        "no_amount": "I can't read an amount in \"{{words}}\": write it in digits, for example 1,800.",
+        "not_positive": "It needs an amount above zero.",
+        "no_number": "I can't read a number in \"{{words}}\".",
+        "out_of_range": "It must be a number between {{low}} and {{high}}.",
+        "no_rate": "I can't read a percentage in \"{{words}}\": for example 30%.",
+        "no_future_date": "I can't read a future date in \"{{words}}\": for example June 2031 (giugno 2031).",
+        "no_date": "It needs a full date with the day, for example 01/06/2031: \"{{words}}\" isn't enough.",
+        "not_an_option": "\"{{words}}\" isn't one of the template's choices.",
+        "unknown_category": "The category \"{{words}}\" isn't in categories.yaml.",
+        "isin_not_allowed": "\"{{words}}\" isn't the ISIN of an Italian, German, French or Spanish government bond.",
+        "missing": "A value is missing: {{slot}}.",
+        "two_values": "I found two values for {{slot}}: write just one.",
+        "unclear": "I didn't understand the answer: can you put it another way?",
+        "required": "The plan needs this question: it can't be skipped.",
+        "no_suggestion": "There's no suggestion here: write your answer.",
+        "model_unreadable": "The model couldn't read the answer: try different words.",
+        "after_house_date": "The bond matures after the house date ({{date}}): it needs one that matures before.",
+        "same_country": "The two bonds must be from two different countries."
+      },
+      "option": {
+        "money_market_etf": "money-market ETF XEON",
+        "deposit_account": "deposit account",
+        "short_bonds": "government bonds within a year",
+        "IT": "Italy",
+        "DE": "Germany",
+        "FR": "France",
+        "ES": "Spain",
+        "VWCE": "VWCE (FTSE All-World)",
+        "SWDA": "SWDA (MSCI World)",
+        "bank": "bank",
+        "broker": "broker",
+        "postal": "postal"
+      },
+      "slot": {
+        "name": "Name",
+        "amount": "Amount",
+        "count": "Payments",
+        "day": "Day",
+        "age": "Age",
+        "city": "City",
+        "job": "Job",
+        "notes": "Notes",
+        "goal": "Goal",
+        "account": "Account",
+        "type": "Type",
+        "months": "Months",
+        "holding": "Holding",
+        "country": "Country",
+        "date": "Date",
+        "isin": "ISIN",
+        "maturity": "Maturity",
+        "lot": "Minimum lot",
+        "instrument": "ETF",
+        "category": "Category",
+        "rate": "Rate",
+        "when": "When",
+        "text": "Text"
+      },
+      "q": {
+        "name": {
+          "short": "Name",
+          "text": "What's your name? It goes at the top of the plan."
+        },
+        "net_income": {
+          "short": "Net salary",
+          "text": "What is your net monthly salary?",
+          "why": {
+            "ledger": "On average the ledger shows {{amount}} of income a month."
+          }
+        },
+        "payments_per_year": {
+          "short": "Payments a year",
+          "text": "How many salary payments do you get a year: 12, 13 or 14?",
+          "why": {
+            "template": "A thirteenth month's pay is the most common."
+          }
+        },
+        "salary_day": {
+          "short": "Salary day",
+          "text": "On which day of the month does your salary arrive? You can skip this."
+        },
+        "about": {
+          "short": "About you",
+          "text": "Tell me a little about yourself: age, city, job, and what the plan should know (rent, debts, family). You can skip this."
+        },
+        "goals": {
+          "short": "Goals",
+          "text": "What are your goals? If you skip, the plan uses the template's four: calm liquidity, an emergency fund, the house, the long term."
+        },
+        "essential_spending": {
+          "short": "Monthly spending",
+          "text": "How much does a month of living cost you, everything included?",
+          "why": {
+            "ledger": "The ledger shows {{amount}} of spending a month on average."
+          }
+        },
+        "liquidity_account": {
+          "short": "Liquidity account (P1)",
+          "text": "Which account receives your salary and pays your expenses? It can be a new one: tell me its name and whether it's a bank or a postal account.",
+          "why": {
+            "config": "It's the default account in accounts.yaml."
+          }
+        },
+        "broker_account": {
+          "short": "Broker",
+          "text": "Which broker receives the monthly transfer for bonds and ETFs? It can be a new account.",
+          "why": {
+            "config": "It's the broker account in accounts.yaml."
+          }
+        },
+        "transfer_day": {
+          "short": "Transfer day",
+          "text": "By which day of the month (1–28) do you transfer to the broker?",
+          "why": {
+            "template": "The template does it in the first days of the month.",
+            "derived": "A few days after your salary, which arrives on the {{day}}."
+          }
+        },
+        "emergency_months": {
+          "short": "Emergency fund months",
+          "text": "How many months of spending should the emergency fund (P2) cover?",
+          "why": {
+            "template": "Six months is the template's choice: it covers a serious setback without touching the rest."
+          }
+        },
+        "p2_holdings": {
+          "short": "Where the emergency fund is",
+          "text": "Where do you keep the emergency fund? The money-market ETF XEON, a deposit account, government bonds maturing within a year: one or more.",
+          "why": {
+            "template": "XEON sells in a day and carries no interest-rate risk."
+          }
+        },
+        "deposit_account": {
+          "short": "Deposit account",
+          "text": "Which deposit account holds the emergency fund? It can be a new one: tell me its name and whether it's a bank or a postal account.",
+          "why": {
+            "config": "It's the account accounts.yaml puts in P2."
+          }
+        },
+        "short_bond_countries": {
+          "short": "Short bonds' countries",
+          "text": "Government bonds of which countries, maturing within a year? Italy, Germany, France, Spain.",
+          "why": {
+            "template": "Italian BOTs are the most common."
+          }
+        },
+        "house_date": {
+          "short": "House date",
+          "text": "When do you expect to buy the house? A month and year are enough."
+        },
+        "house_target": {
+          "short": "House target",
+          "text": "How much must the house fund (P3) hold by then: down payment and costs?"
+        },
+        "p3_today": {
+          "short": "House fund today",
+          "text": "How much is in the house fund (P3) today, bonds and cash together?",
+          "why": {
+            "ledger": "It's P3's value on Portafoglio today."
+          }
+        },
+        "p3_cash": {
+          "short": "P3 cash",
+          "text": "How much of P3 is cash on the broker today?",
+          "why": {
+            "ledger": "It's the cash on P3's accounts today."
+          }
+        },
+        "p3_contribution": {
+          "short": "Monthly P3 contribution",
+          "text": "How much do you put into the house fund (P3) every month?",
+          "why": {
+            "derived": "{{target}} − {{today}} are missing over {{months}} months: this is the monthly amount that gets there."
+          }
+        },
+        "bond_1": {
+          "short": "First bond",
+          "text": "P3 alternates two government bonds of two countries, maturing by the house date. The first: name, ISIN, maturity and, if any, the minimum lot.",
+          "why": {
+            "portfolio": "It's a bond already registered on Portafoglio that matures before the house."
+          }
+        },
+        "bond_2": {
+          "short": "Second bond",
+          "text": "The second bond, from another country: name, ISIN, maturity and, if any, the minimum lot.",
+          "why": {
+            "portfolio": "It's a bond already registered on Portafoglio, from another country, that matures before the house."
+          }
+        },
+        "p4_contribution": {
+          "short": "Monthly P4 contribution",
+          "text": "How much do you put into the long term (P4) every month, through the ETF savings plan?",
+          "why": {
+            "derived": "It's what's left of {{income}} after {{spending}} of spending and {{house}} for the house, rounded down."
+          }
+        },
+        "p4_instrument": {
+          "short": "Long-term ETF",
+          "text": "Which global ETF for the long term: VWCE (FTSE All-World) or SWDA (MSCI World)?",
+          "why": {
+            "template": "VWCE also covers emerging markets in a single ETF."
+          }
+        },
+        "savings_plan_day": {
+          "short": "Savings plan day",
+          "text": "On which day of the month (1–28) does the savings plan buy?",
+          "why": {
+            "derived": "A few days after the transfer on the {{day}}."
+          }
+        },
+        "p4_review_above": {
+          "short": "P4 review threshold",
+          "text": "Above which P4 value does the plan consider adding an emerging-markets ETF?",
+          "why": {
+            "template": "The template's value."
+          }
+        },
+        "discretionary": {
+          "short": "Discretionary spending",
+          "text": "Which spending categories are discretionary, that is, can be cut?",
+          "why": {
+            "config": "They're the ones flagged in categories.yaml today."
+          }
+        },
+        "discretionary_cap": {
+          "short": "Discretionary cap",
+          "text": "At most how much a month for discretionary spending, all together?",
+          "why": {
+            "ledger": "The ledger shows {{amount}} a month in these categories on average."
+          }
+        },
+        "savings_rate": {
+          "short": "Savings rate",
+          "text": "What share of your income do you want to save every month, as a percentage?",
+          "why": {
+            "derived": "It's what you put into P3 and P4 over your salary, rounded down to 5%."
+          }
+        },
+        "planned": {
+          "short": "Planned expenses",
+          "text": "Are there large expenses you already expect (a car, a wedding, a computer)? For each: what, how much and, if you know, when. You can skip this."
+        },
+        "disclaimer": {
+          "short": "Disclaimer",
+          "text": "The sentence that ends every answer about the plan: is this one fine?",
+          "why": {
+            "config": "It's the one in settings.yaml."
+          }
+        }
+      }
     }
   },
   "chat": {

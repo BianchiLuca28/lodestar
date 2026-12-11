@@ -4,7 +4,8 @@ import { mockApi, renderPage } from "@/test-utils";
 
 import { PianoPage } from "./PianoPage";
 
-const TEXT = "📊 Riepilogo di febbraio 2027\n\nI cinque numeri\n3. Patrimonio netto: € 15.234,50";
+const TEXT =
+  "📊 Riepilogo di febbraio 2027\n\nI cinque numeri\n3. Patrimonio netto: € 15.234,50";
 
 test("Piano shows the latest monthly digest as it was sent", async () => {
   mockApi({
@@ -32,11 +33,15 @@ test("a digest not sent says so", async () => {
     },
   });
   renderPage(<PianoPage />, "/piano");
-  expect(await screen.findByText(/Non inviato su Telegram/)).toBeInTheDocument();
+  expect(
+    await screen.findByText(/Non inviato su Telegram/),
+  ).toBeInTheDocument();
 });
 
 test("before the first digest Piano says when it comes", async () => {
   mockApi({ "/api/plan/digest": null });
   renderPage(<PianoPage />, "/piano");
-  expect(await screen.findByText(/Il primo riepilogo arriva il 1° del mese/)).toBeInTheDocument();
+  expect(
+    await screen.findByText(/Il primo riepilogo arriva il 1° del mese/),
+  ).toBeInTheDocument();
 });
