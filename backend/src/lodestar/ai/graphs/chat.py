@@ -126,7 +126,9 @@ class ChatAgent:
         # General knowledge: nothing of the user's was read, and nothing earlier is cited (#203).
         general = cited.general and not run.called
         text = f"{GENERAL_LABEL}\n\n{cited.text}" if general else cited.text
-        if self.disclaimer and run.called:  # it used the user's data or the course
+        # The disclaimer goes with what used the user's data or the course; an answer about the
+        # app alone, from the manual, gives no financial indication (#194).
+        if self.disclaimer and set(run.called) - {"search_manual"}:
             text = f"{text}\n\n{self.disclaimer}"
         answered(True, None)
         return ChatAnswer(

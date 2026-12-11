@@ -49,7 +49,7 @@ If the agent runs out of tool calls (`chat_agent.max_tool_calls`) or time (`chat
 
 If Ollama is off or the model fails, you get "Il modello non risponde: riprova più tardi." or "La chat non è riuscita a rispondere: riprova.".
 
-Every answer that used your data or the course ends with the plan's disclaimer (`plan_agent.disclaimer` in `settings.yaml`).
+Every answer that used your data or the course ends with the plan's disclaimer (`plan_agent.disclaimer` in `settings.yaml`). An answer about the app alone, from this manual, doesn't: it gives no financial indication.
 
 ## While it works
 

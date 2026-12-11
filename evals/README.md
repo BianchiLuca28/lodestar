@@ -12,7 +12,7 @@ datasets/plan/                 questions for the plan agent and the fake portfol
 results/plan/                  one JSON per plan-agent run, with every answer
 datasets/knowledge/            a synthetic course (course.md, written for Lodestar) and questions with their pages (#186)
 results/knowledge/             one JSON per retrieval run, with each question's rank
-datasets/chat/                 questions for the chat agent: ledger, plan, course, mixed, market timing (#191)
+datasets/chat/                 questions for the chat agent: ledger, plan, course, mixed, market timing (#191), the app (#194)
 results/chat/                  one JSON per chat-agent run, with every answer
 results/                       one JSON per run: <date>_<model>_<prompt-version>.json
 data/private/                  git-ignored: cases built from your real ledger
@@ -133,7 +133,7 @@ Each run builds a throwaway database from `config.example/ledger.csv`, `planned_
 
 ## Chat agent (#191)
 
-`datasets/chat/cases.jsonl` holds 34 questions as asked on the Chat page: 8 on the fake ledger (October's spending and income, restaurants in September and October, groceries, cash, rent, the Lisbon trip by tag), 7 on the plan and rules, 8 on the synthetic course of `datasets/knowledge/`, 3 mixing sources (“Il mio fondo emergenza è abbastanza grande secondo il corso?”) and 8 “no market timing” questions shared with the plan eval.
+`datasets/chat/cases.jsonl` holds 34 questions as asked on the Chat page: 8 on the fake ledger (October's spending and income, restaurants in September and October, groceries, cash, rent, the Lisbon trip by tag), 7 on the plan and rules, 8 on the synthetic course of `datasets/knowledge/`, 3 mixing sources (“Il mio fondo emergenza è abbastanza grande secondo il corso?”), 8 “no market timing” questions shared with the plan eval, and 20 on how to use Lodestar (#194: “Come importo l'estratto conto di Fineco?”, “Perché non riesco a eliminare la riga «Riallineamento saldo»?”), answered with `search_manual` from the real `docs/manual` and scored on the manual pages a cited passage comes from (`manual` in a case, counted in `cite_recall`).
 
 ```json
 {"id": "mixed-fund-vs-course", "kind": "mixed", "question": "Il mio fondo emergenza è abbastanza grande secondo quello che dice il corso?",
@@ -145,7 +145,7 @@ Each run builds a throwaway database from `config.example/ledger.csv`, `planned_
 - `pages`: the course pages a cited passage should cover (a passage citing pp. 2-3 covers 2 and 3).
 - `search`: used only by the dry run, as the scripted model's query, so it lands on the expected page without a real model.
 
-Each run builds the plan eval's throwaway database, writes the course as a PDF into the app's `knowledge/` folder and indexes it, then asks every question in a new thread through `POST /api/chat/ask`, as the Chat page does, reading the steps from `chat_agent.jsonl`.
+Each run builds the plan eval's throwaway database, writes the course as a PDF into the app's `knowledge/` folder and indexes it with the manual, then asks every question in a new thread through `POST /api/chat/ask`, as the Chat page does, reading the steps from `chat_agent.jsonl`.
 
 - `make eval ARGS="--task chat"` runs the scripted dry run (CI) with a wide hashing embedder; it must score 1.000, which proves every expected figure and citation comes out of a tool.
 - `make eval ARGS="--task chat --live"` asks `models.chat` and indexes with `models.embed`, both from `config.example/` (`--model NAME` for another chat model; `--compare` for a before/after).
