@@ -71,7 +71,7 @@ Lines you add here get source `manual`. Editing a line also teaches the message 
 
 One card per account in `accounts.yaml`, with its balance today: what came in minus what went out, for every line up to today. Every line counts here, including lines excluded from stats and adjustments; a negative balance is in red.
 
-After adding or changing a line, reload the page to refresh the cards.
+The cards follow the ledger: adding, editing or deleting a line updates them at once.
 
 ## Balance check ("Verifica saldo")
 
