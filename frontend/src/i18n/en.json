@@ -92,6 +92,7 @@
     "fromTradeHint": "Written by a trade: changed from Portafoglio"
   },
   "error": {
+    "planProposalInvalid": "The plan proposal doesn't pass the checks: fix the problems shown and try again.",
     "domain": "Invalid operation.",
     "invalidAmount": "Invalid amount: it must be above zero, with at most two decimals.",
     "invalidTransaction": "Invalid transaction.",

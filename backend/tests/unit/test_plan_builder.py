@@ -65,3 +65,14 @@ def test_the_trajectory_warning_is_six_months_of_contributions_rounded() -> None
 def test_the_surplus_goes_to_p3_until_the_last_year_end_a_year_before_the_house() -> None:
     assert surplus_until(date(2031, 6, 30)) == date(2029, 12, 31)
     assert surplus_until(date(2031, 12, 31)) == date(2030, 12, 31)
+
+
+def test_no_model_is_involved_in_building_or_writing_a_plan() -> None:
+    """#195: code builds the plan; the interview (#196) only fills the answers."""
+    from pathlib import Path
+
+    src = Path(__file__).resolve().parents[2] / "src" / "lodestar"
+    for module in ("domain/plan_builder.py", "config/plan_files.py", "config/proposal.py",
+                   "adapters/plan_writer.py", "api/plan_proposal.py"):  # fmt: skip
+        text = (src / module).read_text(encoding="utf-8")
+        assert "lodestar.ai" not in text and "langchain" not in text and "langgraph" not in text

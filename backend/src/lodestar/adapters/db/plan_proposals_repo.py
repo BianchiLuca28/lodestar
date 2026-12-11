@@ -20,6 +20,10 @@ class StoredProposal:
     created_at: dt.datetime  # UTC
 
 
+def _utc(value: dt.datetime) -> dt.datetime:
+    return value.replace(tzinfo=dt.UTC) if value.tzinfo is None else value.astimezone(dt.UTC)
+
+
 class PlanProposalRepository:
     def __init__(self, engine: Engine) -> None:
         self._engine = engine
@@ -36,12 +40,12 @@ class PlanProposalRepository:
             return StoredProposal(
                 row.id,
                 PlanProposal.model_validate_json(row.proposal),
-                row.created_at.replace(tzinfo=dt.UTC),
+                _utc(row.created_at),
             )
 
     def submit(self, proposal: PlanProposal, now: dt.datetime) -> StoredProposal:
         """Store `proposal` as the pending one; an earlier pending proposal is discarded."""
-        when = now.astimezone(dt.UTC).replace(tzinfo=None)
+        when = now.astimezone(dt.UTC)
         with Session(self._engine) as session:
             for old in session.exec(
                 select(PlanProposalRow).where(PlanProposalRow.status == "pending")
@@ -53,13 +57,13 @@ class PlanProposalRepository:
             session.commit()
             session.refresh(row)
             assert row.id is not None
-            return StoredProposal(row.id, proposal, when.replace(tzinfo=dt.UTC))
+            return StoredProposal(row.id, proposal, when)
 
     def decide(self, proposal_id: int, decision: Decision, now: dt.datetime) -> None:
         with Session(self._engine) as session:
             row = session.get(PlanProposalRow, proposal_id)
             if row is not None and row.status == "pending":
                 row.status = decision
-                row.decided_at = now.astimezone(dt.UTC).replace(tzinfo=None)
+                row.decided_at = now.astimezone(dt.UTC)
                 session.add(row)
                 session.commit()

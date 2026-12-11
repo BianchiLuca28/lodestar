@@ -92,6 +92,7 @@
     "fromTradeHint": "Generato da un'operazione: si modifica da Portafoglio"
   },
   "error": {
+    "planProposalInvalid": "La proposta di piano non supera i controlli: correggi i problemi indicati e riprova.",
     "domain": "Operazione non valida.",
     "invalidAmount": "Importo non valido: deve essere maggiore di zero, con al massimo due decimali.",
     "invalidTransaction": "Movimento non valido.",
