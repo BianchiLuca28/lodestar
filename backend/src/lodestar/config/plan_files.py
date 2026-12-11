@@ -57,6 +57,7 @@ class BuiltPlan:
     spending: Decimal  # the monthly spending the numbers use
     spending_from_ledger: bool
     problems: list[str] = field(default_factory=list)
+    new_accounts: list[dict[str, Any]] = field(default_factory=list)  # for accounts.yaml
 
 
 def eur(amount: Decimal) -> str:
@@ -91,13 +92,16 @@ def _countries(countries: Sequence[str]) -> str:
 
 
 def _problems(p: PlanProposal, config: AppConfig) -> list[str]:
-    accounts = {a.name for a in config.accounts}
+    existing = {a.name for a in config.accounts}
+    out = [f"new_accounts: {a.name!r} is already in accounts.yaml"
+           for a in p.new_accounts if a.name in existing]  # fmt: skip
+    accounts = existing | {a.name for a in p.new_accounts}
     categories = {c.name for c in config.categories}
     wanted = [("flows.liquidity_account", p.flows.liquidity_account),
               ("flows.broker_account", p.flows.broker_account)]  # fmt: skip
     if p.emergency.deposit_account is not None:
         wanted.append(("emergency.deposit_account", p.emergency.deposit_account))
-    out = [f"{where}: unknown account {name!r}" for where, name in wanted if name not in accounts]
+    out += [f"{where}: unknown account {name!r}" for where, name in wanted if name not in accounts]
     out += [f"spending.discretionary: unknown category {name!r}"
             for name in p.spending.discretionary if name not in categories]  # fmt: skip
     return out
@@ -216,8 +220,12 @@ def build_plan(
     plan_md = _plan_md(p, today, spending, ledger_spending is not None and ledger_spending > 0,
                        p1, reduced, transfer, until, points, warning, fund,
                        never_buy)  # fmt: skip
-    return BuiltPlan(plan_md, buckets, rules, policy, set(p.spending.discretionary), p.disclaimer,
-                     spending, bool(ledger_spending), _problems(p, config))  # fmt: skip
+    new_accounts = [a.model_dump(exclude_defaults=True) | {"type": a.type, "bucket": a.bucket}
+                    for a in p.new_accounts]  # fmt: skip
+    return BuiltPlan(
+        plan_md, buckets, rules, policy, set(p.spending.discretionary), p.disclaimer,
+        spending, bool(ledger_spending), _problems(p, config), new_accounts,
+    )  # fmt: skip
 
 
 def _plan_md(

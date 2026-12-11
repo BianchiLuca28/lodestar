@@ -43,7 +43,7 @@ Edit the rules' values without touching YAML: thresholds, amounts, days, months,
 
 A plan proposal is a draft of your whole plan: your answers (income, spending, the house date and target, the two bond countries, the monthly contributions, the discretionary categories, the planned expenses). It shows at the top of Piano only while one is waiting. For now a proposal arrives through `POST /api/plan/proposal`; the plan interview will fill it for you.
 
-- **Nothing changes until you press "Applica".** The card lists the six files the proposal would write (`plan.md`, `buckets.yaml`, `rules.yaml`, `instrument_policy.yaml`, `categories.yaml`, `settings.yaml`), each "cambia" or "invariato". Open a changed one to see its lines removed (red) and added (green).
+- **Nothing changes until you press "Applica".** The card lists the seven files the proposal would write (`plan.md`, `accounts.yaml`, `buckets.yaml`, `rules.yaml`, `instrument_policy.yaml`, `categories.yaml`, `settings.yaml`), each "cambia" or "invariato". Open a changed one to see its lines removed (red) and added (green).
 - **Code computes every number**, never a model:
   - P1 range: the minimum is a month of spending, the maximum adds a month of net income, and the surplus rule keeps the midpoint (each rounded to €100);
   - safety valve: each monthly contribution halved;
@@ -51,7 +51,7 @@ A plan proposal is a draft of your whole plan: your answers (income, spending, t
   - emergency fund: months of spending × average spending; surplus goes to P3 until the last 31 December at least a year before the house date, then to P4.
 - **Spending:** the numbers use your monthly average from the ledger (over the fund's averaging months). Until the ledger has a full month, they use the spending you estimated, and the card says so.
 - **What P2 may hold:** the money-market ETF XEON, a deposit account you name ("conto deposito", from `accounts.yaml`), and government bonds maturing within 12 months.
-- **Your files are merged, not replaced:** your comments and layout stay; in `categories.yaml` only the `discretionary` flags change, in `settings.yaml` only `plan_agent.disclaimer`. `plan.md` is written from Lodestar's template, in English.
+- **Your files are merged, not replaced:** your comments and layout stay; `accounts.yaml` only gets the new accounts you named (a new liquidity account becomes the default for messages that name none); in `categories.yaml` only the `discretionary` flags change, in `settings.yaml` only `plan_agent.disclaimer`. `plan.md` is written from Lodestar's template, in English.
 - **"Applica"** checks the new files exactly as at startup, keeps each previous file as `.bak`, writes the ones that change and uses them at once, without a restart. Planned expenses that "Spese pianificate" doesn't have yet (matched by name) are added; none is ever deleted.
 - **"Non si può applicare"** lists what stops it, for example an account or category that isn't in your config; "Applica" stays off. "La proposta di piano non supera i controlli: correggi i problemi indicati e riprova." means the check failed when applying.
 - **"Scarta"** drops the proposal; nothing is written. A new proposal replaces the one waiting.

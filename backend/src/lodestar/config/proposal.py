@@ -108,6 +108,15 @@ class PlannedItem(Strict):
     expected_date: date | None = None  # for Spese pianificate
 
 
+class NewAccount(Strict):
+    """An account the user named that accounts.yaml doesn't have yet (#196): added on Applica."""
+
+    name: str = Field(min_length=1)
+    type: Literal["bank", "broker", "postal"]
+    bucket: Literal["P1", "P2", "P3"]
+    is_default: bool = False  # the account messages use when they name none
+
+
 class PlanProposal(Strict):
     profile: Profile
     goals: list[str] = []  # in the user's words; the template's when empty
@@ -118,3 +127,4 @@ class PlanProposal(Strict):
     spending: Spending
     planned: list[PlannedItem] = []
     disclaimer: str = Field(min_length=1)
+    new_accounts: list[NewAccount] = []

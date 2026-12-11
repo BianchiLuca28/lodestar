@@ -104,3 +104,32 @@ def test_p2_can_hold_a_deposit_account_and_bonds_within_a_year(config_dir: Path)
         "account": "Libretto Postale",
     }
     assert check(config_dir, texts)[1] == []
+
+
+def test_new_accounts_are_added_to_accounts_yaml_and_the_liquidity_one_becomes_default(
+    config_dir: Path,
+) -> None:
+    proposal = marta(
+        flows__liquidity_account="Banca Nuova",
+        flows__broker_account="Broker Nuovo",
+        new_accounts=[
+            {"name": "Banca Nuova", "type": "bank", "bucket": "P1", "is_default": True},
+            {"name": "Broker Nuovo", "type": "broker", "bucket": "P3"},
+        ],
+    )
+    built = build_plan(proposal, load_config(config_dir), TODAY, None)
+    assert built.problems == []
+    texts = render(config_dir, built)
+    assert "# Fake accounts." in texts["accounts.yaml"]  # comments kept
+    loaded, problems = check(config_dir, texts)
+    assert problems == [] and loaded is not None
+    names = [a.name for a in loaded.accounts]
+    assert names[-2:] == ["Banca Nuova", "Broker Nuovo"] and "Banca Aurora" in names
+    assert [a.name for a in loaded.accounts if a.is_default] == ["Banca Nuova"]
+    assert loaded.rules[1].account == "Banca Nuova"  # type: ignore[union-attr]
+
+
+def test_a_new_account_that_already_exists_is_a_problem(config_dir: Path) -> None:
+    proposal = marta(new_accounts=[{"name": "Banca Aurora", "type": "bank", "bucket": "P1"}])
+    built = build_plan(proposal, load_config(config_dir), TODAY, None)
+    assert built.problems == ["new_accounts: 'Banca Aurora' is already in accounts.yaml"]
