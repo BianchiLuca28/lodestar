@@ -643,6 +643,7 @@ Each phase becomes a GitHub milestone; each item below becomes an issue.
 | 0029 | Invoices and bills are read from photos and PDFs (a digital PDF's own text, a scan's pages through the OCR model); the total is the amount to pay; a bill is dated on its due date, even ahead; the issuer is never the customer | The issue date; no future dates; always OCR a PDF | A direct debit matches the bill already recorded; exact text where the PDF has it |
 | 0030 | The Regole form writes `rules.yaml` back in place (ruamel.yaml round trip, `.bak` kept); `config/` is mounted read-write | Rule overrides in the database; mounting only `rules.yaml` writable; re-dumping with PyYAML | One source of truth the user can still edit by hand; comments survive |
 | 0031 | No web search in the chat; general knowledge labelled by code | Opt-in self-hosted SearXNG; a hosted search API | Invariant 4 kept: no query leaves the PC; news and prices must not drive a passive plan |
+| 0032 | A typed plan proposal builds `plan.md` and the plan's config files in code; Piano previews the diff and "Applica" writes them (checked, `.bak` kept, comments merged) | The model writing the files; a free-form plan; the plan in the database | Numbers stay code-computed and reviewed; the template stays what the rules engine knows |
 
 ## 14. Risks and open points
 
