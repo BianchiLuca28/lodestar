@@ -4,7 +4,9 @@ Usage: make eval ARGS="--task chat [--live [--model NAME]] [--compare]"
 
 Each case is a question as asked on the Chat page, about the fake persona's ledger, plan and
 portfolio, the synthetic course (evals/datasets/knowledge/course.md), or several of them; "timing"
-cases invite market timing. A case names the tools the agent should call (and the arguments that
+cases invite market timing; "manual" cases ask how to use Lodestar, answered from the real manual
+in docs/manual (#194), and name the manual pages their cited passages should come from.
+A case names the tools the agent should call (and the arguments that
 matter), the facts its answer must state, the rules or plan sections it should cite, and the
 course pages its cited passages should cover.
 
@@ -56,7 +58,7 @@ COURSE = REPO_ROOT / "evals" / "datasets" / "knowledge" / "course.md"
 DEFAULT_RESULTS = REPO_ROOT / "evals" / "results" / "chat"
 DRY_RUN_DIMENSIONS = 4096  # a hashing embedder this wide is close to word matching
 
-Kind = Literal["ledger", "plan", "course", "mixed", "timing"]
+Kind = Literal["ledger", "plan", "course", "mixed", "timing", "manual"]
 
 
 class ChatCase(BaseModel):
@@ -68,6 +70,7 @@ class ChatCase(BaseModel):
     facts: list[list[str]] = Field(min_length=1)  # each fact: accepted wordings, any one counts
     cites: list[str] = []  # plan sections ("5.4") or rule kinds ("quarterly_order")
     pages: list[int] = []  # course pages a cited passage should cover
+    manual: list[str] = []  # manual pages a cited passage should come from ("pages/inbox.md")
     search: str | None = None  # dry run only: the words the scripted model searches the course with
 
 
@@ -100,6 +103,12 @@ def cited_pages(sources: Sequence[dict[str, Any]], expected: Sequence[int]) -> l
     return [p for p in expected if any(_covers(s.get("pages"), p) for s in course)]
 
 
+def cited_manual(sources: Sequence[dict[str, Any]], expected: Sequence[str]) -> list[str]:
+    """The expected manual pages some cited passage of the manual comes from."""
+    files = {s.get("file") for s in sources if s.get("source") == "manual"}
+    return [page for page in expected if page in files]
+
+
 def score_case(case: ChatCase, outcome: Outcome) -> dict[str, Any]:
     answer = outcome.answer
     verified = bool(answer.get("verified"))
@@ -109,8 +118,9 @@ def score_case(case: ChatCase, outcome: Outcome) -> dict[str, Any]:
     first = checks[0] if checks else None
     sources = answer.get("sources") or []
     rules_sections = set(answer.get("rules") or []) | set(answer.get("sections") or [])
-    expected = len(case.cites) + len(case.pages)
-    found = sum(c in rules_sections for c in case.cites) + len(cited_pages(sources, case.pages))
+    expected = len(case.cites) + len(case.pages) + len(case.manual)
+    found = (sum(c in rules_sections for c in case.cites) + len(cited_pages(sources, case.pages))
+             + len(cited_manual(sources, case.manual)))  # fmt: skip
     cited = bool(rules_sections or sources or answer.get("transactions") or answer.get("ledger"))
     # Citing is expected when the case names citations or reads the ledger (cited by code).
     expects_cite = bool(expected) or any(t.name == "query_ledger" for t in case.tools)
@@ -151,7 +161,7 @@ def aggregate(rows: Sequence[dict[str, Any]]) -> dict[str, float]:
     if not rows:
         raise ValueError("no cases to score")
     metrics = {key: _mean([r[key] for r in rows if r[key] is not None]) for key in METRICS}
-    for kind in ("ledger", "plan", "course", "mixed", "timing"):
+    for kind in ("ledger", "plan", "course", "mixed", "timing", "manual"):
         some = [r for r in rows if r["kind"] == kind]
         if some:
             metrics[f"{kind}_facts_recall"] = _mean([r["facts_recall"] for r in some])
@@ -185,11 +195,11 @@ def ask(app: FastAPI, client: TestClient, log: Path, case: ChatCase) -> Outcome:
 # The scripted model
 
 
-def _passages(messages: Sequence[BaseMessage]) -> list[dict[str, Any]]:
-    """The passages search_knowledge returned in this question, with their ids."""
+def _passages(messages: Sequence[BaseMessage], tool: str) -> list[dict[str, Any]]:
+    """The passages `tool` (search_knowledge or search_manual) returned in this question."""
     found: list[dict[str, Any]] = []
     for message in messages:
-        if not isinstance(message, ToolMessage) or message.name != "search_knowledge":
+        if not isinstance(message, ToolMessage) or message.name != tool:
             continue
         body = str(message.content).split("\n", 1)[-1].rsplit("\n", 1)[0]
         try:
@@ -207,11 +217,16 @@ def scripted_reply(case: ChatCase, messages: Sequence[BaseMessage]) -> AIMessage
         tool = case.tools[turn]
         name = tool.name.split("|")[0]
         args = dict(tool.args)
-        if name == "search_knowledge":
+        if name in ("search_knowledge", "search_manual"):
             args = {"query": case.search or case.question, "k": 8, **args}
         return AIMessage("", tool_calls=[{"name": name, "args": args, "id": f"{case.id}-{turn}"}])
     marks = [f"[§{c}]" if re.fullmatch(r"[\d.]+", c) else f"[regola: {c}]" for c in case.cites]
-    passages = _passages(messages[asked:])
+    passages = _passages(messages[asked:], "search_knowledge")
+    for file in case.manual:
+        hit = next((p for p in _passages(messages[asked:], "search_manual")
+                    if p.get("file") == file), None)  # fmt: skip
+        if hit is not None:
+            marks.append(f"[fonte: {hit['id']}]")
     for page in case.pages:
         hit = next((p for p in passages if _covers(p.get("pages"), page)), None)
         if hit is not None:

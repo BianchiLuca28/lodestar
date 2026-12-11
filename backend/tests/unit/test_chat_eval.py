@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from lodestar.ai.evals.chat import ChatCase, cited_pages, score_case
+from lodestar.ai.evals.chat import ChatCase, cited_manual, cited_pages, score_case
 from lodestar.ai.evals.knowledge import PDF_NAME
 from lodestar.ai.evals.plan import Outcome, ToolCall
 
@@ -55,3 +55,16 @@ def test_the_general_knowledge_label_is_right_only_when_no_tool_was_called() -> 
     assert score_case(case(), outcome(labelled))["label_right"] is False
     unlabelled = {"type": "answer", "verified": True, "text": "Ciao.", "general": False}
     assert score_case(case(tools=[]), outcome(unlabelled, []))["label_right"] is False
+
+
+def test_manual_pages_count_only_when_a_cited_manual_passage_comes_from_them() -> None:
+    """#194: a course passage with the same file name is not the manual."""
+    sources = [
+        {"file": "pages/inbox.md", "pages": None, "source": "manual"},
+        {"file": "pages/chat.md", "pages": None},  # a course note, not the manual
+    ]
+    assert cited_manual(sources, ["pages/inbox.md", "pages/chat.md"]) == ["pages/inbox.md"]
+    answer = {**ANSWER, "sources": sources[:1], "rules": []}
+    row = score_case(case(kind="manual", manual=["pages/inbox.md", "pages/movimenti.md"]),
+                     outcome(answer))  # fmt: skip
+    assert row["cite_recall"] == 0.5 and row["cited"] is True
