@@ -14,6 +14,7 @@ import pytest
 from fastapi import FastAPI
 from pydantic import BaseModel
 
+from lodestar.adapters.db.tables import Draft
 from lodestar.config.models import (
     AccountsFile,
     AlertsConfig,
@@ -24,6 +25,9 @@ from lodestar.config.models import (
     RuleBase,
     SettingsFile,
 )
+from lodestar.domain.buckets import Status as BucketStatus
+from lodestar.domain.rules import Status as RuleStatusValue
+from lodestar.jobs.telegram_commands import HELP
 
 ROOT = Path(__file__).resolve().parents[3]
 MANUAL = ROOT / "docs" / "manual"
@@ -148,3 +152,58 @@ def test_the_field_walker_spells_paths_as_the_yaml_does() -> None:
     rules = _kinds()
     assert "transfer.from" in set(field_paths(rules["contributions"]))
     assert "destination[].from" in set(field_paths(rules["surplus"]))
+
+
+# --- The six pages (#193) ---
+
+PAGES = MANUAL / "pages"
+
+
+def _app_pages() -> list[str]:
+    index = (ROOT / "frontend" / "src" / "pages" / "index.ts").read_text(encoding="utf-8")
+    return re.findall(r'\{ key: "(\w+)", path:', index)
+
+
+def test_each_of_the_six_pages_has_its_own_manual_page() -> None:
+    pages = _app_pages()
+    assert len(pages) == 6
+    assert [p for p in pages if not (PAGES / f"{p}.md").is_file()] == []
+
+
+def test_every_bot_command_is_documented_on_the_inbox_page() -> None:
+    commands = re.findall(r"^/(\w+)", HELP, re.M)
+    assert len(commands) >= 5
+    assert _missing(PAGES / "inbox.md", [f"/{c}" for c in commands]) == []
+
+
+def test_every_draft_status_is_documented_on_the_inbox_page() -> None:
+    (check,) = [
+        str(arg.sqltext)
+        for arg in Draft.__table_args__
+        if getattr(arg, "name", "") == "known_status"
+    ]
+    statuses = re.findall(r"'(\w+)'", check)
+    assert statuses == ["pending", "approved", "rejected"]
+    assert _missing(PAGES / "inbox.md", statuses) == []
+
+
+def test_every_rule_and_bucket_status_is_documented() -> None:
+    assert _missing(PAGES / "piano.md", list(get_args(RuleStatusValue))) == []
+    assert _missing(PAGES / "portafoglio.md", list(get_args(BucketStatus))) == []
+
+
+def _glossary_anchors() -> set[str]:
+    context = (ROOT / "CONTEXT.md").read_text(encoding="utf-8")
+    return {h.strip().lower().replace(" ", "-") for h in re.findall(r"^## (.+)$", context, re.M)}
+
+
+def test_every_page_links_the_glossary_and_every_glossary_link_resolves() -> None:
+    anchors = _glossary_anchors()
+    unlinked, broken = [], []
+    for page in _app_pages():
+        text = _page(PAGES / f"{page}.md")
+        links = re.findall(r"\]\(\.\./\.\./CONTEXT\.md#([\w-]+)\)", text)
+        if not links:
+            unlinked.append(page)
+        broken += [f"{page}: #{a}" for a in links if a not in anchors]
+    assert (unlinked, broken) == ([], [])
