@@ -1,6 +1,10 @@
 services:
   backend:
-    build: ./backend
+    build:
+      context: ./backend
+      # The user's manual (#194), copied into the image so the chat can answer from it.
+      additional_contexts:
+        manual: ./docs/manual
     restart: unless-stopped
     env_file:
       - path: .env
@@ -11,6 +15,7 @@ services:
       LODESTAR_CONFIG_DIR: /app/config
       LODESTAR_DATA_DIR: /app/data
       LODESTAR_KNOWLEDGE_DIR: /app/knowledge
+      LODESTAR_MANUAL_DIR: /app/manual
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
