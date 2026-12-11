@@ -22,8 +22,8 @@ from lodestar.config.loader import PLAN_FILE, ConfigError, load_config
 from lodestar.config.models import AppConfig
 from lodestar.config.plan_files import BuiltPlan
 
-FILES = (PLAN_FILE, "buckets.yaml", "rules.yaml", "instrument_policy.yaml", "categories.yaml",
-         "settings.yaml")  # fmt: skip
+FILES = (PLAN_FILE, "accounts.yaml", "buckets.yaml", "rules.yaml", "instrument_policy.yaml",
+         "categories.yaml", "settings.yaml")  # fmt: skip
 KEYS = ("kind", "id")  # how list items are matched between the old file and the new plan
 
 
@@ -92,13 +92,23 @@ def _read(path: Path) -> str:
 
 
 def render(config_dir: Path, built: BuiltPlan) -> dict[str, str]:
-    """The six files' new text, by name."""
+    """The plan files' new text, by name."""
     raw = {name: _read(config_dir / name) for name in FILES}
     out = {PLAN_FILE: built.plan_md.replace("\n", "\r\n") if "\r\n" in raw[PLAN_FILE]
            else built.plan_md}  # fmt: skip
     out["buckets.yaml"] = _merged(raw["buckets.yaml"], {"buckets": built.buckets})
     out["rules.yaml"] = _merged(raw["rules.yaml"], {"rules": built.rules})
     out["instrument_policy.yaml"] = _merged(raw["instrument_policy.yaml"], built.policy)
+
+    accounts = load(raw["accounts.yaml"])
+    if built.new_accounts:
+        if any(a.get("is_default") for a in built.new_accounts):
+            for item in accounts["accounts"]:
+                if item.get("is_default"):
+                    del item["is_default"]  # one default account only
+        for account in built.new_accounts:
+            accounts["accounts"].append(CommentedMap(account))
+    out["accounts.yaml"] = dump(accounts, raw["accounts.yaml"])
 
     categories = load(raw["categories.yaml"])
     for item in categories["categories"]:

@@ -43,11 +43,15 @@ make dev-demo
 
 ## 4. Create your configuration
 
+The easy way: skip this step. On the first start without `config/`, Lodestar copies `config.example/` into it so it can start, and Piano opens the plan interview ("Costruisci il piano"): answer its questions and press "Applica" on the proposal. See [Piano](pages/piano.md).
+
+By hand, if you prefer:
+
 ```
 cp -r config.example config
 ```
 
-Edit the files in `config/`: accounts, categories, buckets, then your plan and its rules. [configuration/overview.md](configuration/overview.md) explains each file and how they refer to one another. The app checks them when it starts and tells you what's wrong.
+Then edit the files in `config/`: accounts, categories, buckets, then your plan and its rules. [configuration/overview.md](configuration/overview.md) explains each file and how they refer to one another. The app checks them when it starts and tells you what's wrong.
 
 ## 5. Bring your history in (once)
 

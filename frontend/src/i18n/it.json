@@ -833,6 +833,292 @@
         "tool_calls": "Risposta parziale: ho raggiunto il numero massimo di letture.",
         "time": "Risposta parziale: ho raggiunto il tempo massimo."
       }
+    },
+    "interview": {
+      "title": "Costruisci il piano",
+      "open": "Costruisci il piano",
+      "intro": "Ti faccio una domanda alla volta, ognuna con un suggerimento calcolato dai tuoi dati e il perché. Rispondi con parole tue o accetta il suggerimento. Alla fine vedi la proposta qui sotto: nulla cambia finché non premi «Applica». L'intervista si salva: puoi riprenderla quando vuoi.",
+      "start": "Inizia",
+      "close": "Chiudi",
+      "answers": "Risposte date",
+      "progress": "domanda {{n}} di {{total}}",
+      "suggestion": "Suggerimento",
+      "accept": "Usa il suggerimento",
+      "answer": "La tua risposta",
+      "placeholder": "Scrivi la tua risposta…",
+      "send": "Invia",
+      "skip": "Salta",
+      "back": "Indietro",
+      "skipped": "saltata",
+      "reading": "Leggo la risposta…",
+      "done": "Fatto: la proposta di piano è qui sotto. Controlla i file e premi «Applica» se va bene.",
+      "restart": "Ricomincia da capo",
+      "restartConfirm": "Cancellare tutte le risposte e ricominciare?",
+      "disclaimer": "Lodestar applica il piano che scegli tu, con gli strumenti del suo modello: non è una consulenza finanziaria personalizzata. Per decisioni importanti rivolgiti a un consulente indipendente.",
+      "example": "Stai usando il piano di esempio (Marta, la persona finta di Lodestar). Costruisci il tuo con qualche domanda: non serve modificare file.",
+      "section": {
+        "profile": "Profilo",
+        "goals": "Obiettivi",
+        "flows": "Flussi mensili",
+        "emergency": "Fondo emergenza (P2)",
+        "house": "Casa (P3)",
+        "long_term": "Lungo termine (P4)",
+        "spending": "Spese",
+        "planned": "Spese pianificate",
+        "disclaimer": "Avvertenza"
+      },
+      "retry": {
+        "not_written": "Non trovo «{{words}}» nella tua risposta: riscrivi il valore come lo intendi.",
+        "no_amount": "Non riesco a leggere un importo in «{{words}}»: scrivilo in cifre, per esempio 1.800.",
+        "not_positive": "Serve un importo maggiore di zero.",
+        "no_number": "Non riesco a leggere un numero in «{{words}}».",
+        "out_of_range": "Deve essere un numero tra {{low}} e {{high}}.",
+        "no_rate": "Non riesco a leggere una percentuale in «{{words}}»: per esempio 30%.",
+        "no_future_date": "Non riesco a leggere una data futura in «{{words}}»: per esempio giugno 2031.",
+        "no_date": "Serve una data completa di giorno, per esempio 01/06/2031: «{{words}}» non basta.",
+        "not_an_option": "«{{words}}» non è tra le scelte del modello.",
+        "unknown_category": "La categoria «{{words}}» non è in categories.yaml.",
+        "isin_not_allowed": "«{{words}}» non è l'ISIN di un titolo di stato italiano, tedesco, francese o spagnolo.",
+        "missing": "Manca un valore: {{slot}}.",
+        "two_values": "Ho trovato due valori per {{slot}}: scrivine uno solo.",
+        "unclear": "Non ho capito la risposta: puoi dirla in un altro modo?",
+        "required": "Questa domanda serve al piano: non si può saltare.",
+        "no_suggestion": "Qui non c'è un suggerimento: scrivi la tua risposta.",
+        "model_unreadable": "Il modello non è riuscito a leggere la risposta: riprova con parole diverse.",
+        "after_house_date": "Il titolo scade dopo la data della casa ({{date}}): ne serve uno che scada prima.",
+        "same_country": "I due titoli devono essere di due paesi diversi."
+      },
+      "option": {
+        "money_market_etf": "ETF monetario XEON",
+        "deposit_account": "conto deposito",
+        "short_bonds": "titoli di stato entro un anno",
+        "IT": "Italia",
+        "DE": "Germania",
+        "FR": "Francia",
+        "ES": "Spagna",
+        "VWCE": "VWCE (FTSE All-World)",
+        "SWDA": "SWDA (MSCI World)",
+        "bank": "banca",
+        "broker": "broker",
+        "postal": "postale"
+      },
+      "slot": {
+        "name": "Nome",
+        "amount": "Importo",
+        "count": "Mensilità",
+        "day": "Giorno",
+        "age": "Età",
+        "city": "Città",
+        "job": "Lavoro",
+        "notes": "Note",
+        "goal": "Obiettivo",
+        "account": "Conto",
+        "type": "Tipo",
+        "months": "Mesi",
+        "holding": "Strumento",
+        "country": "Paese",
+        "date": "Data",
+        "isin": "ISIN",
+        "maturity": "Scadenza",
+        "lot": "Lotto minimo",
+        "instrument": "ETF",
+        "category": "Categoria",
+        "rate": "Percentuale",
+        "when": "Quando",
+        "text": "Testo"
+      },
+      "q": {
+        "name": {
+          "short": "Nome",
+          "text": "Come ti chiami? Il nome va in cima al piano."
+        },
+        "net_income": {
+          "short": "Stipendio netto",
+          "text": "Qual è il tuo stipendio netto mensile?",
+          "why": {
+            "ledger": "In media il registro mostra {{amount}} di entrate al mese."
+          }
+        },
+        "payments_per_year": {
+          "short": "Mensilità",
+          "text": "Quante mensilità ricevi all'anno: 12, 13 o 14?",
+          "why": {
+            "template": "La tredicesima è la più comune."
+          }
+        },
+        "salary_day": {
+          "short": "Giorno dello stipendio",
+          "text": "In che giorno del mese arriva lo stipendio? Puoi saltare."
+        },
+        "about": {
+          "short": "Su di te",
+          "text": "Raccontami qualcosa di te: età, città, lavoro, e cosa il piano deve sapere (affitto, debiti, famiglia). Puoi saltare."
+        },
+        "goals": {
+          "short": "Obiettivi",
+          "text": "Quali sono i tuoi obiettivi? Se salti, il piano usa i quattro del modello: liquidità tranquilla, fondo emergenza, casa, lungo termine."
+        },
+        "essential_spending": {
+          "short": "Spese mensili",
+          "text": "Quanto spendi in un mese per vivere, tutto compreso?",
+          "why": {
+            "ledger": "Il registro mostra in media {{amount}} di spese al mese."
+          }
+        },
+        "liquidity_account": {
+          "short": "Conto della liquidità (P1)",
+          "text": "Su quale conto arriva lo stipendio e passano le spese? Può essere un conto nuovo: dimmi il nome e se è una banca o un conto postale.",
+          "why": {
+            "config": "È il conto predefinito in accounts.yaml."
+          }
+        },
+        "broker_account": {
+          "short": "Broker",
+          "text": "Su quale broker fai il bonifico mensile per titoli ed ETF? Può essere un conto nuovo.",
+          "why": {
+            "config": "È il conto broker in accounts.yaml."
+          }
+        },
+        "transfer_day": {
+          "short": "Giorno del bonifico",
+          "text": "Entro che giorno del mese (1–28) fai il bonifico al broker?",
+          "why": {
+            "template": "Il modello lo fa nei primi giorni del mese.",
+            "derived": "Pochi giorni dopo lo stipendio, che arriva il {{day}}."
+          }
+        },
+        "emergency_months": {
+          "short": "Mesi di fondo emergenza",
+          "text": "Quanti mesi di spese deve coprire il fondo emergenza (P2)?",
+          "why": {
+            "template": "Sei mesi è la scelta del modello: copre un imprevisto serio senza toccare il resto."
+          }
+        },
+        "p2_holdings": {
+          "short": "Dove sta il fondo emergenza",
+          "text": "Dove tieni il fondo emergenza? L'ETF monetario XEON, un conto deposito, titoli di stato che scadono entro un anno: uno o più.",
+          "why": {
+            "template": "XEON si vende in un giorno e non rischia sui tassi."
+          }
+        },
+        "deposit_account": {
+          "short": "Conto deposito",
+          "text": "Qual è il conto deposito del fondo emergenza? Può essere un conto nuovo: dimmi il nome e se è una banca o un conto postale.",
+          "why": {
+            "config": "È il conto che accounts.yaml mette nel P2."
+          }
+        },
+        "short_bond_countries": {
+          "short": "Paesi dei titoli brevi",
+          "text": "Titoli di stato di quali paesi, con scadenza entro un anno? Italia, Germania, Francia, Spagna.",
+          "why": {
+            "template": "I BOT italiani sono i più comuni."
+          }
+        },
+        "house_date": {
+          "short": "Data della casa",
+          "text": "Quando pensi di comprare casa? Un mese e un anno bastano."
+        },
+        "house_target": {
+          "short": "Obiettivo casa",
+          "text": "Quanto deve avere il fondo casa (P3) per allora: anticipo e spese?"
+        },
+        "p3_today": {
+          "short": "Fondo casa oggi",
+          "text": "Quanto c'è oggi nel fondo casa (P3), titoli e liquidità insieme?",
+          "why": {
+            "ledger": "È il valore del P3 su Portafoglio oggi."
+          }
+        },
+        "p3_cash": {
+          "short": "Liquidità del P3",
+          "text": "Quanta parte del P3 è liquidità sul broker oggi?",
+          "why": {
+            "ledger": "È la liquidità dei conti del P3 oggi."
+          }
+        },
+        "p3_contribution": {
+          "short": "Versamento mensile P3",
+          "text": "Quanto versi ogni mese nel fondo casa (P3)?",
+          "why": {
+            "derived": "Mancano {{target}} − {{today}} in {{months}} mesi: questa è la rata che ci arriva."
+          }
+        },
+        "bond_1": {
+          "short": "Primo titolo",
+          "text": "Il P3 alterna due titoli di stato di due paesi, con scadenza entro la data della casa. Il primo: nome, ISIN, scadenza e, se c'è, il lotto minimo.",
+          "why": {
+            "portfolio": "È un titolo già registrato su Portafoglio che scade prima della casa."
+          }
+        },
+        "bond_2": {
+          "short": "Secondo titolo",
+          "text": "Il secondo titolo, di un altro paese: nome, ISIN, scadenza e, se c'è, il lotto minimo.",
+          "why": {
+            "portfolio": "È un titolo già registrato su Portafoglio, di un altro paese, che scade prima della casa."
+          }
+        },
+        "p4_contribution": {
+          "short": "Versamento mensile P4",
+          "text": "Quanto versi ogni mese nel lungo termine (P4), con il piano di accumulo sull'ETF?",
+          "why": {
+            "derived": "È ciò che resta di {{income}} dopo {{spending}} di spese e {{house}} alla casa, arrotondato per difetto."
+          }
+        },
+        "p4_instrument": {
+          "short": "ETF del lungo termine",
+          "text": "Quale ETF globale per il lungo termine: VWCE (FTSE All-World) o SWDA (MSCI World)?",
+          "why": {
+            "template": "VWCE copre anche i mercati emergenti con un solo ETF."
+          }
+        },
+        "savings_plan_day": {
+          "short": "Giorno del PAC",
+          "text": "In che giorno del mese (1–28) compra il piano di accumulo?",
+          "why": {
+            "derived": "Qualche giorno dopo il bonifico del {{day}}."
+          }
+        },
+        "p4_review_above": {
+          "short": "Soglia di revisione P4",
+          "text": "Sopra quale valore del P4 il piano valuta di aggiungere un ETF dei mercati emergenti?",
+          "why": {
+            "template": "Il valore del modello."
+          }
+        },
+        "discretionary": {
+          "short": "Spese discrezionali",
+          "text": "Quali categorie di spesa sono discrezionali, cioè si possono tagliare?",
+          "why": {
+            "config": "Sono quelle segnate oggi in categories.yaml."
+          }
+        },
+        "discretionary_cap": {
+          "short": "Tetto discrezionale",
+          "text": "Quanto al massimo al mese per le spese discrezionali, tutte insieme?",
+          "why": {
+            "ledger": "Il registro mostra in media {{amount}} al mese in queste categorie."
+          }
+        },
+        "savings_rate": {
+          "short": "Tasso di risparmio",
+          "text": "Che parte del reddito vuoi risparmiare ogni mese, in percentuale?",
+          "why": {
+            "derived": "È quanto versi in P3 e P4 sul tuo stipendio, arrotondato per difetto al 5%."
+          }
+        },
+        "planned": {
+          "short": "Spese pianificate",
+          "text": "Ci sono spese grosse che già prevedi (auto, matrimonio, computer)? Per ognuna: cosa, quanto e, se lo sai, quando. Puoi saltare."
+        },
+        "disclaimer": {
+          "short": "Avvertenza",
+          "text": "La frase che chiude ogni risposta sul piano: va bene questa?",
+          "why": {
+            "config": "È quella di settings.yaml."
+          }
+        }
+      }
     }
   },
   "chat": {

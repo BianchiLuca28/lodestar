@@ -921,6 +921,130 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/plan/interview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Interview State
+         * @description Where the plan interview is: the current question, the answers so far, or done.
+         */
+        get: operations["interview_state_api_plan_interview_get"];
+        put?: never;
+        post?: never;
+        /**
+         * Restart Interview
+         * @description Forget every answer; the interview starts over at "start".
+         */
+        delete: operations["restart_interview_api_plan_interview_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plan/interview/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Interview
+         * @description Open the interview, or resume it where it was left.
+         */
+        post: operations["start_interview_api_plan_interview_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plan/interview/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer Question
+         * @description The user's answer in words: the model reads it, code checks every value against them.
+         */
+        post: operations["answer_question_api_plan_interview_answer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plan/interview/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept Suggestion
+         * @description Take the suggestion as it is (no model call).
+         */
+        post: operations["accept_suggestion_api_plan_interview_accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plan/interview/skip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Skip Question
+         * @description Leave an optional question out (no model call).
+         */
+        post: operations["skip_question_api_plan_interview_skip_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plan/interview/back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Go Back
+         * @description Reopen the last answered question.
+         */
+        post: operations["go_back_api_plan_interview_back_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/knowledge": {
         parameters: {
             query?: never;
@@ -1195,6 +1319,11 @@ export interface components {
             max_price?: string | null;
             /** Mature By */
             mature_by?: string | null;
+        };
+        /** AnswerIn */
+        AnswerIn: {
+            /** Text */
+            text: string;
         };
         /** AppliedOut */
         AppliedOut: {
@@ -1603,6 +1732,11 @@ export interface components {
             trade_account: string;
             /** Trade Category */
             trade_category: string;
+            /**
+             * Example Plan
+             * @default false
+             */
+            example_plan: boolean;
         };
         /** Contributions */
         Contributions: {
@@ -2287,6 +2421,96 @@ export interface components {
             /** Never Buy */
             never_buy: string[];
         };
+        /** InterviewOut */
+        InterviewOut: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "none" | "asking" | "done";
+            question: components["schemas"]["InterviewQuestionOut"] | null;
+            /** Answered */
+            answered: number;
+            /** Total */
+            total: number;
+            /** Transcript */
+            transcript: components["schemas"]["InterviewTurnOut"][];
+            /** Proposal Id */
+            proposal_id: number | null;
+            /** Example Plan */
+            example_plan: boolean;
+        };
+        /** InterviewQuestionOut */
+        InterviewQuestionOut: {
+            /** Id */
+            id: string;
+            /** Section */
+            section: string;
+            /** Optional */
+            optional: boolean;
+            /** Items */
+            items: boolean;
+            /** Slots */
+            slots: components["schemas"]["InterviewSlotOut"][];
+            /** Suggestion */
+            suggestion: components["schemas"]["InterviewValueOut"][] | null;
+            /** Why */
+            why: string | null;
+            /** Why Params */
+            why_params: components["schemas"]["InterviewValueOut"][];
+            retry: components["schemas"]["InterviewRetryOut"] | null;
+        };
+        /** InterviewRetryOut */
+        InterviewRetryOut: {
+            /** Reason */
+            reason: string;
+            /** Params */
+            params: components["schemas"]["InterviewValueOut"][];
+        };
+        /** InterviewSlotOut */
+        InterviewSlotOut: {
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "text" | "amount" | "int" | "percent" | "future_date" | "date" | "option" | "account" | "category" | "isin" | "items";
+            /** Many */
+            many: boolean;
+            /** Required */
+            required: boolean;
+            /** Options */
+            options: string[];
+        };
+        /** InterviewTurnOut */
+        InterviewTurnOut: {
+            /** Question */
+            question: string;
+            /** Answer */
+            answer: string | null;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "answered" | "accepted" | "skipped" | "retry" | "back";
+            /** Reason */
+            reason?: string | null;
+            /** Value */
+            value?: components["schemas"]["InterviewValueOut"][] | null;
+        };
+        /** InterviewValueOut */
+        InterviewValueOut: {
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "text" | "amount" | "int" | "percent" | "future_date" | "date" | "option" | "account" | "category" | "isin" | "items";
+            /** Value */
+            value: unknown;
+        };
         /** KnowledgeFileOut */
         KnowledgeFileOut: {
             /** Path */
@@ -2485,6 +2709,29 @@ export interface components {
             /** Buckets */
             buckets: string[];
         };
+        /**
+         * NewAccount
+         * @description An account the user named that accounts.yaml doesn't have yet (#196): added on Applica.
+         */
+        NewAccount: {
+            /** Name */
+            name: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "bank" | "broker" | "postal";
+            /**
+             * Bucket
+             * @enum {string}
+             */
+            bucket: "P1" | "P2" | "P3";
+            /**
+             * Is Default
+             * @default false
+             */
+            is_default: boolean;
+        };
         /** NewFormatIn */
         NewFormatIn: {
             /** Label */
@@ -2612,6 +2859,11 @@ export interface components {
             planned: components["schemas"]["PlannedItem-Input"][];
             /** Disclaimer */
             disclaimer: string;
+            /**
+             * New Accounts
+             * @default []
+             */
+            new_accounts: components["schemas"]["NewAccount"][];
         };
         /** PlanProposal */
         "PlanProposal-Output": {
@@ -2633,6 +2885,11 @@ export interface components {
             planned: components["schemas"]["PlannedItem-Output"][];
             /** Disclaimer */
             disclaimer: string;
+            /**
+             * New Accounts
+             * @default []
+             */
+            new_accounts: components["schemas"]["NewAccount"][];
         };
         /** PlanProposalOut */
         PlanProposalOut: {
@@ -5903,6 +6160,159 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    interview_state_api_plan_interview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterviewOut"];
+                };
+            };
+        };
+    };
+    restart_interview_api_plan_interview_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterviewOut"];
+                };
+            };
+        };
+    };
+    start_interview_api_plan_interview_start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterviewOut"];
+                };
+            };
+        };
+    };
+    answer_question_api_plan_interview_answer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_suggestion_api_plan_interview_accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterviewOut"];
+                };
+            };
+        };
+    };
+    skip_question_api_plan_interview_skip_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterviewOut"];
+                };
+            };
+        };
+    };
+    go_back_api_plan_interview_back_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterviewOut"];
                 };
             };
         };

@@ -39,11 +39,27 @@ Edit the rules' values without touching YAML: thresholds, amounts, days, months,
 - "Salva regole" checks the rules as at startup, keeps the old file as `rules.yaml.bak`, and writes `rules.yaml` keeping your comments and layout. The new rules apply at once, without a restart.
 - Errors: "Serve un numero intero.", "Ogni punto vuole una data e un importo.", "Valore non valido per questa regola.". "Le regole non corrispondono a rules.yaml: ricarica la pagina." means the page no longer matches the rules Lodestar has loaded (for example after a restart with a changed `rules.yaml`).
 
+## "Costruisci il piano"
+
+The plan interview builds your plan without editing any file. Press "Costruisci il piano" (top right) and "Inizia".
+
+- **One question at a time**, about 25 in all, grouped as Profilo, Obiettivi, Flussi mensili, Fondo emergenza (P2), Casa (P3), Lungo termine (P4), Spese, Spese pianificate and Avvertenza. Questions that don't apply are not asked (the deposit account only if P2 holds one; the short bonds' countries only if P2 holds them).
+- **Each question has a suggestion and why**, computed by code, never by a model: your average monthly income and spending from the ledger (last 12 complete months), P3's value and cash today, the monthly P3 contribution that reaches the target by the house date (rounded up to €10), what's left for P4 (rounded down to €50), the discretionary categories' average for the cap (rounded up to €50), the savings rate your contributions give (rounded down to 5%), bonds registered under Portafoglio that mature before the house, and the template's values (13 payments, 6 months, XEON, VWCE, €10,000 for the P4 review).
+- **"Usa il suggerimento"** takes it as it is; **"Invia"** sends your own words ("1.800", "giugno 2031", "Banca Nuova, è un conto postale"). The local model (`models.chat`) only reads your answer: code turns your words into amounts, dates and rates, and refuses any value you didn't write. A partial change keeps the rest of the suggestion ("sì, ma il lotto minimo è 1.000").
+- **If an answer can't be read**, the same question comes back with the reason, for example "Non riesco a leggere un importo in «tanti»", "Deve essere un numero tra 1 e 28", "Il titolo scade dopo la data della casa", "I due titoli devono essere di due paesi diversi".
+- **Limits:** amounts are in euros; the house date can be a month and year ("giugno 2031" means 30/06/2031) and must be in the future; a bond's maturity needs the day; bonds must be Italian, German, French or Spanish government bonds (the country comes from the ISIN); the ETFs are VWCE or SWDA; categories must exist in `categories.yaml`.
+- **New accounts:** name a bank, broker or deposit account that `accounts.yaml` doesn't have and the proposal adds it on "Applica" (the liquidity account as P1 and the default for messages, the broker as P3, the deposit account as P2).
+- **"Salta"** leaves out an optional question (salary day, about you, goals, planned expenses); **"Indietro"** reopens the last answer; **"Ricomincia da capo"** deletes every answer.
+- **It resumes:** the answers are kept in `data/lodestar.db`; close Piano or restart the app and "Costruisci il piano" continues where you were.
+- **It ends in the proposal** below ("Proposta di piano"): nothing is written until "Applica".
+- If the model is off, "Invia" says "Il modello non risponde"; "Usa il suggerimento", "Salta" and "Indietro" still work.
+- **Example plan:** on a first start without `config/`, Lodestar copies `config.example/` so it can start, says "Stai usando il piano di esempio" on Piano and opens the interview at once. Applying a proposal removes the notice. The example's other accounts and categories stay until you change them.
+
 ## "Proposta di piano"
 
-A plan proposal is a draft of your whole plan: your answers (income, spending, the house date and target, the two bond countries, the monthly contributions, the discretionary categories, the planned expenses). It shows at the top of Piano only while one is waiting. For now a proposal arrives through `POST /api/plan/proposal`; the plan interview will fill it for you.
+A plan proposal is a draft of your whole plan: your answers (income, spending, the house date and target, the two bond countries, the monthly contributions, the discretionary categories, the planned expenses). It shows at the top of Piano only while one is waiting. The plan interview ("Costruisci il piano", below) fills it for you; a script can also send one with `POST /api/plan/proposal`.
 
-- **Nothing changes until you press "Applica".** The card lists the six files the proposal would write (`plan.md`, `buckets.yaml`, `rules.yaml`, `instrument_policy.yaml`, `categories.yaml`, `settings.yaml`), each "cambia" or "invariato". Open a changed one to see its lines removed (red) and added (green).
+- **Nothing changes until you press "Applica".** The card lists the seven files the proposal would write (`plan.md`, `accounts.yaml`, `buckets.yaml`, `rules.yaml`, `instrument_policy.yaml`, `categories.yaml`, `settings.yaml`), each "cambia" or "invariato". Open a changed one to see its lines removed (red) and added (green).
 - **Code computes every number**, never a model:
   - P1 range: the minimum is a month of spending, the maximum adds a month of net income, and the surplus rule keeps the midpoint (each rounded to €100);
   - safety valve: each monthly contribution halved;
@@ -51,7 +67,7 @@ A plan proposal is a draft of your whole plan: your answers (income, spending, t
   - emergency fund: months of spending × average spending; surplus goes to P3 until the last 31 December at least a year before the house date, then to P4.
 - **Spending:** the numbers use your monthly average from the ledger (over the fund's averaging months). Until the ledger has a full month, they use the spending you estimated, and the card says so.
 - **What P2 may hold:** the money-market ETF XEON, a deposit account you name ("conto deposito", from `accounts.yaml`), and government bonds maturing within 12 months.
-- **Your files are merged, not replaced:** your comments and layout stay; in `categories.yaml` only the `discretionary` flags change, in `settings.yaml` only `plan_agent.disclaimer`. `plan.md` is written from Lodestar's template, in English.
+- **Your files are merged, not replaced:** your comments and layout stay; `accounts.yaml` only gets the new accounts you named (a new liquidity account becomes the default for messages that name none); in `categories.yaml` only the `discretionary` flags change, in `settings.yaml` only `plan_agent.disclaimer`. `plan.md` is written from Lodestar's template, in English.
 - **"Applica"** checks the new files exactly as at startup, keeps each previous file as `.bak`, writes the ones that change and uses them at once, without a restart. Planned expenses that "Spese pianificate" doesn't have yet (matched by name) are added; none is ever deleted.
 - **"Non si può applicare"** lists what stops it, for example an account or category that isn't in your config; "Applica" stays off. "La proposta di piano non supera i controlli: correggi i problemi indicati e riprova." means the check failed when applying.
 - **"Scarta"** drops the proposal; nothing is written. A new proposal replaces the one waiting.

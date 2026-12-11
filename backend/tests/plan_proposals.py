@@ -4,6 +4,7 @@ from datetime import date
 from decimal import Decimal as D
 from typing import Any
 
+from lodestar.config.interview import Figures, KnownBond
 from lodestar.config.proposal import PlanProposal
 
 
@@ -42,3 +43,21 @@ def marta(**changes: Any) -> PlanProposal:
             target = target[part]
         target[last] = value
     return PlanProposal.model_validate(data)
+
+
+# The interview's figures for Marta (#196): what her config and fake ledger say.
+TODAY = date(2026, 12, 11)
+FIGURES = Figures(
+    today=TODAY,
+    accounts=(("Banca Aurora", "bank", "P1", True), ("Broker Orsa", "broker", "P3", False),
+              ("Libretto Postale", "postal", "P2", False)),
+    categories=("🍝 Ristoranti", "🎬 Svago", "🛒 Spesa"),
+    discretionary=("🍝 Ristoranti", "🎬 Svago"),
+    disclaimer="Non è consulenza.",
+    income=D("2148.40"), spending=D("1493.12"),
+    category_spending={"🍝 Ristoranti": D(180), "🎬 Svago": D("95.50")},
+    p3_value=D(2000), p3_cash=D(400),
+    bonds=(KnownBond("BTP-01GN31", "IT0000000AA1", date(2031, 6, 1)),
+           KnownBond("Bund-15FB31", "DE0000000BB2", date(2031, 2, 15)),
+           KnownBond("BTP-01GN35", "IT0000000CC3", date(2035, 6, 1))),
+)  # fmt: skip

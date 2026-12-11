@@ -1,5 +1,6 @@
 """App factory. Run with: uvicorn --factory lodestar.main:create_app"""
 
+import logging
 import os
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
@@ -31,6 +32,7 @@ from lodestar.adapters.receipt_store import ReceiptStore
 from lodestar.adapters.telegram import HttpTelegramClient
 from lodestar.ai.conversation import Conversations
 from lodestar.ai.graphs.parse_message import ParseContext
+from lodestar.ai.graphs.plan_interview import PlanInterview
 from lodestar.api import (
     ask,
     balances,
@@ -47,6 +49,7 @@ from lodestar.api import (
     manual,
     overview,
     plan,
+    plan_interview,
     plan_proposal,
     planned_expenses,
     positions,
@@ -57,6 +60,7 @@ from lodestar.api import (
 )
 from lodestar.api import chat as chat_api
 from lodestar.config.catalog import catalog_of
+from lodestar.config.first_start import ensure_config
 from lodestar.config.loader import load_config
 from lodestar.config.models import AppConfig
 from lodestar.config.settings import Settings
@@ -80,6 +84,8 @@ from lodestar.jobs.telegram_drafts import (
 )
 from lodestar.jobs.telegram_poll import safe_poll
 
+log = logging.getLogger(__name__)
+
 
 def plan_status(app: FastAPI) -> tuple[list[RuleStatus], OrderDue | None]:
     """/stato's plan part (#209): today's rule statuses and the next P3 order, as on Piano."""
@@ -97,8 +103,12 @@ def create_app(
     vision: BaseChatModel | None = None,
     config_dir: Path | None = None,  # where rules.yaml is written back (#169)
 ) -> FastAPI:
-    # An invalid config raises ConfigError here, so the app never starts half-configured.
-    app_config = app_config or load_config(Settings.config_dir())
+    if app_config is None:
+        # A first start without config/ copies the example and marks it (#196).
+        if ensure_config(config_dir or Settings.config_dir(), Settings.example_config_dir()):
+            log.warning("no config/ found: copied config.example/; build your plan on Piano")
+        # An invalid config raises ConfigError here, so the app never starts half-configured.
+        app_config = load_config(config_dir or Settings.config_dir())
     settings = settings or Settings.from_config(app_config)
     db = db_path(settings.data_dir)
     migrate(db)
@@ -321,6 +331,10 @@ def create_app(
     os.environ["LANGSMITH_TRACING"] = "false"
     os.environ["LANGCHAIN_TRACING_V2"] = "false"
     app.state.conversations = Conversations(db)  # chat threads, kept by the checkpointer (#188)
+    # The plan interview (#196) keeps its one thread in the same checkpointer.
+    app.state.plan_interview = PlanInterview(
+        app.state.conversations.checkpointer, app.state.conversations.lock
+    )
 
     def suggest_context() -> ParseContext:
         # The user's subcategory names as of now, as the Telegram parser sees them.
@@ -348,6 +362,7 @@ def create_app(
     app.include_router(rules.router)
     app.include_router(plan.router)
     app.include_router(plan_proposal.router)
+    app.include_router(plan_interview.router)
     app.include_router(knowledge.router)
     app.include_router(manual.router)
     app.include_router(chat_api.router)

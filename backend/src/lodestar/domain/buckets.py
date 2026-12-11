@@ -19,7 +19,7 @@ from typing import Any, Literal
 
 from lodestar.domain.ledger import LineInput
 from lodestar.domain.money import quantize
-from lodestar.domain.stats import expenses_between, months_back
+from lodestar.domain.stats import expenses_between, income_between, months_back
 
 Status = Literal["ok", "below", "above"]
 ONE_DECIMAL = Decimal("0.1")
@@ -103,6 +103,22 @@ def average_monthly_spending(
     if count <= 0:
         return None
     return quantize(expenses_between(all_lines, start, end, set(uncounted)) / count)
+
+
+def average_monthly_income(
+    lines: Iterable[LineInput], today: date, months: int, uncounted: Iterable[str] = ()
+) -> Decimal | None:
+    """Income per month over the same complete months as average_monthly_spending (#196)."""
+    all_lines = list(lines)
+    if not all_lines:
+        return None
+    end = today.replace(day=1)
+    first = min(line.date for line in all_lines).replace(day=1)
+    start = max(months_back(end, months), first)
+    count = (end.year - start.year) * 12 + end.month - start.month
+    if count <= 0:
+        return None
+    return quantize(income_between(all_lines, start, end, set(uncounted)) / count)
 
 
 @dataclass(frozen=True)

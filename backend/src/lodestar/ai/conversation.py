@@ -136,6 +136,15 @@ class Conversations:
     def _config(thread_id: str) -> RunnableConfig:
         return {"configurable": {"thread_id": thread_id}}
 
+    @property
+    def checkpointer(self) -> SqliteSaver:
+        """The saver, shared with the plan interview (#196) so it lives in the same database."""
+        return self._saver
+
+    @property
+    def lock(self) -> threading.Lock:
+        return self._lock
+
     def get(self, thread_id: str) -> Thread:
         values = self._graph.get_state(self._config(thread_id)).values
         return Thread(list(values.get("messages", [])), dict(values.get("passages", {})),

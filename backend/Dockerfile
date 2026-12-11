@@ -15,6 +15,8 @@ RUN uv sync --locked --no-dev --no-install-project
 COPY src ./src
 # The user's manual (#194): docker-compose.yml passes docs/manual as the "manual" build context.
 COPY --from=manual . ./manual
+# The fake persona's config (#196): copied into an empty config/ at the first start.
+COPY --from=example . ./config.example
 RUN uv sync --locked --no-dev
 
 EXPOSE 8000
