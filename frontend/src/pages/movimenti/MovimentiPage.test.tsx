@@ -210,6 +210,8 @@ describe("changing the ledger", () => {
     await waitFor(() => expect(sent(fetchMock, "DELETE", "/api/transactions/2")).toHaveLength(1));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(calls(fetchMock, "/api/transactions").length).toBeGreaterThan(1); // reloaded
+    // the Saldi cards follow the ledger without reloading the page (#209)
+    await waitFor(() => expect(calls(fetchMock, "/api/accounts/balances").length).toBeGreaterThan(1));
   });
 
   it("explains why an adjustment line cannot be deleted", async () => {

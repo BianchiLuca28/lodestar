@@ -85,7 +85,13 @@ export function useTransactions(query: TransactionQuery) {
 /** Create, update and delete; each reloads the transactions list when it succeeds. */
 export function useTransactionMutations() {
   const client = useQueryClient();
-  const onSuccess = () => client.invalidateQueries({ queryKey: ["transactions"] });
+  // A line moves balances too: the Saldi cards and their checks reload with the list (#209).
+  const onSuccess = () =>
+    Promise.all(
+      ["transactions", "balances", "balance-checks"].map((key) =>
+        client.invalidateQueries({ queryKey: [key] }),
+      ),
+    );
   return {
     create: useMutation({
       mutationFn: (input: TransactionInput) =>
