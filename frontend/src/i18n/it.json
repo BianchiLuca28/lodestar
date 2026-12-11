@@ -148,7 +148,10 @@
     "timeout": "La risposta ha richiesto troppo tempo: riprova.",
     "invalidRule": "Valore non valido per questa regola.",
     "rulesShape": "Le regole non corrispondono a rules.yaml: ricarica la pagina.",
-    "agentFailed": "Il piano non è riuscito a rispondere: riprova."
+    "agentFailed": "Il piano non è riuscito a rispondere: riprova.",
+    "useTradeForm": "Questa bozza propone un'operazione: registrala con «Registra l'operazione», non con Approva.",
+    "draftNotPending": "Questa bozza è già stata decisa: ricarica la pagina.",
+    "notATradeProposal": "Questa bozza non propone un'operazione."
   },
   "inbox": {
     "loading": "Caricamento…",
@@ -167,8 +170,6 @@
     "confirmRejectDuplicates_one": "Conferma: rifiuta {{count}} bozza",
     "confirmRejectDuplicates_other": "Conferma: rifiuta {{count}} bozze",
     "cancel": "Annulla",
-    "skipped_one": "{{count}} bozza con possibile duplicato da controllare a mano.",
-    "skipped_other": "{{count}} bozze con possibile duplicato da controllare a mano.",
     "pendingCount_one": "{{count}} bozza in attesa",
     "pendingCount_other": "{{count}} bozze in attesa",
     "source": {
@@ -308,6 +309,25 @@
       "saveImport": "Salva e importa",
       "cancel": "Annulla",
       "failed": "Operazione non riuscita. Riprova."
+    },
+    "review": {
+      "no_lines": "Il messaggio non ha prodotto nessuna riga.",
+      "amount_not_written": "Riga {{line}}: l'importo {{amount}} non è scritto nel messaggio.",
+      "future_date": "Riga {{line}}: la data {{date}} è nel futuro.",
+      "invalid_line": "Riga {{line}}: {{error}}",
+      "unreadable_date": "Riga {{line}}: non capisco la data «{{words}}», messa al {{date}}: controllala.",
+      "model_answer": "La risposta del modello non si legge: completa la bozza a mano.",
+      "receipt_total": "Il totale non è stato letto con certezza: controllalo sulla foto.",
+      "receipt_date": "La data non è stata letta con certezza: controllala sulla foto.",
+      "receipt_merchant": "Il negozio letto potrebbe essere il cliente: controlla chi ha emesso il documento.",
+      "receipt_merchant_missing": "Negozio non trovato: scrivine il nome nella nota.",
+      "receipt_due_date": "Scadenza «{{words}}» non usata: vale la data di emissione.",
+      "receipt_lines_total": "Le righe sommano {{drafted}}, il documento dice {{total}}.",
+      "receipt_lines_day": "Una riga non ha la data del documento ({{date}}).",
+      "category_not_suggested": "Categoria non suggerita: sceglila tu.",
+      "model_down": "Il modello non risponde: la categoria arriverà quando torna, o sceglila ora.",
+      "coupon_not_in_calendar": "Cedola non prevista dal calendario: controlla il titolo e l'importo.",
+      "text": "{{text}}"
     }
   },
   "panoramica": {

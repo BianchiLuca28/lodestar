@@ -31,7 +31,7 @@ function draft(id: number, lines = [line()], over: Record<string, unknown> = {})
     source: "telegram",
     origin_text: `Messaggio ${id}`,
     confidence: null,
-    review_note: null,
+    review_notes: [],
     created_at: "2026-03-14T19:30:00Z",
     decided_at: null,
     lines,
@@ -93,22 +93,45 @@ it("editing one line sends every line with that one replaced", async () => {
   expect(body.lines[1]?.note).toBe("Rimborso");
 });
 
-it("approve all skips possible duplicates", async () => {
-  const api = mockApi({ "/api/drafts": TWO, "POST /api/drafts": draft(1, [line()], { status: "approved" }) });
+it("approve all skips what the import's approve all skips, and says why per reason", async () => {
+  const drafts = [
+    ...TWO,
+    draft(3, [line()], { review_notes: [{ code: "coupon_not_in_calendar", params: {} }] }),
+    draft(4, [line({ category: "" })]),
+  ];
+  const api = mockApi({ "/api/drafts": drafts, "POST /api/drafts": draft(1, [line()], { status: "approved" }) });
   renderPage(<InboxPage />, "/inbox");
 
   fireEvent.click(await screen.findByRole("button", { name: "Approva tutte (1)" }));
   await waitFor(() => expect(sent(api, "POST", "/api/drafts")).toHaveLength(1));
   expect(sent(api, "POST", "/api/drafts")[0]?.[0].pathname).toBe("/api/drafts/1/approve");
-  expect(await screen.findByText(/1 bozza con possibile duplicato da controllare/)).toBeInTheDocument();
+  const result = await screen.findByRole("status", { name: "Esito approvazione" });
+  expect(result.textContent).toBe(
+    "1 approvata · 3 restano: 1 senza categoria, 1 possibile duplicato, 1 da controllare",
+  );
 });
 
-it("shows why a draft needs review", async () => {
-  mockApi({ "/api/drafts": [draft(3, [line()], { review_note: "line 1: unknown category 'Pizza'" })] });
+it("shows why a draft needs review, in Italian, with its values formatted", async () => {
+  const notes = [
+    { code: "receipt_lines_total", params: { drafted: "12.5", total: "15.00" } },
+    { code: "invalid_line", params: { line: "1", error: "error.unknownCategory", detail: "x" } },
+  ];
+  mockApi({ "/api/drafts": [draft(3, [line()], { review_notes: notes })] });
   renderPage(<InboxPage />, "/inbox");
   const alert = await screen.findByRole("alert");
-  expect(alert.textContent).toContain("Da controllare");
-  expect(alert.textContent).toContain("Pizza");
+  expect(alert.textContent?.replace(/\s/g, " ")).toContain("Da controllare");
+  const items = within(alert).getAllByRole("listitem").map((li) => li.textContent?.replace(/\s/g, " "));
+  expect(items).toEqual([
+    "Le righe sommano 12,50 €, il documento dice 15,00 €.",
+    "Riga 1: Categoria sconosciuta.",
+  ]);
+});
+
+it("a note from before codes is shown as it was written", async () => {
+  const notes = [{ code: "text", params: { text: "line 1: unknown category 'Pizza'" } }];
+  mockApi({ "/api/drafts": [draft(3, [line()], { review_notes: notes })] });
+  renderPage(<InboxPage />, "/inbox");
+  expect((await screen.findByRole("alert")).textContent).toContain("line 1: unknown category 'Pizza'");
 });
 
 it("shows the photo a receipt draft was read from", async () => {

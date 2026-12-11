@@ -13,6 +13,8 @@ from lodestar.domain.receipts import (
     receipt_total,
     same_merchant,
 )
+from lodestar.domain.review_notes import decode
+from lodestar.domain.review_notes import note as review
 
 TODAY = date(2026, 11, 20)
 
@@ -99,10 +101,10 @@ def test_lines_that_add_up_to_the_receipt_on_its_day_pass() -> None:
 def test_lines_off_the_receipt_s_total_or_day_are_flagged() -> None:
     note = receipt_mismatch([Decimal("40.00")], [date(2026, 12, 5)], Decimal("46.30"),
                             date(2026, 12, 5))  # fmt: skip
-    assert note is not None and "46,30" in note and "40,00" in note
+    assert decode(note) == [review("receipt_lines_total", drafted="40.00", total="46.30")]
     note = receipt_mismatch([Decimal("46.30")], [date(2026, 12, 6)], Decimal("46.30"),
                             date(2026, 12, 5))  # fmt: skip
-    assert note is not None and "05/12/2026" in note
+    assert decode(note) == [review("receipt_lines_day", date="2026-12-05")]
 
 
 def test_what_the_document_is_for_follows_the_merchant() -> None:

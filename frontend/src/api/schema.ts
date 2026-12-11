@@ -1624,8 +1624,8 @@ export interface components {
             origin_text: string | null;
             /** Confidence */
             confidence: number | null;
-            /** Review Note */
-            review_note: string | null;
+            /** Review Notes */
+            review_notes: components["schemas"]["ReviewNoteOut"][];
             /**
              * Created At
              * Format: date-time
@@ -1749,8 +1749,8 @@ export interface components {
             origin_text: string | null;
             /** Confidence */
             confidence: number | null;
-            /** Review Note */
-            review_note: string | null;
+            /** Review Notes */
+            review_notes: components["schemas"]["ReviewNoteOut"][];
             /**
              * Created At
              * Format: date-time
@@ -2437,6 +2437,18 @@ export interface components {
             price: string;
             /** Stale */
             stale: boolean;
+        };
+        /**
+         * ReviewNoteOut
+         * @description Why the draft needs a look (#209): the Inbox shows `inbox.review.<code>` with `params`.
+         */
+        ReviewNoteOut: {
+            /** Code */
+            code: string;
+            /** Params */
+            params: {
+                [key: string]: string;
+            };
         };
         /** RuleStatusOut */
         RuleStatusOut: {

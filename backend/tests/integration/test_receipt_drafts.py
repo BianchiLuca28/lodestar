@@ -19,6 +19,7 @@ from lodestar.adapters.receipt_store import ReceiptStore
 from lodestar.adapters.telegram import parse_update
 from lodestar.ai.graphs.parse_message import ParseContext
 from lodestar.config.loader import load_config
+from lodestar.domain.review_notes import decode, note
 from lodestar.jobs.parse_inbound import NO_VISION, UNREADABLE, Receipts, parse_pending
 
 EXAMPLE = Path(__file__).parents[3] / "config.example"
@@ -152,7 +153,9 @@ def test_lines_that_do_not_match_the_receipt_are_flagged(
     inbound = photo(app, store, caption="solo la mia metà 23,15")
     run(app, ctx, inbound, store, fake(OCR), fake(FIELDS, lines(amount="23.15")))
     [draft] = drafts(app)
-    assert draft.draft.review_note is not None and "46,30" in draft.draft.review_note
+    assert decode(draft.draft.review_note) == [
+        note("receipt_lines_total", drafted="23.15", total="46.30")
+    ]
 
 
 @pytest.mark.parametrize(

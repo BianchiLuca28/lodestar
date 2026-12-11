@@ -31,6 +31,7 @@ from lodestar.domain.dates import resolve_date
 from lodestar.domain.errors import FieldError
 from lodestar.domain.ledger import Catalog, LineInput, default_subcategory, validate_line
 from lodestar.domain.money import written_amounts
+from lodestar.domain.review_notes import ReviewNote, encode, english, note
 
 PROMPTS = Path(__file__).parents[1] / "prompts"
 PROMPT_PATH = PROMPTS / "parse_message.md"
@@ -104,8 +105,8 @@ class State(TypedDict, total=False):
     messages: list[BaseMessage]
     today: date
     lines: list[ProposedLine]
-    errors: list[str]
-    date_notes: list[str]  # unclear date words: flagged for the user, never retried
+    errors: list[ReviewNote]  # sent back to the model in English, and kept for the user
+    date_notes: list[ReviewNote]  # unclear date words: flagged for the user, never retried
     attempts: int
 
 
@@ -179,29 +180,27 @@ def check(
     today: date,
     message: str | None = None,
     known_amounts: Collection[Decimal] = (),
-) -> list[str]:
-    """Every problem with the proposed lines, in words the model (and the user) can act on.
+) -> list[ReviewNote]:
+    """Every problem with the proposed lines: the model reads them in English, the user in
+    Italian (#209); both can act on them.
 
     With the message, every amount must be written in it or already be in the draft being
     corrected: the user always types each line's amount (28/11/2026), so any other number
     was made up by the model (invariant 2).
     """
     if not lines:
-        return ["no lines: the message must produce at least one line"]
+        return [note("no_lines")]
     errors = []
     written = written_amounts(message) | set(known_amounts) if message is not None else None
     for number, line in enumerate(lines, start=1):
         if written is not None and line.amount not in written:
-            errors.append(
-                f"line {number}: amount {line.amount} is not written in the message;"
-                " use only the amounts the message gives"
-            )
+            errors.append(note("amount_not_written", line=number, amount=line.amount))
         if line.date is not None and line.date > today:
-            errors.append(f"line {number}: date {line.date} is in the future (today is {today})")
+            errors.append(note("future_date", line=number, date=line.date, today=today))
         try:
             validate_line(to_line_input(line), catalog)
         except FieldError as exc:
-            errors.append(f"line {number}: {exc}")
+            errors.append(note("invalid_line", line=number, error=exc.key, detail=exc))
     return errors
 
 
@@ -244,7 +243,7 @@ def build_graph(  # type: ignore[no-untyped-def]
             return {
                 "messages": messages,
                 "lines": [],
-                "errors": [f"invalid JSON: {exc}"],
+                "errors": [note("model_answer", detail=f"invalid JSON: {exc}")],
                 "attempts": attempts,
             }
         return {"messages": messages, "lines": lines, "errors": [], "attempts": attempts}
@@ -256,10 +255,7 @@ def build_graph(  # type: ignore[no-untyped-def]
         for number, line in enumerate(state["lines"], start=1):
             resolved = resolve_date(line.date_text, today)
             if resolved is None:  # do not guess: today as a placeholder, and say so
-                notes.append(
-                    f'line {number}: could not read the date "{line.date_text}";'
-                    f" set to {today}, check it"
-                )
+                notes.append(note("unreadable_date", line=number, words=line.date_text, date=today))
                 resolved = today
             sub = default_subcategory(line.category, line.subcategory, ctx.catalog)
             update = {"date": resolved, "subcategory": sub}
@@ -277,7 +273,7 @@ def build_graph(  # type: ignore[no-untyped-def]
 
     def retry(state: State) -> State:
         feedback = "Your answer has these problems:\n" + "\n".join(
-            f"- {e}" for e in state["errors"]
+            f"- {english(e)}" for e in state["errors"]
         )
         feedback += "\nAnswer again with the corrected JSON only."
         return {"messages": [*state["messages"], HumanMessage(content=feedback)]}
@@ -313,10 +309,10 @@ def _run(
 ) -> ParseResult:
     today = sent_at.astimezone(ZoneInfo(ctx.timezone)).date()
     final = build_graph(model, ctx, retriever, latest).invoke(state | {"today": today})
-    errors: list[str] = [*final.get("errors", []), *final.get("date_notes", [])]
+    errors: list[ReviewNote] = [*final.get("errors", []), *final.get("date_notes", [])]
     return ParseResult(
         lines=[to_line_input(line) for line in final.get("lines", [])],
-        review_note="\n".join(errors) if errors else None,
+        review_note=encode(errors),
         attempts=final.get("attempts", 0),
         prompt_version=prompt_version,
     )

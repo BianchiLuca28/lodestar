@@ -18,8 +18,8 @@ import {
   type BankImport,
   type Draft,
   hasDuplicate,
+  heldBack,
   type ImportApproval,
-  isComplete,
   useApproveImport,
   useBankImport,
   useDraftMutations,
@@ -40,7 +40,6 @@ export function InboxPage() {
   const imports = usePendingImports();
   const approveImport = useApproveImport();
   const [approval, setApproval] = useState<ImportApproval | null>(null);
-  const [skipped, setSkipped] = useState<number | null>(null);
   const [importing, setImporting] = useState(false);
   const [report, setReport] = useState<BankImport | null>(null);
   // A statement no format reads: its columns are mapped once (#144).
@@ -57,8 +56,8 @@ export function InboxPage() {
   // Drafts of a bank import still listed go under it (#136); the rest stay in one list.
   const grouped = new Set((imports.data ?? []).map((i) => i.id));
   const loose = items.filter((d) => d.bank_import_id == null || !grouped.has(d.bank_import_id));
-  // A draft with a line to categorise, or a possible duplicate, needs a look first.
-  const clean = loose.filter((d) => isComplete(d) && !hasDuplicate(d));
+  // A draft to complete, a possible duplicate or a note to read needs a look first (#209).
+  const clean = loose.filter((d) => heldBack(d) === null);
   const duplicates = loose.filter(hasDuplicate).map((d) => d.id);
   const busy =
     approve.isPending ||
@@ -99,8 +98,13 @@ export function InboxPage() {
     );
 
   function approveAll() {
-    setSkipped(loose.length - clean.length);
-    approveMany.mutate(clean.map((d) => d.id));
+    const ids = clean.map((d) => d.id);
+    const left = loose.flatMap((d) => {
+      const reason = heldBack(d);
+      return reason === null ? [] : [{ draft_id: d.id, reason }];
+    });
+    // The same result as an import's "Approva tutte": what was approved, and why the rest stayed.
+    approveMany.mutate(ids, { onSuccess: () => setApproval({ approved: ids, left }) });
   }
 
   return (
@@ -242,9 +246,6 @@ export function InboxPage() {
         />
       )}
 
-      {skipped !== null && skipped > 0 && (
-        <p className="mb-3 text-sm text-amber-800">{t("inbox.skipped", { count: skipped })}</p>
-      )}
       {drafts.isPending && <p className="text-sm text-gray-500">{t("inbox.loading")}</p>}
       {drafts.isError && <p className="text-sm text-red-700">{t("inbox.error")}</p>}
       {drafts.isSuccess && items.length === 0 && (

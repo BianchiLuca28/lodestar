@@ -94,6 +94,8 @@ def test_flagged_draft_shows_its_note_and_cannot_be_approved_until_fixed(
 
     client = TestClient(app)
     [item] = client.get("/api/drafts", params={"status": "pending"}).json()
-    assert "Pizza" in item["review_note"]
+    [flag] = [n for n in item["review_notes"] if n["code"] == "invalid_line"]
+    assert flag["params"]["error"] == "error.unknownCategory"
+    assert "Pizza" in flag["params"]["detail"]
     assert client.post(f"/api/drafts/{item['id']}/approve").status_code == 422
     assert client.get("/api/transactions").json()["total"] == 0

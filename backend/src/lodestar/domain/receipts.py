@@ -13,6 +13,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from lodestar.domain.dates import resolve_date
+from lodestar.domain.review_notes import encode, note
 
 _CURRENCY = re.compile(r"€|\beur(?:o)?\b", re.IGNORECASE)
 _PLAIN = re.compile(r"^\d+(?:[.,]\d{2})?$")  # 42 · 42,10 · 42.10
@@ -163,7 +164,7 @@ def receipt_mismatch(
     problems = []
     drafted = sum(amounts, Decimal("0"))
     if drafted != total:
-        problems.append(f"the lines add up to {_euro(drafted)}, the receipt says {_euro(total)}")
+        problems.append(note("receipt_lines_total", drafted=drafted, total=total))
     if day is not None and any(d != day for d in days):
-        problems.append(f"a line is not dated {day:%d/%m/%Y}, the receipt's date")
-    return "; ".join(problems) or None
+        problems.append(note("receipt_lines_day", date=day))
+    return encode(problems)

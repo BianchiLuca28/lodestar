@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { type Direction, formatDate, formatSignedMoney } from "@/lib/format";
+import { type Direction, formatDate, formatMoney, formatSignedMoney } from "@/lib/format";
 import { TransactionForm } from "@/pages/movimenti/TransactionForm";
 import type { AppConfig, Transaction, TransactionInput } from "@/pages/movimenti/useTransactions";
 
-import type { Draft, DraftLine } from "./useDrafts";
+import type { Draft, DraftLine, ReviewNote } from "./useDrafts";
 
 function directionOf(line: DraftLine): Direction {
   if (line.from_account && line.to_account) return "transfer";
@@ -55,6 +55,17 @@ export function DraftCard({
   onRecordTrade: () => void; // a trade proposal (#139): recorded with the trade form
 }) {
   const { t } = useTranslation();
+  // A note's values as the user reads them: money and dates in Italian, a check by its text.
+  const noteText = (note: ReviewNote) => {
+    const values: Record<string, string> = {};
+    for (const [name, value] of Object.entries(note.params)) {
+      if (["amount", "drafted", "total"].includes(name)) values[name] = formatMoney(value);
+      else if (name === "date") values[name] = formatDate(value);
+      else if (name === "error") values[name] = t(value);
+      else values[name] = value;
+    }
+    return t(`inbox.review.${note.code}`, values);
+  };
   const [editing, setEditing] = useState<number | null>(null);
 
   async function save(index: number, edited: TransactionInput) {
@@ -106,10 +117,19 @@ export function DraftCard({
         </p>
       )}
 
-      {draft.review_note && (
-        <p role="alert" className="mb-3 rounded bg-amber-50 p-2 text-xs text-amber-900">
-          {t("inbox.reviewNote")} {draft.review_note}
-        </p>
+      {draft.review_notes.length > 0 && (
+        <div role="alert" className="mb-3 rounded bg-amber-50 p-2 text-xs text-amber-900">
+          {t("inbox.reviewNote")}{" "}
+          {draft.review_notes.length === 1 ? (
+            noteText(draft.review_notes[0] as ReviewNote)
+          ) : (
+            <ul className="list-disc pl-4">
+              {draft.review_notes.map((note, i) => (
+                <li key={i}>{noteText(note)}</li>
+              ))}
+            </ul>
+          )}
+        </div>
       )}
 
       <ul className="mb-3 divide-y divide-gray-100">

@@ -14,6 +14,7 @@ from lodestar.adapters.documents import read_document
 from lodestar.ai.graphs.parse_message import ParseContext, Retriever, parse_message
 from lodestar.ai.graphs.read_receipt import read_receipt
 from lodestar.domain.receipts import receipt_message, receipt_mismatch
+from lodestar.domain.review_notes import combine
 
 ROME = ZoneInfo("Europe/Rome")
 
@@ -50,12 +51,11 @@ def draft_receipt(
         reading.total,
         reading.date,
     )
-    notes = [n for n in (result.review_note, reading.review_note, mismatch) if n]
     return drafts.create(
         result.lines,
         source="receipt",
         origin_text=text,
-        review_note="; ".join(notes) or None,
+        review_note=combine(result.review_note, reading.review_note, mismatch),
         inbound_message_id=inbound_message_id,
         photo_file=photo_file,
         photo_text=reading.text or None,

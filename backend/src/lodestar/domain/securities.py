@@ -16,6 +16,7 @@ from decimal import Decimal, InvalidOperation
 from lodestar.domain.bank_formats import BankLine, Proposal, SecurityMovement, Skipped
 from lodestar.domain.coupons import Bond, bond_calendar, held_by_account
 from lodestar.domain.money import CENT
+from lodestar.domain.review_notes import encode, note
 from lodestar.domain.trades import Category, TradeSpec, trade_value
 
 SETTLEMENT_BEFORE = dt.timedelta(days=2)  # a debit dated a little before the trade
@@ -27,7 +28,8 @@ QUANTITY = re.compile(r"\bQta(?:/Val\.\s*nom\.)?\s*([\d.,]+)", re.IGNORECASE)
 COUPON_KEY = re.compile(r"\bsu\s+(.+)$", re.IGNORECASE)  # "Ced.su 2.500,000 BTP-15NV32 2,5%"
 ISIN = re.compile(r"\b[A-Z]{2}[A-Z0-9]{9}\d\b")
 INCOME = {"coupon": "couponTax", "dividend": "dividendTax"}  # gross → its withholding
-CALENDAR_NOTE = "coupon not in the bond calendar: check the bond and the amount"
+# A coupon the bond calendar does not expect: check the bond and the amount.
+CALENDAR_NOTE = encode([note("coupon_not_in_calendar")])
 
 # (day, gross amount) → the bond's name, when the bond calendar expects that coupon
 CouponLookup = Callable[[dt.date, Decimal], str | None]

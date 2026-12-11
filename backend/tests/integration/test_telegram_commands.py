@@ -2,6 +2,7 @@
 
 import json
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -16,8 +17,15 @@ from lodestar.adapters.db.trips_repo import TripRepository
 from lodestar.adapters.telegram import Buttons, parse_update
 from lodestar.ai.graphs.parse_message import ParseContext
 from lodestar.config.loader import load_config
+from lodestar.domain.digest import OrderDue
+from lodestar.domain.rules import RuleStatus
 from lodestar.jobs.parse_inbound import parse_pending
-from lodestar.jobs.telegram_commands import announce_expired, handle_commands
+from lodestar.jobs.telegram_commands import (
+    PlanStatus,
+    announce_expired,
+    handle_commands,
+    plan_lines,
+)
 from lodestar.jobs.telegram_drafts import notify_drafts
 
 EXAMPLE = Path(__file__).parents[3] / "config.example"
@@ -125,8 +133,10 @@ def run(
     drafts: DraftRepository,
     trips: TripRepository,
     now: datetime | None = None,
+    plan: PlanStatus | None = None,
 ) -> int:
-    return handle_commands(client, inbound, drafts, trips, now or MONDAY + timedelta(days=1))
+    when = now or MONDAY + timedelta(days=1)
+    return handle_commands(client, inbound, drafts, trips, when, plan=plan)
 
 
 def test_viaggio_starts_a_trip_and_says_until_when(
@@ -213,7 +223,8 @@ def test_aiuto_start_stato_and_unknown_commands(
     for command in ("/viaggio", "/fine", "/annulla", "/stato", "/aiuto"):
         assert command in aiuto
     assert start == aiuto
-    assert "v0.5" in stato and "Nessun viaggio attivo" in stato
+    assert "Nessun viaggio attivo" in stato and "v0.5" not in stato
+    assert "Stato del piano non disponibile" in stato  # no plan wired: the trip still answers
     assert "«Vacanza Zante - 2026»" in stato_in_trip
     assert "Comando sconosciuto" in unknown and "/aiuto" in unknown
     assert inbound.pending() == []
@@ -347,3 +358,52 @@ def test_trips_ended_or_replaced_are_not_announced(
     chat.say("/fine")  # ends Creta
     run(client, inbound, drafts, trips)
     assert announce_expired(client, trips, USER, MONDAY + timedelta(days=10)) == 0
+
+
+def test_stato_lists_the_rules_not_in_order_and_the_next_p3_order(
+    inbound: InboundRepository, drafts: DraftRepository, trips: TripRepository
+) -> None:
+    """Code computes the plan's state (#209): no model, so it answers while Ollama is off."""
+    rules = [
+        RuleStatus("discretionary_cap", "breach"),
+        RuleStatus("savings_rate", "ok"),
+        RuleStatus("emergency_fund", "not_evaluated", reason="notCheckedYet"),
+        RuleStatus("p1_range", "warning", subject="Banca Aurora"),
+    ]
+    order = OrderDue(datetime(2027, 1, 31).date(), "BTP 2031", None, Decimal(0), Decimal(0))
+    chat, client = Chat(inbound), FakeClient()
+    chat.say("/stato")
+    run(client, inbound, drafts, trips, plan=lambda: (rules, order))
+    (stato,) = client.replies()
+    assert "Tetto spese discrezionali ❌ fuori regola" in stato
+    assert "Liquidità su Banca Aurora ⚠️ attenzione" in stato
+    assert "Tasso di risparmio" not in stato and "Fondo emergenza" not in stato
+    assert "Prossimo ordine P3 entro il 31/01/2027" in stato
+    assert "Nessun viaggio attivo" in stato
+
+    chat.say("/stato")
+    ok = [RuleStatus("savings_rate", "ok")]
+    run(client, inbound, drafts, trips, plan=lambda: (ok, None))
+    assert "Tutte le regole sono in regola ✅" in client.replies()[-1]
+    assert "Prossimo ordine" not in client.replies()[-1]
+
+
+def test_stato_still_answers_when_the_plan_cannot_be_computed(
+    inbound: InboundRepository, drafts: DraftRepository, trips: TripRepository
+) -> None:
+    def broken() -> tuple[list[RuleStatus], OrderDue | None]:
+        raise RuntimeError("config")
+
+    Chat(inbound).say("/stato")
+    client = FakeClient()
+    run(client, inbound, drafts, trips, plan=broken)
+    (stato,) = client.replies()
+    assert "Stato del piano non disponibile" in stato and "Nessun viaggio attivo" in stato
+
+
+def test_the_app_computes_stato_from_its_rules(app: FastAPI) -> None:
+    from lodestar.main import plan_status
+
+    rules, _ = plan_status(app)
+    assert {r.kind for r in rules} == {r.kind for r in app.state.config.rules}
+    assert plan_lines(rules, None)[0] == "📋 Piano:"

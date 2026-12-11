@@ -11,6 +11,7 @@ from lodestar.adapters.db.inbound_repo import InboundRepository
 from lodestar.adapters.telegram import Buttons, parse_update
 from lodestar.config.catalog import catalog_of
 from lodestar.domain.ledger import LineInput
+from lodestar.domain.review_notes import encode, note
 from lodestar.jobs.telegram_drafts import handle_callbacks, notify_drafts
 
 USER = 42
@@ -118,6 +119,17 @@ def test_review_notes_and_drafts_from_other_sources(drafts: DraftRepository) -> 
     client = FakeClient()
     assert notify_drafts(client, drafts, USER) == 1
     assert "⚠️ line 1: amount 30.50 is odd" in client.sent[0][1]
+
+
+def test_review_notes_reach_the_chat_in_italian(drafts: DraftRepository) -> None:
+    """#209: the bot writes each note in Italian, with Italian amounts and dates."""
+    notes = [note("amount_not_written", line=1, amount="30.50"), note("model_down")]
+    drafts.create([pizza()], "telegram", "pizza", review_note=encode(notes))
+    client = FakeClient()
+    assert notify_drafts(client, drafts, USER) == 1
+    text = client.sent[0][1]
+    assert "⚠️ Riga 1: l'importo 30,50 € non è scritto nel messaggio." in text
+    assert "⚠️ Il modello non risponde" in text
 
 
 def test_a_failed_send_is_retried_on_the_next_tick(drafts: DraftRepository) -> None:

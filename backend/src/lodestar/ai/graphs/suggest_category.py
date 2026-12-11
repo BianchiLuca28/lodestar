@@ -24,6 +24,7 @@ from lodestar.ai.graphs.parse_message import ParseContext, examples_block, store
 from lodestar.ai.schemas import CategoryPick
 from lodestar.domain.errors import FieldError
 from lodestar.domain.ledger import LineInput, default_subcategory, validate_line
+from lodestar.domain.review_notes import encode, note
 
 PROMPT_PATH = Path(__file__).parents[1] / "prompts" / "suggest_category.md"
 MAX_ATTEMPTS = 2
@@ -172,9 +173,10 @@ def suggest_category(
     attempts = final.get("attempts", 0)
     pick, errors = final.get("pick"), final.get("errors", [])
     if errors or pick is None:
-        note = "category not suggested: " + "; ".join(errors)
-        return Suggestion("", None, note, attempts)
+        why = encode([note("category_not_suggested", detail="; ".join(errors))])
+        return Suggestion("", None, why, attempts)
     if pick.category is None:
-        return Suggestion("", None, "no category fits this movement: choose one", attempts)
+        why = encode([note("category_not_suggested", detail="no category fits this movement")])
+        return Suggestion("", None, why, attempts)
     line = _picked_line(movement, pick, ctx)
     return Suggestion(line.category, line.subcategory, None, attempts)

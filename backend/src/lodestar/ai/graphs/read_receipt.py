@@ -33,6 +33,7 @@ from lodestar.domain.receipts import (
     receipt_total,
     same_merchant,
 )
+from lodestar.domain.review_notes import encode, note
 
 __all__ = ["Document", "ReceiptImage", "ReceiptResult", "read_receipt"]
 
@@ -192,19 +193,24 @@ def read_receipt(
     final = build_graph(vision, model, document, sent_on).invoke({})
     text, attempts = final.get("text", ""), final.get("attempts", 0)
     if not text:
-        return ReceiptResult(None, None, None, None, "", "no text read from the photo", 0)
+        unread = encode([note("receipt_total", detail="no text read from the photo")])
+        return ReceiptResult(None, None, None, None, "", unread, 0)
     reading, errors = final.get("reading"), final.get("errors", [])
     if reading is None:
-        note = "receipt not read: " + "; ".join(errors)
-        return ReceiptResult(None, None, None, None, text, note, attempts)
+        unread = encode([note("receipt_total", detail="receipt not read: " + "; ".join(errors))])
+        return ReceiptResult(None, None, None, None, text, unread, attempts)
     failed = {e.split(":", 1)[0] for e in errors}
     total = None if "total" in failed else receipt_total(reading.total)
     day, due_note = document_day(reading.date_text, reading.due_date_text, sent_on)
     merchant = None if "merchant" in failed else reading.merchant or None
-    notes = list(errors) + ([due_note] if due_note else [])
+    # What the user should check, one note per field the model's retries did not fix (#209)
+    notes = [note(f"receipt_{field}", detail=e) for e in errors
+             if (field := e.split(":", 1)[0]) in ("total", "date", "merchant")]  # fmt: skip
+    if due_note:
+        notes.append(note("receipt_due_date", words=reading.due_date_text, detail=due_note))
     if not reading.merchant:
-        notes.append("merchant: not found, write the shop's name")
-    partly = "receipt not fully read: " + "; ".join(notes) if notes else None
+        notes.append(note("receipt_merchant_missing"))
+    partly = encode(notes)
     purpose = " ".join((reading.purpose or "").split())[:MAX_PURPOSE] or None
     return ReceiptResult(merchant, None if "date" in failed else day, total, reading.payment,
                          text, partly, attempts, purpose)  # fmt: skip

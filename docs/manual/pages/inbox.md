@@ -35,15 +35,19 @@ A pending draft can also be in one of these states, shown on its card:
 |---|---|---|
 | category being suggested | "Categoria in arrivo…" on a line ("N in categorizzazione" on its import) | wait: the model is suggesting it in the background. Your own edit, if you make one first, wins |
 | no category | "Scegli la categoria" | edit the line and pick one |
-| to review | "Da controllare: …" with the reason (e.g. the receipt's lines don't add up to its total, or the model was down) | check the lines, edit if needed, then approve |
+| to review | "Da controllare: …" with the reasons, one per line (e.g. "Le righe sommano 23,15 €, il documento dice 46,30 €.", "Riga 1: la data 20/12/2026 è nel futuro.", "Il modello non risponde: …") | check the lines, edit if needed, then approve. "Approva tutte" leaves these out |
 | [possible duplicate](../../../CONTEXT.md#input) | "Possibile duplicato", hovering shows "Simile ai movimenti n. …" | a line has the same amount, shares an account and is within ±2 days of a line already in the ledger. Approve if it's really new, reject otherwise |
 | [trade proposal](../../../CONTEXT.md#input) | "Compravendita titoli non ancora registrata: …" or "Rimborso di un titolo a scadenza: registralo come vendita a 100." | it can't be approved as a plain line: "Registra l'operazione" (or "Registra il rimborso") opens the trade form on Portafoglio, prefilled. Saving the trade approves the draft |
 
 ## "Approva tutte"
 
-**"Approva tutte (N)"** at the top approves, without asking, every draft that is complete: each line has a category, it's not a possible duplicate and not a trade proposal. It goes one draft at a time and stops at the first error. What it leaves is reported as "N bozze con possibile duplicato da controllare a mano." That count includes everything left out, not only duplicates.
+**"Approva tutte (N)"** approves, without asking, every draft that can go as it is. It leaves out:
+- trade proposals ("operazioni da registrare");
+- drafts with a line without a category ("senza categoria");
+- possible duplicates ("possibili duplicati");
+- drafts marked "Da controllare" ("da controllare").
 
-Each bank import has its own "Approva tutte (N)", which also leaves out drafts marked "Da controllare". Its result says what stayed and why: "N approvate · N restano: operazioni da registrare, senza categoria, possibili duplicati, da controllare, non valide".
+The button at the top does this for the drafts not from a bank import; each bank import has its own button for its drafts. Both say what happened and why the rest stayed: "1 approvata · 3 restano: 1 senza categoria, 1 possibile duplicato, 1 da controllare". The top button goes one draft at a time and stops at the first error.
 
 **"Rifiuta i duplicati (N)"** rejects every possible duplicate at once, after "Conferma: rifiuta N bozze". It's at the top and on each import.
 
@@ -53,7 +57,7 @@ Write to your bot in plain Italian: "pizza 12 contanti", "spesa Esselunga 43,20"
 
 - The bot answers "📥 Ricevuto, lo elaboro a breve" and checks for messages every 30 seconds while Lodestar runs.
 - The local model reads the message: amount, accounts, category from your list, date words ("ieri", "giovedì"), note. Code turns the date words into a date, counted from when you sent the message.
-- The draft comes back as "📝 Bozza #12 (v1)" with one "• € …" line each, any warning ("⚠️ possibile duplicato"), and the buttons ✅ Approva / ❌ Rifiuta.
+- The draft comes back as "📝 Bozza #12 (v1)" with one "• € …" line each, any warning in Italian ("⚠️ Riga 1: …", "⚠️ possibile duplicato"), and the buttons ✅ Approva / ❌ Rifiuta.
 - **Buttons** do the same as in the Inbox. If the draft has errors: "Questa bozza ha errori: correggila nell'Inbox", and the buttons stay. Decided already: "Bozza già approvata" / "Bozza già rifiutata".
 - **[Corrections](../../../CONTEXT.md#input):** reply to the draft's message ("era contanti", "erano 15", "dividi con Marco"). The model reads your reply with the original message and the current lines; the new version comes back with the buttons, and the old message becomes "✏️ Sostituita dalla v2". Replying to a decided draft gets "Bozza #12 già approvata: correggila in Movimenti" or "…già rifiutata: mandala come nuovo messaggio".
 - A draft decided or edited in the app is updated in the chat too: "✅ Approvata (dall'app)", "❌ Rifiutata (dall'app)", or the new version.
@@ -72,7 +76,7 @@ Commands don't need the model, and count from when you sent them, so a trip open
   - Examples: `/viaggio Zante`, `/viaggio Zante 5`, `/viaggio Parigi 2024`. Wrong arguments get the usage line.
 - `/fine` closes the trip ("🧳 Viaggio «…» chiuso"), or answers "Nessun viaggio attivo".
 - `/annulla` cancels your last message if it hasn't been read yet ("🗑️ Messaggio annullato: «…»"); otherwise it rejects the newest pending draft from Telegram or a receipt ("❌ Bozza #12 rifiutata"); otherwise "Niente da annullare".
-- `/stato` shows the active trip. Its plan summary isn't there yet (it says "Il riepilogo del piano arriva con la v0.5."): the plan's figures come with the monthly digest and on Piano.
+- `/stato` shows the plan at a glance, computed by code (so it answers while Ollama is off): the rules not in order (warning or breach), or "Tutte le regole sono in regola ✅"; "Prossimo ordine P3 entro il …"; and the active trip. Rules that can't be checked yet aren't listed. If the plan can't be computed, it says "Stato del piano non disponibile: controlla Piano nell'app." and still shows the trip.
 - `/aiuto` (also `/start` and `/help`) lists all this. Any other command: "Comando sconosciuto: /aiuto per la lista".
 
 ## Receipts, invoices and bills
@@ -116,4 +120,4 @@ Code reads every amount; the model only suggests which column is which.
 
 - No filters or search in the Inbox: it shows every pending draft.
 - The model can pick a wrong category or account: that's why everything is a draft. Corrections and edits teach it.
-- Some "Da controllare" reasons are written in English by code.
+- Drafts from before 11/12/2026 keep their "Da controllare" reason in English, as it was written.

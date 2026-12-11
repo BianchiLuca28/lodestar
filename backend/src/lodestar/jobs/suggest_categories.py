@@ -18,13 +18,12 @@ from lodestar.adapters.db.examples_index import Example
 from lodestar.ai.graphs.parse_message import EXAMPLES, ParseContext
 from lodestar.ai.graphs.suggest_category import BankMovement, suggest_category
 from lodestar.ai.retrieval import bank_search_text
+from lodestar.domain.review_notes import encode, note
 
 log = logging.getLogger(__name__)
 
-MODEL_DOWN = (
-    "the language model did not answer: the category will be suggested when it is back,"
-    " or choose it now"
-)
+# The language model did not answer: the category comes when it is back, or the user picks it.
+MODEL_DOWN = encode([note("model_down")]) or ""
 
 Retriever = Callable[[str], Sequence[Example]]
 
