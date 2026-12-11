@@ -148,7 +148,10 @@
     "timeout": "The answer took too long: try again.",
     "invalidRule": "Invalid value for this rule.",
     "rulesShape": "The rules don't match rules.yaml: reload the page.",
-    "agentFailed": "The plan could not answer: try again."
+    "agentFailed": "The plan could not answer: try again.",
+    "useTradeForm": "This draft proposes a trade: record it with «Registra l'operazione», not with Approve.",
+    "draftNotPending": "This draft has already been decided: reload the page.",
+    "notATradeProposal": "This draft does not propose a trade."
   },
   "inbox": {
     "loading": "Loading…",

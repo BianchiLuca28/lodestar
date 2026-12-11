@@ -148,7 +148,10 @@
     "timeout": "La risposta ha richiesto troppo tempo: riprova.",
     "invalidRule": "Valore non valido per questa regola.",
     "rulesShape": "Le regole non corrispondono a rules.yaml: ricarica la pagina.",
-    "agentFailed": "Il piano non è riuscito a rispondere: riprova."
+    "agentFailed": "Il piano non è riuscito a rispondere: riprova.",
+    "useTradeForm": "Questa bozza propone un'operazione: registrala con «Registra l'operazione», non con Approva.",
+    "draftNotPending": "Questa bozza è già stata decisa: ricarica la pagina.",
+    "notATradeProposal": "Questa bozza non propone un'operazione."
   },
   "inbox": {
     "loading": "Caricamento…",
