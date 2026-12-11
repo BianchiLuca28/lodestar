@@ -58,3 +58,14 @@ def test_a_course_file_is_served_for_a_citation_and_nothing_else_is(
 
     for path in ["segreto.txt", "../fuori.md", "README.md", "manca.pdf", "corso/../nota.md"]:
         assert client.get("/api/knowledge/file", params={"path": path}).status_code == 404
+
+
+def test_a_manual_page_is_served_for_a_citation_and_nothing_else_is(app: FastAPI) -> None:
+    """#194: the pages of the shipped manual only, by the name the index knows them by."""
+    client = TestClient(app)
+    page = client.get("/api/manual/file", params={"path": "pages/inbox.md"})
+    assert page.status_code == 200
+    assert page.headers["content-type"].startswith("text/plain")
+    assert page.text.startswith("# Inbox")
+    for path in ("../../CONTEXT.md", "README.md", "pages/missing.md", "../config/rules.yaml"):
+        assert client.get("/api/manual/file", params={"path": path}).status_code == 404

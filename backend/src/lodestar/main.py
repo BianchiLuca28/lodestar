@@ -44,6 +44,7 @@ from lodestar.api import (
     health,
     instruments,
     knowledge,
+    manual,
     overview,
     plan,
     planned_expenses,
@@ -335,6 +336,7 @@ def create_app(
     app.include_router(rules.router)
     app.include_router(plan.router)
     app.include_router(knowledge.router)
+    app.include_router(manual.router)
     app.include_router(chat_api.router)
     app.include_router(ask.router)
     app.include_router(planned_expenses.router)
