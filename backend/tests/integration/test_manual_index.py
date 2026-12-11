@@ -3,6 +3,8 @@
 from pathlib import Path
 
 import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
 
 from lodestar.adapters.db.engine import db_path, migrate
 from lodestar.adapters.db.knowledge_index import KnowledgeIndex
@@ -67,3 +69,16 @@ def test_the_real_manual_is_indexed_page_by_page_with_its_headings(db: Path) -> 
     assert report.failed == []
     sections = {p.section for p in index.search("Approva tutte", k=8)}
     assert any(s and s.startswith("Inbox") for s in sections)
+
+
+def test_app_startup_indexes_the_manual_at_once_not_after_a_minute(app: FastAPI) -> None:
+    """#212: a question about the app asked right after startup finds the manual."""
+    import time
+
+    with TestClient(app):
+        deadline = time.monotonic() + 10
+        while not app.state.manual.search("Approva tutte", 1) and time.monotonic() < deadline:
+            time.sleep(0.05)
+        assert app.state.manual.search("Approva tutte", 1) != []
+        jobs = {job.id: job for job in app.state.scheduler.get_jobs()}
+    assert {"manual", "knowledge"} <= set(jobs)

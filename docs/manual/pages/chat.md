@@ -72,9 +72,9 @@ Answers from conversations created before passage text was stored show only the 
 
 ## General knowledge
 
-If the agent answers without reading any of your data, the plan or the course (no tool called), the answer starts with:
+If the agent answers without reading any of your data, the plan, the course or this manual, the answer starts with the label below. That includes a search of the course or the manual that found nothing (for example, the manual in the first seconds after the very first start).
 
-> ℹ️ Risposta di conoscenza generale: non viene dal tuo piano, dal registro né dal materiale del corso.
+> ℹ️ Risposta di conoscenza generale: non viene dal tuo piano, dal registro, dal materiale del corso né dal manuale.
 
 It comes from the model's own training, so it may be out of date or wrong, and it isn't checked against anything of yours.
 
@@ -116,7 +116,7 @@ How indexing works:
 - Pages with no text layer (scans) are read by the OCR model. A long scan can take a while the first time; the app stays usable.
 - Indexing runs a minute after startup and then every hour, or at once with `make index-knowledge`. Only new or changed files are read again.
 - If Ollama is down, nothing is half-saved: the next run continues.
-- This manual is indexed the same way, at the same times, kept apart from your files: a search of the course never returns a manual page, and the other way round. It isn't listed under "Materiale del corso".
+- This manual is indexed the same way, but at startup rather than a minute later, then hourly; kept apart from your files: a search of the course never returns a manual page, and the other way round. It isn't listed under "Materiale del corso".
 - Docker mounts `knowledge/` read-only: Lodestar never writes there.
 
 Put there the course PDFs and your own notes, nothing personal (bank exports, payslips, passwords): see [data and logs](../operations/data-and-logs.md) for where the folder sits.

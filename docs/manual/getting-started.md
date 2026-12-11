@@ -65,7 +65,7 @@ What happens on its own once it runs:
 
 - a database backup at startup and then once a day (see [backups.md](operations/backups.md));
 - prices fetched once a day;
-- this manual and your course material in `knowledge/` indexed a minute after startup, then hourly;
+- this manual indexed at startup, and your course material in `knowledge/` a minute after, then both hourly;
 - the monthly digest on the 1st (or the first start after it);
 - with Telegram set up, messages read every 30 seconds and alerts checked hourly.
 
