@@ -317,6 +317,21 @@ class KnowledgeChunkRow(SQLModel, table=True):
     embedding: bytes
 
 
+class PlanProposalRow(SQLModel, table=True):
+    """A plan proposal (#195, ADR 0032): the answers as JSON, pending until applied or discarded."""
+
+    __tablename__: ClassVar[str] = "plan_proposals"
+    __table_args__ = (
+        CheckConstraint(_in("status", ("pending", "applied", "discarded")), name="known_status"),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+    status: str = "pending"
+    proposal: str  # PlanProposal as JSON
+    created_at: dt.datetime  # UTC
+    decided_at: dt.datetime | None = None  # UTC
+
+
 class ChatThreadRow(SQLModel, table=True):
     """A chat conversation (#188); its turns live in the LangGraph checkpointer's tables."""
 
