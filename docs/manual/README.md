@@ -8,6 +8,17 @@ Examples come from the fake persona in `config.example/` (Marta Esempio), so the
 
 - [Getting started](getting-started.md): install the tools, set up Ollama, create your configuration, start the app.
 
+## The pages
+
+What each page shows, what you can do there, and how its figures are computed. Terms in bold link to the glossary in `CONTEXT.md`.
+
+- [Inbox](pages/inbox.md): drafts and their statuses, Telegram messages, corrections and commands, trips, receipts, bank statements, "Approva tutte".
+- [Movimenti](pages/movimenti.md): the ledger, filters, sorting, editing, export, balances and balance checks.
+- [Panoramica](pages/panoramica.md): discretionary spending, savings rate, net worth, categories, trips, balances.
+- [Portafoglio](pages/portafoglio.md): buckets, positions, coupons and maturities, trades, instruments, prices, the P4 toggle.
+- [Piano](pages/piano.md): rule cards, "Modifica regole", "Chiedi al piano", the trajectory, planned expenses, the next P3 order, the digest and alerts.
+- [Chat](pages/chat.md): what it answers, how answers are checked and cited, conversations, the step log, the course material.
+
 ## Configuration
 
 The files in `config/`: every field, its default and limits, what it changes, and the error you get when it's wrong.
@@ -36,4 +47,3 @@ The files in `config/`: every field, its default and limits, what it changes, an
 - [Alerts](reference/alerts.md): every Telegram alert, when it fires and what it says.
 - [HTTP API](reference/api.md): every route, for scripts and debugging.
 
-The pages of the app itself (Inbox, Movimenti, Panoramica, Portafoglio, Piano, Chat) are described in a later part of this manual.

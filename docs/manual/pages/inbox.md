@@ -1,0 +1,119 @@
+# Inbox
+
+Everything waiting for your decision. Telegram messages, receipts and bank statements become [drafts](../../../CONTEXT.md#input) here; only your approval turns a draft into [transactions](../../../CONTEXT.md#ledger) in Movimenti. Nothing an AI reads is ever written to the ledger without it.
+
+The menu shows the number of drafts waiting ("N bozze in attesa"). The page refreshes every 30 seconds, every 3 while a category is being suggested.
+
+## A draft
+
+Each card shows:
+- the **origin** in quotes: your message, or the bank's description for a statement line, then the source ("Telegram", "Scontrino", "Estratto conto"), when it arrived and "versione N" after a correction or an edit;
+- for a receipt, the **photo** ("Apri la foto"; a PDF shows its first page) and "Testo letto dalla foto", what the OCR model read;
+- its **lines**: date, amount, accounts ("A → B" for a transfer), category · subcategory and the note. One message can give several lines ("cena 50, Marco me ne ha ridati 25" is an expense and a refund);
+- warnings: "Da controllare: …" when something needs your eye, "Possibile duplicato", or a trade proposal.
+
+Actions:
+- ✏️ **"Modifica riga"** edits one line with the same form as Movimenti. Saving makes a new version of the draft.
+- **"✅ Approva"** writes all its lines to the ledger together, or none if one is invalid. It also teaches the parser: approved lines join the example index, so similar messages get the same category next time.
+- **"❌ Rifiuta"** discards it. Nothing is written.
+
+Drafts are listed newest first; drafts from bank statements are grouped by import, after the others.
+
+## Draft statuses
+
+| Stored status | What you see |
+|---|---|
+| `pending` | the card in the Inbox, waiting for you |
+| `approved` | gone from the Inbox; its lines are in Movimenti |
+| `rejected` | gone from the Inbox; nothing was written |
+
+A decided draft can't be decided again, from the app or from Telegram. To change an approved line, edit it in Movimenti.
+
+A pending draft can also be in one of these states, shown on its card:
+
+| State | Shown as | What to do |
+|---|---|---|
+| category being suggested | "Categoria in arrivo…" on a line ("N in categorizzazione" on its import) | wait: the model is suggesting it in the background. Your own edit, if you make one first, wins |
+| no category | "Scegli la categoria" | edit the line and pick one |
+| to review | "Da controllare: …" with the reason (e.g. the receipt's lines don't add up to its total, or the model was down) | check the lines, edit if needed, then approve |
+| [possible duplicate](../../../CONTEXT.md#input) | "Possibile duplicato", hovering shows "Simile ai movimenti n. …" | a line has the same amount, shares an account and is within ±2 days of a line already in the ledger. Approve if it's really new, reject otherwise |
+| [trade proposal](../../../CONTEXT.md#input) | "Compravendita titoli non ancora registrata: …" or "Rimborso di un titolo a scadenza: registralo come vendita a 100." | it can't be approved as a plain line: "Registra l'operazione" (or "Registra il rimborso") opens the trade form on Portafoglio, prefilled. Saving the trade approves the draft |
+
+## "Approva tutte"
+
+**"Approva tutte (N)"** at the top approves, without asking, every draft that is complete: each line has a category, it's not a possible duplicate and not a trade proposal. It goes one draft at a time and stops at the first error. What it leaves is reported as "N bozze con possibile duplicato da controllare a mano." That count includes everything left out, not only duplicates.
+
+Each bank import has its own "Approva tutte (N)", which also leaves out drafts marked "Da controllare". Its result says what stayed and why: "N approvate · N restano: operazioni da registrare, senza categoria, possibili duplicati, da controllare, non valide".
+
+**"Rifiuta i duplicati (N)"** rejects every possible duplicate at once, after "Conferma: rifiuta N bozze". It's at the top and on each import.
+
+## From Telegram
+
+Write to your bot in plain Italian: "pizza 12 contanti", "spesa Esselunga 43,20", "stipendio 2150". Setting the bot up is in [Telegram](../operations/telegram.md). Only your own Telegram account is accepted.
+
+- The bot answers "📥 Ricevuto, lo elaboro a breve" and checks for messages every 30 seconds while Lodestar runs.
+- The local model reads the message: amount, accounts, category from your list, date words ("ieri", "giovedì"), note. Code turns the date words into a date, counted from when you sent the message.
+- The draft comes back as "📝 Bozza #12 (v1)" with one "• € …" line each, any warning ("⚠️ possibile duplicato"), and the buttons ✅ Approva / ❌ Rifiuta.
+- **Buttons** do the same as in the Inbox. If the draft has errors: "Questa bozza ha errori: correggila nell'Inbox", and the buttons stay. Decided already: "Bozza già approvata" / "Bozza già rifiutata".
+- **[Corrections](../../../CONTEXT.md#input):** reply to the draft's message ("era contanti", "erano 15", "dividi con Marco"). The model reads your reply with the original message and the current lines; the new version comes back with the buttons, and the old message becomes "✏️ Sostituita dalla v2". Replying to a decided draft gets "Bozza #12 già approvata: correggila in Movimenti" or "…già rifiutata: mandala come nuovo messaggio".
+- A draft decided or edited in the app is updated in the chat too: "✅ Approvata (dall'app)", "❌ Rifiutata (dall'app)", or the new version.
+- Drafts from bank statements are never sent to Telegram.
+
+**If Ollama is off,** buttons and commands still work; messages wait and are read when the model is back. **If Lodestar was off for more than 24 hours,** Telegram may have dropped messages, and the bot warns once: "⚠️ Lodestar è rimasto spento più di 24 ore: alcuni messaggi potrebbero essere andati persi." See [the 24-hour limit](../operations/telegram.md).
+
+### Commands
+
+Commands don't need the model, and count from when you sent them, so a trip opened while the PC was off still tags the right messages.
+
+- `/viaggio <nome> [anno] [giorni]` opens a [trip](../../../CONTEXT.md#ledger): every new draft gets the tag "Vacanza <nome> - <anno>" (the year is the current one unless you give it; a name already starting with "Vacanza" is kept as it is).
+  - It lasts 14 days unless you give the days (1–365): "🧳 Viaggio «Vacanza Zante - 2026» attivo fino al …: le nuove spese avranno questo tag. /fine per chiuderlo."
+  - Sending the same trip again extends it from today ("…prolungato fino al …"); a different trip closes the current one first.
+  - When it expires by itself, the bot says so: "🧳 Viaggio «…» terminato il …. /viaggio per aprirne un altro."
+  - Examples: `/viaggio Zante`, `/viaggio Zante 5`, `/viaggio Parigi 2024`. Wrong arguments get the usage line.
+- `/fine` closes the trip ("🧳 Viaggio «…» chiuso"), or answers "Nessun viaggio attivo".
+- `/annulla` cancels your last message if it hasn't been read yet ("🗑️ Messaggio annullato: «…»"); otherwise it rejects the newest pending draft from Telegram or a receipt ("❌ Bozza #12 rifiutata"); otherwise "Niente da annullare".
+- `/stato` shows the active trip. Its plan summary isn't there yet (it says "Il riepilogo del piano arriva con la v0.5."): the plan's figures come with the monthly digest and on Piano.
+- `/aiuto` (also `/start` and `/help`) lists all this. Any other command: "Comando sconosciuto: /aiuto per la lista".
+
+## Receipts, invoices and bills
+
+Send a photo or a PDF on Telegram (with a caption if you like: "pagato col bancomat, metà a Marco"), or upload in the Inbox with **"Carica scontrino o fattura"**. Several files at once are fine; they're read one at a time, and a failure doesn't stop the others ("in attesa", "in lettura…", "bozza creata", "non letto").
+
+- Accepted: JPEG, PNG, HEIC and PDF, up to 25 MB in the Inbox. Any other file: "Il file non è un'immagine (JPEG, PNG, HEIC) né un PDF." (on Telegram: "📄 Leggo solo foto e PDF di scontrini, fatture e bollette.").
+- **[Document reading](../../../CONTEXT.md#input):** the OCR model (`models.vision`, `glm-ocr`) transcribes the photo; the parse model copies the merchant, the date (a bill's due date when printed), the total to pay, the payment method when printed, and a few words on what it was for. A PDF with a text layer is read directly; a scanned PDF goes through OCR. Only the first 3 pages are read.
+- The reading is written as the message you'd have sent, caption first, and parsed like one: so the caption can change the account or split the bill.
+- Code checks that the total is one of the amounts printed and the date isn't in the future. A draft whose lines don't add up to the total, or aren't on the receipt's day, is marked "Da controllare".
+- **No total, no draft:** an amount is never guessed. You get "Non riesco a leggere il totale: aggiungi la spesa a mano." (on Telegram "🧾 Non riesco a leggere il totale…").
+- With no `models.vision` set: "La lettura degli scontrini non è attiva: imposta models.vision in settings.yaml."
+- Dates are counted from the photo's own date when it has one, otherwise from the upload; the trip active then applies.
+- The photo (as JPEG) or the PDF is kept in `data/receipts/` with the text read, and backed up. Line items and VAT aren't read.
+
+## Bank statements
+
+**"Importa estratto conto"** reads an XLSX export from your bank into drafts.
+
+1. Choose the **"Conto"** it belongs to, the **"Formato"** ("Riconosci automaticamente" or a saved format) and the **file** (XLSX, up to 10 MB). The file is read and never stored.
+2. "Importa". Each movement not already recorded becomes a draft (source `bank_xlsx`), grouped under the import.
+3. The model suggests a category for each in the background, from the bank's description, the bank's own category as a hint, and your most similar past lines. Until then the line shows "Categoria in arrivo…". If the model is down, the drafts are marked "Da controllare" and retried every 10 minutes.
+
+**Formats.** Intesa Sanpaolo and Fineco are recognised by their columns. Rows that aren't booked yet are skipped (Intesa: "Contabilizzazione" NO; Fineco: only "Contabilizzato"). For another bank, see "Nuovo formato" below. "Formati salvati" lists yours, to rename or delete.
+
+**"Nuovo formato"** opens when a file isn't recognised. You map the columns once:
+- the model guesses them first; the dialog shows the first 8 rows;
+- choose "Data", "Descrizione", the amount (one column with a sign, or two columns for money in and out), and optionally "Dettagli", "Categoria della banca" and "Stato" with the values to skip ("Salta le righe con stato:");
+- choose how dates (gg/mm/aaaa, mm/gg/aaaa, aaaa-mm-gg) and numbers (1.234,56 or 1,234.56) are written;
+- "Anteprima" shows the first 10 movements read; then name it and "Salva e importa". The next file from that bank is recognised automatically.
+
+Code reads every amount; the model only suggests which column is which.
+
+**Already recorded** rows are skipped, not drafted. A row is already recorded when there's a line with the same account, amount and direction within ±2 days: in the ledger ("già nel registro"), in a pending draft ("già in Inbox"), or in a draft from an earlier import that you rejected. So uploading the same file twice adds nothing, and statements that overlap are fine. Rows close to a ledger line but not certain are drafted as possible duplicates.
+
+**Broker statements (Fineco).** A purchase, sale or redemption that no recorded trade accounts for becomes a **trade proposal** (see above); one that matches a trade is skipped ("operazione già registrata"). Coupons, dividends and the stamp duty become ordinary drafts with their category; the tax withheld on a coupon is already in the net amount ("ritenute incluse nell'importo netto").
+
+**The report** ("Estratto conto … importato su …") says how many movements were read, how many were skipped and why (already in the ledger, already in the Inbox, already a trade, not booked yet, zero amount, unreadable date or amount, each "Riga N: …"), and how many drafts are new or to check. When the statement gives a final balance (Fineco), it's shown with **"Verifica saldo"**, which opens the [balance check](movimenti.md) on Movimenti already filled in.
+
+## Limits
+
+- No filters or search in the Inbox: it shows every pending draft.
+- The model can pick a wrong category or account: that's why everything is a draft. Corrections and edits teach it.
+- Some "Da controllare" reasons are written in English by code.
