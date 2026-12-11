@@ -112,9 +112,28 @@ def _day(year: int, month: int, day: int | None) -> date | None:
     return date(year, month, day) if 1 <= day <= last else None
 
 
+_MONTH_WORDS = "|".join(MONTHS)
+_DATES = (  # a date inside a sentence: one of these, and only one, must appear
+    r"\d{4}-\d{1,2}-\d{1,2}",
+    r"\d{1,2}[/.]\d{1,2}[/.]\d{4}",
+    rf"\d{{1,2}} (?:{_MONTH_WORDS}) \d{{4}}",
+    r"(?<![/.\d])\d{1,2}[/.]\d{4}",
+    rf"(?<!\d )(?:{_MONTH_WORDS}) \d{{4}}",
+)
+
+
 def _read(text: str, needs_day: bool) -> date | None:
     words = [w for w in re.split(r"[\s']+", _plain(text)) if w and w not in _FILLER]
     cleaned = " ".join(words)
+    found = _exact(cleaned, needs_day)
+    if found is not None:
+        return found
+    spans = [m for pattern in _DATES for m in re.finditer(pattern, cleaned)]
+    readings = {d for m in spans if (d := _exact(m.group(0), needs_day)) is not None}
+    return readings.pop() if len(readings) == 1 else None
+
+
+def _exact(cleaned: str, needs_day: bool) -> date | None:
     if m := re.fullmatch(r"(\d{4})-(\d{1,2})-(\d{1,2})", cleaned):
         return _day(int(m[1]), int(m[2]), int(m[3]))
     if m := re.fullmatch(r"(\d{1,2})[/.](\d{1,2})[/.](\d{4})", cleaned):

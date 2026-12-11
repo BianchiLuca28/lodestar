@@ -64,6 +64,12 @@ def test_a_future_month_or_day(text: str, day: date) -> None:
     assert parse_month_date(text, TODAY) == day
 
 
+def test_a_date_inside_a_sentence_is_found_when_there_is_only_one() -> None:
+    assert parse_month_date("penso verso giugno del 2031", TODAY) == date(2031, 6, 30)
+    assert parse_date("scade il 15/05/2030, credo") == date(2030, 5, 15)
+    assert parse_month_date("giugno 2031 o luglio 2032", TODAY) is None
+
+
 @pytest.mark.parametrize("text", ["2031", "metà 2031", "giugno", "giugno 2020", "tra 5 anni"])
 def test_a_future_date_that_isnt_clear_or_isnt_future_is_none(text: str) -> None:
     assert parse_month_date(text, TODAY) is None
