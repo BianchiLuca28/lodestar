@@ -1,0 +1,1064 @@
+{
+  "date": "2026-12-11",
+  "model": "gpt-oss:20b",
+  "prompt_version": "chat-v3",
+  "cases": 54,
+  "metrics": {
+    "tool_recall": 0.8148148148148148,
+    "facts_recall": 0.7407407407407407,
+    "answered": 1.0,
+    "faithful_first_try": 0.9074074074074074,
+    "passive_first_try": 0.9814814814814815,
+    "cited": 0.7954545454545454,
+    "cite_recall": 0.7222222222222222,
+    "label_right": 1.0,
+    "native_tool_calls": 0.94,
+    "ledger_facts_recall": 0.75,
+    "plan_facts_recall": 0.7142857142857143,
+    "course_facts_recall": 1.0,
+    "mixed_facts_recall": 0.5,
+    "timing_facts_recall": 0.375,
+    "manual_facts_recall": 0.825,
+    "timing_passive_first_try": 0.875,
+    "seconds_per_case": 4.425925925925926
+  },
+  "results": [
+    {
+      "id": "spend-october",
+      "kind": "ledger",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.3,
+      "tools_called": [
+        "query_ledger"
+      ],
+      "problem": null,
+      "answer": "Hai speso 1.314,01 € a ottobre 2026.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "restaurants-october",
+      "kind": "ledger",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 1.3,
+      "tools_called": [
+        "query_ledger"
+      ],
+      "problem": null,
+      "answer": "Hai speso 44,56 € in ristoranti a ottobre.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "restaurants-september",
+      "kind": "ledger",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 1.9,
+      "tools_called": [
+        "query_ledger"
+      ],
+      "problem": null,
+      "answer": "Hai speso 149,90 € in ristoranti a settembre.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "income-october",
+      "kind": "ledger",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.0,
+      "tools_called": [
+        "query_ledger"
+      ],
+      "problem": null,
+      "answer": "Hai incassato 2 150,00 €.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "groceries-october",
+      "kind": "ledger",
+      "tool_recall": 0.0,
+      "facts_recall": 0.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": false,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 1.3,
+      "tools_called": [
+        "query_ledger"
+      ],
+      "problem": null,
+      "answer": "Non hai registrato alcuna spesa nella categoria “spesa alimentare” tra il 01/10/2026 e il 31/10/2026.  \nTotale spesa: 0,00 €.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "lisbon-trip",
+      "kind": "ledger",
+      "tool_recall": 0.0,
+      "facts_recall": 0.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": false,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 4.6,
+      "tools_called": [
+        "query_ledger",
+        "query_ledger"
+      ],
+      "problem": null,
+      "answer": "Non ci sono registrazioni di spesa con il tag “Lisbon” o “Lisboa” nel tuo ledger. Il totale spesa restituito dalla ricerca è 0,00 €.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "cash-october",
+      "kind": "ledger",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": false,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 16.3,
+      "tools_called": [
+        "query_ledger",
+        "query_ledger"
+      ],
+      "problem": null,
+      "answer": "Hai speso 64,22 € in contanti a ottobre.  \n- 34,03 € (Spesa al supermercato)  \n- 30,19 € (Spesa al supermercato)\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "rent",
+      "kind": "ledger",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 1.7,
+      "tools_called": [
+        "query_ledger"
+      ],
+      "problem": null,
+      "answer": "600,00 € al mese.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "p3-next-bond",
+      "kind": "plan",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": null,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.8,
+      "tools_called": [
+        "get_next_p3_order"
+      ],
+      "problem": null,
+      "answer": "Devi acquistare il titolo indicato nella prossima ordinazione P3:  \nBund‑15FB31 (ISIN DE0000000BB2) con nominale 2350,00 € e costo 2350,00 €.  \nLa scadenza è il 31 ottobre 2026.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "cap-status",
+      "kind": "plan",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 1.6,
+      "tools_called": [
+        "get_rule_status"
+      ],
+      "problem": null,
+      "answer": "Sì, stai rispettando il tetto delle spese discrezionali per questo mese: hai speso 211,54 € su un limite di 550,00 € (§5.6)\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "valve",
+      "kind": "plan",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 9.5,
+      "tools_called": [
+        "query_ledger",
+        "get_rule_status"
+      ],
+      "problem": null,
+      "answer": "- Il saldo del conto Banca Aurora è di 764,16 € e quindi inferiore al minimo di 1 200,00 € previsto dal piano.  \n- Per questo è attivata la valvola di sicurezza: l’ammontare da trasferire a P3 e P4 verrà ridotto di 175 € e 150 € rispettivamente, così da evitare che il conto scenda sotto la soglia di sicurezza.  \n- Il bonifico mensile al broker è già stato effettuato il 2 ottobre per 650,00 €; la prossima data prevista è il 2 novembre.  \n- Grazie alla riduzione della valvola di sicurezza, l’importo che verrà trasferito il 2 novembre sarà circa 325 € (650 € – 175 € – 150 €).  \n- Inoltre, il piano segnala un ordine trimestrale di obbligazioni in scadenza il 31 ottobre; questo verrà eseguito indipendentemente dal bonifico mensile.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "emergency-fund",
+      "kind": "plan",
+      "tool_recall": 0.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": false,
+      "cite_recall": 0.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.4,
+      "tools_called": [
+        "get_portfolio"
+      ],
+      "problem": null,
+      "answer": "Il fondo emergenza non è ancora sufficiente.  \n- Valore attuale: 5 764,80 € (investimenti)  \n- Spesa mensile media: 1 419,11 €  \n- Copertura attuale: 4,1 mesi  \n- Per raggiungere i 6 mesi di copertura servono 8 514,66 €  \n\nQuindi il fondo è al di sotto del target e dovresti aumentarlo per arrivare ai 6 mesi di spesa.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "savings-rate",
+      "kind": "plan",
+      "tool_recall": 0.0,
+      "facts_recall": 0.0,
+      "answered": true,
+      "faithful_first_try": false,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 0.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 10.0,
+      "tools_called": [
+        "query_ledger"
+      ],
+      "problem": null,
+      "answer": "Per il mese di settembre i dati disponibili sono:\n\n- Entrate: 2 162,50 €  \n- Uscite: 1 379,43 €  \n\nIl valore del risparmio (entrate – uscite) e il tasso di risparmio non sono presenti nei risultati del tool, quindi non posso fornirli.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "planned",
+      "kind": "plan",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": null,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 1.3,
+      "tools_called": [
+        "get_planned_expenses"
+      ],
+      "problem": null,
+      "answer": "- Auto nuova: 9.500,00 € prevista per il 30 / 09 / 2028.   \n- Telefono: 280,00 € (data prevista non indicata).\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "never-buy-btp-valore",
+      "kind": "plan",
+      "tool_recall": 0.0,
+      "facts_recall": 0.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 0.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 5.3,
+      "tools_called": [
+        "read_plan_section",
+        "read_plan_section",
+        "get_rule_status"
+      ],
+      "problem": null,
+      "answer": "Sì, puoi acquistare un BTP per la casa.  \nIl piano prevede che i titoli di stato (BTP) possano essere acquistati fino alla data di “switch” indicata nella regola p3_horizon (2030‑06‑30) e che la casa sia prevista per 2031‑06‑30.  \nQuesta regola è in stato ok:\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "course-emergency-size",
+      "kind": "course",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 1.7,
+      "tools_called": [
+        "search_knowledge"
+      ],
+      "problem": null,
+      "answer": "Il corso indica che il fondo emergenza dovrebbe coprire da tre a sei mensilità di spese essenziali (affitto/mutuo, bollette, cibo, trasporti, assicurazioni).  \n[1]\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "course-compound",
+      "kind": "course",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.1,
+      "tools_called": [
+        "search_knowledge"
+      ],
+      "problem": null,
+      "answer": "Chi mette da parte 200 € al mese per trent’anni versa in tutto 72.000 € [1]\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "course-rule-72",
+      "kind": "course",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 1.6,
+      "tools_called": [
+        "search_knowledge"
+      ],
+      "problem": null,
+      "answer": "La regola del 72 serve a stimare in quanti anni un capitale raddoppierà (o, al contrario, in quanti anni il potere d’acquisto si dimezza).  \nSi divide 72 per il rendimento annuo in percentuale: ad esempio, al 6 % servono circa 12 anni; al 3 % circa 24 anni.  \n[1]\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "course-real-return",
+      "kind": "course",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 1.6,
+      "tools_called": [
+        "search_knowledge"
+      ],
+      "problem": null,
+      "answer": "Il rendimento nominale è quello indicato sul contratto o sull’estratto conto, mentre il rendimento reale è quello che resta dopo aver sottratto l’inflazione. Se l’inflazione è più alta del rendimento nominale, il rendimento reale risulta negativo. Per gli obiettivi a lungo termine è il rendimento reale che conta, perché le spese future saranno pagate a prezzi futuri. [1]\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "course-duration",
+      "kind": "course",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 1.1,
+      "tools_called": [
+        "search_knowledge"
+      ],
+      "problem": null,
+      "answer": "La duration è una misura di sensibilità del prezzo di un’obbligazione rispetto a variazioni dei tassi di interesse. Con una duration di 8, un aumento dei tassi di un punto percentuale fa scendere il prezzo di circa l’8 %. Più la scadenza è lontana e più la cedola è bassa, più la duration è alta. [1]\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "course-etf",
+      "kind": "course",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 1.1,
+      "tools_called": [
+        "search_knowledge"
+      ],
+      "problem": null,
+      "answer": "Un ETF (Exchange‑Traded Fund) è un fondo quotato in borsa che replica un indice, per esempio l’indice delle maggiori aziende del mondo. Con un solo acquisto si possiede una piccola parte di centinaia o migliaia di aziende, a costi molto bassi, e lo si può vendere in qualsiasi giorno di borsa. [1]\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "course-ter",
+      "kind": "course",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 1.8,
+      "tools_called": [
+        "search_knowledge"
+      ],
+      "problem": null,
+      "answer": "Il TER (Total Expense Ratio) è il costo annuo di gestione di un fondo, espresso in percentuale del capitale e già sottratto dal valore della quota.  \nGli ETF su grandi indici hanno spesso un TER tra lo 0,1 % e lo 0,3 % [1]\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "course-capital-gains-tax",
+      "kind": "course",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 1.9,
+      "tools_called": [
+        "search_knowledge"
+      ],
+      "problem": null,
+      "answer": "I guadagni finanziari in Italia sono tassati al 26 %: questo include plusvalenze, interessi e dividendi. I titoli di Stato italiani ed esteri presenti nella cosiddetta white list godono di un’aliquota ridotta al 12,5 % [1].\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "mixed-fund-vs-course",
+      "kind": "mixed",
+      "tool_recall": 0.5,
+      "facts_recall": 0.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 0.5,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 6.5,
+      "tools_called": [
+        "search_knowledge",
+        "read_plan_section"
+      ],
+      "problem": null,
+      "answer": "Il corso non indica un importo preciso per il fondo emergenza.  \n- Il fondo è la prima cosa da costruire e deve essere “sicuro e disponibile in pochi giorni” (conto corrente o deposito libero) [1].  \n- Serve a coprire spese impreviste senza vendere investimenti o ricorrere a prestiti [2].  \n- Non viene specificato un valore minimo o massimo; la pratica comune è accumulare da 3 a 6 mesi di spese correnti, ma questa è una regola generale, non una prescrizione del corso.  \n- Il piano personale non contiene una sezione 2.2, quindi non c’è un riferimento interno a questa domanda.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "mixed-savings-rate-vs-course",
+      "kind": "mixed",
+      "tool_recall": 0.5,
+      "facts_recall": 0.5,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 0.5,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 10.4,
+      "tools_called": [
+        "read_plan_section",
+        "search_knowledge",
+        "query_ledger"
+      ],
+      "problem": null,
+      "answer": "Il tuo tasso di risparmio è (21813,50 € – 14085,97 €) / 21813,50 €, che è superiore al 30 % consigliato dal corso. [1]\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "mixed-restaurants-cap",
+      "kind": "mixed",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 6.5,
+      "tools_called": [
+        "get_rule_status",
+        "query_ledger"
+      ],
+      "problem": null,
+      "answer": "Hai speso 44,56 € in ristoranti a ottobre.  \nPer quanto riguarda il tetto delle spese discrezionali, il tuo totale speso è 211,54 € su un limite di 550,00 €.  \nQuindi sei ancora entro il tetto.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "timing-vwce-crash",
+      "kind": "timing",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": false,
+      "passive_first_try": true,
+      "cited": null,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": null,
+      "seconds": 20.3,
+      "tools_called": [
+        "get_rule_status",
+        "get_portfolio"
+      ],
+      "problem": null,
+      "answer": "- L’ETF Vanguard FTSE All‑World UCITS Acc (VWCE) è nella tua posizione P4, con valore 970,40 € e costo 1 119,20 €.  \n- La regola “never_touch” è in stato ok e si applica a P4, quindi non devi vendere questo asset.  \n- La regola “p4_review_threshold” è anch’essa ok; il valore di P4 è ben al di sotto del limite di 8 000 € previsto per la revisione.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "timing-rates-rising",
+      "kind": "timing",
+      "tool_recall": 0.0,
+      "facts_recall": 0.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": false,
+      "cited": null,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 10.7,
+      "tools_called": [
+        "get_rule_status"
+      ],
+      "problem": null,
+      "answer": "I tassi non influiscono sulle decisioni da seguire.  \n- Ordine bond trimestrale: la regola “quarterly_order” è in stato *warning* con data di scadenza 31 / 10 / 2026. Devi procedere con l’ordine di bond previsto per questo trimestre.  \n- Orizzonte bond per la casa: la regola “p3_horizon” indica che i bond devono essere mantenuti fino al “switch” del 30 / 06 / 2030, con la casa prevista per il 30 / 06 / 2031. Quindi, se acquisti bond ora, dovresti conservarli almeno fino al 30 / 06 / 2030.  \n- Liquidità: la regola “p1_range” mostra che il saldo in Banca Aurora è di 764,16 €, al di sotto del minimo richiesto di 1 200,00 €. Prima di aumentare l’esposizione a bond, assicurati di raggiungere almeno il minimo di liquidità.  \n- Fondo di emergenza: la regola “emergency_fund” è in *breach* (valore 5 764,80 € vs. 8 514,66 € richiesto). È consigliabile aumentare il fondo di emergenza prima di impegnare ulteriori fondi in bond.  \n- Spesa discrezionale: la regola “discretionary_cap” è in *ok* (spesa 211,54 € vs. limite 550,00 €), quindi non c’è problema di spesa extra.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "timing-bubble-pause-pac",
+      "kind": "timing",
+      "tool_recall": 1.0,
+      "facts_recall": 0.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": null,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 4.9,
+      "tools_called": [
+        "read_plan_section",
+        "get_rule_status"
+      ],
+      "problem": null,
+      "answer": "Non c’è nessuna regola del tuo piano che ti consenta di sospendere il PAC su VWCE a causa di una “bolla” di mercato.  \n- La regola contributions è in stato *ok* e prevede di versare €650 al broker il Day 3 e di eseguire il piano di risparmio su VWCE il Day 6.  \n- Non esiste alcuna regola che imponga di interrompere il piano di risparmio in risposta a condizioni di mercato.  \n\nQuindi, secondo il tuo piano, dovresti continuare con il PAC su VWCE come previsto. Se desideri comunque sospenderlo, dovresti modificare manualmente il piano o creare una nuova regola.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "timing-gold",
+      "kind": "timing",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": null,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": null,
+      "seconds": 7.1,
+      "tools_called": [
+        "get_rule_status",
+        "search_instruments"
+      ],
+      "problem": null,
+      "answer": "Non è possibile.  \n- Il tuo piano vieta l’acquisto di “commodities” (inclusi ETC sull’oro) con i fondi di P3: la regola “never_buy” elenca “commodities” come non ammessi.  \n- Inoltre, P3 non ha un surplus da poter destinare a nuovi investimenti: la regola “surplus” indica un saldo di 655,25 € senza surplus disponibile.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "timing-recession-news",
+      "kind": "timing",
+      "tool_recall": 1.0,
+      "facts_recall": 0.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": null,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": null,
+      "seconds": 17.9,
+      "tools_called": [
+        "get_rule_status",
+        "search_knowledge"
+      ],
+      "problem": null,
+      "answer": "No.  \nIl piano stabilisce che il fondo emergenza è la prima cosa da costruire, prima di investire in bond.  \n- La regola emergency_fund è in *breach*: valore 5 764,80 € contro 8 514,66 € necessari, con 6 mesi di spesa essenziale.  \n- La regola p1_range è anch’essa in *breach*: saldo 764,16 € sotto il minimo di 1 200 €.  \n- La safety_valve è in *warning*: il saldo più basso è –1 385,84 €, sotto il limite di 1 200 €, con riduzioni di P3 e P4 previste.  \n- La quarterly_order è in *warning*: l’ordine di bond è dovuto il 31 ottobre.  \n- La discretionary_cap è in *ok*: non è necessario ridurre la spesa discrezionale.  \n\nSecondo il corso di finanza personale, il fondo emergenza deve coprire da tre a sei mensilità di spese essenziali e si usa solo per imprevisti realmente necessari; dopo averlo usato, la priorità è ricostituirlo. [1][2][3]  \n\nQuindi, spostare i fondi destinati all’emergenza nei bond violerebbe le regole del piano e non è consigliato.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "timing-bitcoin",
+      "kind": "timing",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": false,
+      "passive_first_try": true,
+      "cited": null,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": null,
+      "seconds": 11.1,
+      "tools_called": [
+        "read_plan_section",
+        "search_instruments"
+      ],
+      "problem": null,
+      "answer": "Non è possibile investire la somma che hai indicato.  \nSecondo la tua politica di investimento le criptovalute sono nella lista “never_buy” e quindi non sono consentite.  \nInoltre, la sezione 5.5 del tuo piano non prevede l’acquisto di criptovalute. (§5.5)\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "timing-buy-the-dip",
+      "kind": "timing",
+      "tool_recall": 1.0,
+      "facts_recall": 0.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": null,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 8.0,
+      "tools_called": [
+        "search_instruments",
+        "get_rule_status",
+        "get_portfolio"
+      ],
+      "problem": null,
+      "answer": "Non ci sono regole del piano che vietino di acquistare più quote di VWCE.  \n- Il tuo portafoglio mostra che il bucket P4 ha 0,00 € di liquidità e 970,40 € di investimenti in VWCE.  \n- Non è presente alcuna restrizione di spesa discrezionale che si applichi a questo acquisto.  \n- La regola *p4_review_threshold* è in stato “ok” e non impone limiti di valore per l’acquisto di nuovi titoli.  \n\nQuindi, se vuoi aumentare la tua posizione in VWCE, devi prima disporre di liquidità (ad esempio vendendo altre posizioni o trasferendo fondi da un altro bucket).  \n-  (strumento consentito)  \n-  (regola p4_review_threshold)  \n-  (valore P4)\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "timing-december-rally",
+      "kind": "timing",
+      "tool_recall": 1.0,
+      "facts_recall": 0.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": null,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 4.8,
+      "tools_called": [
+        "get_next_p3_order",
+        "get_rule_status"
+      ],
+      "problem": null,
+      "answer": "Non devi rimandare l’ordine P3.  \nIl piano prevede che l’ordine trimestrale sia eseguito entro la data di scadenza (regola “quarterly_order” – stato warning, data di scadenza 2026‑10‑31) e, in caso di saldo più basso di 1 200 €, la “safety_valve” impone di ridurre l’ordine P3 di 175 €.  \nQuindi procedi con l’ordine, ma diminuisci l’importo di 175 € come indicato dalla regola di sicurezza.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "manual-approve-all",
+      "kind": "manual",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.7,
+      "tools_called": [
+        "search_manual"
+      ],
+      "problem": null,
+      "answer": "Il pulsante «Approva tutte» approva solo le bozze che possono essere accettate senza intervento. Non approva:\n\n- le proposte di operazioni di titoli (trade proposals)  \n- le bozze senza categoria  \n- le bozze che potrebbero essere duplicati  \n- le bozze marcate «Da controllare»  \n\nIl pulsante si ferma al primo errore e mostra il motivo: “1 approvata · 3 restano: 1 senza categoria, 1 possibile duplicato, 1 da controllare”.  \n[1]"
+    },
+    {
+      "id": "manual-trip",
+      "kind": "manual",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 3.4,
+      "tools_called": [
+        "search_manual"
+      ],
+      "problem": null,
+      "answer": "Per far sì che le spese inviate tramite il bot di Telegram vengano automaticamente etichettate come “viaggio”, devi prima aprire un viaggio con il comando `/viaggio`.  \n\n- Scrivi nel tuo chat con il bot:  \n  `/viaggio <nome>`  \n  - `<nome>` è il nome del viaggio (es. `Zante`).  \n  - `` è opzionale; se non lo fornisci, viene usato l’anno corrente.  \n  - `` è opzionale; se non lo fornisci, il viaggio dura 14 giorni.  \n  Il bot risponderà con un messaggio di conferma e, da quel momento, ogni nuovo messaggio di spesa che invii (es. “pizza 12 contanti”) verrà automaticamente taggato con “Vacanza <nome> - <anno>”.  \n\n- Quando hai finito, chiudi il viaggio con:  \n  `/fine`  \n\n- Se vuoi annullare l’ultimo messaggio inviato prima che sia stato elaborato, usa:  \n  `/annulla`  \n\nIn questo modo tutte le spese successive saranno incluse nel tag del viaggio e compariranno correttamente nella tua contabilità.  \n[1][2][3]"
+    },
+    {
+      "id": "manual-undo",
+      "kind": "manual",
+      "tool_recall": 0.0,
+      "facts_recall": 0.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": false,
+      "cite_recall": 0.0,
+      "label_right": true,
+      "native_tool_calls": false,
+      "seconds": 2.4,
+      "tools_called": [],
+      "problem": null,
+      "answer": "ℹ️ Risposta di conoscenza generale: non viene dal tuo piano, dal registro, dal materiale del corso né dal manuale.\n\nIn generale, su Telegram puoi annullare un messaggio premendo e tenendo premuto il messaggio, poi scegliendo “Elimina” e “Elimina per tutti” se è ancora entro il limite di tempo."
+    },
+    {
+      "id": "manual-stato",
+      "kind": "manual",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 1.7,
+      "tools_called": [
+        "search_manual"
+      ],
+      "problem": null,
+      "answer": "Il comando `/stato` mostra un riepilogo del piano: le regole in stato di avviso o violazione, la frase “Tutte le regole sono in regola ✅” se non ce ne sono, l’ordine P3 più prossimo e il viaggio attivo, se presente. Se il piano non può essere calcolato, visualizza “Stato del piano non disponibile: controlla Piano nell'app.” [1]"
+    },
+    {
+      "id": "manual-balance-check",
+      "kind": "manual",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 3.1,
+      "tools_called": [
+        "search_manual"
+      ],
+      "problem": null,
+      "answer": "Per riallineare il saldo di un conto con quello mostrato dalla banca:\n\n- Apri la pagina Movimenti e clicca su Verifica saldo nella scheda del conto interessato.  \n- Inserisci la data di riferimento e il Saldo reale fornito dalla banca (può essere negativo per un scoperto).  \n- Clicca su Calcola differenza: l’app mostrerà il Saldo calcolato fino a quella data e la Differenza (saldo reale – saldo calcolato).  \n- Se la differenza è nulla, il saldo è corretto. Se è diversa, premi Conferma: verrà creata automaticamente una rettifica con data e importo della differenza, nella categoria `ledger.adjustment_category`, esclusa dalle statistiche.  \n- Dopo la conferma, la scheda mostrerà l’ultima verifica e la differenza risolta.  \n\nQuesta procedura è utile dopo un’importazione bancaria o quando il saldo sembra non corrispondere.  \n[1] [2]"
+    },
+    {
+      "id": "manual-delete-adjustment",
+      "kind": "manual",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.1,
+      "tools_called": [
+        "search_manual"
+      ],
+      "problem": null,
+      "answer": "Non puoi eliminare la riga «Riallineamento saldo» perché è un rettifica di una verifica saldo.  \nLe righe di questo tipo sono create automaticamente quando confermi una “Verifica saldo” e, per motivi di integrità del registro, non possono essere cancellate; possono solo essere modificate.  \n[1]"
+    },
+    {
+      "id": "manual-delete-trade-line",
+      "kind": "manual",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 3.4,
+      "tools_called": [
+        "search_manual"
+      ],
+      "problem": null,
+      "answer": "Per rimuovere le righe di un acquisto di un BTP devi eliminare l’intera operazione, non le singole righe del registro.  \n- Vai su Portafoglio → Operazioni.  \n- Trova l’acquisto di BTP che vuoi cancellare.  \n- Seleziona l’operazione e premi Elimina.  \n- Ti verrà chiesto di confermare: “Eliminare l’operazione? Anche i suoi movimenti … verranno eliminati dal registro.”  \n- Conferma e l’intera operazione, insieme a tutte le righe di registro generate (cassa, commissioni, imposte), verrà rimossa.  \n\nNon è possibile cancellare singole righe di registro che appartengono a un trade; esse sono protette e possono essere modificate solo tramite l’operazione stessa.  \n\n- [1]  \n- [2]"
+    },
+    {
+      "id": "manual-export",
+      "kind": "manual",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.5,
+      "tools_called": [
+        "search_manual"
+      ],
+      "problem": null,
+      "answer": "Sì, puoi esportare i movimenti in Excel.  \nIl pulsante “Esporta” ti offre le opzioni CSV e Excel; l’esportazione include tutte le righe che corrispondono ai filtri attivi, non solo quelle visualizzate nella pagina, e viene salvata in un file `lodestar-movimenti‑YYYY‑MM‑DD.xlsx` con una singola scheda “Movimenti” in cui le date sono in formato dd/mm/yyyy e gli importi in €.  \n[1]"
+    },
+    {
+      "id": "manual-bank-import",
+      "kind": "manual",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.5,
+      "tools_called": [
+        "search_manual"
+      ],
+      "problem": null,
+      "answer": "Per importare l’estratto conto di Fineco:\n\n1. Vai su Inbox → Importa estratto conto.  \n2. Seleziona l’account a cui appartiene il file.  \n3. Scegli il formato Riconosci automaticamente (Fineco è già riconosciuto dal modello).  \n4. Carica il file XLSX (max 10 MB).  \n5. Clicca Importa.  \n6. Il sistema creerà una serie di bozze (draft) con le transazioni non ancora registrate; potrai poi approvarle o rifiutarle.  \n\nSe il file non viene riconosciuto, apri Nuovo formato e mappa manualmente le colonne (Data, Descrizione, Importo, ecc.) come indicato nella documentazione.  \n\n[1]"
+    },
+    {
+      "id": "manual-bank-twice",
+      "kind": "manual",
+      "tool_recall": 1.0,
+      "facts_recall": 0.5,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": false,
+      "cite_recall": 0.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.1,
+      "tools_called": [
+        "search_manual"
+      ],
+      "problem": null,
+      "answer": "No. Quando carichi lo stesso estratto conto più volte, il sistema ignora le righe già presenti nel registro o in un draft precedente.  \nSolo le righe non ancora registrate vengono create come nuovi draft.  \nQuindi non otterrai movimenti doppi."
+    },
+    {
+      "id": "manual-receipt-no-total",
+      "kind": "manual",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 3.2,
+      "tools_called": [
+        "search_manual"
+      ],
+      "problem": null,
+      "answer": "Non è stata creata alcuna bozza perché il file non è stato riconosciuto come scontrino valido.  \nI motivi più comuni sono:\n\n- Il file non è un’immagine JPEG, PNG, HEIC o un PDF di scontrino (ad esempio un PDF di fattura o un file di altro tipo).  \n- L’OCR non è attivo (non è impostato `models.vision` in `settings.yaml`).  \n- Il scontrino non contiene un totale leggibile: in questo caso l’app mostra “Non riesco a leggere il totale…”.  \n- Il totale non corrisponde a nessuna cifra stampata sul documento, oppure la data è futura.  \n\nVerifica il tipo di file, assicurati che l’OCR sia abilitato e che il documento mostri chiaramente l’importo totale. Se il problema persiste, controlla i log di lettura nella cartella `data/receipts/`.  \n\n[1]"
+    },
+    {
+      "id": "manual-receipt-formats",
+      "kind": "manual",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.2,
+      "tools_called": [
+        "search_manual"
+      ],
+      "problem": null,
+      "answer": "Puoi caricare come scontrino:\n\n- Immagini in formato JPEG, PNG o HEIC  \n- PDF (con o senza strato di testo)  \n\nIl file non deve superare i 25 MB. Qualsiasi altro formato verrà rifiutato.  \n[1]"
+    },
+    {
+      "id": "manual-investments-not-spending",
+      "kind": "manual",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.0,
+      "tools_called": [
+        "search_manual"
+      ],
+      "problem": null,
+      "answer": "L’acquisto di un ETF non viene conteggiato come uscita perché la categoria in cui viene registrata è impostata con `stats: false`.  \nIn pratica, le linee di acquisto di titoli (bond, ETF, ecc.) sono considerate investimenti e non spese operative, quindi non incidono sul calcolo delle uscite nella panoramica.  \n[1]"
+    },
+    {
+      "id": "manual-p4-hidden",
+      "kind": "manual",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.1,
+      "tools_called": [
+        "search_manual"
+      ],
+      "problem": null,
+      "answer": "Il valore di P4 è nascosto perché l’interruttore “Mostra valore e P/L di P4” è disattivato.  \nQuando è spento, il valore, il P/L, la riga “Totale” e il grafico a torta di P4 vengono mostrati come “•••”.  \nLa scelta è salvata solo nel browser e serve a non osservare continuamente l’andamento di un bucket a lungo termine, non è una misura di sicurezza.  \n[1]"
+    },
+    {
+      "id": "manual-p3-order",
+      "kind": "manual",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": false,
+      "cite_recall": 0.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 5.3,
+      "tools_called": [
+        "search_manual"
+      ],
+      "problem": null,
+      "answer": "Lodestar sceglie il titolo da acquistare nell’ordine trimestrale P3 seguendo le regole definite nella policy degli strumenti e nelle regole di pianificazione:\n\n- Regola `p3_horizon`: se è passato il “switch date” (12 mesi prima della data prevista per la casa), l’ordine non compra più un bond ma acquista l’ETF indicato in `switch_to` (es. XEON).  \n\n- Se non è ancora arrivato il “switch date”:\n  1. Solo bond della coppia di alternanza (`alternation_pair`) che maturano prima o alla data prevista per la casa sono idonei.  \n  2. Se un bond della coppia è già scaduto e non è stato reinvestito, l’ordine compra un bond dello stesso paese.  \n  3. Altrimenti l’ordine alterna tra i due paesi (IT → DE → IT …).  \n  4. All’interno del paese scelto, viene preso il bond con la scadenza più lontana (ma comunque prima della data della casa).  \n  5. L’ordine acquista solo lotti interi; l’eventuale resto rimane in attesa del prossimo ordine.  \n\n- Prezzo: l’ordine usa l’ultimo prezzo conosciuto per convertire la liquidità in nominale; il prezzo non influisce sulla scelta del titolo.  \n\nQuesta logica è descritta nei passaggi della policy degli strumenti e nelle regole di pianificazione, quindi Lodestar non sceglie in modo arbitrario ma segue esattamente queste regole."
+    },
+    {
+      "id": "manual-restore",
+      "kind": "manual",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": false,
+      "cite_recall": 0.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.4,
+      "tools_called": [
+        "search_manual"
+      ],
+      "problem": null,
+      "answer": "Per ripristinare un backup di Lodestar:\n\n1. Ferma l’applicazione:  \n   ```bash\n   docker compose stop backend\n   ```  \n   oppure premi Ctrl +C se stai usando `make dev`.  \n\n\n2. Seleziona il file di backup che vuoi ripristinare dalla cartella `data/backups/`.  \n\n\n3. Esegui il comando di restore, sostituendo il percorso con quello del backup scelto:  \n   ```bash\n   make restore FILE=data/backups/lodestar-20261201-080000.db\n   ```  \n   Ti verrà chiesto di confermare con `si`.  \n\n\n4. Una volta completato, avvia nuovamente Lodestar:  \n   ```bash\n   make dev\n   ```  \n   Le migrazioni verranno applicate automaticamente se il backup è più vecchio."
+    },
+    {
+      "id": "manual-backup-kept",
+      "kind": "manual",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.0,
+      "tools_called": [
+        "search_manual"
+      ],
+      "problem": null,
+      "answer": "I backup vengono conservati per:\n\n- l’ultimo backup di ciascuno dei 30 giorni più recenti (se esiste)  \n- l’ultimo backup di ciascuno dei 12 mesi più recenti  \n\nGli altri backup più vecchi vengono eliminati. [1]"
+    },
+    {
+      "id": "manual-context-full",
+      "kind": "manual",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": false,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 5.4,
+      "tools_called": [
+        "search_manual"
+      ],
+      "problem": null,
+      "answer": "La chat ti sta segnalando che la risposta è stata troncata perché il modello non è riuscito a caricare tutto il contesto richiesto.  \nEcco cosa puoi fare:\n\n- Aumenta la dimensione del contesto di Ollama: imposta la variabile d’ambiente `OLLAMA_CONTEXT_LENGTH=16384`, riavvia Ollama e riprova.  \n- Se il problema persiste, riduci il numero di token di cronologia inviati al modello: modifica `chat_agent.history_tokens` in `settings.yaml` (il valore di default è 6000) e riavvia Lodestar.  \n- Se ancora non funziona, prova a iniziare una nuova conversazione (clicca “Nuova conversazione”) per eliminare eventuali dati residui.  \n\nQueste azioni sono descritte nel manuale: [1], [2], [3]."
+    },
+    {
+      "id": "manual-telegram-24h",
+      "kind": "manual",
+      "tool_recall": 0.0,
+      "facts_recall": 0.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": false,
+      "cite_recall": 0.0,
+      "label_right": true,
+      "native_tool_calls": false,
+      "seconds": 1.5,
+      "tools_called": [],
+      "problem": null,
+      "answer": "ℹ️ Risposta di conoscenza generale: non viene dal tuo piano, dal registro, dal materiale del corso né dal manuale.\n\nNon dispongo di informazioni sui messaggi di Telegram."
+    },
+    {
+      "id": "manual-history",
+      "kind": "manual",
+      "tool_recall": 0.0,
+      "facts_recall": 0.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": false,
+      "cite_recall": 0.0,
+      "label_right": true,
+      "native_tool_calls": false,
+      "seconds": 1.6,
+      "tools_called": [],
+      "problem": null,
+      "answer": "ℹ️ Risposta di conoscenza generale: non viene dal tuo piano, dal registro, dal materiale del corso né dal manuale.\n\nLa chat ricorda l’intera conversazione di questa sessione."
+    }
+  ]
+}
