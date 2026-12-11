@@ -16,7 +16,7 @@ Where Lodestar keeps what you enter, what it writes on its own, and how to see w
 
 | Path | What it is |
 | --- | --- |
-| `data/lodestar.db` | The database: ledger, drafts, trades, prices, planned expenses, digests, chat conversations, the course index. Plus `lodestar.db-wal` and `lodestar.db-shm` while the app runs: don't delete or copy them by hand. |
+| `data/lodestar.db` | The database: ledger, drafts, trades, prices, planned expenses, digests, chat conversations, the index of your course material and of this manual. Plus `lodestar.db-wal` and `lodestar.db-shm` while the app runs: don't delete or copy them by hand. |
 | `data/backups/` | Backups and a copy of receipt photos (see [backups.md](backups.md)). |
 | `data/receipts/` | Receipt photos and PDFs sent to the bot, shrunk, so a draft can show what it was read from. |
 | `data/logs/plan_agent.jsonl` | One line per step of every "Chiedi al piano" question and digest explanation. |

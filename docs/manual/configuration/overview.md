@@ -86,4 +86,5 @@ A few things come from the environment rather than from `config/`, because they 
 | `LODESTAR_TELEGRAM_USER_ID` | Your numeric Telegram user ID: only your messages are read. |
 | `LODESTAR_LLM_BASE_URL` | Overrides `llm.base_url`. Docker sets it to `http://host.docker.internal:11434` to reach Ollama on the host. |
 | `LODESTAR_CONFIG_DIR`, `LODESTAR_DATA_DIR`, `LODESTAR_KNOWLEDGE_DIR` | Where the backend looks for `config/`, `data/` and `knowledge/`. Docker sets them; you don't need to. |
+| `LODESTAR_MANUAL_DIR` | Where the backend finds this manual, for the chat. Default: `docs/manual` in the repository; Docker copies it into the image as `/app/manual` and sets this. |
 | `LODESTAR_CONFIG`, `LODESTAR_DATA`, `LODESTAR_KNOWLEDGE` | Which folders on your PC Docker mounts as config, data and knowledge (default `./config`, `./data`, `./knowledge`). `make dev-demo` uses them to run on the fake persona. |

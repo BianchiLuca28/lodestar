@@ -1,12 +1,12 @@
 # Chat
 
-Ask anything about your money, your plan, your portfolio or your course material, in plain Italian. The [chat agent](../../../CONTEXT.md#plan) reads your data with tools, writes the answer, and code checks it before you see it. Every source it used is cited under the answer.
+Ask anything about your money, your plan, your portfolio, your course material or how to use Lodestar itself, in plain Italian. The [chat agent](../../../CONTEXT.md#plan) reads your data with tools, writes the answer, and code checks it before you see it. Every source it used is cited under the answer.
 
 Everything runs on your PC: the model is `models.chat` on Ollama (`gpt-oss:20b` by default), and no question or answer leaves it.
 
 ## What it can answer
 
-The agent picks its own tools, as many as the question needs, up to `chat_agent.max_tool_calls` (8 by default). It has eight, all read-only:
+The agent picks its own tools, as many as the question needs, up to `chat_agent.max_tool_calls` (8 by default). It has nine, all read-only:
 
 | Tool | What it reads | Progress line shown while it runs |
 |---|---|---|
@@ -18,12 +18,14 @@ The agent picks its own tools, as many as the question needs, up to `chat_agent.
 | `read_plan_section` | a section of your `plan.md` | "Sto leggendo il piano…" |
 | `search_instruments` | your instrument policy and known instruments | "Sto cercando tra gli strumenti…" |
 | `search_knowledge` | the [knowledge base](../../../CONTEXT.md#knowledge): the closest passages of your course PDFs and notes (5 by default, at most 8) | "Sto cercando nel materiale del corso…" |
+| `search_manual` | this manual: the closest passages of its pages (5 by default, at most 8), for questions about the app itself | "Sto cercando nel manuale…" |
 
 So it answers questions like:
 - "Quanto ho speso in ristoranti a novembre?" (ledger);
 - "Sono in linea con il piano?" (rules);
 - "Cosa compro a fine gennaio?" (next P3 order);
 - "Cos'è il fondo emergenza secondo il corso?" (course material);
+- "Come importo l'estratto conto di Fineco?" or "Perché «Approva tutte» non ha approvato tutto?" (this manual);
 - "Posso permettermi il viaggio a Lisbona?" (several tools at once).
 
 It can't change anything: it never writes to the ledger, the configuration or the plan.
@@ -60,6 +62,7 @@ Every answer that used your data or the course ends with the plan's disclaimer (
 Under each answer, "Fonti" lists what it was built from. Only what a tool actually returned in that conversation can be cited.
 
 - **Course passages** ("Materiale del corso") are numbered `[1]`, `[2]` in the text and listed as file, pages and section, e.g. "[1] Dispensa.pdf, pp. 12-13 › Fondo emergenza". Clicking one opens a popover with the passage's text and "Apri il file a pagina 12", which opens the PDF in a new tab at that page (a Markdown note opens as text, with "Apri il file"). Only files in `knowledge/` that the index has read can be opened this way.
+- **Manual passages** ("Manuale") are numbered with the course passages and listed as "[2] Manuale · Inbox › «Approva tutte»". Clicking one opens the passage, with "Apri la pagina del manuale": the whole page, as plain text, from the copy your Lodestar ships with, so it always matches your version. When the manual doesn't answer a question about the app, the agent says so instead of guessing.
 - **Ledger reads** ("Movimenti letti") show the period read, e.g. "Registro dal 01/10/2026 fino al 31/10/2026 · 35 movimenti", and open Movimenti filtered to that period.
 - **Transactions** ("Movimenti citati") show their date and open Movimenti on that day.
 - **Rules** ("Regole citate") open Piano and scroll to the rule's card.
@@ -109,10 +112,11 @@ Below the conversations, "Materiale del corso" lists what's in `knowledge/`:
 
 How indexing works:
 - Only `.pdf` and `.md` files are read, subfolders included; the folder's `README.md` is skipped.
-- Files are split into passages of about 500 tokens by section, keeping their pages, and embedded locally with `models.embeddings` (`bge-m3`).
+- Files are split into passages of about 500 tokens by section, keeping their pages, and embedded locally with `models.embed` (`bge-m3`).
 - Pages with no text layer (scans) are read by the OCR model. A long scan can take a while the first time; the app stays usable.
 - Indexing runs a minute after startup and then every hour, or at once with `make index-knowledge`. Only new or changed files are read again.
 - If Ollama is down, nothing is half-saved: the next run continues.
+- This manual is indexed the same way, at the same times, kept apart from your files: a search of the course never returns a manual page, and the other way round. It isn't listed under "Materiale del corso".
 - Docker mounts `knowledge/` read-only: Lodestar never writes there.
 
 Put there the course PDFs and your own notes, nothing personal (bank exports, payslips, passwords): see [data and logs](../operations/data-and-logs.md) for where the folder sits.

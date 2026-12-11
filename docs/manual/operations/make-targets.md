@@ -19,7 +19,7 @@ Every command Lodestar offers, run from the project folder. `make help` prints t
 | `make import-planned FILE=path.csv` | Loads your planned expenses once into an empty list. | Once, at the start. |
 | `make backup` | Makes a database backup now, into the folder in `settings.yaml → backup`. | Before an update or a big change. |
 | `make restore FILE=data/backups/lodestar-YYYYMMDD-HHMMSS.db` | Puts a backup back. Stop the app first. It asks you to type `si`; the replaced database is kept as `lodestar.db.before-restore-…`. See [backups.md](backups.md). | When something went wrong. |
-| `make index-knowledge` | Indexes the course material in `knowledge/` now, instead of waiting for the hourly run. Needs Ollama running. | After adding or changing a file. |
+| `make index-knowledge` | Indexes this manual and the course material in `knowledge/` now, instead of waiting for the hourly run. Needs Ollama running. | After adding or changing a file. |
 | `make inspect-xlsx FILE=path.xlsx` | Prints the structure of a bank export (sheets, header, column types) without any of its values. | When your bank's export isn't recognised and you want to report it. |
 
 ## Checking the AI

@@ -853,6 +853,7 @@
     "progress": {
       "title": "What I'm reading",
       "search_knowledge": "Searching the course material…",
+      "search_manual": "Searching the manual…",
       "query_ledger": "Reading the ledger…"
     },
     "threads": {
