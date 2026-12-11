@@ -110,3 +110,23 @@ def test_a_ledger_query_is_cited_when_the_answer_gives_one_of_its_rows_amounts()
     })  # fmt: skip
     cited = chat_citations("Paghi 600,00 € al mese.", [rent], {}, set())
     assert cited.ledger == [{"filters": {"category": "🏡 Affitto"}, "count": 10}]
+
+
+def test_manual_passages_are_cited_and_numbered_with_the_course_ones() -> None:
+    """#194: [fonte: M1] cites the manual; an id no search_manual returned is dropped."""
+    passages = {
+        **PASSAGES,
+        "M1": {"file": "pages/inbox.md", "pages": None, "section": "Inbox › Draft statuses",
+               "source": "manual"},
+        "M2": {"file": "pages/chat.md", "pages": None, "section": "Chat", "source": "manual"},
+    }  # fmt: skip
+    cited = chat_citations(
+        "Si approva dall'Inbox [fonte: M1]. Sei mesi [fonte: K1]. Mai [fonte: M9].",
+        [], passages, set(),
+    )  # fmt: skip
+    assert cited.text == "Si approva dall'Inbox [1]. Sei mesi [2]. Mai."
+    assert [(s["n"], s["file"], s.get("source")) for s in cited.sources] == [
+        (1, "pages/inbox.md", "manual"),
+        (2, "corso.pdf", None),
+    ]
+    assert not cited.general

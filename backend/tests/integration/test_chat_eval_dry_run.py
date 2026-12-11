@@ -17,4 +17,4 @@ def test_the_dry_run_scores_every_case_perfectly(tmp_path: Path) -> None:
     assert failing == {}, [
         r for r in result["results"] if r["facts_recall"] < 1 or r["cited"] is False
     ]
-    assert path.name == "2026-12-10_fake_chat-v2.json" and "| cite_recall | 1.000 |" in table
+    assert path.name == "2026-12-10_fake_chat-v3.json" and "| cite_recall | 1.000 |" in table

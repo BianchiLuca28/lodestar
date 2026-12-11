@@ -138,7 +138,7 @@ def test_a_course_answer_is_streamed_then_given_with_its_numbered_sources() -> N
     assert answer.text == f"Da tre a sei mensilità di spese essenziali [1].\n\n{DISCLAIMER}"
     assert answer.sources == [{"n": 1, "file": "corso.pdf", "pages": "2",
                                "section": "2. Il fondo emergenza",
-                               "text": search("", 1)[0].text}]  # fmt: skip
+                               "text": search("", 1)[0].text, "source": "knowledge"}]  # fmt: skip
     assert ("progress", "search_knowledge") in stream.events
     assert stream.shown() == draft  # the raw draft streamed; the final answer replaces it
     assert not answer.general
@@ -237,7 +237,7 @@ def test_the_question_and_every_step_are_logged() -> None:
     ask(scripted(calls("search_knowledge", args={"query": "fondo"}),
                  AIMessage("Sei mensilità [fonte: K1].")), steps=steps)  # fmt: skip
     assert steps[0] == {"step": "question", "question": "Quanto deve essere grande il fondo "
-                        "emergenza?", "prompt": "chat-v2"}  # fmt: skip
+                        "emergenza?", "prompt": "chat-v3"}  # fmt: skip
     assert [s["step"] for s in steps[1:]] == ["model", "tool", "model", "check", "answer"]
 
 

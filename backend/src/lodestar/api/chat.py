@@ -183,6 +183,7 @@ def ask_chat(
                 on_reset=lambda: events.put(_event(type="reset")),
                 history=trim(thread.messages, budgets.history_tokens),
                 passages=thread.passages,
+                manual=state.manual.search,
             )  # fmt: skip
             turn = TurnOut(question=body.question, asked_at=now, question_id=question_id,
                            text=answer.text,
