@@ -1,5 +1,9 @@
 import { useRef, useState } from "react";
+import { CircleAlert, CircleCheck, Clock, type LucideIcon, ScanSearch } from "lucide-react";
 import { useTranslation } from "react-i18next";
+
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 import { ApiError } from "@/pages/movimenti/useTransactions";
 
@@ -8,7 +12,12 @@ import { useReceiptUpload } from "./useDrafts";
 type Status = "waiting" | "reading" | "done" | "failed";
 type Item = { name: string; status: Status; error?: string };
 
-const ICON: Record<Status, string> = { waiting: "⏳", reading: "🔎", done: "✅", failed: "⚠️" };
+const ICON: Record<Status, { Icon: LucideIcon; tone: string }> = {
+  waiting: { Icon: Clock, tone: "text-muted-foreground" },
+  reading: { Icon: ScanSearch, tone: "text-primary" },
+  done: { Icon: CircleCheck, tone: "text-success" },
+  failed: { Icon: CircleAlert, tone: "text-warning" },
+};
 
 /** "Carica scontrino o fattura" (#142, #157): photos and PDFs become receipt drafts, read one at a time
  * (the model reads one photo at a time anyway); one failing never stops the others. */
@@ -39,14 +48,9 @@ export function ReceiptUpload() {
 
   return (
     <>
-      <button
-        type="button"
-        disabled={running}
-        className="rounded border border-gray-300 px-3 py-2 text-sm hover:bg-gray-50 disabled:opacity-50"
-        onClick={() => input.current?.click()}
-      >
+      <Button variant="secondary" disabled={running} onClick={() => input.current?.click()}>
         {t("inbox.receipt.upload")}
-      </button>
+      </Button>
       <input
         ref={input}
         type="file"
@@ -63,25 +67,27 @@ export function ReceiptUpload() {
       {items.length > 0 && (
         <aside
           aria-label={t("inbox.receipt.progress")}
-          className="fixed right-6 bottom-6 z-10 w-80 rounded border border-gray-200 bg-white p-3 text-sm shadow"
+          className="fixed right-6 bottom-6 z-30 w-80 rounded-card border border-border bg-card p-4 text-sm shadow-xl"
         >
-          <ul className="space-y-1">
-            {items.map((item, index) => (
-              <li key={index}>
-                {ICON[item.status]} <span className="font-medium">{item.name}</span>{" "}
-                <span className="text-gray-500">{t(`inbox.receipt.${item.status}`)}</span>
-                {item.error && <p className="text-xs text-amber-800">{item.error}</p>}
-              </li>
-            ))}
+          <ul className="space-y-2">
+            {items.map((item, index) => {
+              const { Icon, tone } = ICON[item.status];
+              return (
+                <li key={index} className="flex gap-2">
+                  <Icon size={16} aria-hidden="true" className={cn("mt-0.5 shrink-0", tone)} />
+                  <div className="min-w-0">
+                    <span className="font-medium break-all">{item.name}</span>{" "}
+                    <span className="text-muted-foreground">{t(`inbox.receipt.${item.status}`)}</span>
+                    {item.error && <p className="text-xs text-warning">{item.error}</p>}
+                  </div>
+                </li>
+              );
+            })}
           </ul>
           {!running && (
-            <button
-              type="button"
-              className="mt-2 text-xs text-gray-600 underline"
-              onClick={() => setItems([])}
-            >
+            <Button variant="ghost" size="sm" className="mt-2" onClick={() => setItems([])}>
               {t("inbox.receipt.close")}
-            </button>
+            </Button>
           )}
         </aside>
       )}

@@ -1,6 +1,11 @@
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
+import { Checkbox, Input, Label, Select } from "@/components/ui/form";
+import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate, formatMoney } from "@/lib/format";
 import { ApiError } from "@/pages/movimenti/useTransactions";
 
@@ -11,7 +16,8 @@ import {
   useBankFormatMutations,
 } from "./useDrafts";
 
-const control = "rounded border border-gray-300 px-2 py-1 text-sm";
+const field = "flex flex-col gap-1.5";
+const radio = "size-4 accent-primary";
 
 type Form = {
   date: string;
@@ -122,14 +128,6 @@ export function NewFormatDialog({
       });
   }, [detect, file, t]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
   function change(patch: Partial<Form>) {
     setForm((current) => ({ ...current, ...patch }));
     setShown(null); // a preview holds only for the columns it was read with
@@ -173,11 +171,10 @@ export function NewFormatDialog({
 
   const names = table?.columns.map((c) => c.name) ?? [];
   const pick = (id: string, key: keyof Form, labelKey: string, optional = false) => (
-    <div className="flex flex-col gap-1 text-xs text-gray-600">
-      <label htmlFor={`${ids}-${id}`}>{t(labelKey)}</label>
-      <select
+    <div className={field}>
+      <Label htmlFor={`${ids}-${id}`}>{t(labelKey)}</Label>
+      <Select
         id={`${ids}-${id}`}
-        className={control}
         value={String(form[key])}
         onChange={(e) =>
           change(
@@ -193,7 +190,7 @@ export function NewFormatDialog({
             {name}
           </option>
         ))}
-      </select>
+      </Select>
     </div>
   );
   const values = form.status ? (table?.values[form.status] ?? []) : [];
@@ -208,34 +205,34 @@ export function NewFormatDialog({
           : t("inbox.newFormat.noGuess");
 
   return (
-    <div className="fixed inset-0 z-10 flex items-center justify-center bg-black/30">
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={`${ids}-title`}
-        className="max-h-[90vh] w-[56rem] max-w-[95vw] overflow-y-auto rounded bg-white p-4 shadow-lg"
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent
+        title={t("inbox.newFormat.title")}
+        description={t("inbox.newFormat.intro")}
+        className="max-w-4xl"
       >
-        <h2 id={`${ids}-title`} className="mb-1 font-semibold">
-          {t("inbox.newFormat.title")}
-        </h2>
-        <p className="mb-3 text-sm text-gray-600">{t("inbox.newFormat.intro")}</p>
-        {!table && !error && <p className="text-sm">{t("inbox.newFormat.reading")}</p>}
+        {!table && !error && (
+          <div className="flex flex-col gap-2">
+            <p className="text-sm text-muted-foreground">{t("inbox.newFormat.reading")}</p>
+            <Skeleton className="h-32" />
+          </div>
+        )}
         {table && (
-          <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-3">
-            {notice && <p className="rounded bg-blue-50 p-2 text-sm text-blue-900">{notice}</p>}
-            <div className="overflow-x-auto">
+          <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
+            {notice && <Alert tone="info">{notice}</Alert>}
+            <div className="overflow-x-auto rounded-control border border-border">
               <table className="min-w-full text-xs">
-                <caption className="mb-1 text-left text-gray-600">
+                <caption className="px-3 py-2 text-left text-muted-foreground">
                   {t("inbox.newFormat.sample", {
                     sheet: table.sheet,
                     row: table.header_row,
                     count: table.data_rows,
                   })}
                 </caption>
-                <thead>
+                <thead className="bg-muted">
                   <tr>
                     {names.map((name) => (
-                      <th key={name} className="border-b px-2 py-1 text-left font-medium">
+                      <th key={name} className="border-y border-border px-3 py-1.5 text-left font-medium">
                         {name}
                       </th>
                     ))}
@@ -245,7 +242,7 @@ export function NewFormatDialog({
                   {table.rows.map((row, r) => (
                     <tr key={r}>
                       {row.map((cell, c) => (
-                        <td key={c} className="max-w-48 truncate border-b px-2 py-1">
+                        <td key={c} className="max-w-48 truncate border-b border-border px-3 py-1.5">
                           {cell ?? ""}
                         </td>
                       ))}
@@ -255,23 +252,25 @@ export function NewFormatDialog({
               </table>
             </div>
 
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               {pick("date", "date", "inbox.newFormat.date")}
               {pick("note", "note", "inbox.newFormat.note")}
-              <fieldset className="flex flex-col gap-1 text-xs text-gray-600">
-                <legend>{t("inbox.newFormat.amountKind")}</legend>
-                <label className="flex items-center gap-1">
+              <fieldset className="flex flex-col gap-1.5 text-sm">
+                <legend className="mb-1.5 font-medium">{t("inbox.newFormat.amountKind")}</legend>
+                <label className="flex items-center gap-2">
                   <input
                     type="radio"
+                    className={radio}
                     name={`${ids}-split`}
                     checked={!form.split}
                     onChange={() => change({ split: false })}
                   />
                   {t("inbox.newFormat.signed")}
                 </label>
-                <label className="flex items-center gap-1">
+                <label className="flex items-center gap-2">
                   <input
                     type="radio"
+                    className={radio}
                     name={`${ids}-split`}
                     checked={form.split}
                     onChange={() => change({ split: true })}
@@ -290,11 +289,10 @@ export function NewFormatDialog({
               {pick("details", "details", "inbox.newFormat.details", true)}
               {pick("hint", "hint", "inbox.newFormat.hint", true)}
               {pick("status", "status", "inbox.newFormat.status", true)}
-              <div className="flex flex-col gap-1 text-xs text-gray-600">
-                <label htmlFor={`${ids}-dates`}>{t("inbox.newFormat.dateFormat")}</label>
-                <select
+              <div className={field}>
+                <Label htmlFor={`${ids}-dates`}>{t("inbox.newFormat.dateFormat")}</Label>
+                <Select
                   id={`${ids}-dates`}
-                  className={control}
                   value={form.date_format}
                   onChange={(e) => change({ date_format: e.target.value as Form["date_format"] })}
                 >
@@ -303,28 +301,26 @@ export function NewFormatDialog({
                       {t(`inbox.newFormat.${f}`)}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
-              <div className="flex flex-col gap-1 text-xs text-gray-600">
-                <label htmlFor={`${ids}-numbers`}>{t("inbox.newFormat.decimal")}</label>
-                <select
+              <div className={field}>
+                <Label htmlFor={`${ids}-numbers`}>{t("inbox.newFormat.decimal")}</Label>
+                <Select
                   id={`${ids}-numbers`}
-                  className={control}
                   value={form.decimal}
                   onChange={(e) => change({ decimal: e.target.value as Form["decimal"] })}
                 >
                   <option value=",">{t("inbox.newFormat.comma")}</option>
                   <option value=".">{t("inbox.newFormat.point")}</option>
-                </select>
+                </Select>
               </div>
             </div>
             {values.length > 0 && (
-              <fieldset className="flex flex-wrap gap-3 text-xs text-gray-600">
-                <legend>{t("inbox.newFormat.skip")}</legend>
+              <fieldset className="flex flex-wrap gap-4 text-sm">
+                <legend className="mb-1.5 font-medium">{t("inbox.newFormat.skip")}</legend>
                 {values.map((value) => (
-                  <label key={value} className="flex items-center gap-1">
-                    <input
-                      type="checkbox"
+                  <label key={value} className="flex items-center gap-2">
+                    <Checkbox
                       checked={form.skip.includes(value)}
                       onChange={(e) =>
                         change({
@@ -341,23 +337,21 @@ export function NewFormatDialog({
             )}
 
             <div>
-              <button
-                type="button"
-                disabled={busy || !complete(form)}
-                onClick={() => void showPreview()}
-                className="rounded border border-gray-300 px-3 py-1 text-sm disabled:opacity-50"
-              >
+              <Button variant="secondary" disabled={busy || !complete(form)} onClick={() => void showPreview()}>
                 {t("inbox.newFormat.preview")}
-              </button>
+              </Button>
             </div>
             {shown && (
-              <section aria-label={t("inbox.newFormat.preview")} className="text-sm">
-                <h3 className="font-medium">
+              <section
+                aria-label={t("inbox.newFormat.preview")}
+                className="rounded-control border border-border bg-muted/50 p-3 text-sm"
+              >
+                <h3 className="font-semibold">
                   {t("inbox.newFormat.previewTitle", { count: shown.movements })}
                   {shown.skipped.length > 0 &&
                     ` · ${t("inbox.newFormat.skipped", { count: shown.skipped.length })}`}
                 </h3>
-                <table className="mt-1 text-xs">
+                <table className="mt-2 text-xs">
                   <tbody>
                     {shown.lines.map((line) => (
                       <tr key={line.row}>
@@ -366,7 +360,7 @@ export function NewFormatDialog({
                           {line.direction === "out" ? "−" : "+"}
                           {formatMoney(line.amount)}
                         </td>
-                        <td className="px-2 py-0.5 text-gray-500">
+                        <td className="px-2 py-0.5 text-muted-foreground">
                           {t(`inbox.newFormat.${line.direction}`)}
                         </td>
                         <td className="px-2 py-0.5">{line.note}</td>
@@ -377,11 +371,10 @@ export function NewFormatDialog({
               </section>
             )}
             {shown && (
-              <div className="flex flex-col gap-1 text-xs text-gray-600">
-                <label htmlFor={`${ids}-label`}>{t("inbox.newFormat.name")}</label>
-                <input
+              <div className={field}>
+                <Label htmlFor={`${ids}-label`}>{t("inbox.newFormat.name")}</Label>
+                <Input
                   id={`${ids}-label`}
-                  className={control}
                   value={label}
                   maxLength={60}
                   placeholder={t("inbox.newFormat.namePlaceholder")}
@@ -390,45 +383,33 @@ export function NewFormatDialog({
               </div>
             )}
             {error && (
-              <p role="alert" className="text-sm text-red-700">
+              <p role="alert" className="text-sm text-danger">
                 {error}
               </p>
             )}
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={onClose}
-                className="rounded border border-gray-300 px-3 py-1 text-sm"
-              >
+            <DialogFooter className="mt-0">
+              <Button variant="secondary" onClick={onClose}>
                 {t("inbox.newFormat.cancel")}
-              </button>
-              <button
-                type="submit"
-                disabled={busy || !shown || !label.trim()}
-                className="rounded bg-neutral-900 px-3 py-1 text-sm text-white disabled:opacity-50"
-              >
+              </Button>
+              <Button type="submit" disabled={busy || !shown || !label.trim()}>
                 {t("inbox.newFormat.saveImport")}
-              </button>
-            </div>
+              </Button>
+            </DialogFooter>
           </form>
         )}
         {!table && error && (
           <>
-            <p role="alert" className="text-sm text-red-700">
+            <p role="alert" className="text-sm text-danger">
               {error}
             </p>
-            <div className="mt-3 flex justify-end">
-              <button
-                type="button"
-                onClick={onClose}
-                className="rounded border border-gray-300 px-3 py-1 text-sm"
-              >
+            <DialogFooter>
+              <Button variant="secondary" onClick={onClose}>
                 {t("inbox.newFormat.cancel")}
-              </button>
-            </div>
+              </Button>
+            </DialogFooter>
           </>
         )}
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

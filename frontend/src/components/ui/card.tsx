@@ -2,8 +2,8 @@ import type { ComponentProps } from "react";
 
 import { cn } from "@/lib/utils";
 
-/** A card; `as="section"` makes it a landmark when it has a heading (aria-labelledby). */
-export function Card({ className, as: Element = "div", ...props }: ComponentProps<"div"> & { as?: "div" | "section" }) {
+/** A card; `as` keeps the element's meaning: a `section` landmark with a heading, an `article` in a list. */
+export function Card({ className, as: Element = "div", ...props }: ComponentProps<"div"> & { as?: "div" | "section" | "article" }) {
   return (
     <Element
       className={cn("rounded-card border border-border bg-card text-card-foreground shadow-card", className)}

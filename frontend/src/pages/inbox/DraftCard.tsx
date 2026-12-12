@@ -1,5 +1,11 @@
 import { useState } from "react";
+import { Check, Pencil, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
+
+import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 
 import { type Direction, formatDate, formatMoney, formatSignedMoney } from "@/lib/format";
 import { TransactionForm } from "@/pages/movimenti/TransactionForm";
@@ -74,15 +80,20 @@ export function DraftCard({
   }
 
   return (
-    <article className="rounded border border-gray-200 p-4">
-      <header className="mb-3 flex items-baseline justify-between gap-4">
-        <blockquote className="text-sm text-gray-800 italic">
+    <Card as="article" className="p-5">
+      <header className="mb-4 flex items-start justify-between gap-4">
+        <blockquote className="border-l-2 border-primary/40 pl-3 text-sm text-foreground italic">
           &ldquo;{draft.origin_text ?? "—"}&rdquo;
         </blockquote>
-        <span className="shrink-0 text-xs text-gray-500">
-          {t(`inbox.source.${draft.source}`)} · {formatDate(draft.created_at.slice(0, 10))}
-          {draft.version > 1 && ` · ${t("inbox.version", { version: draft.version })}`}
-        </span>
+        <div className="flex shrink-0 flex-col items-end gap-1.5">
+          <span className="text-xs text-muted-foreground">
+            {t(`inbox.source.${draft.source}`)} · {formatDate(draft.created_at.slice(0, 10))}
+            {draft.version > 1 && ` · ${t("inbox.version", { version: draft.version })}`}
+          </span>
+          {draft.review_notes.length > 0 && (
+            <Badge tone="warning">{t("inbox.reviewNote").replace(/:$/, "")}</Badge>
+          )}
+        </div>
       </header>
 
       {draft.has_photo && (
@@ -97,28 +108,28 @@ export function DraftCard({
             src={`/api/drafts/${draft.id}/photo`}
             alt={t("inbox.receiptPhoto")}
             loading="lazy"
-            className="h-32 rounded border border-gray-200 object-contain"
+            className="h-32 rounded-control border border-border object-contain"
           />
         </a>
       )}
 
       {draft.photo_text && (
-        <details className="mb-3 text-xs text-gray-600">
-          <summary className="cursor-pointer">{t("inbox.photoText")}</summary>
-          <pre className="mt-1 max-h-64 overflow-auto rounded bg-gray-50 p-2 whitespace-pre-wrap">
+        <details className="mb-3 text-xs text-muted-foreground">
+          <summary className="cursor-pointer hover:text-foreground">{t("inbox.photoText")}</summary>
+          <pre className="mt-1.5 max-h-64 overflow-auto rounded-control bg-muted p-3 whitespace-pre-wrap">
             {draft.photo_text}
           </pre>
         </details>
       )}
 
       {draft.proposal && (
-        <p className="mb-3 rounded bg-sky-50 p-2 text-xs text-sky-900">
+        <Alert tone="info" className="mb-3 text-xs">
           {t(`inbox.proposal.${draft.proposal.kind}Hint`)}
-        </p>
+        </Alert>
       )}
 
       {draft.review_notes.length > 0 && (
-        <div role="alert" className="mb-3 rounded bg-amber-50 p-2 text-xs text-amber-900">
+        <Alert tone="warning" role="alert" className="mb-3 text-xs">
           {t("inbox.reviewNote")}{" "}
           {draft.review_notes.length === 1 ? (
             noteText(draft.review_notes[0] as ReviewNote)
@@ -129,13 +140,13 @@ export function DraftCard({
               ))}
             </ul>
           )}
-        </div>
+        </Alert>
       )}
 
-      <ul className="mb-3 divide-y divide-gray-100">
+      <ul className="mb-4 divide-y divide-border">
         {draft.lines.map((line, index) =>
           editing === index ? (
-            <li key={index} className="py-2">
+            <li key={index} className="py-3">
               <TransactionForm
                 config={config}
                 initial={asTransaction(line)}
@@ -145,79 +156,62 @@ export function DraftCard({
               />
             </li>
           ) : (
-            <li key={index} className="flex items-center gap-3 py-2 text-sm">
-              <span className="w-24">{formatDate(line.date)}</span>
-              <span className="w-28 text-right tabular-nums">
+            <li key={index} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-sm">
+              <span className="w-24 text-muted-foreground tabular-nums">{formatDate(line.date)}</span>
+              <span className="w-28 text-right font-semibold tabular-nums">
                 {formatSignedMoney(String(line.amount), directionOf(line))}
               </span>
-              <span className="w-48 truncate">{accounts(line)}</span>
-              <span className="flex-1 truncate">
+              <span className="w-48 truncate text-muted-foreground">{accounts(line)}</span>
+              <span className="flex min-w-0 flex-1 items-center gap-1.5 truncate">
                 {line.category === "" &&
                   (draft.categorising ? (
-                    <span className="mr-1 rounded bg-sky-100 px-2 py-0.5 text-xs text-sky-800">
-                      {t("inbox.categorising")}
-                    </span>
+                    <Badge tone="info">{t("inbox.categorising")}</Badge>
                   ) : (
-                    <span className="mr-1 rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-800">
-                      {t("inbox.chooseCategory")}
-                    </span>
+                    <Badge tone="warning">{t("inbox.chooseCategory")}</Badge>
                   ))}
-                {line.category}
-                {line.subcategory && ` · ${line.subcategory}`}
-                {line.note && <span className="text-gray-500"> — {line.note}</span>}
+                <span className="truncate">
+                  {line.category}
+                  {line.subcategory && ` · ${line.subcategory}`}
+                  {line.note && <span className="text-muted-foreground"> — {line.note}</span>}
+                </span>
               </span>
               {line.possible_duplicates.length > 0 && (
-                <span
-                  className="rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-800"
+                <Badge
+                  tone="warning"
                   title={t("inbox.duplicateOf", { ids: line.possible_duplicates.join(", ") })}
                 >
                   {t("inbox.possibleDuplicate")}
-                </span>
+                </Badge>
               )}
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="icon"
                 aria-label={t("inbox.editLine")}
-                className="text-gray-500 hover:text-gray-900"
                 onClick={() => setEditing(index)}
               >
-                ✏️
-              </button>
+                <Pencil size={15} aria-hidden="true" />
+              </Button>
             </li>
           ),
         )}
       </ul>
 
       <footer className="flex justify-end gap-2">
-        <button
-          type="button"
-          aria-label={t("inbox.reject")}
-          disabled={busy}
-          className="rounded border border-gray-300 px-3 py-1 text-sm hover:bg-gray-50"
-          onClick={onReject}
-        >
-          ❌ {t("inbox.reject")}
-        </button>
+        <Button variant="secondary" aria-label={t("inbox.reject")} disabled={busy} onClick={onReject}>
+          <X size={16} aria-hidden="true" />
+          {t("inbox.reject")}
+        </Button>
         {draft.proposal ? (
-          <button
-            type="button"
-            disabled={busy || editing !== null}
-            className="rounded bg-neutral-900 px-3 py-1 text-sm text-white disabled:opacity-50"
-            onClick={onRecordTrade}
-          >
+          <Button disabled={busy || editing !== null} onClick={onRecordTrade}>
             {t(`inbox.proposal.${draft.proposal.kind}`)}
-          </button>
+          </Button>
         ) : (
-          <button
-            type="button"
-            aria-label={t("inbox.approve")}
-            disabled={busy || editing !== null}
-            className="rounded bg-neutral-900 px-3 py-1 text-sm text-white disabled:opacity-50"
-            onClick={onApprove}
-          >
-            ✅ {t("inbox.approve")}
-          </button>
+          <Button aria-label={t("inbox.approve")} disabled={busy || editing !== null} onClick={onApprove}>
+            <Check size={16} aria-hidden="true" />
+            {t("inbox.approve")}
+          </Button>
         )}
       </footer>
-    </article>
+    </Card>
   );
 }
