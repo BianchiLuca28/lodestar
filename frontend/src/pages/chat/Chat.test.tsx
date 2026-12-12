@@ -82,7 +82,6 @@ test("a question opens a thread, shows progress, then the answer with its citati
   const draft = await screen.findByLabelText("Bozza in verifica");
   expect(draft).toHaveTextContent("Sto verificando…");
   expect(draft).toHaveTextContent("Hai speso 12,50 €");
-  // the router updates the URL a tick after the render: wait for it
   // the URL follows the stream's thread event, which can render after the draft: wait for it
   await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/chat?thread=t1"));
 
