@@ -5,7 +5,10 @@
     "movimenti": "Movimenti",
     "portafoglio": "Portafoglio",
     "piano": "Piano",
-    "chat": "Chat"
+    "chat": "Chat",
+    "openMenu": "Apri il menu",
+    "closeMenu": "Chiudi il menu",
+    "main": "Menu principale"
   },
   "status": {
     "online": "Backend attivo · v{{version}}",

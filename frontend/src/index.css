@@ -1,6 +1,143 @@
 @import "tailwindcss";
 
-body {
-  background-color: white;
-  color: #171717;
+/* Lodestar's theme (ADR 0034): direction "D", warm neutrals with a clay accent.
+   Components use the token classes (bg-background, text-muted-foreground, bg-primary…);
+   the values live here, once for light (:root) and once for dark (.dark). */
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --background: #fcfbf9;
+  --foreground: #1f1c19;
+  --card: #ffffff;
+  --card-foreground: #1f1c19;
+  --muted: #f3f1ed;
+  --muted-foreground: #78726b;
+  --border: #ebe7e1;
+  --input: #d8d3cb;
+  --primary: #b9532c;
+  --primary-foreground: #ffffff;
+  --accent: #fbf2ec;
+  --accent-foreground: #7e361c;
+  --success: #2f7a4a;
+  --danger: #b0174f;
+  --warning: #9a5c00;
+  --ring: #b9532c;
+  --sidebar: #f6f4f0;
+  --sidebar-foreground: #4d4842;
+  --sidebar-hover: #eeebe5;
+  --sidebar-active: #ffffff;
+  --sidebar-active-foreground: #1f1c19;
+  --sidebar-active-ring: #e6e1da;
+  --shadow-card: 0 1px 2px rgb(60 45 30 / 0.04);
+}
+
+.dark {
+  --background: #1a1714;
+  --foreground: #f2eee9;
+  --card: #221e1a;
+  --card-foreground: #f2eee9;
+  --muted: #2a2521;
+  --muted-foreground: #a8a097;
+  --border: #3a342e;
+  --input: #4a433c;
+  --primary: #e08a62;
+  --primary-foreground: #1a1714;
+  --accent: #3a2a22;
+  --accent-foreground: #f2c4ac;
+  --success: #6cc58d;
+  --danger: #f0739a;
+  --warning: #e6b04a;
+  --ring: #e08a62;
+  --sidebar: #15120f;
+  --sidebar-foreground: #c9c1b7;
+  --sidebar-hover: #241f1b;
+  --sidebar-active: #2a2521;
+  --sidebar-active-foreground: #f2eee9;
+  --sidebar-active-ring: #3a342e;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
+}
+
+@theme inline {
+  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+  --color-warning: var(--warning);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-hover: var(--sidebar-hover);
+  --color-sidebar-active: var(--sidebar-active);
+  --color-sidebar-active-foreground: var(--sidebar-active-foreground);
+  --color-sidebar-active-ring: var(--sidebar-active-ring);
+  --radius-control: 9px;
+  --radius-card: 16px;
+  --shadow-card: var(--shadow-card);
+}
+
+/* TEMPORARY palette remap (ADR 0034). The pages still use Tailwind's gray, blue, red and green
+   classes; until each page moves onto the tokens (#220–#225), those scales take D's colours
+   in light mode. #226 removes this block and forbids raw palette classes. */
+@theme {
+  --color-gray-50: #faf9f7;
+  --color-gray-100: #f3f1ed;
+  --color-gray-200: #e8e4de;
+  --color-gray-300: #d8d3cb;
+  --color-gray-400: #a8a29b;
+  --color-gray-500: #78726b;
+  --color-gray-600: #5a554f;
+  --color-gray-700: #423e3a;
+  --color-gray-800: #2a2724;
+  --color-gray-900: #1f1c19;
+  --color-neutral-100: #f3f1ed;
+  --color-neutral-900: #1f1c19;
+  --color-blue-50: #fbf2ec;
+  --color-blue-100: #f7e1d4;
+  --color-blue-200: #efc3a8;
+  --color-blue-600: #b9532c;
+  --color-blue-700: #9c4322;
+  --color-blue-800: #7e361c;
+  --color-blue-900: #652d18;
+  --color-red-50: #fdf1f4;
+  --color-red-100: #fbe0e8;
+  --color-red-600: #c21f56;
+  --color-red-700: #b0174f;
+  --color-red-800: #8f1240;
+  --color-green-50: #eff8f2;
+  --color-green-100: #dcefe2;
+  --color-green-700: #2f7a4a;
+  --color-green-800: #26633c;
+}
+
+@layer base {
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+  h1 {
+    letter-spacing: -0.025em;
+  }
+}
+
+/* Also temporary, with the remap: the pages' cards and controls get D's radius and the card's
+   faint shadow until they use the shared components (#218). */
+main .rounded {
+  border-radius: var(--radius-control);
+}
+main .rounded.border-gray-200 {
+  border-radius: var(--radius-card);
+  background-color: var(--card);
+  border-color: var(--border);
+  box-shadow: var(--shadow-card);
 }

@@ -1,4 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 
 import { App } from "./App";
 
@@ -40,4 +41,65 @@ it.each(PAGES)("renders the $title page at $path", ({ path, title }) => {
   render(<App initialPath={path} />);
 
   expect(screen.getByRole("heading", { level: 1, name: title })).toBeInTheDocument();
+});
+
+describe("the shell (#217)", () => {
+  // Drafts and health answer; every other API fails, so the pages show their error state.
+  function respond(drafts: unknown[]) {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) => {
+        if (url.startsWith("/api/drafts")) return Promise.resolve(new Response(JSON.stringify(drafts)));
+        if (url === "/api/health")
+          return Promise.resolve(
+            new Response(JSON.stringify({ status: "ok", version: "0.0.1", llm: { reachable: true } })),
+          );
+        return Promise.resolve(new Response("{}", { status: 500 }));
+      }),
+    );
+  }
+
+  it("shows the logo and the app's name", () => {
+    render(<App initialPath="/" />);
+    expect(screen.getByText("Lodestar")).toBeInTheDocument();
+  });
+
+  it("names each page link in Italian, with its icon hidden from screen readers", () => {
+    render(<App initialPath="/" />);
+    const nav = screen.getByRole("navigation", { name: "Menu principale" });
+    for (const { title } of PAGES) {
+      const link = within(nav).getByRole("link", { name: title });
+      expect(link.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    }
+  });
+
+  it("marks the current page", () => {
+    render(<App initialPath="/movimenti" />);
+    expect(screen.getByRole("link", { name: "Movimenti" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("counts the pending drafts on Inbox", async () => {
+    respond([{ id: 1 }, { id: 2 }]);
+    render(<App initialPath="/" />);
+    expect(await screen.findByTitle("2 bozze in attesa")).toHaveTextContent("2");
+  });
+
+  it("on a narrow window, the menu button opens the pages and choosing one closes them", async () => {
+    respond([]);
+    const user = userEvent.setup();
+    render(<App initialPath="/" />);
+    const button = screen.getByRole("button", { name: "Apri il menu" });
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    const menu = document.getElementById(button.getAttribute("aria-controls") ?? "");
+    expect(menu).toHaveAttribute("data-open", "false");
+
+    await user.click(button);
+    expect(screen.getByRole("button", { name: "Chiudi il menu" })).toHaveAttribute("aria-expanded", "true");
+    expect(menu).toHaveAttribute("data-open", "true");
+
+    await user.click(screen.getByRole("link", { name: "Piano" }));
+    expect(screen.getByRole("heading", { level: 1, name: "Piano" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Apri il menu" })).toHaveAttribute("aria-expanded", "false");
+    expect(menu).toHaveAttribute("data-open", "false");
+  });
 });
