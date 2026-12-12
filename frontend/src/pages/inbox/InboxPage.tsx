@@ -2,6 +2,10 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate, formatMoney, todayRome } from "@/lib/format";
 import { useConfig } from "@/pages/movimenti/useTransactions";
 import { TradeForm } from "@/pages/portafoglio/TradeForm";
@@ -109,31 +113,22 @@ export function InboxPage() {
 
   return (
     <section className="p-6">
-      <header className="mb-4 flex items-center justify-between">
-        <h1 className="text-xl font-semibold">{t("nav.inbox")}</h1>
-        <div className="flex gap-2">
+      <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">{t("nav.inbox")}</h1>
+        <div className="flex flex-wrap items-center gap-2">
           <RejectDuplicates
             count={duplicates.length}
             busy={busy}
             onReject={() => rejectMany.mutate(duplicates)}
           />
           <ReceiptUpload />
-          <button
-            type="button"
-            className="rounded border border-gray-300 px-3 py-2 text-sm hover:bg-gray-50"
-            onClick={() => setImporting(true)}
-          >
+          <Button variant="secondary" onClick={() => setImporting(true)}>
             {t("inbox.import.title")}
-          </button>
+          </Button>
           {clean.length > 0 && (
-          <button
-            type="button"
-            disabled={busy}
-            className="rounded bg-neutral-900 px-3 py-2 text-sm text-white disabled:opacity-50"
-            onClick={approveAll}
-          >
-            {t("inbox.approveAll", { count: clean.length })}
-          </button>
+            <Button disabled={busy} onClick={approveAll}>
+              {t("inbox.approveAll", { count: clean.length })}
+            </Button>
           )}
         </div>
       </header>
@@ -166,11 +161,7 @@ export function InboxPage() {
         />
       )}
       {report && (
-        <section
-          role="status"
-          aria-label={t("inbox.import.report")}
-          className="mb-4 rounded border border-blue-200 bg-blue-50 p-3 text-sm"
-        >
+        <Alert tone="info" aria-label={t("inbox.import.report")} className="mb-4">
           <p className="font-semibold">
             {t("inbox.import.done", { format: report.format, account: report.account })}
           </p>
@@ -191,7 +182,7 @@ export function InboxPage() {
                 amount: formatMoney(String(final.amount)),
               })}{" "}
               <Link
-                className="text-blue-700 underline"
+                className="font-medium text-primary underline underline-offset-2 hover:text-primary/80"
                 to={`/movimenti?${new URLSearchParams({
                   verifica: report.account,
                   data: final.date,
@@ -203,7 +194,7 @@ export function InboxPage() {
             </p>
           )}
           {problems.length > 0 && (
-            <ul className="mt-1 list-disc pl-5 text-gray-700">
+            <ul className="mt-1 list-disc pl-5 text-muted-foreground">
               {problems.map((s) => (
                 <li key={s.row}>
                   {t("inbox.import.skippedRow", {
@@ -214,7 +205,7 @@ export function InboxPage() {
               ))}
             </ul>
           )}
-        </section>
+        </Alert>
       )}
 
       {recording?.proposal && config.data && instruments.data && (
@@ -246,18 +237,18 @@ export function InboxPage() {
         />
       )}
 
-      {drafts.isPending && <p className="text-sm text-gray-500">{t("inbox.loading")}</p>}
-      {drafts.isError && <p className="text-sm text-red-700">{t("inbox.error")}</p>}
-      {drafts.isSuccess && items.length === 0 && (
-        <p className="text-sm text-gray-500">{t("inbox.empty")}</p>
+      {drafts.isPending && (
+        <div className="flex flex-col gap-3">
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} className="h-36" />
+          ))}
+        </div>
       )}
+      {drafts.isError && <Alert tone="danger">{t("inbox.error")}</Alert>}
+      {drafts.isSuccess && items.length === 0 && <EmptyState title={t("inbox.empty")} />}
 
       {approval && (
-        <section
-          role="status"
-          aria-label={t("inbox.group.result")}
-          className="mb-4 rounded border border-green-200 bg-green-50 p-3 text-sm"
-        >
+        <Alert tone="success" aria-label={t("inbox.group.result")} className="mb-4">
           {t("inbox.group.approved", { count: approval.approved.length })}
           {approval.left.length > 0 && (
             <>
@@ -267,7 +258,7 @@ export function InboxPage() {
               {leftParts.join(", ")}
             </>
           )}
-        </section>
+        </Alert>
       )}
 
       {config.data && (

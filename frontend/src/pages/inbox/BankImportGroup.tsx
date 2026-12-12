@@ -1,6 +1,7 @@
 import { type ReactNode, useId } from "react";
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/format";
 
 import { RejectDuplicates } from "./RejectDuplicates";
@@ -38,9 +39,9 @@ export function BankImportGroup({
   return (
     <section
       aria-labelledby={titleId}
-      className="flex flex-col gap-3 rounded border border-gray-300 bg-gray-50 p-3"
+      className="flex flex-col gap-3 rounded-card border border-border bg-muted/60 p-4"
     >
-      <header className="flex flex-wrap items-center justify-between gap-2">
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 id={titleId} className="text-sm font-semibold">
             {t("inbox.group.title", {
@@ -48,26 +49,24 @@ export function BankImportGroup({
               format: bankImport.format,
             })}
           </h2>
-          <p className="text-xs text-gray-600">
+          <p className="mt-0.5 text-xs text-muted-foreground">
             {bankImport.account} · {formatDate(bankImport.created_at.slice(0, 10))} ·{" "}
             {t("inbox.group.pending", { count: bankImport.pending })}
             {categorising > 0 && ` · ${t("inbox.group.categorising", { count: categorising })}`}
           </p>
         </div>
-        <div className="flex items-center gap-2 text-xs text-gray-600">
-          <RejectDuplicates count={duplicates.length} busy={busy}
-            onReject={() => onRejectDuplicates(duplicates)} />
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <RejectDuplicates
+            count={duplicates.length}
+            busy={busy}
+            onReject={() => onRejectDuplicates(duplicates)}
+          />
           {ready > 0 && (
             <>
               {stay > 0 && <span>{t("inbox.group.stay", { count: stay })}</span>}
-              <button
-                type="button"
-                disabled={busy}
-                onClick={onApproveAll}
-                className="rounded bg-neutral-900 px-3 py-1.5 text-sm text-white disabled:opacity-50"
-              >
+              <Button size="sm" disabled={busy} onClick={onApproveAll}>
                 {t("inbox.approveAll", { count: ready })}
-              </button>
+              </Button>
             </>
           )}
         </div>

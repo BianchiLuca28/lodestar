@@ -178,6 +178,8 @@
     "rejectDuplicates_other": "Reject duplicates ({{count}})",
     "confirmRejectDuplicates_one": "Confirm: reject {{count}} draft",
     "confirmRejectDuplicates_other": "Confirm: reject {{count}} drafts",
+    "rejectDuplicatesQuestion_one": "Reject {{count}} possible duplicate? A rejected draft doesn't come back to the Inbox.",
+    "rejectDuplicatesQuestion_other": "Reject {{count}} possible duplicates? A rejected draft doesn't come back to the Inbox.",
     "cancel": "Cancel",
     "pendingCount_one": "{{count}} pending draft",
     "pendingCount_other": "{{count}} pending drafts",

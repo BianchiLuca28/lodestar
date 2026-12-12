@@ -178,6 +178,8 @@
     "rejectDuplicates_other": "Rifiuta i duplicati ({{count}})",
     "confirmRejectDuplicates_one": "Conferma: rifiuta {{count}} bozza",
     "confirmRejectDuplicates_other": "Conferma: rifiuta {{count}} bozze",
+    "rejectDuplicatesQuestion_one": "Rifiutare {{count}} possibile duplicato? Una bozza rifiutata non torna nell'Inbox.",
+    "rejectDuplicatesQuestion_other": "Rifiutare {{count}} possibili duplicati? Una bozza rifiutata non torna nell'Inbox.",
     "cancel": "Annulla",
     "pendingCount_one": "{{count}} bozza in attesa",
     "pendingCount_other": "{{count}} bozze in attesa",

@@ -1,11 +1,12 @@
-import { type FormEvent, useEffect, useId, useState } from "react";
+import { type FormEvent, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
+import { Input, Label, Select } from "@/components/ui/form";
 import { ApiError, type AppConfig } from "@/pages/movimenti/useTransactions";
 
 import { type BankImport, type BankFormat, useBankFormatMutations, useBankFormats } from "./useDrafts";
-
-const control = "rounded border border-gray-300 px-2 py-1 text-sm";
 
 function defaultAccount(config: AppConfig): string {
   return (config.accounts.find((a) => a.is_default) ?? config.accounts[0])?.name ?? "";
@@ -22,26 +23,26 @@ function SavedFormat({ format }: { format: BankFormat }) {
   const fail = (err: unknown) =>
     setError(err instanceof ApiError ? t(err.key) : t("inbox.import.failed"));
   return (
-    <li className="flex flex-wrap items-center gap-2 py-1">
+    <li className="flex flex-wrap items-center gap-2 py-1.5">
       {label === null ? (
         <span className="flex-1">{format.label}</span>
       ) : (
-        <input
+        <Input
           aria-label={t("inbox.import.rename")}
-          className={`${control} flex-1`}
+          className="h-8 flex-1"
           value={label}
           maxLength={60}
           onChange={(e) => setLabel(e.target.value)}
         />
       )}
       {label === null ? (
-        <button type="button" className="underline" onClick={() => setLabel(format.label)}>
+        <Button variant="ghost" size="sm" onClick={() => setLabel(format.label)}>
           {t("inbox.import.rename")}
-        </button>
+        </Button>
       ) : (
-        <button
-          type="button"
-          className="underline"
+        <Button
+          variant="ghost"
+          size="sm"
           disabled={!label.trim()}
           onClick={() =>
             rename.mutate(
@@ -51,19 +52,20 @@ function SavedFormat({ format }: { format: BankFormat }) {
           }
         >
           {t("inbox.import.save")}
-        </button>
+        </Button>
       )}
-      <button
-        type="button"
-        className="text-red-700 underline"
+      <Button
+        variant="ghost"
+        size="sm"
+        className="text-danger"
         onClick={() =>
           confirming ? remove.mutate(id, { onError: fail }) : setConfirming(true)
         }
       >
         {t(confirming ? "inbox.import.confirmDelete" : "inbox.import.delete")}
-      </button>
+      </Button>
       {error && (
-        <span role="alert" className="w-full text-red-700">
+        <span role="alert" className="w-full text-danger">
           {error}
         </span>
       )}
@@ -98,14 +100,6 @@ export function BankImportDialog({
 
   const saved = (formats.data ?? []).filter((f) => f.id != null);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!file) {
@@ -128,92 +122,66 @@ export function BankImportDialog({
   }
 
   return (
-    <div className="fixed inset-0 z-10 flex items-center justify-center bg-black/30">
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={`${ids}-title`}
-        className="w-96 rounded bg-white p-4 shadow-lg"
-      >
-        <h2 id={`${ids}-title`} className="mb-3 font-semibold">
-          {t("inbox.import.title")}
-        </h2>
-        <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-3">
-          <div className="flex flex-col gap-1 text-xs text-gray-600">
-            <label htmlFor={`${ids}-account`}>{t("inbox.import.account")}</label>
-            <select
-              id={`${ids}-account`}
-              className={control}
-              value={account}
-              onChange={(e) => setAccount(e.target.value)}
-            >
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent title={t("inbox.import.title")} className="max-w-md">
+        <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor={`${ids}-account`}>{t("inbox.import.account")}</Label>
+            <Select id={`${ids}-account`} value={account} onChange={(e) => setAccount(e.target.value)}>
               {config.accounts.map((a) => (
                 <option key={a.name} value={a.name}>
                   {a.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
-          <div className="flex flex-col gap-1 text-xs text-gray-600">
-            <label htmlFor={`${ids}-format`}>{t("inbox.import.format")}</label>
-            <select
-              id={`${ids}-format`}
-              className={control}
-              value={format}
-              onChange={(e) => setFormat(e.target.value)}
-            >
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor={`${ids}-format`}>{t("inbox.import.format")}</Label>
+            <Select id={`${ids}-format`} value={format} onChange={(e) => setFormat(e.target.value)}>
               <option value="">{t("inbox.import.formatAuto")}</option>
               {(formats.data ?? []).map((f) => (
                 <option key={f.name} value={f.name}>
                   {f.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
-          <div className="flex flex-col gap-1 text-xs text-gray-600">
-            <label htmlFor={`${ids}-file`}>{t("inbox.import.file")}</label>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor={`${ids}-file`}>{t("inbox.import.file")}</Label>
             <input
               id={`${ids}-file`}
               type="file"
               accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-              className="text-sm"
+              className="text-sm text-muted-foreground file:mr-3 file:rounded-control file:border file:border-input file:bg-card file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-foreground hover:file:bg-muted"
               onChange={(e) => setFile(e.target.files?.[0] ?? null)}
             />
-            <span className="text-gray-500">{t("inbox.import.hint")}</span>
+            <span className="text-xs text-muted-foreground">{t("inbox.import.hint")}</span>
           </div>
           {error && (
-            <p role="alert" className="text-sm text-red-700">
+            <p role="alert" className="text-sm text-danger">
               {error}
             </p>
           )}
           {saved.length > 0 && (
-            <details className="text-xs text-gray-600">
-              <summary>{t("inbox.import.saved")}</summary>
-              <ul>
+            <details className="text-sm text-muted-foreground">
+              <summary className="cursor-pointer hover:text-foreground">{t("inbox.import.saved")}</summary>
+              <ul className="mt-1 text-foreground">
                 {saved.map((f) => (
                   <SavedFormat key={f.name} format={f} />
                 ))}
               </ul>
             </details>
           )}
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded border border-gray-300 px-3 py-1 text-sm"
-            >
+          <DialogFooter className="mt-0">
+            <Button variant="secondary" onClick={onClose}>
               {t("inbox.import.cancel")}
-            </button>
-            <button
-              type="submit"
-              disabled={busy}
-              className="rounded bg-neutral-900 px-3 py-1 text-sm text-white disabled:opacity-50"
-            >
+            </Button>
+            <Button type="submit" disabled={busy}>
               {t("inbox.import.submit")}
-            </button>
-          </div>
+            </Button>
+          </DialogFooter>
         </form>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

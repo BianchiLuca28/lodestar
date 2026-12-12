@@ -636,7 +636,8 @@ it("an import's possible duplicates are rejected from its group, even when none 
   expect(screen.queryAllByRole("button", { name: /Rifiuta i duplicati/ })).toHaveLength(1);
 
   fireEvent.click(within(group).getByRole("button", { name: "Rifiuta i duplicati (2)" }));
-  fireEvent.click(within(group).getByRole("button", { name: "Conferma: rifiuta 2 bozze" }));
+  // the confirmation is a dialog now (#221), outside the group
+  fireEvent.click(screen.getByRole("button", { name: "Conferma: rifiuta 2 bozze" }));
   await waitFor(() => expect(sent(api, "POST", "/api/drafts")).toHaveLength(2));
   expect(sent(api, "POST", "/api/drafts").map((c) => c[0].pathname)).toEqual([
     "/api/drafts/5/reject",

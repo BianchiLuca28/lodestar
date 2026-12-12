@@ -14,7 +14,7 @@ export function expectThemeTokensOnly(dir: string) {
     // comments may cite issues ("(#116)"); only code counts
     const source = readFileSync(join(dir, file), "utf-8")
       .replace(/\/\*[\s\S]*?\*\//g, "")
-      .replace(/^\s*\/\/.*$/gm, "");
+      .replace(/(^|[^:])\/\/.*$/gm, "$1");
     expect(source).not.toMatch(PALETTE);
     expect(source).not.toMatch(HEX);
   });
