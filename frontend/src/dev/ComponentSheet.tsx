@@ -1,7 +1,13 @@
 import { Inbox, Plus } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip as ChartHover, XAxis, YAxis } from "recharts";
+
+import { ChartLegend } from "@/components/chart/ChartLegend";
+import { ChartTooltip } from "@/components/chart/ChartTooltip";
+import { areaProps, barProps, cursorProps, gridProps, xAxisProps, yAxisProps } from "@/components/chart/presets";
 import { DateField } from "@/components/DateField";
+import { colorsFor, SERIES } from "@/lib/chartTheme";
 import { Alert } from "@/components/ui/alert";
 import { Badge, StatusPill } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,6 +24,14 @@ import { Tooltip } from "@/components/ui/tooltip";
 
 // Every shared component and variant, for visual review in light and dark (?theme=dark).
 // Fake values only.
+
+const WORTH = ["2026-05", "2026-06", "2026-07", "2026-08", "2026-09", "2026-10"].map((month, i) => ({
+  month,
+  cash: 900 + i * 60,
+  positions: 4000 + i * 500,
+}));
+const NAMES = { cash: "Liquidità", positions: "Investimenti" };
+const WORTH_COLORS = colorsFor(["cash", "positions"]);
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -196,6 +210,53 @@ export function ComponentSheet() {
         <Tooltip content="Confronta il saldo con l'estratto conto">
           <Button variant="secondary">Verifica saldo</Button>
         </Tooltip>
+      </Section>
+
+      <Section title="Grafici">
+        <Card className="w-full">
+          <CardHeader>
+            <CardTitle>Come è cambiato il patrimonio?</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="h-56 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={WORTH}>
+                  <CartesianGrid {...gridProps} />
+                  <XAxis dataKey="month" {...xAxisProps} />
+                  <YAxis {...yAxisProps} />
+                  <ChartHover cursor={cursorProps} content={<ChartTooltip names={NAMES} />} />
+                  {(["cash", "positions"] as const).map((key) => (
+                    <Area key={key} type="monotone" dataKey={key} stackId="w" stroke={WORTH_COLORS[key]} fill={WORTH_COLORS[key]} {...areaProps} />
+                  ))}
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+            <ChartLegend
+              items={(["cash", "positions"] as const).map((key) => ({ key, label: NAMES[key], color: WORTH_COLORS[key] ?? "" }))}
+            />
+          </CardContent>
+        </Card>
+        <Card className="w-full">
+          <CardHeader>
+            <CardTitle>I sei colori delle serie, in ordine</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="h-40 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={SERIES.map((color, i) => ({ slot: String(i + 1), value: 6 - i, color }))}>
+                  <CartesianGrid {...gridProps} />
+                  <XAxis dataKey="slot" {...xAxisProps} />
+                  <YAxis {...yAxisProps} />
+                  <Bar dataKey="value" {...barProps}>
+                    {SERIES.map((color) => (
+                      <Cell key={color} fill={color} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </CardContent>
+        </Card>
       </Section>
 
       <Section title="Vuoto e caricamento">

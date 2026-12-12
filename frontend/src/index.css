@@ -31,6 +31,14 @@
   --sidebar-active-ring: #e6e1da;
   --shadow-card: 0 1px 2px rgb(60 45 30 / 0.04);
   --overlay: rgb(31 28 25 / 0.35);
+  --chart-1: #b9532c;
+  --chart-2: #2b6fb0;
+  --chart-3: #3f8a47;
+  --chart-4: #7552b8;
+  --chart-5: #c08a12;
+  --chart-6: #c4507e;
+  --chart-grid: #ebe7e1;
+  --chart-axis: #d8d3cb;
 }
 
 .dark {
@@ -58,6 +66,14 @@
   --sidebar-active-ring: #3a342e;
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
   --overlay: rgb(0 0 0 / 0.6);
+  --chart-1: #d97a50;
+  --chart-2: #4f8fd0;
+  --chart-3: #5ea860;
+  --chart-4: #9479d8;
+  --chart-5: #c4911f;
+  --chart-6: #dc6f9b;
+  --chart-grid: #3a342e;
+  --chart-axis: #4a433c;
 }
 
 @theme inline {
