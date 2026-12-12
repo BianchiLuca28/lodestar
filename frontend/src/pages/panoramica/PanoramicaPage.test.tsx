@@ -67,12 +67,15 @@ it("shows discretionary spending against the cap", async () => {
   expect(plain(group.textContent)).toContain("412,50 €");
   expect(plain(group.textContent)).toContain("550,00 €");
   expect(plain(group.textContent)).toContain("137,50 €"); // left this month
+  expect(bar).toHaveAttribute("data-over", "false"); // clay within the cap
 });
 
 it("over the cap says by how much", async () => {
   mockApi({ "/api/overview/month": { ...MARCH, discretionary: "600.00" } });
   renderPage(<PanoramicaPage />, "/?month=2026-03");
   const group = await screen.findByRole("group", { name: "Spese discrezionali" });
+  // danger red over the cap, next to the words saying so (#220)
+  expect(screen.getByRole("progressbar", { name: "Spese discrezionali" })).toHaveAttribute("data-over", "true");
   await waitFor(() => expect(plain(group.textContent)).toContain("50,00 € oltre il limite"));
 });
 

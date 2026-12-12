@@ -10,6 +10,15 @@ import {
   YAxis,
 } from "recharts";
 
+import { ChartLegend } from "@/components/chart/ChartLegend";
+import { ChartTooltip } from "@/components/chart/ChartTooltip";
+import { areaProps, cursorProps, gridProps, xAxisProps, yAxisProps } from "@/components/chart/presets";
+import { Alert } from "@/components/ui/alert";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Checkbox } from "@/components/ui/form";
+import { Skeleton } from "@/components/ui/skeleton";
+import { colorsFor } from "@/lib/chartTheme";
 import { formatMoney, formatMonth } from "@/lib/format";
 import { HIDDEN_BUCKET, useShowP4 } from "@/lib/useShowP4";
 
@@ -22,8 +31,8 @@ const compact = new Intl.NumberFormat("it-IT", {
   maximumFractionDigits: 1,
 });
 
-const CASH_COLOR = "#2563eb";
-const POSITIONS_COLOR = "#059669";
+const SERIES = ["cash", "positions"] as const;
+const COLORS = colorsFor(SERIES);
 
 /** "2026-03" → "mar 26", for the axis. */
 function shortMonth(month: string): string {
@@ -73,90 +82,62 @@ export function NetWorthChart({ month }: { month: string }) {
   };
 
   return (
-    <section aria-labelledby={titleId} className="rounded border border-gray-200 p-4">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 id={titleId} className="text-lg font-semibold">
+    <Card as="section" aria-labelledby={titleId} className="p-5">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h2 id={titleId} className="text-base font-semibold tracking-tight">
           {t("panoramica.netWorthTitle")}
         </h2>
-        <label className="flex items-center gap-2 text-sm text-gray-600">
-          <input
-            type="checkbox"
+        <label className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Checkbox
             checked={showP4}
             onChange={(e) => setShowP4(e.target.checked)}
           />
           {t("panoramica.showP4")}
         </label>
       </div>
-      {netWorth.isError && <p className="text-red-700">{t("panoramica.error")}</p>}
-      {netWorth.isPending && <p className="text-gray-500">{t("panoramica.loading")}</p>}
-      {netWorth.data && rows.length === 0 && (
-        <p className="text-gray-500">{t("panoramica.noLedger")}</p>
-      )}
+      {netWorth.isError && <Alert tone="danger">{t("panoramica.error")}</Alert>}
+      {netWorth.isPending && <Skeleton className="h-56" />}
+      {netWorth.data && rows.length === 0 && <EmptyState title={t("panoramica.noLedger")} />}
       {rows.length > 0 && (
         <>
           <div aria-hidden="true" className="h-56 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={series} margin={{ top: 4, right: 8, bottom: 0, left: 8 }}>
-                <CartesianGrid stroke="#e5e7eb" vertical={false} />
-                <XAxis
-                  dataKey="month"
-                  tickFormatter={shortMonth}
-                  tick={{ fontSize: 12, fill: "#6b7280" }}
-                  minTickGap={16}
-                />
-                <YAxis
-                  tickFormatter={(v: number) => compact.format(v)}
-                  tick={{ fontSize: 12, fill: "#6b7280" }}
-                  width={64}
-                />
+                <CartesianGrid {...gridProps} />
+                <XAxis dataKey="month" tickFormatter={shortMonth} {...xAxisProps} />
+                <YAxis tickFormatter={(v: number) => compact.format(v)} {...yAxisProps} />
                 <Tooltip
-                  labelFormatter={(label) => {
-                    const row = rows.find((r) => r.month === String(label));
-                    const total = row ? ` · ${t("panoramica.total")} ${formatMoney(row.total)}` : "";
-                    return `${formatMonth(String(label))}${total}`;
-                  }}
-                  formatter={(value, name) => [
-                    formatMoney(String(value)),
-                    names[String(name)] ?? String(name),
-                  ]}
+                  cursor={cursorProps}
+                  content={
+                    <ChartTooltip
+                      names={names}
+                      formatLabel={(label) => {
+                        const row = rows.find((r) => r.month === String(label));
+                        const total = row ? ` · ${t("panoramica.total")} ${formatMoney(row.total)}` : "";
+                        return `${formatMonth(String(label))}${total}`;
+                      }}
+                    />
+                  }
                 />
-                <Area
-                  type="monotone"
-                  dataKey="cash"
-                  stackId="worth"
-                  stroke={CASH_COLOR}
-                  fill={CASH_COLOR}
-                  fillOpacity={0.25}
-                  isAnimationActive={false}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="positions"
-                  stackId="worth"
-                  stroke={POSITIONS_COLOR}
-                  fill={POSITIONS_COLOR}
-                  fillOpacity={0.25}
-                  isAnimationActive={false}
-                />
+                {SERIES.map((key) => (
+                  <Area
+                    key={key}
+                    type="monotone"
+                    dataKey={key}
+                    stackId="worth"
+                    stroke={COLORS[key]}
+                    fill={COLORS[key]}
+                    {...areaProps}
+                  />
+                ))}
               </AreaChart>
             </ResponsiveContainer>
           </div>
-          <ul className="mt-2 flex gap-4 text-xs text-gray-600">
-            <li className="flex items-center gap-1">
-              <span aria-hidden="true" className="inline-block h-2 w-3" style={{ background: CASH_COLOR }} />
-              {names.cash}
-            </li>
-            <li className="flex items-center gap-1">
-              <span
-                aria-hidden="true"
-                className="inline-block h-2 w-3"
-                style={{ background: POSITIONS_COLOR }}
-              />
-              {names.positions}
-            </li>
-          </ul>
+          <ChartLegend
+            items={SERIES.map((key) => ({ key, label: names[key] ?? key, color: COLORS[key] ?? "" }))}
+          />
           {atCost.length > 0 && (
-            <p className="mt-2 text-xs text-gray-500">
+            <p className="mt-2 text-xs text-muted-foreground">
               {t("panoramica.atCost", { months: atCost.join(", ") })}
             </p>
           )}
@@ -182,6 +163,6 @@ export function NetWorthChart({ month }: { month: string }) {
           </table>
         </>
       )}
-    </section>
+    </Card>
   );
 }

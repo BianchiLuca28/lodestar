@@ -4,6 +4,10 @@ import { useSearchParams } from "react-router";
 
 import { formatMoney, formatPercent, todayRome } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { Alert } from "@/components/ui/alert";
+import { Card } from "@/components/ui/card";
+import { Segmented } from "@/components/ui/segmented";
+import { Skeleton } from "@/components/ui/skeleton";
 
 import { AccountBalances } from "./AccountBalances";
 import { MonthPicker } from "./MonthPicker";
@@ -16,24 +20,23 @@ import type { Period } from "./useOverview";
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
-function Card({ title, children }: { title: string; children: ReactNode }) {
+/** One of the month's figures: a small label and the number, big. */
+function Figure({ title, children }: { title: string; children: ReactNode }) {
   const id = useId();
   return (
-    <div
-      role="group"
-      aria-labelledby={id}
-      className="flex flex-col gap-1 rounded border border-gray-200 p-4"
-    >
-      <span id={id} className="text-xs text-gray-500">
+    <Card role="group" aria-labelledby={id} className="flex flex-col gap-1.5 p-5">
+      <span id={id} className="text-xs font-medium text-muted-foreground">
         {title}
       </span>
       {children}
-    </div>
+    </Card>
   );
 }
 
 function Amount({ value, className }: { value: string; className?: string }) {
-  return <span className={cn("text-xl font-semibold tabular-nums", className)}>{formatMoney(value)}</span>;
+  return (
+    <span className={cn("text-2xl font-bold tracking-tight tabular-nums", className)}>{formatMoney(value)}</span>
+  );
 }
 
 function rate(value: string | null): string {
@@ -47,11 +50,11 @@ function Discretionary({ summary }: { summary: MonthSummary }) {
   const cap = summary.cap === null ? null : Number(summary.cap);
   const over = cap !== null && spent > cap;
   return (
-    <Card title={t("panoramica.discretionary")}>
+    <Figure title={t("panoramica.discretionary")}>
       <div className="flex items-baseline gap-2">
-        <Amount value={summary.discretionary} className={over ? "text-red-700" : undefined} />
+        <Amount value={summary.discretionary} className={over ? "text-danger" : undefined} />
         {summary.cap !== null && (
-          <span className="text-sm text-gray-500">
+          <span className="text-sm text-muted-foreground">
             {t("panoramica.ofCap", { cap: formatMoney(summary.cap) })}
           </span>
         )}
@@ -64,21 +67,22 @@ function Discretionary({ summary }: { summary: MonthSummary }) {
             aria-valuemin={0}
             aria-valuemax={cap}
             aria-valuenow={spent}
-            className="h-2 w-full overflow-hidden rounded bg-gray-100"
+            data-over={over}
+            className="mt-1 h-2 w-full overflow-hidden rounded-full bg-muted"
           >
             <div
-              className={cn("h-full", over ? "bg-red-600" : "bg-blue-600")}
+              className={cn("h-full rounded-full", over ? "bg-danger" : "bg-primary")}
               style={{ width: `${String(Math.min(100, cap ? (spent / cap) * 100 : 100))}%` }}
             />
           </div>
-          <span className={cn("text-sm", over ? "text-red-700" : "text-gray-600")}>
+          <span className={cn("text-sm", over ? "font-medium text-danger" : "text-muted-foreground")}>
             {over
               ? t("panoramica.overCap", { amount: formatMoney(String(spent - cap)) })
               : t("panoramica.left", { amount: formatMoney(String(cap - spent)) })}
           </span>
         </>
       )}
-    </Card>
+    </Figure>
   );
 }
 
@@ -88,26 +92,13 @@ type Chart = "worth" | "savings";
 function ChartChooser({ chart, onChange }: { chart: Chart; onChange: (c: Chart) => void }) {
   const { t } = useTranslation();
   return (
-    <div
-      role="group"
-      aria-label={t("panoramica.chart")}
-      className="flex self-end overflow-hidden rounded border border-gray-300 text-sm"
-    >
-      {(["worth", "savings"] as const).map((c) => (
-        <button
-          key={c}
-          type="button"
-          aria-pressed={chart === c}
-          onClick={() => onChange(c)}
-          className={cn(
-            "px-3 py-1",
-            chart === c ? "bg-gray-900 text-white" : "text-gray-700 hover:bg-gray-100",
-          )}
-        >
-          {t(`panoramica.charts.${c}`)}
-        </button>
-      ))}
-    </div>
+    <Segmented
+      label={t("panoramica.chart")}
+      value={chart}
+      onChange={onChange}
+      className="self-end"
+      options={(["worth", "savings"] as const).map((c) => ({ value: c, label: t(`panoramica.charts.${c}`) }))}
+    />
   );
 }
 
@@ -147,8 +138,8 @@ export function PanoramicaPage() {
 
   return (
     <section>
-      <div className="mb-4 flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">{t("nav.panoramica")}</h1>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">{t("nav.panoramica")}</h1>
         <MonthPicker
           month={month}
           lastYear={Number(todayRome().slice(0, 4)) + 1}
@@ -156,31 +147,38 @@ export function PanoramicaPage() {
         />
       </div>
 
-      {summary.isError && <p className="text-red-700">{t("panoramica.error")}</p>}
-      {summary.isPending && <p className="text-gray-500">{t("panoramica.loading")}</p>}
+      {summary.isError && <Alert tone="danger">{t("panoramica.error")}</Alert>}
+      {summary.isPending && (
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
+          <Skeleton className="h-28 md:col-span-2 lg:col-span-4" />
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-24" />
+          ))}
+        </div>
+      )}
       {summary.data && (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
           <div className="md:col-span-2 lg:col-span-4">
             <Discretionary summary={summary.data} />
           </div>
-          <Card title={t("panoramica.income")}>
-            <Amount value={summary.data.income} className="text-green-700" />
-          </Card>
-          <Card title={t("panoramica.expenses")}>
-            <Amount value={summary.data.expenses} className="text-red-700" />
-          </Card>
-          <Card title={t("panoramica.saved")}>
+          <Figure title={t("panoramica.income")}>
+            <Amount value={summary.data.income} className="text-success" />
+          </Figure>
+          <Figure title={t("panoramica.expenses")}>
+            <Amount value={summary.data.expenses} />
+          </Figure>
+          <Figure title={t("panoramica.saved")}>
             <Amount value={summary.data.saved} />
-          </Card>
-          <Card title={t("panoramica.savingsRate")}>
-            <span className="text-xl font-semibold tabular-nums">
+          </Figure>
+          <Figure title={t("panoramica.savingsRate")}>
+            <span className="text-2xl font-bold tracking-tight tabular-nums">
               {rate(summary.data.savings_rate)}
             </span>
-            <span className="text-sm text-gray-600">
+            <span className="text-sm text-muted-foreground">
               {t("panoramica.last12Months")}{" "}
               <span className="tabular-nums">{rate(summary.data.savings_rate_12m)}</span>
             </span>
-          </Card>
+          </Figure>
         </div>
       )}
 

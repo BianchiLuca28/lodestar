@@ -2,9 +2,10 @@ import type { ComponentProps } from "react";
 
 import { cn } from "@/lib/utils";
 
-export function Card({ className, ...props }: ComponentProps<"div">) {
+/** A card; `as="section"` makes it a landmark when it has a heading (aria-labelledby). */
+export function Card({ className, as: Element = "div", ...props }: ComponentProps<"div"> & { as?: "div" | "section" }) {
   return (
-    <div
+    <Element
       className={cn("rounded-card border border-border bg-card text-card-foreground shadow-card", className)}
       {...props}
     />

@@ -11,13 +11,20 @@ import {
   YAxis,
 } from "recharts";
 
+import { ChartTooltip } from "@/components/chart/ChartTooltip";
+import { cursorProps, gridProps, lineProps, xAxisProps, yAxisProps } from "@/components/chart/presets";
+import { Alert } from "@/components/ui/alert";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
+import { SERIES } from "@/lib/chartTheme";
 import { formatMonth, formatPercent } from "@/lib/format";
 
 import { useSavingsRate } from "./useOverview";
 
-const LINE_COLOR = "#2563eb";
-const BELOW_COLOR = "#dc2626";
-const TARGET_COLOR = "#6b7280";
+const LINE_COLOR = SERIES[0];
+const BELOW_COLOR = "var(--danger)"; // a status, not a series: below the target
+const TARGET_COLOR = "var(--muted-foreground)";
 
 const axisPercent = new Intl.NumberFormat("it-IT", { style: "percent", maximumFractionDigits: 0 });
 
@@ -29,7 +36,7 @@ function shortMonth(month: string): string {
 
 type Point = { month: string; rate: number | null; below: boolean };
 
-/** A month's dot: red and larger when below the target. */
+/** A month's dot: danger red and larger when below the target (also said in the hidden table). */
 function Dot({ cx, cy, payload }: { cx?: number; cy?: number; payload?: Point }) {
   if (cx === undefined || cy === undefined || !payload || payload.rate === null) return null;
   return (
@@ -38,7 +45,7 @@ function Dot({ cx, cy, payload }: { cx?: number; cy?: number; payload?: Point })
       cy={cy}
       r={payload.below ? 5 : 3}
       fill={payload.below ? BELOW_COLOR : LINE_COLOR}
-      stroke="white"
+      stroke="var(--card)"
       strokeWidth={1}
     />
   );
@@ -60,40 +67,36 @@ export function SavingsRateChart({ month }: { month: string }) {
   }));
 
   return (
-    <section aria-labelledby={titleId} className="rounded border border-gray-200 p-4">
-      <h2 id={titleId} className="mb-1 text-lg font-semibold">
+    <Card as="section" aria-labelledby={titleId} className="p-5">
+      <h2 id={titleId} className="mb-1 text-base font-semibold tracking-tight">
         {t("panoramica.savingsTitle")}
       </h2>
       {data && (
-        <p className="mb-3 text-xs text-gray-500">
+        <p className="mb-4 text-xs text-muted-foreground">
           {data.target !== null && data.target !== undefined
             ? t("panoramica.savingsTarget", { target: formatPercent(data.target) })
             : t("panoramica.savingsNoTarget")}
         </p>
       )}
-      {query.isError && <p className="text-red-700">{t("panoramica.error")}</p>}
-      {query.isPending && <p className="text-gray-500">{t("panoramica.loading")}</p>}
-      {data && points.length === 0 && <p className="text-gray-500">{t("panoramica.noLedger")}</p>}
+      {query.isError && <Alert tone="danger">{t("panoramica.error")}</Alert>}
+      {query.isPending && <Skeleton className="h-56" />}
+      {data && points.length === 0 && <EmptyState title={t("panoramica.noLedger")} />}
       {data && points.length > 0 && (
         <>
           <div aria-hidden="true" className="h-56 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={points} margin={{ top: 4, right: 8, bottom: 0, left: 8 }}>
-                <CartesianGrid stroke="#e5e7eb" vertical={false} />
-                <XAxis
-                  dataKey="month"
-                  tickFormatter={shortMonth}
-                  tick={{ fontSize: 12, fill: "#6b7280" }}
-                  minTickGap={16}
-                />
-                <YAxis
-                  tickFormatter={(v: number) => axisPercent.format(v)}
-                  tick={{ fontSize: 12, fill: "#6b7280" }}
-                  width={48}
-                />
+                <CartesianGrid {...gridProps} />
+                <XAxis dataKey="month" tickFormatter={shortMonth} {...xAxisProps} />
+                <YAxis tickFormatter={(v: number) => axisPercent.format(v)} {...yAxisProps} width={48} />
                 <Tooltip
-                  labelFormatter={(label) => formatMonth(String(label))}
-                  formatter={(value) => [formatPercent(String(value)), t("panoramica.savingsRate")]}
+                  cursor={cursorProps}
+                  content={
+                    <ChartTooltip
+                      names={{ rate: t("panoramica.savingsRate") }}
+                      formatValue={(value) => formatPercent(String(value))}
+                    />
+                  }
                 />
                 {data.target !== null && data.target !== undefined && (
                   <ReferenceLine
@@ -107,11 +110,10 @@ export function SavingsRateChart({ month }: { month: string }) {
                   type="monotone"
                   dataKey="rate"
                   stroke={LINE_COLOR}
-                  strokeWidth={2}
+                  {...lineProps}
                   dot={<Dot />}
                   activeDot={false}
                   connectNulls={false}
-                  isAnimationActive={false}
                 />
               </LineChart>
             </ResponsiveContainer>
@@ -136,6 +138,6 @@ export function SavingsRateChart({ month }: { month: string }) {
           </table>
         </>
       )}
-    </section>
+    </Card>
   );
 }

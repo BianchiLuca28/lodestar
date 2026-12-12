@@ -1,5 +1,9 @@
 import { useId } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
+
+import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/form";
 
 const monthName = new Intl.DateTimeFormat("it-IT", { month: "long", timeZone: "UTC" });
 const MONTHS = Array.from({ length: 12 }, (_, i) => ({
@@ -7,8 +11,6 @@ const MONTHS = Array.from({ length: 12 }, (_, i) => ({
   name: monthName.format(new Date(Date.UTC(2026, i, 1))),
 }));
 const FIRST_YEAR = 2015; // the Sheet's history starts after it
-
-const control = "rounded border border-gray-300 px-2 py-1 text-sm text-gray-900";
 
 /** yyyy-MM moved by `delta` months. */
 function shift(month: string, delta: number): string {
@@ -42,20 +44,20 @@ export function MonthPicker({
     <div
       role="group"
       aria-labelledby={`${ids}-label`}
-      className="flex items-center gap-2 text-sm text-gray-600"
+      className="flex items-center gap-2 text-sm text-muted-foreground"
     >
       <span id={`${ids}-label`}>{t("panoramica.month")}</span>
-      <button
-        type="button"
+      <Button
+        variant="secondary"
+        size="icon"
         aria-label={t("panoramica.previousMonth")}
         onClick={() => onChange(shift(month, -1))}
-        className="rounded border border-gray-300 px-2 py-1"
       >
-        <span aria-hidden="true">‹</span>
-      </button>
-      <select
+        <ChevronLeft size={16} aria-hidden="true" />
+      </Button>
+      <Select
         aria-label={t("panoramica.monthName")}
-        className={control}
+        className="w-36"
         value={number}
         onChange={(e) => onChange(`${year}-${e.target.value}`)}
       >
@@ -64,10 +66,10 @@ export function MonthPicker({
             {m.name}
           </option>
         ))}
-      </select>
-      <select
+      </Select>
+      <Select
         aria-label={t("panoramica.year")}
-        className={control}
+        className="w-24"
         value={year}
         onChange={(e) => onChange(`${e.target.value}-${number}`)}
       >
@@ -76,15 +78,15 @@ export function MonthPicker({
             {y}
           </option>
         ))}
-      </select>
-      <button
-        type="button"
+      </Select>
+      <Button
+        variant="secondary"
+        size="icon"
         aria-label={t("panoramica.nextMonth")}
         onClick={() => onChange(shift(month, 1))}
-        className="rounded border border-gray-300 px-2 py-1"
       >
-        <span aria-hidden="true">›</span>
-      </button>
+        <ChevronRight size={16} aria-hidden="true" />
+      </Button>
     </div>
   );
 }
