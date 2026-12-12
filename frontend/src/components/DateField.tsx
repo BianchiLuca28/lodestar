@@ -4,9 +4,12 @@ import { it as italian } from "react-day-picker/locale";
 import { useTranslation } from "react-i18next";
 import "react-day-picker/style.css";
 
-import { formatDate, parseItalianDate, todayRome } from "@/lib/format";
+import { CalendarDays } from "lucide-react";
 
-const control = "rounded border border-gray-300 px-2 py-1 text-sm disabled:bg-gray-100";
+import { Button } from "@/components/ui/button";
+import { control } from "@/components/ui/variants";
+import { formatDate, parseItalianDate, todayRome } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 /** A calendar day (local midnight, as the picker gives it) as yyyy-MM-dd. */
 function isoOf(day: Date): string {
@@ -99,21 +102,21 @@ export function DateField({
         placeholder={t("dateField.placeholder")}
         autoComplete="off"
         disabled={disabled}
-        className={`${control} w-32`}
+        className={cn(control, "h-9 w-32")}
         value={text}
         onChange={(e) => type(e.target.value)}
         onBlur={tidy}
       />
-      <button
-        type="button"
+      <Button
+        variant="secondary"
+        size="icon"
         aria-label={t("dateField.pick")}
         aria-expanded={open}
         disabled={disabled}
         onClick={() => setOpen((o) => !o)}
-        className="rounded border border-gray-300 px-1.5 py-1 text-sm disabled:opacity-50"
       >
-        <span aria-hidden="true">📅</span>
-      </button>
+        <CalendarDays size={16} aria-hidden="true" />
+      </Button>
       {open && (
         <div
           role="dialog"
@@ -123,7 +126,7 @@ export function DateField({
             e.stopPropagation(); // closes the calendar, not the dialog around the field
             setOpen(false);
           }}
-          className="absolute left-0 top-full z-20 mt-1 rounded border border-gray-200 bg-white p-2 text-sm text-gray-900 shadow-lg"
+          className="absolute top-full left-0 z-20 mt-1 rounded-card border border-border bg-card p-2 text-sm text-card-foreground shadow-lg"
         >
           <DayPicker
             mode="single"
