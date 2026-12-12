@@ -21,7 +21,7 @@ export function AccountBalances({ month }: { month: string }) {
       <h2 id={titleId} className="mb-4 text-base font-semibold tracking-tight">
         {data ? t("panoramica.balancesAt", { date: formatDate(data.date) }) : t("panoramica.balances")}
       </h2>
-      {balances.isError && <Alert tone="danger">{t("panoramica.error")}</Alert>}
+      {balances.isError && <Alert tone="danger" className="mb-3">{t("panoramica.error")}</Alert>}
       {balances.isPending && <Skeleton className="h-36" />}
       {data && (
         <dl className="flex flex-col gap-1.5 text-sm">

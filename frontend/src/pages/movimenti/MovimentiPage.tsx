@@ -177,7 +177,7 @@ export function MovimentiPage() {
         </div>
       </Card>
 
-      {page.isError && <Alert tone="danger">{t("movimenti.error")}</Alert>}
+      {page.isError && <Alert tone="danger" className="mb-3">{t("movimenti.error")}</Alert>}
       {page.isPending && (
         <div className="flex flex-col gap-2">
           {[0, 1, 2, 3, 4].map((i) => (

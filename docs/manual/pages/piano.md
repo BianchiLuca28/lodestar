@@ -131,7 +131,7 @@ The [monthly digest](../../../CONTEXT.md#plan), built by code once a month:
   - the disclaimer.
 - **Sent once**: it's stored first and marked sent after Telegram accepts it; a failed send is retried every hour. With Telegram off, it's only stored.
 
-The card shows the latest digest with "Inviato su Telegram il …" or "Non inviato su Telegram (preparato il …)". Before the first one: "Il primo riepilogo arriva il 1° del mese, su Telegram e qui."
+The card shows the latest digest with "Inviato su Telegram il …" or "Non inviato su Telegram (preparato il …)". It is the same text as on Telegram, formatted for the page: the month as a heading, each section title in bold above its list, the five numbers as a numbered list. Before the first one: "Il primo riepilogo arriva il 1° del mese, su Telegram e qui."
 
 ## Alerts
 

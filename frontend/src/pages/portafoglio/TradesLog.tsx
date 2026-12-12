@@ -36,7 +36,7 @@ export function TradesLog({ onEdit }: { onEdit: (trade: Trade) => void }) {
       <h2 id={titleId} className="sr-only">
         {t("portafoglio.trades.title")}
       </h2>
-      {trades.isError && <Alert tone="danger">{t("portafoglio.trades.error")}</Alert>}
+      {trades.isError && <Alert tone="danger" className="mb-3">{t("portafoglio.trades.error")}</Alert>}
       {trades.isPending && <Skeleton className="h-40" />}
       {trades.data?.length === 0 && <EmptyState title={t("portafoglio.trades.empty")} />}
       {trades.data && trades.data.length > 0 && (

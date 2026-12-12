@@ -59,7 +59,7 @@ export function Instruments({
           {t("portafoglio.add")}
         </Button>
       </div>
-      {instruments.isError && <Alert tone="danger">{t("portafoglio.error")}</Alert>}
+      {instruments.isError && <Alert tone="danger" className="mb-3">{t("portafoglio.error")}</Alert>}
       {instruments.isPending && <Skeleton className="h-40" />}
       {instruments.data?.length === 0 && <EmptyState title={t("portafoglio.empty")} />}
       {instruments.data && instruments.data.length > 0 && (

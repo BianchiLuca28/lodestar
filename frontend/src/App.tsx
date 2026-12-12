@@ -66,7 +66,7 @@ function Sidebar({ onHide, onSlot }: { onHide: () => void; onSlot: (el: HTMLElem
       >
         <Nav onNavigate={() => setOpen(false)} />
         {/* Chat's conversations land here, under its entry, while the sidebar is shown (#226) */}
-        <div ref={onSlot} className="hidden min-h-0 flex-1 flex-col overflow-y-auto md:flex" />
+        <div ref={onSlot} className="hidden min-h-0 flex-1 flex-col overflow-y-auto pr-1.5 md:flex" />
         <div className="mt-auto flex flex-col gap-3 px-2">
           <ThemeToggle />
           <StatusBadge />

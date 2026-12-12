@@ -30,7 +30,7 @@ export function NextP3Order() {
       <h2 id={titleId} className="mb-3 text-base font-semibold tracking-tight">
         {t("piano.order.title")}
       </h2>
-      {order.isError && <Alert tone="danger">{t("piano.order.error")}</Alert>}
+      {order.isError && <Alert tone="danger" className="mb-3">{t("piano.order.error")}</Alert>}
       {order.isPending && <Skeleton className="h-24" />}
       {o && (
         <article

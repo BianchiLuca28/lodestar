@@ -86,7 +86,7 @@ export function TrajectoryChart() {
       <h2 id={titleId} className="mb-4 text-base font-semibold tracking-tight">
         {t("piano.trajectory.title", { bucket: data?.bucket ?? "P3" })}
       </h2>
-      {trajectory.isError && <Alert tone="danger">{t("piano.trajectory.error")}</Alert>}
+      {trajectory.isError && <Alert tone="danger" className="mb-3">{t("piano.trajectory.error")}</Alert>}
       {trajectory.isPending && <Skeleton className="h-64" />}
       {data && data.bucket === null && <EmptyState title={t("piano.trajectory.noRule")} />}
       {points.length > 0 && (

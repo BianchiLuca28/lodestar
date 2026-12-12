@@ -160,7 +160,7 @@ export function RuleCards() {
       <h2 id={titleId} className="mb-3 text-base font-semibold tracking-tight">
         {t("piano.rules.title")}
       </h2>
-      {rules.isError && <Alert tone="danger">{t("piano.rules.error")}</Alert>}
+      {rules.isError && <Alert tone="danger" className="mb-3">{t("piano.rules.error")}</Alert>}
       {rules.isPending && (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {[0, 1, 2].map((i) => (

@@ -40,7 +40,7 @@ export function KnowledgeList() {
         {t("chat.knowledge.title")}
       </h2>
       <p className="mb-2 text-xs text-muted-foreground">{t("chat.knowledge.intro")}</p>
-      {knowledge.isError && <Alert tone="danger">{t("chat.knowledge.error")}</Alert>}
+      {knowledge.isError && <Alert tone="danger" className="mb-3">{t("chat.knowledge.error")}</Alert>}
       {knowledge.isPending && <Skeleton className="h-12" />}
       {data && data.files.length === 0 && (
         <p className="text-xs text-muted-foreground">{t("chat.knowledge.empty")}</p>

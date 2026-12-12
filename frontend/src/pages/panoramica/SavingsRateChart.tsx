@@ -78,7 +78,7 @@ export function SavingsRateChart({ month }: { month: string }) {
             : t("panoramica.savingsNoTarget")}
         </p>
       )}
-      {query.isError && <Alert tone="danger">{t("panoramica.error")}</Alert>}
+      {query.isError && <Alert tone="danger" className="mb-3">{t("panoramica.error")}</Alert>}
       {query.isPending && <Skeleton className="h-56" />}
       {data && points.length === 0 && <EmptyState title={t("panoramica.noLedger")} />}
       {data && points.length > 0 && (

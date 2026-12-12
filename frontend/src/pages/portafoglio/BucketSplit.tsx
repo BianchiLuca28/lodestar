@@ -35,7 +35,7 @@ export function BucketSplit({ showP4 }: { showP4: boolean }) {
       <h2 id={titleId} className="mb-4 text-base font-semibold tracking-tight">
         {t("portafoglio.split.title")}
       </h2>
-      {buckets.isError && <Alert tone="danger">{t("portafoglio.buckets.error")}</Alert>}
+      {buckets.isError && <Alert tone="danger" className="mb-3">{t("portafoglio.buckets.error")}</Alert>}
       {buckets.isPending && <Skeleton className="h-48" />}
       {buckets.data && !showP4 && <EmptyState title={t("portafoglio.split.hidden")} />}
       {buckets.data && showP4 && slices.length === 0 && <EmptyState title={t("portafoglio.split.empty")} />}

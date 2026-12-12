@@ -59,7 +59,7 @@ export function InstrumentPolicy() {
       <h2 id={titleId} className="sr-only">
         {t("piano.policy.title")}
       </h2>
-      {policy.isError && <Alert tone="danger">{t("piano.policy.error")}</Alert>}
+      {policy.isError && <Alert tone="danger" className="mb-3">{t("piano.policy.error")}</Alert>}
       {policy.isPending && (
         <Skeleton className="h-24" />
       )}

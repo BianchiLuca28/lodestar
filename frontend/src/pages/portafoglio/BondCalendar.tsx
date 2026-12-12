@@ -37,7 +37,7 @@ export function BondCalendar({
       <h2 id={titleId} className="sr-only">
         {t("portafoglio.bonds.title")}
       </h2>
-      {calendar.isError && <Alert tone="danger">{t("portafoglio.bonds.error")}</Alert>}
+      {calendar.isError && <Alert tone="danger" className="mb-3">{t("portafoglio.bonds.error")}</Alert>}
       {calendar.isPending && <Skeleton className="h-40" />}
       {data?.maturities.length === 0 && <EmptyState title={t("portafoglio.bonds.empty")} />}
 
