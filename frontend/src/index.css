@@ -90,6 +90,15 @@
   --shadow-card: var(--shadow-card);
 }
 
+/* The date picker's calendar (react-day-picker) in the theme's colours. */
+:root .rdp-root {
+  --rdp-accent-color: var(--primary);
+  --rdp-accent-background-color: var(--accent);
+  --rdp-today-color: var(--primary);
+  --rdp-day_button-border-radius: var(--radius-control);
+  --rdp-selected-border: 2px solid var(--primary);
+}
+
 /* TEMPORARY palette remap (ADR 0034). The pages still use Tailwind's gray, blue, red and green
    classes; until each page moves onto the tokens (#220–#225), those scales take D's colours
    in light mode. #226 removes this block and forbids raw palette classes. */
