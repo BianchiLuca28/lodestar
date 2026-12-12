@@ -2,7 +2,7 @@ import { screen, within } from "@testing-library/react";
 
 import { mockApi, renderPage } from "@/test-utils";
 
-import { Positions } from "./Positions";
+import { Positions, PositionTotals } from "./Positions";
 
 const BOND = {
   instrument_id: 1,
@@ -78,7 +78,8 @@ it("shows quantity, average cost, last price, value and P/L", async () => {
 
 it("totals per bucket and overall", async () => {
   mockApi({ "/api/positions": POSITIONS });
-  renderPage(<Positions showP4 />, "/portafoglio");
+  // the totals are their own card, next to the split (#223)
+  renderPage(<><Positions showP4 /><PositionTotals showP4 /></>, "/portafoglio");
   await rows();
 
   const { p3, p4, total } = totalsRows();
@@ -90,7 +91,7 @@ it("totals per bucket and overall", async () => {
 
 it("hides P4 value and P/L, and the overall total", async () => {
   mockApi({ "/api/positions": POSITIONS });
-  renderPage(<Positions showP4={false} />, "/portafoglio");
+  renderPage(<><Positions showP4={false} /><PositionTotals showP4={false} /></>, "/portafoglio");
 
   const { bond, etf } = await rows();
   expect(plain(etf?.textContent)).not.toContain("2.600,00 €");

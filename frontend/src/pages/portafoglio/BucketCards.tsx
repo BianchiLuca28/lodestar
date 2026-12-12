@@ -1,16 +1,19 @@
-import { useId } from "react";
+import { type ReactNode, useId } from "react";
 import { useTranslation } from "react-i18next";
 
 import { formatDate, formatMoney, formatNumber, formatPercent } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { Alert } from "@/components/ui/alert";
+import { Card } from "@/components/ui/card";
+import { StatusPill, type Tone } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 
 import { type Bucket, useBuckets } from "./useInstruments";
 import { HIDDEN_BUCKET } from "@/lib/useShowP4";
 
-const BADGE: Record<NonNullable<Bucket["status"]>, string> = {
-  ok: "bg-green-100 text-green-800",
-  below: "bg-red-100 text-red-800",
-  above: "bg-amber-100 text-amber-800",
+const TONE: Record<NonNullable<Bucket["status"]>, Tone> = {
+  ok: "ok",
+  below: "breach",
+  above: "warning",
 };
 
 /** The numbers behind the status, one line each. */
@@ -67,53 +70,57 @@ function details(b: Bucket, t: (key: string, values?: Record<string, string>) =>
   return [];
 }
 
-/** Portafoglio's buckets against their target (design §8, issue #101). */
-export function BucketCards({ showP4 }: { showP4: boolean }) {
+/** Portafoglio's buckets against their target (design §8, issue #101). The P4 toggle sits in
+ * the header (`action`), since it decides what these cards show. */
+export function BucketCards({ showP4, action }: { showP4: boolean; action?: ReactNode }) {
   const { t } = useTranslation();
   const titleId = useId();
   const buckets = useBuckets();
 
   return (
-    <section className="mb-8" aria-labelledby={titleId}>
-      <h2 id={titleId} className="mb-2 text-lg font-semibold">
-        {t("portafoglio.buckets.title")}
-      </h2>
-      {buckets.isError && <p className="text-red-700">{t("portafoglio.buckets.error")}</p>}
-      {buckets.isPending && <p className="text-gray-500">{t("portafoglio.loading")}</p>}
+    <section className="mb-6" aria-labelledby={titleId}>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 id={titleId} className="text-base font-semibold tracking-tight">
+          {t("portafoglio.buckets.title")}
+        </h2>
+        {action}
+      </div>
+      {buckets.isError && <Alert tone="danger">{t("portafoglio.buckets.error")}</Alert>}
+      {buckets.isPending && (
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-44" />
+          ))}
+        </div>
+      )}
       {buckets.data && (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {buckets.data.buckets.map((b) => {
             const label = `${b.id} · ${b.name}`;
             const hidden = !showP4 && b.id === HIDDEN_BUCKET;
             return (
-              <article
-                key={b.id}
-                aria-label={label}
-                className="rounded border border-gray-200 p-3 text-sm"
-              >
-                <div className="mb-1 flex items-start justify-between gap-2">
+              <Card as="article" key={b.id} aria-label={label} className="flex flex-col p-5 text-sm">
+                <div className="mb-2 flex items-start justify-between gap-2">
                   <h3 className="font-semibold">{label}</h3>
                   {b.status && (
-                    <span className={cn("rounded px-1.5 text-xs", BADGE[b.status])}>
-                      {t(`portafoglio.buckets.status.${b.status}`)}
-                    </span>
+                    <StatusPill tone={TONE[b.status]}>{t(`portafoglio.buckets.status.${b.status}`)}</StatusPill>
                   )}
                 </div>
                 {hidden ? (
-                  <p className="text-gray-400">
+                  <p className="text-2xl font-bold text-muted-foreground">
                     <span aria-hidden="true">•••</span>
                     <span className="sr-only">{t("portafoglio.positions.hidden")}</span>
                   </p>
                 ) : (
                   <>
-                    <p className="text-xl font-semibold tabular-nums">{formatMoney(b.value)}</p>
-                    <p className="text-xs text-gray-500 tabular-nums">
+                    <p className="text-2xl font-bold tracking-tight tabular-nums">{formatMoney(b.value)}</p>
+                    <p className="text-xs text-muted-foreground tabular-nums">
                       {t("portafoglio.buckets.split", {
                         cash: formatMoney(b.cash),
                         investments: formatMoney(b.investments),
                       })}
                     </p>
-                    <ul className="mt-2 space-y-0.5 text-gray-600">
+                    <ul className="mt-3 space-y-1 border-t border-border pt-3 text-muted-foreground">
                       {details(b, t).map((line) => (
                         <li key={line}>{line}</li>
                       ))}
@@ -121,19 +128,19 @@ export function BucketCards({ showP4 }: { showP4: boolean }) {
                   </>
                 )}
                 {Number(b.monthly_contribution) > 0 && (
-                  <p className="mt-2 border-t border-gray-100 pt-1 text-xs text-gray-600 tabular-nums">
+                  <p className="mt-auto pt-3 text-xs font-medium text-foreground tabular-nums">
                     {t("portafoglio.buckets.contribution", {
                       amount: formatMoney(b.monthly_contribution),
                     })}
                   </p>
                 )}
-              </article>
+              </Card>
             );
           })}
         </div>
       )}
       {buckets.data && (
-        <p className="mt-1 text-xs text-gray-500">
+        <p className="mt-2 text-xs text-muted-foreground">
           {t("portafoglio.buckets.asOf", { date: formatDate(buckets.data.date) })}
         </p>
       )}

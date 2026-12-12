@@ -2,12 +2,16 @@ import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 
+import { ChartTooltip } from "@/components/chart/ChartTooltip";
+import { Alert } from "@/components/ui/alert";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
+import { colorsFor } from "@/lib/chartTheme";
 import { formatMoney, formatPercent } from "@/lib/format";
 
 import { useBuckets } from "./useInstruments";
 
-/** One colour per slice, in pillar order (P1 → P4). */
-const COLORS = ["#2563eb", "#0891b2", "#059669", "#d97706", "#7c3aed", "#db2777"];
 
 /**
  * How the money is split across the pillars (design §8 Portafoglio, issue #120). The shares
@@ -18,25 +22,25 @@ export function BucketSplit({ showP4 }: { showP4: boolean }) {
   const { t } = useTranslation();
   const titleId = useId();
   const buckets = useBuckets();
-  const slices = (buckets.data?.buckets ?? [])
-    .map((b, index) => ({ ...b, label: `${b.id} · ${b.name}`, color: COLORS[index % COLORS.length] }))
+  // A pillar's colour follows its place in the full list, so a pillar without a slice
+  // never repaints the others (#219).
+  const all = buckets.data?.buckets ?? [];
+  const colors = colorsFor(all.map((b) => b.id));
+  const slices = all
+    .map((b) => ({ ...b, label: `${b.id} · ${b.name}`, color: colors[b.id] ?? "" }))
     .filter((b) => b.share !== null && b.share !== undefined);
 
   return (
-    <section aria-labelledby={titleId} className="mb-8 rounded border border-gray-200 p-4">
-      <h2 id={titleId} className="mb-3 text-lg font-semibold">
+    <Card as="section" aria-labelledby={titleId} className="p-5">
+      <h2 id={titleId} className="mb-4 text-base font-semibold tracking-tight">
         {t("portafoglio.split.title")}
       </h2>
-      {buckets.isError && <p className="text-red-700">{t("portafoglio.buckets.error")}</p>}
-      {buckets.isPending && <p className="text-gray-500">{t("portafoglio.loading")}</p>}
-      {buckets.data && !showP4 && (
-        <p className="text-sm text-gray-500">{t("portafoglio.split.hidden")}</p>
-      )}
-      {buckets.data && showP4 && slices.length === 0 && (
-        <p className="text-sm text-gray-500">{t("portafoglio.split.empty")}</p>
-      )}
+      {buckets.isError && <Alert tone="danger">{t("portafoglio.buckets.error")}</Alert>}
+      {buckets.isPending && <Skeleton className="h-48" />}
+      {buckets.data && !showP4 && <EmptyState title={t("portafoglio.split.hidden")} />}
+      {buckets.data && showP4 && slices.length === 0 && <EmptyState title={t("portafoglio.split.empty")} />}
       {buckets.data && showP4 && slices.length > 0 && (
-        <div className="flex flex-col items-center gap-4 sm:flex-row">
+        <div className="flex flex-col items-center gap-6 sm:flex-row">
           <div aria-hidden="true" className="h-48 w-48 shrink-0">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
@@ -44,27 +48,30 @@ export function BucketSplit({ showP4 }: { showP4: boolean }) {
                   data={slices.map((s) => ({ name: s.label, value: Number(s.value) }))}
                   dataKey="value"
                   nameKey="name"
-                  innerRadius="45%"
+                  innerRadius="58%"
                   outerRadius="95%"
+                  paddingAngle={1}
+                  stroke="var(--card)"
+                  strokeWidth={2}
                   isAnimationActive={false}
                 >
                   {slices.map((s) => (
                     <Cell key={s.id} fill={s.color} />
                   ))}
                 </Pie>
-                <Tooltip formatter={(value) => formatMoney(String(value))} />
+                <Tooltip content={<ChartTooltip />} />
               </PieChart>
             </ResponsiveContainer>
           </div>
-          <ul className="space-y-1 text-sm">
+          <ul className="w-full space-y-2 text-sm">
             {slices.map((s) => (
               <li key={s.id} className="flex items-center gap-2">
                 <span
                   aria-hidden="true"
-                  className="inline-block h-3 w-3 rounded-sm"
+                  className="inline-block size-2.5 shrink-0 rounded-full"
                   style={{ background: s.color }}
                 />
-                <span>{s.label}</span>{" "}
+                <span className="flex-1 text-muted-foreground">{s.label}</span>{" "}
                 <span className="font-semibold tabular-nums">{formatPercent(s.share ?? "0")}</span>
               </li>
             ))}
@@ -89,6 +96,6 @@ export function BucketSplit({ showP4 }: { showP4: boolean }) {
           </table>
         </div>
       )}
-    </section>
+    </Card>
   );
 }
