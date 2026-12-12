@@ -59,7 +59,7 @@ export function Positions({ showP4 }: { showP4: boolean }) {
       <h2 id={titleId} className="sr-only">
         {t("portafoglio.positions.title")}
       </h2>
-      {positions.isError && <Alert tone="danger">{t("portafoglio.positions.error")}</Alert>}
+      {positions.isError && <Alert tone="danger" className="mb-3">{t("portafoglio.positions.error")}</Alert>}
       {positions.isPending && <Skeleton className="h-40" />}
       {data?.positions.length === 0 && <EmptyState title={t("portafoglio.positions.empty")} />}
       {data && data.positions.length > 0 && (
@@ -138,7 +138,7 @@ export function PositionTotals({ showP4 }: { showP4: boolean }) {
       <h2 id={totalsId} className="mb-3 text-base font-semibold tracking-tight">
         {t("portafoglio.positions.totals")}
       </h2>
-      {positions.isError && <Alert tone="danger">{t("portafoglio.positions.error")}</Alert>}
+      {positions.isError && <Alert tone="danger" className="mb-3">{t("portafoglio.positions.error")}</Alert>}
       {positions.isPending && <Skeleton className="h-32" />}
       {data?.positions.length === 0 && <EmptyState title={t("portafoglio.positions.empty")} />}
       {data && data.positions.length > 0 && (

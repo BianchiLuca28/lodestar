@@ -44,7 +44,7 @@ export function SpendingByCategory({
           options={(["month", "year"] as const).map((p) => ({ value: p, label: t(`panoramica.periods.${p}`) }))}
         />
       </div>
-      {query.isError && <Alert tone="danger">{t("panoramica.error")}</Alert>}
+      {query.isError && <Alert tone="danger" className="mb-3">{t("panoramica.error")}</Alert>}
       {query.isPending && <Skeleton className="h-40" />}
       {query.data && categories.length === 0 && <EmptyState title={t("panoramica.noSpending")} />}
       {categories.length > 0 && (

@@ -95,7 +95,7 @@ export function NetWorthChart({ month }: { month: string }) {
           {t("panoramica.showP4")}
         </label>
       </div>
-      {netWorth.isError && <Alert tone="danger">{t("panoramica.error")}</Alert>}
+      {netWorth.isError && <Alert tone="danger" className="mb-3">{t("panoramica.error")}</Alert>}
       {netWorth.isPending && <Skeleton className="h-56" />}
       {netWorth.data && rows.length === 0 && <EmptyState title={t("panoramica.noLedger")} />}
       {rows.length > 0 && (

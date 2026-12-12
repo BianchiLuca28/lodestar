@@ -46,7 +46,7 @@ export function TripTotals() {
           </Select>
         )}
       </div>
-      {trips.isError && <Alert tone="danger">{t("panoramica.error")}</Alert>}
+      {trips.isError && <Alert tone="danger" className="mb-3">{t("panoramica.error")}</Alert>}
       {trips.isPending && <Skeleton className="h-24" />}
       {trips.data && all.length === 0 && <EmptyState title={t("panoramica.noTrips")} />}
       {all.length > 0 && (

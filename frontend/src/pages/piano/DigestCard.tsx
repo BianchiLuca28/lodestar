@@ -24,7 +24,7 @@ export function DigestCard() {
       <h2 id={titleId} className="sr-only">
         {t("piano.digest.title")}
       </h2>
-      {digest.isError && <Alert tone="danger">{t("piano.digest.error")}</Alert>}
+      {digest.isError && <Alert tone="danger" className="mb-3">{t("piano.digest.error")}</Alert>}
       {digest.isPending && <Skeleton className="h-24" />}
       {digest.isSuccess && !d && <EmptyState title={t("piano.digest.none")} />}
       {d && (

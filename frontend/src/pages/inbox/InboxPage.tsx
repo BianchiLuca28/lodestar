@@ -244,7 +244,7 @@ export function InboxPage() {
           ))}
         </div>
       )}
-      {drafts.isError && <Alert tone="danger">{t("inbox.error")}</Alert>}
+      {drafts.isError && <Alert tone="danger" className="mb-3">{t("inbox.error")}</Alert>}
       {drafts.isSuccess && items.length === 0 && <EmptyState title={t("inbox.empty")} />}
 
       {approval && (

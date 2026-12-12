@@ -85,7 +85,7 @@ export function BucketCards({ showP4, action }: { showP4: boolean; action?: Reac
         </h2>
         {action}
       </div>
-      {buckets.isError && <Alert tone="danger">{t("portafoglio.buckets.error")}</Alert>}
+      {buckets.isError && <Alert tone="danger" className="mb-3">{t("portafoglio.buckets.error")}</Alert>}
       {buckets.isPending && (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {[0, 1, 2, 3].map((i) => (

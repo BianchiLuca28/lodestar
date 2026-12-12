@@ -66,7 +66,7 @@ export function PlannedExpenses() {
           )}
         </DialogContent>
       </Dialog>
-      {planned.isError && <Alert tone="danger">{t("piano.planned.error")}</Alert>}
+      {planned.isError && <Alert tone="danger" className="mb-3">{t("piano.planned.error")}</Alert>}
       {planned.isPending && <Skeleton className="h-40" />}
       {planned.data?.length === 0 && <EmptyState title={t("piano.planned.empty")} />}
       {planned.data && planned.data.length > 0 && (

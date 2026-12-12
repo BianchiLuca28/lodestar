@@ -147,7 +147,7 @@ export function PanoramicaPage() {
         />
       </div>
 
-      {summary.isError && <Alert tone="danger">{t("panoramica.error")}</Alert>}
+      {summary.isError && <Alert tone="danger" className="mb-3">{t("panoramica.error")}</Alert>}
       {summary.isPending && (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
           <Skeleton className="h-28 md:col-span-2 lg:col-span-4" />
