@@ -1,6 +1,10 @@
 import { type FormEvent, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/form";
+
 import { useAskPlan } from "./useAskPlan";
 import { useRules } from "./useRules";
 
@@ -31,32 +35,28 @@ export function AskPlan() {
   };
 
   return (
-    <section className="mb-8" aria-labelledby={titleId}>
-      <h2 id={titleId} className="mb-2 text-lg font-semibold">
+    <section aria-labelledby={titleId}>
+      <h2 id={titleId} className="sr-only">
         {t("piano.ask.title")}
       </h2>
-      <form onSubmit={submit} className="mb-3 flex max-w-xl gap-2">
+      <form onSubmit={submit} className="mb-4 flex max-w-2xl gap-2">
         <label htmlFor={inputId} className="sr-only">
           {t("piano.ask.label")}
         </label>
-        <input
+        <Input
           id={inputId}
-          className="flex-1 rounded border border-gray-300 px-2 py-1 text-sm"
+          className="flex-1"
           maxLength={500}
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
         />
-        <button
-          type="submit"
-          disabled={pending || !question.trim()}
-          className="rounded border border-blue-700 px-3 py-1 text-sm text-blue-700 disabled:opacity-50"
-        >
+        <Button type="submit" disabled={pending || !question.trim()}>
           {t("piano.ask.submit")}
-        </button>
+        </Button>
       </form>
 
       {pending && (
-        <ul aria-live="polite" className="mb-3 text-sm text-gray-600">
+        <ul aria-live="polite" className="mb-3 text-sm text-muted-foreground">
           {progress.length === 0 && <li>{t("piano.ask.thinking")}</li>}
           {progress.map((tool, i) => (
             <li key={`${tool}-${String(i)}`}>
@@ -67,37 +67,35 @@ export function AskPlan() {
       )}
 
       {error && (
-        <p role="alert" className="text-red-700">
-          {t(error)}
-        </p>
+        <Alert tone="danger">{t(error)}</Alert>
       )}
 
       {answer && (
         <article
           aria-label={t("piano.ask.answer")}
-          className="max-w-2xl rounded border border-gray-200 p-3 text-sm"
+          className="max-w-2xl rounded-card border border-border bg-card p-5 shadow-card text-sm"
         >
           {answer.verified ? (
             <p className="whitespace-pre-line">{answer.text}</p>
           ) : (
-            <p className="text-amber-800">
+            <p className="text-warning">
               {t(`piano.ask.withheld.${answer.problem ?? "empty"}`)}
             </p>
           )}
           {answer.limit && (
-            <p className="mt-2 text-xs text-amber-800">
+            <p className="mt-2 text-xs text-warning">
               {t(`piano.ask.limit.${answer.limit}`)}
             </p>
           )}
           {(answer.rules?.length ?? 0) > 0 && (
-            <p className="mt-2 border-t border-gray-100 pt-1 text-xs text-gray-600">
+            <p className="mt-2 border-t border-border pt-1 text-xs text-muted-foreground">
               {t("piano.ask.rules", {
                 rules: (answer.rules ?? []).map(ruleName).join(", "),
               })}
             </p>
           )}
           {(answer.sections?.length ?? 0) > 0 && (
-            <p className="text-xs text-gray-600">
+            <p className="text-xs text-muted-foreground">
               {t("piano.rules.section", {
                 sections: (answer.sections ?? []).join(", §"),
               })}

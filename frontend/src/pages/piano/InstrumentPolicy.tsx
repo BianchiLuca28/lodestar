@@ -1,6 +1,11 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 
+import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+
 import { formatNumber } from "@/lib/format";
 
 import { type AllowedOut, useInstrumentPolicy } from "./usePlan";
@@ -50,48 +55,50 @@ export function InstrumentPolicy() {
   const policy = useInstrumentPolicy();
 
   return (
-    <section className="mb-8" aria-labelledby={titleId}>
-      <h2 id={titleId} className="mb-2 text-lg font-semibold">
+    <section aria-labelledby={titleId}>
+      <h2 id={titleId} className="sr-only">
         {t("piano.policy.title")}
       </h2>
-      {policy.isError && (
-        <p className="text-red-700">{t("piano.policy.error")}</p>
-      )}
+      {policy.isError && <Alert tone="danger">{t("piano.policy.error")}</Alert>}
       {policy.isPending && (
-        <p className="text-gray-500">{t("piano.loading")}</p>
+        <Skeleton className="h-24" />
       )}
       {policy.data && (
-        <div className="grid gap-3 text-sm sm:grid-cols-2">
-          <dl className="space-y-2">
+        <div className="grid gap-4 text-sm lg:grid-cols-[2fr_1fr]">
+          <Card as="div" className="p-5">
+          <dl className="space-y-4">
             {policy.data.buckets.map((b) => (
               <div key={b.bucket}>
-                <dt className="font-semibold">{b.bucket}</dt>
-                <dd className="text-gray-700">
+                <dt className="mb-1">
+                  <Badge tone="info">{b.bucket}</Badge>
+                </dt>
+                <dd className="text-muted-foreground">
                   {b.allowed.map((a) => describe(a, t)).join("; ")}
                 </dd>
                 {b.under_review.length > 0 && (
-                  <dd className="text-gray-500">
+                  <dd className="text-muted-foreground">
                     {t("piano.policy.underReview", {
                       list: b.under_review.join(", "),
                     })}
                   </dd>
                 )}
                 {b.fallback && (
-                  <dd className="text-gray-500">
+                  <dd className="text-muted-foreground">
                     {t("piano.policy.fallback", { instrument: b.fallback })}
                   </dd>
                 )}
               </div>
             ))}
           </dl>
-          <div>
-            <h3 className="font-semibold">{t("piano.policy.neverBuy")}</h3>
-            <ul className="list-disc pl-5 text-gray-700">
+          </Card>
+          <Card as="div" className="p-5">
+            <h3 className="mb-2 font-semibold">{t("piano.policy.neverBuy")}</h3>
+            <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
               {policy.data.never_buy.map((item) => (
                 <li key={item}>{item}</li>
               ))}
             </ul>
-          </div>
+          </Card>
         </div>
       )}
     </section>

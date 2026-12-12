@@ -94,7 +94,9 @@ test("an answer that can't be read is asked again with the reason", async () => 
   });
   renderPage(<PianoPage />, "/piano");
   openInterview();
-  expect(await screen.findByRole("alert")).toHaveTextContent(
+  // other sections' load errors are alerts too now (#224): look inside the interview
+  const region = screen.getByRole("region", { name: "Costruisci il piano" });
+  expect(await within(region).findByRole("alert")).toHaveTextContent(
     "Non riesco a leggere un importo in «tanti»",
   );
 });

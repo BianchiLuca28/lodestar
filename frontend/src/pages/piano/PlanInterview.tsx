@@ -1,5 +1,12 @@
 import { useId, useState } from "react";
+import { Sparkles } from "lucide-react";
 import { useTranslation } from "react-i18next";
+
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/form";
+import { Skeleton } from "@/components/ui/skeleton";
 
 import { ApiError } from "@/pages/movimenti/useTransactions";
 
@@ -25,44 +32,37 @@ export function PlanInterview({ onClose }: { onClose: () => void }) {
         ? "error.domain"
         : null;
 
+  const [restarting, setRestarting] = useState(false);
   const go = (s: Parameters<typeof step.mutate>[0]) =>
     step.mutate(s, { onSuccess: () => setText("") });
 
   return (
     <section
-      className="mb-8 rounded border border-blue-200 bg-blue-50 p-4"
+      className="mb-6 rounded-card border border-primary/30 bg-card p-5 shadow-card"
       aria-labelledby={titleId}
     >
-      <div className="mb-2 flex items-center justify-between">
-        <h2 id={titleId} className="text-lg font-semibold">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <h2 id={titleId} className="flex items-center gap-2 text-base font-semibold tracking-tight">
+          <Sparkles size={16} aria-hidden="true" className="text-primary" />
           {t("piano.interview.title")}
         </h2>
-        <button
-          type="button"
-          className="text-sm text-gray-600 underline"
-          onClick={onClose}
-        >
+        <Button variant="ghost" size="sm" onClick={onClose}>
           {t("piano.interview.close")}
-        </button>
+        </Button>
       </div>
 
       {interview.isPending && (
-        <p className="text-gray-500">{t("piano.loading")}</p>
+        <Skeleton className="h-24" />
       )}
 
       {data?.status === "none" && (
         <div>
-          <p className="mb-3 text-sm text-gray-700">
+          <p className="mb-3 text-sm text-muted-foreground">
             {t("piano.interview.intro")}
           </p>
-          <button
-            type="button"
-            className="rounded bg-blue-700 px-3 py-2 text-sm text-white disabled:opacity-50"
-            disabled={busy}
-            onClick={() => go({ action: "start" })}
-          >
+          <Button disabled={busy} onClick={() => go({ action: "start" })}>
             {t("piano.interview.start")}
-          </button>
+          </Button>
         </div>
       )}
 
@@ -72,7 +72,7 @@ export function PlanInterview({ onClose }: { onClose: () => void }) {
         ) && (
           <ol
             aria-label={t("piano.interview.answers")}
-            className="mb-3 space-y-1 text-sm text-gray-600"
+            className="mb-4 space-y-1 border-l-2 border-border pl-3 text-sm text-muted-foreground"
           >
             {data.transcript
               .filter(
@@ -80,7 +80,7 @@ export function PlanInterview({ onClose }: { onClose: () => void }) {
               )
               .map((turn, i) => (
                 <li key={i}>
-                  <span className="text-gray-500">
+                  <span className="font-medium text-foreground">
                     {t(`piano.interview.q.${turn.question}.short`)}:
                   </span>{" "}
                   {turn.outcome === "skipped"
@@ -95,26 +95,23 @@ export function PlanInterview({ onClose }: { onClose: () => void }) {
 
       {q && data && (
         <div>
-          <p className="mb-1 text-xs uppercase tracking-wide text-gray-500">
+          <p className="mb-1 text-xs font-medium uppercase tracking-wide text-primary">
             {t(`piano.interview.section.${q.section}`)} ·{" "}
             {t("piano.interview.progress", {
               n: data.answered + 1,
               total: data.total,
             })}
           </p>
-          <p className="mb-2 font-medium">
+          <p className="mb-3 text-base font-semibold">
             {t(`piano.interview.q.${q.id}.text`)}
           </p>
           {q.retry && (
-            <p className="mb-2 text-sm text-red-800" role="alert">
-              {t(
-                `piano.interview.retry.${q.retry.reason}`,
-                valueParams(q.retry.params, t),
-              )}
-            </p>
+            <Alert tone="danger" className="mb-3">
+              {t(`piano.interview.retry.${q.retry.reason}`, valueParams(q.retry.params, t))}
+            </Alert>
           )}
           {q.suggestion && (
-            <div className="mb-3 rounded border border-gray-200 bg-white p-2 text-sm">
+            <div className="mb-3 rounded-control border border-border bg-muted/60 p-3 text-sm">
               <p>
                 <span className="font-medium">
                   {t("piano.interview.suggestion")}:
@@ -122,21 +119,16 @@ export function PlanInterview({ onClose }: { onClose: () => void }) {
                 {suggestionText(q, t)}
               </p>
               {q.why && (
-                <p className="text-gray-600">
+                <p className="mt-1 text-muted-foreground">
                   {t(
                     `piano.interview.q.${q.id}.why.${q.why}`,
                     valueParams(q.why_params, t),
                   )}
                 </p>
               )}
-              <button
-                type="button"
-                className="mt-2 rounded bg-blue-700 px-3 py-1 text-sm text-white disabled:opacity-50"
-                disabled={busy}
-                onClick={() => go({ action: "accept" })}
-              >
+              <Button size="sm" className="mt-3" disabled={busy} onClick={() => go({ action: "accept" })}>
                 {t("piano.interview.accept")}
-              </button>
+              </Button>
             </div>
           )}
           <form
@@ -148,9 +140,9 @@ export function PlanInterview({ onClose }: { onClose: () => void }) {
             <label htmlFor={answerId} className="sr-only">
               {t("piano.interview.answer")}
             </label>
-            <textarea
+            <Textarea
               id={answerId}
-              className="mb-2 w-full rounded border border-gray-300 p-2 text-sm"
+              className="mb-2"
               rows={2}
               value={text}
               placeholder={t("piano.interview.placeholder")}
@@ -158,37 +150,23 @@ export function PlanInterview({ onClose }: { onClose: () => void }) {
               disabled={busy}
             />
             <div className="flex flex-wrap gap-2">
-              <button
-                type="submit"
-                className="rounded border border-blue-700 px-3 py-1 text-sm text-blue-800 disabled:opacity-50"
-                disabled={busy || !text.trim()}
-              >
+              <Button type="submit" variant="secondary" size="sm" disabled={busy || !text.trim()}>
                 {t("piano.interview.send")}
-              </button>
+              </Button>
               {q.optional && (
-                <button
-                  type="button"
-                  className="rounded border border-gray-300 px-3 py-1 text-sm"
-                  disabled={busy}
-                  onClick={() => go({ action: "skip" })}
-                >
+                <Button variant="ghost" size="sm" disabled={busy} onClick={() => go({ action: "skip" })}>
                   {t("piano.interview.skip")}
-                </button>
+                </Button>
               )}
               {data.answered > 0 && (
-                <button
-                  type="button"
-                  className="rounded border border-gray-300 px-3 py-1 text-sm"
-                  disabled={busy}
-                  onClick={() => go({ action: "back" })}
-                >
+                <Button variant="ghost" size="sm" disabled={busy} onClick={() => go({ action: "back" })}>
                   {t("piano.interview.back")}
-                </button>
+                </Button>
               )}
             </div>
           </form>
           {busy && (
-            <p className="mt-2 text-sm text-gray-500">
+            <p className="mt-2 text-sm text-muted-foreground">
               {t("piano.interview.reading")}
             </p>
           )}
@@ -196,32 +174,39 @@ export function PlanInterview({ onClose }: { onClose: () => void }) {
       )}
 
       {data?.status === "done" && (
-        <p className="text-sm text-gray-800" role="status">
-          {t("piano.interview.done")}
-        </p>
+        <Alert tone="success">{t("piano.interview.done")}</Alert>
       )}
 
       {error && (
-        <p className="mt-2 text-sm text-red-800" role="alert">
+        <Alert tone="danger" className="mt-3">
           {t(error)}
-        </p>
+        </Alert>
       )}
 
       {data && data.status !== "none" && (
-        <button
-          type="button"
-          className="mt-3 text-sm text-gray-600 underline disabled:opacity-50"
+        <Button
+          variant="ghost"
+          size="sm"
+          className="mt-3"
           disabled={busy}
-          onClick={() => {
-            if (window.confirm(t("piano.interview.restartConfirm")))
-              go({ action: "restart" });
-          }}
+          onClick={() => setRestarting(true)}
         >
           {t("piano.interview.restart")}
-        </button>
+        </Button>
       )}
+      <ConfirmDialog
+        open={restarting}
+        onOpenChange={setRestarting}
+        message={t("piano.interview.restartConfirm")}
+        confirmLabel={t("piano.interview.restart")}
+        cancelLabel={t("ui.cancel")}
+        onConfirm={() => {
+          setRestarting(false);
+          go({ action: "restart" });
+        }}
+      />
 
-      <p className="mt-3 border-t border-blue-200 pt-2 text-xs text-gray-600">
+      <p className="mt-4 border-t border-border pt-3 text-xs text-muted-foreground">
         {t("piano.interview.disclaimer")}
       </p>
     </section>

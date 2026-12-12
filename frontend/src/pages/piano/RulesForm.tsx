@@ -1,6 +1,12 @@
 import { type FormEvent, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { control as sharedControl } from "@/components/ui/variants";
+import { cn } from "@/lib/utils";
+
 import { DateField } from "@/components/DateField";
 import {
   amountForInput,
@@ -200,16 +206,16 @@ function readBack(
   return out;
 }
 
-const control = "w-32 rounded border border-gray-300 px-2 py-1 text-sm";
+const control = cn(sharedControl, "h-9 w-36");
 
 export function RulesForm({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
   const file = useRulesFile();
   if (!file.data) {
     return file.isError ? (
-      <p className="mb-4 text-red-700">{t("piano.rulesForm.loadError")}</p>
+      <Alert tone="danger">{t("piano.rulesForm.loadError")}</Alert>
     ) : (
-      <p className="mb-4 text-gray-500">{t("piano.loading")}</p>
+      <Skeleton className="h-64" />
     );
   }
   return <Editor rules={file.data.rules} onClose={onClose} />;
@@ -277,7 +283,7 @@ function Editor({
     let control_: React.ReactNode;
     if (spec.kind === "fixed") {
       control_ = (
-        <span id={id} className="py-1 text-sm text-gray-700">
+        <span id={id} className="py-1 text-sm text-muted-foreground">
           {Array.isArray(value) ? value.join(", ") : String(value)}
         </span>
       );
@@ -297,6 +303,7 @@ function Editor({
             <label key={m} className="flex items-center gap-1">
               <input
                 type="checkbox"
+                className="size-4 accent-primary"
                 checked={months.includes(m)}
                 onChange={(e) =>
                   change(
@@ -367,7 +374,7 @@ function Editor({
               />
               <button
                 type="button"
-                className="text-xs text-gray-600 underline"
+                className="text-xs text-muted-foreground underline"
                 onClick={() => {
                   change(
                     i,
@@ -398,7 +405,7 @@ function Editor({
           ))}
           <button
             type="button"
-            className="self-start text-xs text-blue-700 underline"
+            className="self-start text-xs font-medium text-primary underline-offset-2 hover:underline"
             onClick={() =>
               change(i, spec.path, [...points, { date: null, value: "0" }])
             }
@@ -420,14 +427,14 @@ function Editor({
       );
     }
     return (
-      <div key={key} className="flex flex-col gap-1 text-xs text-gray-600">
+      <div key={key} className="flex flex-col gap-1.5 text-xs font-medium text-muted-foreground">
         <label htmlFor={id}>
           {label}
           {spec.kind === "percent" ? " (%)" : ""}
         </label>
         {control_}
         {error && (
-          <span id={`${id}-error`} className="text-red-700">
+          <span id={`${id}-error`} className="text-danger">
             {error}
           </span>
         )}
@@ -442,10 +449,12 @@ function Editor({
     <form
       aria-label={t("piano.rulesForm.title")}
       onSubmit={(e) => void submit(e)}
-      className="mb-6 rounded border border-gray-200 bg-gray-50 p-4"
     >
-      <p className="mb-3 font-semibold">{t("piano.rulesForm.title")}</p>
-      {topError && <p className="mb-3 text-sm text-red-700">{topError}</p>}
+      {topError && (
+        <Alert tone="danger" className="mb-3">
+          {topError}
+        </Alert>
+      )}
       <div className="grid gap-4 md:grid-cols-2">
         {rules.map((rule, i) => {
           const name = t(`piano.rules.kind.${rule.kind}`, {
@@ -464,11 +473,11 @@ function Editor({
           return (
             <fieldset
               key={`${rule.kind}-${String(i)}`}
-              className="rounded border border-gray-200 bg-white p-3"
+              className="rounded-control border border-border bg-card p-3"
             >
               <legend className="px-1 text-sm font-semibold">
                 {name}{" "}
-                <span className="font-normal text-gray-500">
+                <span className="font-normal text-muted-foreground">
                   ·{" "}
                   {t("piano.rules.section", {
                     sections: rule.plan_section.join(", §"),
@@ -476,7 +485,7 @@ function Editor({
                 </span>
               </legend>
               {ruleError && (
-                <p className="mb-2 text-xs text-red-700">{ruleError}</p>
+                <p className="mb-2 text-xs text-danger">{ruleError}</p>
               )}
               <div className="flex flex-wrap gap-3">
                 {(FIELDS[rule.kind] ?? []).map((spec) => input(i, spec))}
@@ -486,20 +495,12 @@ function Editor({
         })}
       </div>
       <div className="mt-4 flex justify-end gap-2">
-        <button
-          type="button"
-          onClick={onClose}
-          className="rounded border border-gray-300 px-3 py-1 text-sm"
-        >
+        <Button type="button" variant="secondary" onClick={onClose}>
           {t("piano.rulesForm.cancel")}
-        </button>
-        <button
-          type="submit"
-          disabled={save.isPending}
-          className="rounded bg-blue-600 px-3 py-1 text-sm text-white disabled:opacity-50"
-        >
+        </Button>
+        <Button type="submit" disabled={save.isPending}>
           {t("piano.rulesForm.save")}
-        </button>
+        </Button>
       </div>
     </form>
   );

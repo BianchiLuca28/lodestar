@@ -1,16 +1,21 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 
+import { StatusPill, type Tone } from "@/components/ui/badge";
+
+import { Alert } from "@/components/ui/alert";
+
+import { Skeleton } from "@/components/ui/skeleton";
+
 import { formatDate, formatMoney, formatNumber } from "@/lib/format";
-import { cn } from "@/lib/utils";
 
 import { type P3OrderOut, useP3Order } from "./usePlan";
 
-const BADGE: Record<P3OrderOut["status"], string> = {
-  ok: "bg-green-100 text-green-800",
-  warning: "bg-amber-100 text-amber-800",
-  breach: "bg-red-100 text-red-800",
-  not_evaluated: "bg-gray-100 text-gray-600",
+const TONE: Record<P3OrderOut["status"], Tone> = {
+  ok: "ok",
+  warning: "warning",
+  breach: "breach",
+  not_evaluated: "neutral",
 };
 
 /** Piano's "Prossimo ordine P3": the plan's pick, computed in code (ADR 0016, #166). */
@@ -22,27 +27,23 @@ export function NextP3Order() {
 
   return (
     <section className="mb-8" aria-labelledby={titleId}>
-      <h2 id={titleId} className="mb-2 text-lg font-semibold">
+      <h2 id={titleId} className="mb-3 text-base font-semibold tracking-tight">
         {t("piano.order.title")}
       </h2>
-      {order.isError && (
-        <p className="text-red-700">{t("piano.order.error")}</p>
-      )}
-      {order.isPending && <p className="text-gray-500">{t("piano.loading")}</p>}
+      {order.isError && <Alert tone="danger">{t("piano.order.error")}</Alert>}
+      {order.isPending && <Skeleton className="h-24" />}
       {o && (
         <article
           aria-label={t("piano.order.title")}
-          className="max-w-xl rounded border border-gray-200 p-3 text-sm"
+          className="rounded-card border border-border bg-card p-5 text-sm shadow-card"
         >
-          <div className="mb-1 flex items-start justify-between gap-2">
+          <div className="mb-2 flex items-start justify-between gap-2">
             <p className="font-semibold">
               {o.due ? t("piano.order.due", { date: formatDate(o.due) }) : ""}
             </p>
-            <span className={cn("rounded px-1.5 text-xs", BADGE[o.status])}>
-              {t(`piano.rules.status.${o.status}`)}
-            </span>
+            <StatusPill tone={TONE[o.status]}>{t(`piano.rules.status.${o.status}`)}</StatusPill>
           </div>
-          <ul className="space-y-0.5 text-gray-700 tabular-nums">
+          <ul className="space-y-0.5 text-muted-foreground tabular-nums">
             <li>{t("piano.order.cash", { amount: formatMoney(o.cash) })}</li>
             <li>
               {t(`piano.order.reason.${o.reason}`, {
@@ -82,7 +83,7 @@ export function NextP3Order() {
             </li>
           </ul>
           {o.reason !== "none" && (
-            <p className="mt-2 border-t border-gray-100 pt-1 text-xs text-gray-600">
+            <p className="mt-2 border-t border-border pt-1 text-xs text-muted-foreground">
               {o.bond
                 ? t("piano.order.reminder")
                 : t("piano.order.reminderSwitch")}

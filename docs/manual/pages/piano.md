@@ -4,6 +4,10 @@ Your [plan](../../../CONTEXT.md#plan) at work: each rule from `rules.yaml` check
 
 Lodestar is passive by design: suggestions follow only the plan's calendar, thresholds and your instrument policy. Prices, trends and news never trigger anything.
 
+The page has two levels:
+- **Always in view:** the example-plan notice, the interview while it's open, the proposal while one is waiting, the rule cards and "Prossimo ordine P3". "Costruisci il piano" and "Modifica regole" sit top right.
+- **Below, in tabs:** "Traiettoria", "Spese pianificate", "Ultimo riepilogo mensile", "Chiedi al piano" and "Politica degli strumenti". The chosen tab is kept in the address (`?sezione=spese`, `riepilogo`, `domande` or `strumenti`; "Traiettoria" is the default), so a reload or a shared link opens the same one.
+
 ## Rule cards ("Regole del piano")
 
 One card per rule, with the numbers behind its status, "Verificate al …" and a link to its plan section ("Piano §5.2").
@@ -34,7 +38,7 @@ The Chat page's rule citations open this page at the rule's card.
 
 ## "Modifica regole"
 
-Edit the rules' values without touching YAML: thresholds, amounts, days, months, dates, the reduced contributions, trajectory points ("Aggiungi punto", "Rimuovi") and the savings-rate %.
+The form opens in a dialog. Edit the rules' values without touching YAML: thresholds, amounts, days, months, dates, the reduced contributions, trajectory points ("Aggiungi punto", "Rimuovi") and the savings-rate %.
 - Accounts, buckets and instruments are shown but not editable here, and a rule's kind, order and plan section can't change. For those, edit `rules.yaml`.
 - "Salva regole" checks the rules as at startup, keeps the old file as `rules.yaml.bak`, and writes `rules.yaml` keeping your comments and layout. The new rules apply at once, without a restart.
 - Errors: "Serve un numero intero.", "Ogni punto vuole una data e un importo.", "Valore non valido per questa regola.". "Le regole non corrispondono a rules.yaml: ricarica la pagina." means the page no longer matches the rules Lodestar has loaded (for example after a restart with a changed `rules.yaml`).
@@ -49,7 +53,7 @@ The plan interview builds your plan without editing any file. Press "Costruisci 
 - **If an answer can't be read**, the same question comes back with the reason, for example "Non riesco a leggere un importo in «tanti»", "Deve essere un numero tra 1 e 28", "Il titolo scade dopo la data della casa", "I due titoli devono essere di due paesi diversi". An answer that times the market ("compro quando la borsa scende", "dipende dal mercato") is refused, even with a number in it: "Il piano segue il calendario, non l'andamento dei mercati: riscrivi senza riferimenti ai prezzi".
 - **Limits:** amounts are in euros; the house date can be a month and year ("giugno 2031" means 30/06/2031) and must be in the future; a bond's maturity needs the day; bonds must be Italian, German, French or Spanish government bonds (the country comes from the ISIN); the ETFs are VWCE or SWDA; categories must exist in `categories.yaml`.
 - **New accounts:** name a bank, broker or deposit account that `accounts.yaml` doesn't have and the proposal adds it on "Applica" (the liquidity account as P1 and the default for messages, the broker as P3, the deposit account as P2).
-- **"Salta"** leaves out an optional question (salary day, about you, goals, planned expenses); **"Indietro"** reopens the last answer; **"Ricomincia da capo"** deletes every answer.
+- **"Salta"** leaves out an optional question (salary day, about you, goals, planned expenses); **"Indietro"** reopens the last answer; **"Ricomincia da capo"** deletes every answer, after you confirm in a dialog.
 - **It resumes:** the answers are kept in `data/lodestar.db`; close Piano or restart the app and "Costruisci il piano" continues where you were.
 - **It ends in the proposal** below ("Proposta di piano"): nothing is written until "Applica".
 - If the model is off, "Invia" says "Il modello non risponde"; "Usa il suggerimento", "Salta" and "Indietro" still work.
@@ -88,7 +92,7 @@ The [plan agent](../../../CONTEXT.md#plan): ask a question about the plan ("Cosa
 
 ## "Spese pianificate"
 
-[Planned expenses](../../../CONTEXT.md#plan): known future costs, such as a new car or a wedding.
+[Planned expenses](../../../CONTEXT.md#plan): known future costs, such as a new car or a wedding. "Nuova spesa" and "Modifica" open the form in a dialog.
 - "Nome", "Importo", "Data prevista" (empty: "da definire") and "Nota".
 - Status "Pianificata", "Fatta" or "Annullata", with "Modifica", "Fatta", "Annulla" and "Ripianifica". They can't be deleted: cancelled ones stay as a record.
 - **Due soon**: "entro 60 giorni" when planned and dated within 60 days, "in ritardo" when past the date.

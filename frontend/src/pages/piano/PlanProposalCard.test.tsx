@@ -29,7 +29,7 @@ test("a pending proposal shows each changed file as a diff, and nothing is writt
   expect(card).toHaveTextContent("Nulla viene scritto finché non premi «Applica»");
   expect(card).toHaveTextContent("1.500,00 € al mese");
   const files = within(card).getByRole("list", { name: "File della proposta" });
-  expect(files).toHaveTextContent("settings.yaml · invariato");
+  expect(files).toHaveTextContent(/settings\.yaml\s*invariato/); // the state is a badge now (#224)
   fireEvent.click(within(files).getByText("rules.yaml"));
   expect(within(files).getByText("+    limit: 600", { normalizer: (s) => s })).toBeInTheDocument();
   expect(api.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);

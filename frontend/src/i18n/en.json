@@ -1131,6 +1131,10 @@
           }
         }
       }
+    },
+    "tabs": {
+      "trajectory": "Trajectory",
+      "label": "Plan details"
     }
   },
   "chat": {
