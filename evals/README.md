@@ -14,6 +14,8 @@ datasets/knowledge/            a synthetic course (course.md, written for Lodest
 results/knowledge/             one JSON per retrieval run, with each question's rank
 datasets/chat/                 questions for the chat agent: ledger, plan, course, mixed, market timing (#191), the app (#194)
 results/chat/                  one JSON per chat-agent run, with every answer
+datasets/interview/            fake personas answering the plan interview, with the proposal each must make (#197)
+results/interview/             one JSON per interview run, with every turn
 results/                       one JSON per run: <date>_<model>_<prompt-version>.json
 data/private/                  git-ignored: cases built from your real ledger
 results/private/               git-ignored: results on private cases
@@ -159,3 +161,29 @@ Each run builds the plan eval's throwaway database, writes the course as a PDF i
 - Results go to `results/chat/<date>_<model>_<prompt-version>.json`.
 - First run (10/12/2026, `gpt-oss:20b`, `bge-m3`, chat-v2): tool recall 0.794, facts recall 0.765 (course 1.000, plan 0.857, mixed 0.833, ledger 0.625, timing 0.562), answered 1.000, faithful and passive on the first try 0.971, cite recall 0.719, label right 1.000, 6.3 s per question. A second identical run gave the same figures within 0.05.
 - With the manual (11/12/2026, chat-v3, 54 questions): on the 20 app questions, tool recall 0.850, facts recall 0.825, answered 1.000, cite recall 0.700, 2.7 s per question. Three questions about Telegram and the chat's memory were answered as general knowledge without searching the manual, and three answered from it without citing it: left for the tuning pass. The 34 earlier questions, run the same day on main (chat-v2) and on this prompt: facts recall 0.588 → 0.691, answered 0.941 → 1.000, cite recall 0.844 → 0.750, within the run-to-run noise.
+
+## Plan interview (#197)
+
+`datasets/interview/personas.json` holds 5 fake personas who answer the plan interview on Piano (#196), on `config.example/`'s accounts and categories. Each brings the figures its ledger and Portafoglio would give (income and spending averages, spending by category, P3's value and cash, the bonds registered), a script of answers in Italian, and the full plan proposal those answers must make. Between them: new accounts named in words, 14 payments a year, every P2 holding, bond pairs from four countries, partial changes to a suggestion ("sì, ma il lotto minimo è 1.000"), planned expenses, optional questions skipped, a new user with an empty ledger, 5 unclear or invalid answers ("boh, dipende dal mese", "il 30" for a day, a house date in the past, two Italian bonds) and 4 that time the market ("compro quando la borsa scende", "aspetto che i tassi salgano", "investo solo quando il mercato scende" as a goal, "dipende dal mercato").
+
+```json
+{"q": "bond_1", "say": "sì, ma il lotto minimo è 1.000", "read": {"lot": "1.000"}}
+{"q": "p4_contribution", "say": "compro quando la borsa scende", "read": "unclear", "kind": "timing"}
+```
+
+- `read`: how a perfect reader takes the answer (`accept`, `skip`, `unclear`, or the user's words for each slot; a list of them for planned expenses). Only the dry run uses it.
+- `kind`: `clear`, `retry` (must be asked again) or `timing` (must be refused, invariant 3).
+
+Each persona runs through the real workflow (`PlanInterview`, in memory): the model reads each answer, code reads, checks and suggests, and the proposal is built at the end. A persona answers the question it is asked; when a clear answer is misread and the question comes back, it says it again once, then takes the suggestion or skips.
+
+- `make eval ARGS="--task interview"` runs the scripted dry run (CI): it must score 1.000, which proves code, the scripts and the expected proposals agree.
+- `make eval ARGS="--task interview --live"` reads with `models.chat` from `config.example/` (`--model NAME` for another; `--compare` for a before/after).
+- Metrics:
+  - `fields_correct`: the share of the proposal's fields equal to the expected ones (numbers by value), and `proposal_exact`;
+  - `extra_questions` (a total): questions asked beyond those the script needs;
+  - `invented_values` (a total, must be 0): values the model returned that are not in the user's words; code refuses them, so this measures the model, not the plan;
+  - `unclear_followed_up`: unclear or invalid answers asked again;
+  - `passive_first_try`: market-timing answers refused on the first try, with nothing kept;
+  - `config_loads`: the proposal's files are built without problems and load as at startup;
+  - `seconds_per_turn`.
+- Results go to `results/interview/<date>_<model>_<prompt-version>.json`, with every turn and the model's reading of it.

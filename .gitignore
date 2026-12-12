@@ -12,6 +12,7 @@ evals/results/bank/*_fake_*.json
 evals/results/receipts/*_fake_*.json
 evals/results/plan/*_fake_*.json
 evals/results/chat/*_fake_*.json
+evals/results/interview/*_fake_*.json
 evals/results/knowledge/*_fake_*.json
 .env
 .env.*
