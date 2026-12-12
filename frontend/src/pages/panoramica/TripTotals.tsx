@@ -1,6 +1,12 @@
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { Alert } from "@/components/ui/alert";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Select } from "@/components/ui/form";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Table, TBody, TCell, THead, THeadCell, TRow } from "@/components/ui/table";
 import { formatDate, formatMoney } from "@/lib/format";
 
 import { useTrips } from "./useOverview";
@@ -19,15 +25,15 @@ export function TripTotals() {
   const shown = year === ALL ? all : all.filter((trip) => trip.first_day.startsWith(year));
 
   return (
-    <section className="rounded border border-gray-200 p-4">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 id={titleId} className="text-lg font-semibold">
+    <Card as="section" className="p-5">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h2 id={titleId} className="text-base font-semibold tracking-tight">
           {t("panoramica.tripsTitle")}
         </h2>
         {years.length > 0 && (
-          <select
+          <Select
             aria-label={t("panoramica.tripsYear")}
-            className="rounded border border-gray-300 px-2 py-1 text-sm"
+            className="w-40"
             value={year}
             onChange={(e) => setYear(e.target.value)}
           >
@@ -37,36 +43,38 @@ export function TripTotals() {
                 {y}
               </option>
             ))}
-          </select>
+          </Select>
         )}
       </div>
-      {trips.isError && <p className="text-red-700">{t("panoramica.error")}</p>}
-      {trips.isPending && <p className="text-gray-500">{t("panoramica.loading")}</p>}
-      {trips.data && all.length === 0 && (
-        <p className="text-gray-500">{t("panoramica.noTrips")}</p>
-      )}
+      {trips.isError && <Alert tone="danger">{t("panoramica.error")}</Alert>}
+      {trips.isPending && <Skeleton className="h-24" />}
+      {trips.data && all.length === 0 && <EmptyState title={t("panoramica.noTrips")} />}
       {all.length > 0 && (
-        <table aria-labelledby={titleId} className="w-full text-sm">
-          <thead className="text-left text-gray-500">
-            <tr>
-              <th className="py-1 font-normal">{t("panoramica.trip")}</th>
-              <th className="py-1 font-normal">{t("panoramica.from")}</th>
-              <th className="py-1 font-normal">{t("panoramica.to")}</th>
-              <th className="py-1 text-right font-normal">{t("panoramica.spent")}</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table aria-labelledby={titleId}>
+          <THead>
+            <TRow>
+              <THeadCell className="pl-0">{t("panoramica.trip")}</THeadCell>
+              <THeadCell>{t("panoramica.from")}</THeadCell>
+              <THeadCell>{t("panoramica.to")}</THeadCell>
+              <THeadCell numeric className="pr-0">
+                {t("panoramica.spent")}
+              </THeadCell>
+            </TRow>
+          </THead>
+          <TBody>
             {shown.map((trip) => (
-              <tr key={trip.tag} className="border-t border-gray-100">
-                <td className="py-1">{trip.tag}</td>
-                <td className="py-1 tabular-nums">{formatDate(trip.first_day)}</td>
-                <td className="py-1 tabular-nums">{formatDate(trip.last_day)}</td>
-                <td className="py-1 text-right tabular-nums">{formatMoney(trip.spent)}</td>
-              </tr>
+              <TRow key={trip.tag}>
+                <TCell className="pl-0">{trip.tag}</TCell>
+                <TCell className="tabular-nums">{formatDate(trip.first_day)}</TCell>
+                <TCell className="tabular-nums">{formatDate(trip.last_day)}</TCell>
+                <TCell numeric className="pr-0">
+                  {formatMoney(trip.spent)}
+                </TCell>
+              </TRow>
             ))}
-          </tbody>
-        </table>
+          </TBody>
+        </Table>
       )}
-    </section>
+    </Card>
   );
 }
