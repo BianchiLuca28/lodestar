@@ -8,7 +8,9 @@
     "chat": "Chat",
     "openMenu": "Apri il menu",
     "closeMenu": "Chiudi il menu",
-    "main": "Menu principale"
+    "main": "Menu principale",
+    "hideMenu": "Nascondi menu",
+    "showMenu": "Mostra menu"
   },
   "ui": {
     "cancel": "Annulla",
@@ -1245,5 +1247,11 @@
       "total": "{{s}} s in totale",
       "tookMs": "{{ms}} ms"
     }
+  },
+  "theme": {
+    "label": "Tema",
+    "system": "Sistema",
+    "light": "Chiaro",
+    "dark": "Scuro"
   }
 }

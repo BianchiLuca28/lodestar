@@ -115,40 +115,6 @@
   --rdp-selected-border: 2px solid var(--primary);
 }
 
-/* TEMPORARY palette remap (ADR 0034). The pages still use Tailwind's gray, blue, red and green
-   classes; until each page moves onto the tokens (#220–#225), those scales take D's colours
-   in light mode. #226 removes this block and forbids raw palette classes. */
-@theme {
-  --color-gray-50: #faf9f7;
-  --color-gray-100: #f3f1ed;
-  --color-gray-200: #e8e4de;
-  --color-gray-300: #d8d3cb;
-  --color-gray-400: #a8a29b;
-  --color-gray-500: #78726b;
-  --color-gray-600: #5a554f;
-  --color-gray-700: #423e3a;
-  --color-gray-800: #2a2724;
-  --color-gray-900: #1f1c19;
-  --color-neutral-100: #f3f1ed;
-  --color-neutral-900: #1f1c19;
-  --color-blue-50: #fbf2ec;
-  --color-blue-100: #f7e1d4;
-  --color-blue-200: #efc3a8;
-  --color-blue-600: #b9532c;
-  --color-blue-700: #9c4322;
-  --color-blue-800: #7e361c;
-  --color-blue-900: #652d18;
-  --color-red-50: #fdf1f4;
-  --color-red-100: #fbe0e8;
-  --color-red-600: #c21f56;
-  --color-red-700: #b0174f;
-  --color-red-800: #8f1240;
-  --color-green-50: #eff8f2;
-  --color-green-100: #dcefe2;
-  --color-green-700: #2f7a4a;
-  --color-green-800: #26633c;
-}
-
 @layer base {
   body {
     @apply bg-background font-sans text-foreground antialiased;
@@ -156,16 +122,4 @@
   h1 {
     letter-spacing: -0.025em;
   }
-}
-
-/* Also temporary, with the remap: the pages' cards and controls get D's radius and the card's
-   faint shadow until they use the shared components (#218). */
-main .rounded {
-  border-radius: var(--radius-control);
-}
-main .rounded.border-gray-200 {
-  border-radius: var(--radius-card);
-  background-color: var(--card);
-  border-color: var(--border);
-  box-shadow: var(--shadow-card);
 }

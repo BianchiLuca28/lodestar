@@ -6,7 +6,9 @@ Until v0.6 the frontend was plain Tailwind utility classes, with no logo or icon
 
 The look lives in `frontend/src/index.css` as shadcn-style tokens (`background`, `card`, `muted`, `border`, `primary`, `success`, `danger`, `warning`, `sidebar*`…), with values for light in `:root` and for dark in `.dark`. Components use the token classes, so dark mode is only a swap of values. Danger is a crimson at least 30° of hue away from the clay, so a warning never reads as the accent. Every text token passes 4.5:1 contrast on the page and on a card in both themes, and a test checks this. The font is bundled through Fontsource, so nothing is loaded from Google Fonts or a CDN (invariant 4).
 
-To show the new look on every page at once, the pages' Tailwind `gray`, `blue`, `red` and `green` scales are temporarily remapped to D's colours, in light mode only. Each page's v0.7 issue moves it onto the tokens, and the dark-mode issue (#226) removes the remap and forbids raw palette classes.
+To show the new look on every page at once, the pages' Tailwind `gray`, `blue`, `red` and `green` scales were temporarily remapped to D's colours, in light mode only, while each page moved onto the tokens. #226 removed the remap. A test now fails if any file under `src/` uses a palette class or a hex colour; the exceptions are the theme in `index.css`, the logo (it keeps its brand colours in both themes) and the dev-only component sheet.
+
+Dark mode (#226) follows the system by default, with "Sistema", "Chiaro" and "Scuro" in the sidebar footer. A choice is kept in `localStorage` (`lodestar.theme`). `public/theme-init.js`, loaded in the `<head>` before React, sets the `dark` class and `color-scheme` from the same key and rule, so the page never flashes the wrong theme. It is an external file rather than inline code, so a strict content policy can be added later. On a desktop the sidebar can be hidden completely (`lodestar.sidebar`), and a floating button brings it back. While it is shown, the Chat page puts its conversations and course files in it, under the Chat entry; while it is hidden, they sit in a column of their own beside the conversation.
 
 ## Charts (#219)
 

@@ -1,8 +1,10 @@
 import { SquarePen } from "lucide-react";
 import { useCallback } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
 
+import { useSidebar } from "@/components/sidebar";
 import { Button } from "@/components/ui/button";
 
 import { Conversation } from "./Conversation";
@@ -33,6 +35,22 @@ export function ChatPage() {
     open(id);
   };
 
+  // The conversations and the course files: in the sidebar, under Chat, while it is shown;
+  // otherwise in a column of their own, set apart from the conversation by a line (#226).
+  const { slot } = useSidebar();
+  const side = (
+    <>
+      <ThreadList
+        current={current}
+        onOpen={switchTo}
+        onDeleted={(id) => {
+          if (id === current) switchTo(null);
+        }}
+      />
+      <KnowledgeList />
+    </>
+  );
+
   return (
     // A chatbot fills the window: the conversation scrolls, the message box stays in view.
     <section className="flex h-[calc(100dvh-6.5rem)] flex-col md:h-[calc(100dvh-3.5rem)]">
@@ -49,16 +67,13 @@ export function ChatPage() {
         </Button>
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-4 md:flex-row md:gap-6">
-        <aside className="flex max-h-48 shrink-0 flex-col gap-4 overflow-y-auto md:max-h-none md:w-64">
-          <ThreadList
-            current={current}
-            onOpen={switchTo}
-            onDeleted={(id) => {
-              if (id === current) switchTo(null);
-            }}
-          />
-          <KnowledgeList />
-        </aside>
+        {slot ? (
+          createPortal(<div className="flex flex-col gap-4 border-t border-border pt-4">{side}</div>, slot)
+        ) : (
+          <aside className="flex max-h-48 shrink-0 flex-col gap-4 overflow-y-auto border-b border-border pb-4 md:max-h-none md:w-64 md:border-r md:border-b-0 md:pr-6 md:pb-0">
+            {side}
+          </aside>
+        )}
         <Conversation
           threadId={current}
           turns={current ? (thread.data?.turns ?? []) : []}

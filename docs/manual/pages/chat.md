@@ -4,7 +4,7 @@ Ask anything about your money, your plan, your portfolio, your course material o
 
 Everything runs on your PC: the model is `models.chat` on Ollama (`gpt-oss:20b` by default), and no question or answer leaves it.
 
-The page works like a chatbot: conversations on the left (with your course files under them), the open conversation in the middle, and the message box at the bottom. Enter sends and Shift+Enter starts a new line; the arrow button ("Invia") sends too. Your question shows as a bubble on the right; the agent answers next to the star, first with the steps it's taking ("Sto leggendo il registro…", each ticked when done), then with its answer.
+The page works like a chatbot: conversations on the left (with your course files under them), the open conversation in the middle, and the message box at the bottom. While the sidebar is shown, the conversations and course files sit in it, under "Chat"; when you hide it ("Nascondi menu"), they move into a column of their own beside the conversation. Enter sends and Shift+Enter starts a new line; the arrow button ("Invia") sends too. Your question shows as a bubble on the right; the agent answers next to the star, first with the steps it's taking ("Sto leggendo il registro…", each ticked when done), then with its answer.
 
 ## What it can answer
 
