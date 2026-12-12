@@ -102,4 +102,38 @@ describe("the shell (#217)", () => {
     expect(screen.getByRole("button", { name: "Apri il menu" })).toHaveAttribute("aria-expanded", "false");
     expect(menu).toHaveAttribute("data-open", "false");
   });
+
+  describe("hiding the sidebar (#226)", () => {
+    afterEach(() => localStorage.clear());
+
+    it("hides it completely, a floating button brings it back, and the choice is kept", async () => {
+      respond([]);
+      const user = userEvent.setup();
+      const { unmount } = render(<App initialPath="/" />);
+      await user.click(screen.getByRole("button", { name: "Nascondi menu" }));
+      expect(screen.queryByRole("navigation", { name: "Menu principale" })).not.toBeInTheDocument();
+      expect(screen.getByRole("heading", { level: 1, name: "Panoramica" })).toBeInTheDocument();
+      unmount();
+
+      render(<App initialPath="/" />); // a reload: still hidden
+      const show = screen.getByRole("button", { name: "Mostra menu" });
+      await user.click(show);
+      expect(screen.getByRole("navigation", { name: "Menu principale" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Mostra menu" })).not.toBeInTheDocument();
+    });
+
+    it("on Chat, the conversations sit in the sidebar under Chat while it is shown, else beside the chat", async () => {
+      respond([]);
+      const user = userEvent.setup();
+      render(<App initialPath="/chat" />);
+      const sidebar = screen.getByRole("complementary", { name: "" });
+      expect(await within(sidebar).findByRole("navigation", { name: "Conversazioni" })).toBeInTheDocument();
+      expect(within(screen.getByRole("main")).queryByRole("navigation", { name: "Conversazioni" })).toBeNull();
+
+      await user.click(screen.getByRole("button", { name: "Nascondi menu" }));
+      expect(
+        await within(screen.getByRole("main")).findByRole("navigation", { name: "Conversazioni" }),
+      ).toBeInTheDocument();
+    });
+  });
 });

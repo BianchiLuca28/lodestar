@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
 import type { components } from "@/api/schema";
-import { cn } from "@/lib/utils";
+import { StatusPill } from "@/components/ui/badge";
 
 type HealthResponse = components["schemas"]["HealthResponse"];
 
@@ -12,17 +12,9 @@ async function fetchHealth(): Promise<HealthResponse> {
   return (await response.json()) as HealthResponse;
 }
 
+/** A status in words with its dot, never colour alone (ADR 0034). */
 function Pill({ ok, label }: { ok: boolean; label: string }) {
-  return (
-    <span
-      className={cn(
-        "rounded-full px-3 py-1 text-xs",
-        ok ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800",
-      )}
-    >
-      {label}
-    </span>
-  );
+  return <StatusPill tone={ok ? "ok" : "breach"}>{label}</StatusPill>;
 }
 
 export function StatusBadge() {
