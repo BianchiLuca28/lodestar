@@ -141,26 +141,28 @@ export function NetWorthChart({ month }: { month: string }) {
               {t("panoramica.atCost", { months: atCost.join(", ") })}
             </p>
           )}
-          <table className="sr-only">
-            <thead>
-              <tr>
-                <th>{t("panoramica.month")}</th>
-                <th>{names.cash}</th>
-                <th>{names.positions}</th>
-                <th>{t("panoramica.total")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.month}>
-                  <td>{formatMonth(r.month)}</td>
-                  <td>{formatMoney(r.cash)}</td>
-                  <td>{formatMoney(r.positions)}</td>
-                  <td>{formatMoney(r.total)}</td>
+          <div className="sr-only">
+            <table>
+              <thead>
+                <tr>
+                  <th>{t("panoramica.month")}</th>
+                  <th>{names.cash}</th>
+                  <th>{names.positions}</th>
+                  <th>{t("panoramica.total")}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.month}>
+                    <td>{formatMonth(r.month)}</td>
+                    <td>{formatMoney(r.cash)}</td>
+                    <td>{formatMoney(r.positions)}</td>
+                    <td>{formatMoney(r.total)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </>
       )}
     </Card>

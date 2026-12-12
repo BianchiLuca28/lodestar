@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { AgentActivity, AgentTurn, Composer, DraftAnswer, UserMessage, useStickToBottom } from "@/components/chat/chat";
+import { AgentActivity, AgentTurn, Composer, DraftAnswer, UserMessage } from "@/components/chat/chat";
+import { useStickToBottom } from "@/components/chat/useStickToBottom";
 import { Logo } from "@/components/Logo";
 import { Alert } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";

@@ -4,6 +4,8 @@ Ask anything about your money, your plan, your portfolio, your course material o
 
 Everything runs on your PC: the model is `models.chat` on Ollama (`gpt-oss:20b` by default), and no question or answer leaves it.
 
+The page works like a chatbot: conversations on the left (with your course files under them), the open conversation in the middle, and the message box at the bottom. Enter sends and Shift+Enter starts a new line; the arrow button ("Invia") sends too. Your question shows as a bubble on the right; the agent answers next to the star, first with the steps it's taking ("Sto leggendo il registro…", each ticked when done), then with its answer.
+
 ## What it can answer
 
 The agent picks its own tools, as many as the question needs, up to `chat_agent.max_tool_calls` (8 by default). It has nine, all read-only:
@@ -84,8 +86,8 @@ It comes from the model's own training, so it may be out of date or wrong, and i
 
 Each question goes into a [thread](../../../CONTEXT.md#plan) ("Conversazione"), listed on the left under "Conversazioni", newest first.
 - **"Nuova conversazione"** starts an empty one. It's created by its first question, so empty conversations never pile up.
-- A conversation is titled by its first question (cut to about 60 characters) until you rename it with ✎ (1–80 characters).
-- ✕ deletes it, after "Eliminare la conversazione «…»? Domande e risposte andranno perse.". Its questions, answers and step log go with it.
+- A conversation is titled by its first question (cut to about 60 characters) until you rename it with the pencil (1–80 characters).
+- The bin deletes it, after "Eliminare la conversazione «…»? Domande e risposte andranno perse.". Its questions, answers and step log go with it.
 - The open conversation is in the address (`/chat?thread=…`), so reloading or going back keeps it.
 - Conversations are stored in `data/lodestar.db`, so they survive restarts and are part of the daily backup.
 

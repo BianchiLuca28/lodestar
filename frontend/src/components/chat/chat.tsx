@@ -82,16 +82,6 @@ export function DraftAnswer({ children, checking, label }: { children: ReactNode
   );
 }
 
-/** Keeps a scrollable conversation at its newest message while it grows. */
-export function useStickToBottom<T extends HTMLElement>(dependency: unknown) {
-  const ref = useRef<T>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [dependency]);
-  return ref;
-}
-
 /** The message box: a rounded field with the send arrow inside; Enter sends, Shift+Enter is a
  * new line. */
 export function Composer({

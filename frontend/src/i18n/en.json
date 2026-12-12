@@ -843,7 +843,9 @@
       "limit": {
         "tool_calls": "Partial answer: the maximum number of reads was reached.",
         "time": "Partial answer: the time limit was reached."
-      }
+      },
+      "intro": "Ask something about your plan: the agent reads the rules, the ledger and the portfolio, and answers with checked figures.",
+      "working": "What the agent is reading"
     },
     "interview": {
       "title": "Build your plan",
