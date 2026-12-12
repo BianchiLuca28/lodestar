@@ -1,13 +1,20 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  type KeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { BrowserRouter, MemoryRouter, Route, Routes } from "react-router";
 
 import "@/i18n";
 import { Logo } from "@/components/Logo";
 import { Nav } from "@/components/Nav";
-import { SidebarContext, useDesktop, useSidebarOpen } from "@/components/sidebar";
+import { SidebarContext, useDesktop, useSidebarOpen, useSidebarWidth, WIDTH } from "@/components/sidebar";
 import { StatusBadge } from "@/components/StatusBadge";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { cn } from "@/lib/utils";
@@ -20,8 +27,13 @@ function Sidebar({ onHide, onSlot }: { onHide: () => void; onSlot: (el: HTMLElem
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const menuId = useId();
+  const [width, setWidth] = useSidebarWidth();
   return (
-    <aside className="sticky top-0 z-10 flex flex-col border-b border-border bg-sidebar md:h-screen md:w-64 md:shrink-0 md:border-r md:border-b-0">
+    <aside
+      style={{ "--sidebar-w": `${width}px` } as CSSProperties}
+      className="@container sticky top-0 z-10 flex flex-col border-b border-border bg-sidebar md:h-screen md:w-(--sidebar-w) md:shrink-0 md:border-r md:border-b-0"
+    >
+      <ResizeHandle width={width} onResize={setWidth} />
       <div className="flex items-center justify-between gap-2 px-4 py-3 md:px-5 md:pt-5 md:pb-6">
         <div className="flex items-center gap-2.5">
           <Logo />
@@ -61,6 +73,53 @@ function Sidebar({ onHide, onSlot }: { onHide: () => void; onSlot: (el: HTMLElem
         </div>
       </div>
     </aside>
+  );
+}
+
+/** The sidebar's right edge (#237): drag it, or focus it and use the arrow keys; a double click
+ * goes back to the default width. */
+function ResizeHandle({ width, onResize }: { width: number; onResize: (width: number) => void }) {
+  const { t } = useTranslation();
+  const start = (event: ReactPointerEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    const from = event.clientX - width;
+    const move = (e: PointerEvent) => onResize(e.clientX - from);
+    const stop = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", stop);
+      document.body.style.removeProperty("cursor");
+      document.body.style.removeProperty("user-select");
+    };
+    document.body.style.cursor = "col-resize";
+    document.body.style.userSelect = "none";
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", stop);
+  };
+  const keys = (event: KeyboardEvent<HTMLDivElement>) => {
+    const by = { ArrowLeft: -WIDTH.step, ArrowRight: WIDTH.step }[event.key];
+    if (by) {
+      event.preventDefault();
+      onResize(width + by);
+    } else if (event.key === "Home" || event.key === "End") {
+      event.preventDefault();
+      onResize(event.key === "Home" ? WIDTH.min : WIDTH.max);
+    }
+  };
+  return (
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      aria-label={t("nav.resize")}
+      aria-valuenow={width}
+      aria-valuemin={WIDTH.min}
+      aria-valuemax={WIDTH.max}
+      tabIndex={0}
+      title={t("nav.resize")}
+      onPointerDown={start}
+      onKeyDown={keys}
+      onDoubleClick={() => onResize(WIDTH.default)}
+      className="absolute inset-y-0 -right-1 z-20 hidden w-2 cursor-col-resize md:block hover:bg-primary/30 focus-visible:bg-primary/40 focus-visible:outline-none"
+    />
   );
 }
 

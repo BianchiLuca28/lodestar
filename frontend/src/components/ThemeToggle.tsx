@@ -25,6 +25,7 @@ export function ThemeToggle() {
           key={value}
           type="button"
           aria-pressed={choice === value}
+          aria-label={t(`theme.${value}`)}
           title={t(`theme.${value}`)}
           onClick={() => setChoice(value)}
           className={cn(
@@ -36,7 +37,10 @@ export function ThemeToggle() {
           )}
         >
           <Icon size={13} aria-hidden="true" />
-          {t(`theme.${value}`)}
+          {/* icons only when the sidebar is narrow (#237); the name stays in aria-label */}
+          <span aria-hidden="true" className="hidden @[15.5rem]:inline">
+            {t(`theme.${value}`)}
+          </span>
         </button>
       ))}
     </div>
