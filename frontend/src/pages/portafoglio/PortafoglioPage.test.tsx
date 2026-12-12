@@ -64,7 +64,7 @@ function openForm() {
 
 it("lists the instruments with their identifiers, bucket and price source", async () => {
   mockApi({ "/api/instruments": [BTP, VWCE] });
-  renderPage(<PortafoglioPage />, "/portafoglio");
+  renderPage(<PortafoglioPage />, "/portafoglio?sezione=strumenti");
 
   const table = await screen.findByRole("table", { name: "Strumenti" });
   await within(table).findByText("BTP 15/11/2032");
@@ -79,7 +79,7 @@ it("lists the instruments with their identifiers, bucket and price source", asyn
 
 it("adds an ETF priced by yfinance; bond fields stay hidden", async () => {
   const fetchMock = mockApi({ "/api/instruments": [], "POST /api/instruments": VWCE });
-  renderPage(<PortafoglioPage />, "/portafoglio");
+  renderPage(<PortafoglioPage />, "/portafoglio?sezione=strumenti");
 
   fireEvent.click(await screen.findByRole("button", { name: "Aggiungi strumento" }));
   const f = await openForm();
@@ -120,7 +120,7 @@ it("adds an ETF priced by yfinance; bond fields stay hidden", async () => {
 
 it("a bond shows maturity and coupon, typed the Italian way", async () => {
   const fetchMock = mockApi({ "/api/instruments": [], "POST /api/instruments": BTP });
-  renderPage(<PortafoglioPage />, "/portafoglio");
+  renderPage(<PortafoglioPage />, "/portafoglio?sezione=strumenti");
 
   fireEvent.click(await screen.findByRole("button", { name: "Aggiungi strumento" }));
   const f = await openForm();
@@ -167,7 +167,7 @@ function step(f: HTMLElement, n: number, start: string, rate: string) {
 
 it("a bond's coupon starts to complete, with no rate or dates to fill in", async () => {
   const fetchMock = mockApi({ "/api/instruments": [], "POST /api/instruments": BTP });
-  renderPage(<PortafoglioPage />, "/portafoglio");
+  renderPage(<PortafoglioPage />, "/portafoglio?sezione=strumenti");
   const f = await newBond();
   expect(within(f).getByLabelText("Tipo di cedola")).toHaveValue("");
   expect(within(f).queryByLabelText("Cedola annua (%)")).toBeNull();
@@ -183,7 +183,7 @@ it("a bond's coupon starts to complete, with no rate or dates to fill in", async
 
 it("a zero-coupon bond has no rate, dates or steps", async () => {
   const fetchMock = mockApi({ "/api/instruments": [], "POST /api/instruments": BTP });
-  renderPage(<PortafoglioPage />, "/portafoglio");
+  renderPage(<PortafoglioPage />, "/portafoglio?sezione=strumenti");
   const f = await newBond();
   fireEvent.change(within(f).getByLabelText("Tipo di cedola"), { target: { value: "zero" } });
   expect(within(f).queryByLabelText("Cedola annua (%)")).toBeNull();
@@ -200,7 +200,7 @@ it("a zero-coupon bond has no rate, dates or steps", async () => {
 
 it("a step-up bond takes its dates and one row per step", async () => {
   const fetchMock = mockApi({ "/api/instruments": [], "POST /api/instruments": BTP });
-  renderPage(<PortafoglioPage />, "/portafoglio");
+  renderPage(<PortafoglioPage />, "/portafoglio?sezione=strumenti");
   const f = await newBond();
   fireEvent.change(within(f).getByLabelText("Tipo di cedola"), { target: { value: "step_up" } });
   expect(within(f).queryByLabelText("Cedola annua (%)")).toBeNull();
@@ -225,7 +225,7 @@ it("a step-up bond takes its dates and one row per step", async () => {
 
 it("an incomplete step is caught before sending, and a step can be removed", async () => {
   const fetchMock = mockApi({ "/api/instruments": [] });
-  renderPage(<PortafoglioPage />, "/portafoglio");
+  renderPage(<PortafoglioPage />, "/portafoglio?sezione=strumenti");
   const f = await newBond();
   fireEvent.change(within(f).getByLabelText("Tipo di cedola"), { target: { value: "step_up" } });
   fireEvent.click(within(f).getByRole("button", { name: "Aggiungi gradino" }));
@@ -250,7 +250,7 @@ it("editing a step-up bond shows its steps", async () => {
     ],
   };
   mockApi({ "/api/instruments": [stepUp] });
-  renderPage(<PortafoglioPage />, "/portafoglio");
+  renderPage(<PortafoglioPage />, "/portafoglio?sezione=strumenti");
   fireEvent.click(await screen.findByRole("button", { name: "Modifica BTP 15/11/2032" }));
   const f = await openForm();
   expect(within(f).getByLabelText("Tipo di cedola")).toHaveValue("step_up");
@@ -261,7 +261,7 @@ it("editing a step-up bond shows its steps", async () => {
 it("the list shows each bond's coupon kind", async () => {
   const zero = { ...BTP, id: 3, name: "Bund 2032", coupon_kind: "zero", coupon_rate: null };
   mockApi({ "/api/instruments": [BTP, zero, VWCE] });
-  renderPage(<PortafoglioPage />, "/portafoglio");
+  renderPage(<PortafoglioPage />, "/portafoglio?sezione=strumenti");
   const cell = await screen.findByText("Fissa 2,5%");
   expect(cell.closest("tr")).toHaveTextContent("BTP 15/11/2032");
   expect(screen.getByText("Zero coupon").closest("tr")).toHaveTextContent("Bund 2032");
@@ -269,7 +269,7 @@ it("the list shows each bond's coupon kind", async () => {
 
 it("unreadable coupon dates are caught before sending", async () => {
   const fetchMock = mockApi({ "/api/instruments": [BTP] });
-  renderPage(<PortafoglioPage />, "/portafoglio");
+  renderPage(<PortafoglioPage />, "/portafoglio?sezione=strumenti");
   fireEvent.click(await screen.findByRole("button", { name: "Modifica BTP 15/11/2032" }));
   await openForm();
   fireEvent.change(within(form()).getByLabelText("Date cedola"), {
@@ -285,7 +285,7 @@ it("edits an instrument: ISIN and type are fixed, the rest is sent", async () =>
     "/api/instruments": [BTP, VWCE],
     "PATCH /api/instruments": { ...BTP, price_provider: "manual" },
   });
-  renderPage(<PortafoglioPage />, "/portafoglio");
+  renderPage(<PortafoglioPage />, "/portafoglio?sezione=strumenti");
 
   fireEvent.click(await screen.findByRole("button", { name: "Modifica BTP 15/11/2032" }));
   const f = await openForm();
@@ -325,7 +325,7 @@ it("shows the API's error under its field", async () => {
       message: "bad",
     }),
   });
-  renderPage(<PortafoglioPage />, "/portafoglio");
+  renderPage(<PortafoglioPage />, "/portafoglio?sezione=strumenti");
   fireEvent.click(await screen.findByRole("button", { name: "Aggiungi strumento" }));
   await openForm();
   fireEvent.change(within(form()).getByLabelText("Nome"), { target: { value: "X" } });
@@ -338,7 +338,7 @@ it("shows the API's error under its field", async () => {
 
 it("without instruments explains what to do", async () => {
   mockApi({ "/api/instruments": [] });
-  renderPage(<PortafoglioPage />, "/portafoglio");
+  renderPage(<PortafoglioPage />, "/portafoglio?sezione=strumenti");
   expect(await screen.findByText(/Nessuno strumento/)).toBeInTheDocument();
 });
 
@@ -347,7 +347,7 @@ it("without instruments explains what to do", async () => {
 
 it("shows each instrument's last price and date, marking stale ones", async () => {
   mockApi({ "/api/instruments": [BTP, { ...VWCE, last_price: null, stale: false }] });
-  renderPage(<PortafoglioPage />, "/portafoglio");
+  renderPage(<PortafoglioPage />, "/portafoglio?sezione=strumenti");
   const table = await screen.findByRole("table", { name: "Strumenti" });
   await within(table).findByText("BTP 15/11/2032");
   const [, bond, etf] = within(table).getAllByRole("row");
@@ -358,7 +358,7 @@ it("shows each instrument's last price and date, marking stale ones", async () =
 
 it("a price older than a week is marked as not up to date", async () => {
   mockApi({ "/api/instruments": [VWCE] });
-  renderPage(<PortafoglioPage />, "/portafoglio");
+  renderPage(<PortafoglioPage />, "/portafoglio?sezione=strumenti");
   const table = await screen.findByRole("table", { name: "Strumenti" });
   const row = (await within(table).findByText("Vanguard FTSE All-World")).closest("tr");
   expect(plain(row?.textContent ?? "")).toContain("142,35 €");
@@ -370,7 +370,7 @@ it("enters a bond price by hand, in % of nominal", async () => {
     "/api/instruments": [BTP],
     "POST /api/instruments/1/prices": { date: "2026-11-30", price: "98.7", source: "manual" },
   });
-  renderPage(<PortafoglioPage />, "/portafoglio");
+  renderPage(<PortafoglioPage />, "/portafoglio?sezione=strumenti");
   fireEvent.click(await screen.findByRole("button", { name: "Inserisci prezzo BTP 15/11/2032" }));
   const f = await screen.findByRole("form", { name: "Prezzo di BTP 15/11/2032" });
   expect(within(f).getByText(/% del nominale/)).toBeInTheDocument();
@@ -386,7 +386,7 @@ it("enters a bond price by hand, in % of nominal", async () => {
 
 it("an unreadable price is caught before sending", async () => {
   const fetchMock = mockApi({ "/api/instruments": [VWCE] });
-  renderPage(<PortafoglioPage />, "/portafoglio");
+  renderPage(<PortafoglioPage />, "/portafoglio?sezione=strumenti");
   fireEvent.click(
     await screen.findByRole("button", { name: "Inserisci prezzo Vanguard FTSE All-World" }),
   );
@@ -400,7 +400,7 @@ it("an unreadable price is caught before sending", async () => {
 
 it("an unreadable price date is caught before sending", async () => {
   const fetchMock = mockApi({ "/api/instruments": [BTP] });
-  renderPage(<PortafoglioPage />, "/portafoglio");
+  renderPage(<PortafoglioPage />, "/portafoglio?sezione=strumenti");
   fireEvent.click(await screen.findByRole("button", { name: "Inserisci prezzo BTP 15/11/2032" }));
   const f = await screen.findByRole("form", { name: "Prezzo di BTP 15/11/2032" });
   fireEvent.change(within(f).getByLabelText("Data"), { target: { value: "30/13/2026" } });
@@ -412,10 +412,23 @@ it("an unreadable price date is caught before sending", async () => {
 
 it("an unreadable maturity is caught before sending", async () => {
   const fetchMock = mockApi({ "/api/instruments": [] });
-  renderPage(<PortafoglioPage />, "/portafoglio");
+  renderPage(<PortafoglioPage />, "/portafoglio?sezione=strumenti");
   const f = await newBond();
   fireEvent.change(within(f).getByLabelText("Scadenza"), { target: { value: "15/02/32x" } });
   fireEvent.click(within(f).getByRole("button", { name: "Salva" }));
   expect(await within(f).findByText(/Data non valida/)).toBeInTheDocument();
   expect(fetchMock.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
+});
+
+it("shows the detail in tabs, the chosen one kept in the URL (#223)", async () => {
+  mockApi({ "/api/instruments": [] });
+  renderPage(<PortafoglioPage />, "/portafoglio");
+  const tabs = await screen.findByRole("tablist", { name: "Dettagli del portafoglio" });
+  expect(within(tabs).getByRole("tab", { name: "Posizioni" })).toHaveAttribute("aria-selected", "true");
+
+  const instruments = within(tabs).getByRole("tab", { name: "Strumenti" });
+  fireEvent.mouseDown(instruments); // Radix selects a tab on mouse down
+  fireEvent.click(instruments);
+  await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("sezione=strumenti"));
+  expect(await screen.findByText(/Nessuno strumento ancora/)).toBeInTheDocument();
 });

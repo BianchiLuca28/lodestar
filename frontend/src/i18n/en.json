@@ -578,7 +578,8 @@
       "share": "Share",
       "empty": "No value to split across the pillars.",
       "hidden": "Hidden: P4's share would reveal its value. Show P4's value to see the split."
-    }
+    },
+    "sections": "Portfolio details"
   },
   "dateField": {
     "placeholder": "dd/mm/yyyy",

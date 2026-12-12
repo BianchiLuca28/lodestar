@@ -1,6 +1,9 @@
 import { type FormEvent, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { buttonVariants, control as sharedControl } from "@/components/ui/variants";
+import { cn } from "@/lib/utils";
+
 import { DateField } from "@/components/DateField";
 import { parseDecimal, todayRome } from "@/lib/format";
 import { ApiError } from "@/pages/movimenti/useTransactions";
@@ -9,7 +12,7 @@ import type { Instrument, PriceInput } from "./useInstruments";
 
 type FormError = { field: "date" | "price" | null; key: string };
 
-const control = "rounded border border-gray-300 px-2 py-1 text-sm";
+const control = cn(sharedControl, "h-9");
 const PLACES = 4; // bond prices like 98,4512
 
 /** A price typed by hand for one instrument (issue #98); it wins over a fetched one. */
@@ -61,14 +64,10 @@ export function PriceForm({
     <form
       aria-label={t("portafoglio.price.formLabel", { name: instrument.name })}
       onSubmit={(e) => void submit(e)}
-      className="mb-4 rounded border border-gray-200 bg-gray-50 p-4"
     >
-      <p className="mb-3 text-sm font-semibold">
-        {t("portafoglio.price.formLabel", { name: instrument.name })}
-      </p>
-      {error?.field === null && <p className="mb-3 text-sm text-red-700">{t(error.key)}</p>}
+      {error?.field === null && <p className="mb-3 text-sm text-danger">{t(error.key)}</p>}
       <div className="flex flex-wrap items-start gap-3">
-        <div className="flex flex-col gap-1 text-xs text-gray-600">
+        <div className="flex flex-col gap-1.5 text-sm font-medium text-foreground">
           <label htmlFor={`${ids}-date`}>{t("portafoglio.price.date")}</label>
           <DateField
             id={`${ids}-date`}
@@ -77,12 +76,12 @@ export function PriceForm({
             onChange={setDate}
           />
           {error?.field === "date" && (
-            <span id={`${ids}-date-error`} className="text-red-700">
+            <span id={`${ids}-date-error`} className="text-xs font-normal text-danger">
               {t(error.key)}
             </span>
           )}
         </div>
-        <div className="flex flex-col gap-1 text-xs text-gray-600">
+        <div className="flex flex-col gap-1.5 text-sm font-medium text-foreground">
           <label htmlFor={`${ids}-price`}>{t("portafoglio.price.price")}</label>
           <input
             id={`${ids}-price`}
@@ -93,11 +92,11 @@ export function PriceForm({
             onChange={(e) => setPrice(e.target.value)}
           />
           {error?.field === "price" ? (
-            <span id={`${ids}-price-error`} className="text-red-700">
+            <span id={`${ids}-price-error`} className="text-xs font-normal text-danger">
               {t(error.key)}
             </span>
           ) : (
-            <span className="text-gray-500">
+            <span className="text-xs font-normal text-muted-foreground">
               {t(bond ? "portafoglio.price.bondHint" : "portafoglio.price.etfHint")}
             </span>
           )}
@@ -107,14 +106,14 @@ export function PriceForm({
         <button
           type="button"
           onClick={onCancel}
-          className="rounded border border-gray-300 px-3 py-1 text-sm"
+          className={buttonVariants({ variant: "secondary" })}
         >
           {t("portafoglio.cancel")}
         </button>
         <button
           type="submit"
           disabled={saving}
-          className="rounded bg-blue-600 px-3 py-1 text-sm text-white disabled:opacity-50"
+          className={buttonVariants()}
         >
           {t("portafoglio.save")}
         </button>

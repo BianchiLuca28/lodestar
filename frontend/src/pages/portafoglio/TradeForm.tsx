@@ -1,6 +1,9 @@
 import { type FormEvent, type ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { buttonVariants, control as sharedControl } from "@/components/ui/variants";
+import { cn } from "@/lib/utils";
+
 import { DateField } from "@/components/DateField";
 import {
   formatDate,
@@ -35,7 +38,7 @@ export type TradePrefill = Pick<TradeInput, "date" | "side" | "account"> & {
   price: string | null;
 };
 
-const control = "rounded border border-gray-300 px-2 py-1 text-sm disabled:bg-gray-100";
+const control = cn(sharedControl, "h-9");
 const PLACES = 4; // quantities like 12,5 units; bond prices like 98,4512
 
 /** An optional euro amount: empty is zero. */
@@ -63,6 +66,7 @@ export function TradeForm({
   onPreview,
   onSubmit,
   onCancel,
+  framed = true,
 }: {
   config: AppConfig;
   instruments: Instrument[];
@@ -72,6 +76,8 @@ export function TradeForm({
   onPreview: (input: TradeInput) => Promise<TradePreview>;
   onSubmit: (input: TradeInput) => Promise<unknown>;
   onCancel: () => void;
+  /** A panel of its own (inline, in the Inbox); false inside a dialog (Portafoglio). */
+  framed?: boolean;
 }) {
   const { t } = useTranslation();
   const ids = useId();
@@ -175,15 +181,15 @@ export function TradeForm({
     const id = `${ids}-${field}`;
     const hasError = error?.field === field;
     return (
-      <div className="flex flex-col gap-1 text-xs text-gray-600">
+      <div className="flex flex-col gap-1.5 text-sm font-medium text-foreground">
         <label htmlFor={id}>{label}</label>
         {children({ id, "aria-describedby": hasError ? errorId(field) : undefined })}
         {hasError ? (
-          <span id={errorId(field)} className="text-red-700">
+          <span id={errorId(field)} className="text-xs font-normal text-danger">
             {t(error.key)}
           </span>
         ) : (
-          hint && <span className="text-gray-500">{hint}</span>
+          hint && <span className="text-xs font-normal text-muted-foreground">{hint}</span>
         )}
       </div>
     );
@@ -209,18 +215,20 @@ export function TradeForm({
     <form
       aria-label={t(initial ? "portafoglio.trades.editLabel" : "portafoglio.trades.formLabel")}
       onSubmit={(e) => void submit(e)}
-      className="mb-4 rounded border border-gray-200 bg-gray-50 p-4"
+      className={cn(framed && "mb-4 rounded-card border border-border bg-muted/50 p-4")}
     >
-      <p className="mb-3 text-sm font-semibold">
-        {t(initial ? "portafoglio.trades.editLabel" : "portafoglio.trades.formLabel")}
-      </p>
-      {error?.field === null && <p className="mb-3 text-sm text-red-700">{t(error.key)}</p>}
+      {framed && (
+        <p className="mb-3 text-sm font-semibold">
+          {t(initial ? "portafoglio.trades.editLabel" : "portafoglio.trades.formLabel")}
+        </p>
+      )}
+      {error?.field === null && <p className="mb-3 text-sm text-danger">{t(error.key)}</p>}
       {prefill && !initial && (
-        <p className="mb-3 text-sm text-gray-700">
+        <p className="mb-3 text-sm text-muted-foreground">
           {hint ?? t("portafoglio.trades.redemptionHint")}
         </p>
       )}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className={cn("grid grid-cols-2 gap-3", framed && "md:grid-cols-4")}>
         {Field({
           name: "date",
           label: t("portafoglio.trades.date"),
@@ -246,13 +254,14 @@ export function TradeForm({
             </select>
           ),
         })}
-        <fieldset className="flex flex-col gap-1 text-xs text-gray-600">
+        <fieldset className="flex flex-col gap-1.5 text-sm font-medium text-foreground">
           <legend className="mb-1">{t("portafoglio.trades.side")}</legend>
-          <div className="flex gap-3 text-sm text-gray-900">
+          <div className="flex gap-4 text-sm font-normal text-foreground">
             {(["buy", "sell"] as const).map((value) => (
               <label key={value} className="flex items-center gap-1">
                 <input
                   type="radio"
+                  className="size-4 accent-primary"
                   name={`${ids}-side`}
                   checked={side === value}
                   onChange={() => edit(setSide)(value)}
@@ -361,12 +370,12 @@ export function TradeForm({
       {preview && (
         <section
           aria-label={t("portafoglio.trades.preview")}
-          className="mt-4 rounded border border-blue-200 bg-white p-3 text-sm"
+          className="mt-4 rounded-control border border-border bg-muted/50 p-3 text-sm"
         >
           <p className="font-semibold">
             {t("portafoglio.trades.value", { amount: formatMoney(preview.result.value) })}
           </p>
-          <p className="mt-1 text-gray-700">
+          <p className="mt-1 text-muted-foreground">
             {t(initial ? "portafoglio.trades.willRewrite" : "portafoglio.trades.willWrite")}
           </p>
           <ul className="mt-1 list-disc pl-5">
@@ -374,7 +383,7 @@ export function TradeForm({
               <li key={line.kind}>
                 {t(`portafoglio.trades.kind.${line.kind}`)}: {describeLine(line)}
                 {line.exclude_from_stats && (
-                  <span className="ml-1 text-xs text-gray-500">
+                  <span className="ml-1 text-xs text-muted-foreground">
                     ({t("portafoglio.trades.notInStats")})
                   </span>
                 )}
@@ -388,14 +397,14 @@ export function TradeForm({
         <button
           type="button"
           onClick={preview ? () => setPreview(null) : onCancel}
-          className="rounded border border-gray-300 px-3 py-1 text-sm"
+          className={buttonVariants({ variant: "secondary" })}
         >
           {t(preview ? "portafoglio.trades.back" : "portafoglio.cancel")}
         </button>
         <button
           type="submit"
           disabled={busy || instruments.length === 0}
-          className="rounded bg-blue-600 px-3 py-1 text-sm text-white disabled:opacity-50"
+          className={buttonVariants()}
         >
           {t(preview ? "portafoglio.trades.confirm" : "portafoglio.trades.continue")}
         </button>

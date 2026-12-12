@@ -73,7 +73,7 @@ function section() {
 
 it("lists the next coupons gross and net, with the 12-month totals", async () => {
   mockApi({ "/api/instruments": [BTP, OLD], "/api/bonds/calendar": CALENDAR });
-  renderPage(<PortafoglioPage />, "/portafoglio");
+  renderPage(<PortafoglioPage />, "/portafoglio?sezione=scadenze");
   const s = await section();
   const table = await within(s).findByRole("table", { name: "Prossime cedole" });
   const rows = within(table).getAllByRole("row");
@@ -90,7 +90,7 @@ it("lists the next coupons gross and net, with the 12-month totals", async () =>
 
 it("lists maturities with the days left", async () => {
   mockApi({ "/api/instruments": [BTP, OLD], "/api/bonds/calendar": CALENDAR });
-  renderPage(<PortafoglioPage />, "/portafoglio");
+  renderPage(<PortafoglioPage />, "/portafoglio?sezione=scadenze");
   const s = await section();
   const table = await within(s).findByRole("table", { name: "Scadenze" });
   expect(plain(within(table).getByText("BTP 15/11/2031").closest("tr")?.textContent)).toContain(
@@ -101,7 +101,7 @@ it("lists maturities with the days left", async () => {
 
 it("a bond to complete has a hint and opens its instrument form", async () => {
   mockApi({ "/api/instruments": [BTP, OLD], "/api/bonds/calendar": CALENDAR });
-  renderPage(<PortafoglioPage />, "/portafoglio");
+  renderPage(<PortafoglioPage />, "/portafoglio?sezione=scadenze");
   const s = await section();
   expect(await within(s).findByText(/senza tipo di cedola/)).toBeInTheDocument();
   fireEvent.click(within(s).getByRole("button", { name: "Completa i dati di BTP 01/08/2026" }));
@@ -111,7 +111,7 @@ it("a bond to complete has a hint and opens its instrument form", async () => {
 
 it("a matured bond opens a sale at 100 of what the account holds, on its maturity", async () => {
   mockApi({ "/api/instruments": [BTP, OLD], "/api/bonds/calendar": CALENDAR });
-  renderPage(<PortafoglioPage />, "/portafoglio");
+  renderPage(<PortafoglioPage />, "/portafoglio?sezione=scadenze");
   const s = await section();
   fireEvent.click(
     await within(s).findByRole("button", {
@@ -130,7 +130,7 @@ it("a matured bond opens a sale at 100 of what the account holds, on its maturit
 
 it("without bonds held, says so", async () => {
   mockApi({ "/api/instruments": [] });
-  renderPage(<PortafoglioPage />, "/portafoglio");
+  renderPage(<PortafoglioPage />, "/portafoglio?sezione=scadenze");
   const s = await section();
   expect(await within(s).findByText(/Nessun titolo di Stato/)).toBeInTheDocument();
 });

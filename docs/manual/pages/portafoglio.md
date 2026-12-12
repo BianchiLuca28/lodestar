@@ -2,6 +2,12 @@
 
 Your [buckets](../../../CONTEXT.md#plan) and investments: what each bucket is worth against its target, the positions you hold, the bonds' coupons and maturities, and the trades behind them. Every figure is computed by code from your trades, your ledger and the latest [prices](../../../CONTEXT.md#investments).
 
+The page has two levels:
+- **Always in view:** the four bucket cards ("Pilastri", with the P4 toggle next to the title), then the split chart and "Totali per pilastro" side by side.
+- **Below, in tabs:** "Posizioni", "Scadenze e cedole", "Operazioni" and "Strumenti". The chosen tab is kept in the address (`?sezione=scadenze`, `operazioni` or `strumenti`; "Posizioni" is the default), so a reload or a shared link opens the same one.
+
+Every form ("Aggiungi operazione", editing a trade or an instrument, "Aggiungi strumento", entering a price, "Registra il rimborso", completing a bond) opens in a dialog: Escape or "Annulla" closes it without saving.
+
 ## Buckets ("Pilastri")
 
 One card per bucket in `buckets.yaml`, titled "P1 · …".
@@ -34,7 +40,7 @@ One row per [instrument](../../../CONTEXT.md#investments) you hold, accounts add
 - **No price yet**: "al costo", the value equals the cost and P/L is "—".
 - Fully sold, a position leaves the table; its trades stay.
 
-"Totali per pilastro" adds cost, value and P/L per bucket, with a "Totale" row.
+"Totali per pilastro", in the summary next to the split chart, adds cost, value and P/L per bucket, with a "Totale" row.
 
 ## "Scadenze e cedole"
 
@@ -73,7 +79,9 @@ A trade proposal from a bank import opens this form prefilled (see [Inbox](inbox
 
 ## Instruments ("Strumenti")
 
-**"Aggiungi strumento"** adds a security to follow, even before you buy it:
+Each row has two buttons: a coin to enter a price by hand, and a pencil to edit the instrument.
+
+**"Aggiungi strumento"**, at the top of the tab, adds a security to follow, even before you buy it:
 - "Nome", "Ticker", "ISIN" (checked: 2 letters, 9 characters and a check digit), "Tipo" ("ETF azionario", "ETF monetario", "Titolo di Stato"), "Pilastro";
 - "Fonte del prezzo": yfinance (needs the "Simbolo yfinance", as on Yahoo Finance, e.g. VWCE.DE), Borsa Italiana (by ISIN), or Manuale;
 - for a bond, "Scadenza" (required) and "Tipo di cedola": "Fissa" (with "Cedola annua (%)", up to 20, and "Date cedola" as 15/05, 15/11), "Zero coupon", "Step-up" (at least two "Gradini"), or "Da completare".

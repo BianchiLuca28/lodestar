@@ -1,14 +1,20 @@
 import { useId, useState } from "react";
+import { Pencil, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+
+import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Table, TBody, TCell, THead, THeadCell, TRow } from "@/components/ui/table";
 
 import { formatDate, formatMoney, formatPrice, formatQuantity } from "@/lib/format";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { ApiError } from "@/pages/movimenti/useTransactions";
 
 import { type Trade, useTradeMutations, useTrades } from "./useTrades";
-
-const cell = "py-1 pr-3";
-const number = `${cell} text-right tabular-nums`;
 
 /** Every trade, newest first; edit or delete one, and its ledger lines follow (#102, #122). */
 export function TradesLog({ onEdit }: { onEdit: (trade: Trade) => void }) {
@@ -26,75 +32,92 @@ export function TradesLog({ onEdit }: { onEdit: (trade: Trade) => void }) {
   const money = (amount: string) => (Number(amount) ? formatMoney(amount) : "—");
 
   return (
-    <section className="mb-8">
-      <h2 id={titleId} className="mb-2 text-lg font-semibold">
+    <section aria-labelledby={titleId}>
+      <h2 id={titleId} className="sr-only">
         {t("portafoglio.trades.title")}
       </h2>
-      {trades.isError && <p className="text-red-700">{t("portafoglio.trades.error")}</p>}
-      {trades.isPending && <p className="text-gray-500">{t("portafoglio.loading")}</p>}
-      {trades.data?.length === 0 && <p className="text-gray-500">{t("portafoglio.trades.empty")}</p>}
+      {trades.isError && <Alert tone="danger">{t("portafoglio.trades.error")}</Alert>}
+      {trades.isPending && <Skeleton className="h-40" />}
+      {trades.data?.length === 0 && <EmptyState title={t("portafoglio.trades.empty")} />}
       {trades.data && trades.data.length > 0 && (
-        <div className="overflow-x-auto">
-          <table aria-labelledby={titleId} className="w-full text-sm">
-            <thead className="text-left text-gray-500">
-              <tr>
-                <th className={`${cell} font-normal`}>{t("portafoglio.trades.date")}</th>
-                <th className={`${cell} font-normal`}>{t("portafoglio.trades.instrument")}</th>
-                <th className={`${cell} font-normal`}>{t("portafoglio.trades.side")}</th>
-                <th className={`${number} font-normal`}>{t("portafoglio.positions.quantity")}</th>
-                <th className={`${number} font-normal`}>{t("portafoglio.trades.price")}</th>
-                <th className={`${number} font-normal`}>{t("portafoglio.trades.valueColumn")}</th>
-                <th className={`${number} font-normal`}>{t("portafoglio.trades.accrued")}</th>
-                <th className={`${number} font-normal`}>{t("portafoglio.trades.fees")}</th>
-                <th className={`${number} font-normal`}>{t("portafoglio.trades.taxes")}</th>
-                <th className={`${cell} font-normal`}>{t("portafoglio.trades.account")}</th>
-                <th className="py-1 font-normal">
+        <Card className="overflow-x-auto px-2 py-1">
+          <Table aria-labelledby={titleId}>
+            <THead>
+              <TRow>
+                <THeadCell>{t("portafoglio.trades.date")}</THeadCell>
+                <THeadCell>{t("portafoglio.trades.instrument")}</THeadCell>
+                <THeadCell>{t("portafoglio.trades.side")}</THeadCell>
+                <THeadCell numeric>{t("portafoglio.positions.quantity")}</THeadCell>
+                <THeadCell numeric>{t("portafoglio.trades.price")}</THeadCell>
+                <THeadCell numeric>{t("portafoglio.trades.valueColumn")}</THeadCell>
+                <THeadCell numeric>{t("portafoglio.trades.accrued")}</THeadCell>
+                <THeadCell numeric>{t("portafoglio.trades.fees")}</THeadCell>
+                <THeadCell numeric>{t("portafoglio.trades.taxes")}</THeadCell>
+                <THeadCell>{t("portafoglio.trades.account")}</THeadCell>
+                <THeadCell>
                   <span className="sr-only">{t("portafoglio.actions")}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
+                </THeadCell>
+              </TRow>
+            </THead>
+            <TBody>
               {trades.data.map((trade) => (
-                <tr key={trade.id} className="border-t border-gray-100">
-                  <td className={`${cell} tabular-nums`}>{formatDate(trade.date)}</td>
-                  <td className={cell}>{trade.name}</td>
-                  <td className={cell}>{t(`portafoglio.trades.${trade.side}`)}</td>
-                  <td className={number}>{formatQuantity(trade.quantity)}</td>
-                  <td className={number}>{formatPrice(trade.price, trade.asset_class)}</td>
-                  <td className={number}>{formatMoney(trade.value)}</td>
-                  <td className={number}>{money(trade.accrued_interest)}</td>
-                  <td className={number}>{money(trade.fees)}</td>
-                  <td className={number}>{money(trade.taxes)}</td>
-                  <td className={cell}>{trade.account}</td>
-                  <td className="space-x-3 py-1 text-right whitespace-nowrap">
-                    <button
-                      type="button"
-                      aria-label={t("portafoglio.trades.editOne", {
-                        name: trade.name,
-                        date: formatDate(trade.date),
-                      })}
-                      onClick={() => onEdit(trade)}
-                      className="text-blue-700 hover:underline"
-                    >
-                      {t("portafoglio.edit")}
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={t("portafoglio.trades.deleteOne", {
-                        name: trade.name,
-                        date: formatDate(trade.date),
-                      })}
-                      onClick={() => setDeleting(trade)}
-                      className="text-red-700 hover:underline"
-                    >
-                      {t("portafoglio.trades.delete")}
-                    </button>
-                  </td>
-                </tr>
+                <TRow key={trade.id}>
+                  <TCell className="tabular-nums">{formatDate(trade.date)}</TCell>
+                  <TCell className="font-medium">{trade.name}</TCell>
+                  <TCell>
+                    <Badge tone={trade.side === "buy" ? "info" : "neutral"}>
+                      {t(`portafoglio.trades.${trade.side}`)}
+                    </Badge>
+                  </TCell>
+                  <TCell numeric>{formatQuantity(trade.quantity)}</TCell>
+                  <TCell numeric>{formatPrice(trade.price, trade.asset_class)}</TCell>
+                  <TCell numeric className="font-medium">
+                    {formatMoney(trade.value)}
+                  </TCell>
+                  <TCell numeric className="text-muted-foreground">
+                    {money(trade.accrued_interest)}
+                  </TCell>
+                  <TCell numeric className="text-muted-foreground">
+                    {money(trade.fees)}
+                  </TCell>
+                  <TCell numeric className="text-muted-foreground">
+                    {money(trade.taxes)}
+                  </TCell>
+                  <TCell className="text-muted-foreground">{trade.account}</TCell>
+                  <TCell>
+                    <div className="flex justify-end gap-0.5 whitespace-nowrap">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={t("portafoglio.trades.editOne", {
+                          name: trade.name,
+                          date: formatDate(trade.date),
+                        })}
+                        title={t("portafoglio.edit")}
+                        onClick={() => onEdit(trade)}
+                      >
+                        <Pencil size={15} aria-hidden="true" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={t("portafoglio.trades.deleteOne", {
+                          name: trade.name,
+                          date: formatDate(trade.date),
+                        })}
+                        title={t("portafoglio.trades.delete")}
+                        className="hover:text-danger"
+                        onClick={() => setDeleting(trade)}
+                      >
+                        <Trash2 size={15} aria-hidden="true" />
+                      </Button>
+                    </div>
+                  </TCell>
+                </TRow>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </TBody>
+          </Table>
+        </Card>
       )}
       {deleting && (
         <ConfirmDialog

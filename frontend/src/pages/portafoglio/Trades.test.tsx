@@ -98,7 +98,7 @@ function type(form: HTMLElement, label: string | RegExp, value: string) {
 
 it("is the page's primary action and adapts to bonds, ETFs, buys and sells", async () => {
   mockApi({ "/api/instruments": [BTP, VWCE] });
-  renderPage(<PortafoglioPage />, "/portafoglio");
+  renderPage(<PortafoglioPage />, "/portafoglio?sezione=operazioni");
   const form = await openForm();
 
   expect(within(form).getByLabelText("Conto")).toHaveValue("Broker Orsa");
@@ -120,7 +120,7 @@ it("previews the lines computed by the backend, then confirms", async () => {
     "POST /api/trades/preview": PREVIEW,
     "POST /api/trades": new Reply(201, TRADE),
   });
-  renderPage(<PortafoglioPage />, "/portafoglio");
+  renderPage(<PortafoglioPage />, "/portafoglio?sezione=operazioni");
   const form = await openForm();
   type(form, "Data", "29/10/2026");
   type(form, "Nominale (€)", "10.000");
@@ -163,7 +163,7 @@ it("shows the backend's error next to its field", async () => {
       message: "x",
     }),
   });
-  renderPage(<PortafoglioPage />, "/portafoglio");
+  renderPage(<PortafoglioPage />, "/portafoglio?sezione=operazioni");
   const form = await openForm();
   fireEvent.click(within(form).getByLabelText("Vendita"));
   type(form, "Nominale (€)", "5000");
@@ -174,7 +174,7 @@ it("shows the backend's error next to its field", async () => {
 
 it("checks its own inputs before asking the backend", async () => {
   const fetchMock = mockApi({ "/api/instruments": [BTP] });
-  renderPage(<PortafoglioPage />, "/portafoglio");
+  renderPage(<PortafoglioPage />, "/portafoglio?sezione=operazioni");
   const form = await openForm();
   type(form, "Nominale (€)", "abc");
   fireEvent.click(within(form).getByRole("button", { name: "Continua" }));
@@ -188,7 +188,7 @@ it("lists the trades and deletes one after confirming", async () => {
     "/api/trades": [TRADE],
     "DELETE /api/trades": new Reply(204),
   });
-  renderPage(<PortafoglioPage />, "/portafoglio");
+  renderPage(<PortafoglioPage />, "/portafoglio?sezione=operazioni");
 
   const table = await screen.findByRole("table", { name: "Operazioni" });
   const [, bond] = within(table).getAllByRole("row");
@@ -217,7 +217,7 @@ it("edits a trade: prefilled, previewed in place of its lines, saved with PUT", 
     "POST /api/trades/preview": PREVIEW,
     "PUT /api/trades": TRADE,
   });
-  renderPage(<PortafoglioPage />, "/portafoglio");
+  renderPage(<PortafoglioPage />, "/portafoglio?sezione=operazioni");
 
   const table = await screen.findByRole("table", { name: "Operazioni" });
   fireEvent.click(
@@ -254,7 +254,7 @@ it("edits a trade: prefilled, previewed in place of its lines, saved with PUT", 
 
 it("an unreadable date is caught before the preview", async () => {
   const fetchMock = mockApi({ "/api/instruments": [BTP, VWCE] });
-  renderPage(<PortafoglioPage />, "/portafoglio");
+  renderPage(<PortafoglioPage />, "/portafoglio?sezione=operazioni");
   const form = await openForm();
   type(form, "Data", "29/10");
   type(form, "Nominale (€)", "10.000");

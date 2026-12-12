@@ -578,7 +578,8 @@
       "share": "Quota",
       "empty": "Nessun valore da dividere tra i pilastri.",
       "hidden": "Nascosto: la quota di P4 ne rivelerebbe il valore. Mostra il valore di P4 per vedere la divisione."
-    }
+    },
+    "sections": "Dettagli del portafoglio"
   },
   "dateField": {
     "placeholder": "gg/mm/aaaa",
