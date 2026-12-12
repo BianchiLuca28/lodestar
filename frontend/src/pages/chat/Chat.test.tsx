@@ -259,17 +259,18 @@ test("threads are opened, renamed and deleted with confirmation; new clears the 
   expect(await within(list).findByRole("button", { name: "Fondo" })).toBeInTheDocument();
 
   fireEvent.click(within(list).getByRole("button", { name: "Elimina «Fondo»" }));
-  const dialog = screen.getByRole("dialog");
+  const dialog = screen.getByRole("alertdialog"); // the shared confirmation (#222)
   expect(dialog).toHaveTextContent("Eliminare la conversazione «Fondo»?");
   fireEvent.click(within(dialog).getByRole("button", { name: "Annulla" }));
   expect(fetchMock.mock.calls.some(([, init]) => init?.method === "DELETE")).toBe(false);
 
   fireEvent.click(within(list).getByRole("button", { name: "Elimina «Fondo»" }));
-  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Elimina" }));
+  fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Elimina" }));
   await waitFor(() =>
     expect(within(list).queryByRole("button", { name: "Fondo" })).not.toBeInTheDocument(),
   );
-  expect(screen.getByTestId("location")).toHaveTextContent(/^\/chat$/);
+  // the URL follows once the confirmation has closed
+  await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent(/^\/chat$/));
 
   fireEvent.click(within(list).getByRole("button", { name: THREAD.title }));
   expect(screen.getByTestId("location")).toHaveTextContent("/chat?thread=t1");

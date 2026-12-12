@@ -198,17 +198,17 @@ describe("changing the ledger", () => {
     await waitFor(() => expect(rows()).toHaveLength(3));
 
     fireEvent.click(within(rows()[1] as HTMLElement).getByRole("button", { name: "Elimina" }));
-    let dialog = within(await screen.findByRole("dialog"));
+    let dialog = within(await screen.findByRole("alertdialog"));
     expect(dialog.getByText("Eliminare questo movimento?")).toBeInTheDocument();
     fireEvent.click(dialog.getByRole("button", { name: "Annulla" }));
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(sent(fetchMock, "DELETE", "/api/transactions")).toHaveLength(0);
 
     fireEvent.click(within(rows()[1] as HTMLElement).getByRole("button", { name: "Elimina" }));
-    dialog = within(await screen.findByRole("dialog"));
+    dialog = within(await screen.findByRole("alertdialog"));
     fireEvent.click(dialog.getByRole("button", { name: "Elimina" }));
     await waitFor(() => expect(sent(fetchMock, "DELETE", "/api/transactions/2")).toHaveLength(1));
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     expect(calls(fetchMock, "/api/transactions").length).toBeGreaterThan(1); // reloaded
     // the Saldi cards follow the ledger without reloading the page (#209)
     await waitFor(() => expect(calls(fetchMock, "/api/accounts/balances").length).toBeGreaterThan(1));
@@ -227,7 +227,7 @@ describe("changing the ledger", () => {
     await waitFor(() => expect(rows()).toHaveLength(3));
 
     fireEvent.click(within(rows()[0] as HTMLElement).getByRole("button", { name: "Elimina" }));
-    const dialog = within(await screen.findByRole("dialog"));
+    const dialog = within(await screen.findByRole("alertdialog"));
     fireEvent.click(dialog.getByRole("button", { name: "Elimina" }));
     expect(await dialog.findByText(/rettifica di una verifica saldo/)).toBeInTheDocument();
   });

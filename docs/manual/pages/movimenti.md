@@ -7,7 +7,7 @@ The ledger: every approved [transaction](../../../CONTEXT.md#ledger), the accoun
 Columns: "Data", "Importo", "Conti", "Categoria" (with the subcategory under it), "Nota", "Tag".
 - **Direction** comes from the accounts and is never stored: only a source account is an expense (amount in red), only a destination is an income (green), both are a transfer (grey, shown as "A → B").
 - A line **excluded from stats** has the badge "escluso" ("Escluso dalle statistiche").
-- Each row has "Modifica" and "Elimina". Lines that belong to a **trade** show "da Portafoglio" instead ("Generato da un'operazione: si modifica da Portafoglio"): change or delete the trade on Portafoglio, and its lines follow.
+- Each row has "Modifica" and "Elimina" (a pencil and a bin; hover shows their names). Lines that belong to a **trade** show "da Portafoglio" instead ("Generato da un'operazione: si modifica da Portafoglio"): change or delete the trade on Portafoglio, and its lines follow.
 - 50 lines per page, with "Precedente" and "Successivo" and "1–50 di 1.234" at the bottom.
 
 **Sorting.** Click a column title ("Ordina per …") to sort by Data, Importo, Conti, Categoria, Nota or Tag. Click it again to reverse. The default is date, newest first.
@@ -30,7 +30,7 @@ Columns: "Data", "Importo", "Conti", "Categoria" (with the subcategory under it)
 
 ## Adding or changing a line
 
-"Aggiungi movimento" opens the form; "Modifica" opens the same form in the row.
+"Aggiungi movimento" opens the form in a dialog; "Modifica" (the pencil on each row) opens the same form for that line. Escape or "Annulla" closes it without saving.
 
 - **"Tipo"**: "Uscita" (default), "Entrata" or "Trasferimento". It only decides which of "Da" and "Verso" you fill in.
 - **"Data"**: today by default.
