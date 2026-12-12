@@ -173,29 +173,31 @@ export function TrajectoryChart() {
               {t("piano.trajectory.atCost")}
             </p>
           )}
-          <table className="sr-only">
-            <caption>
-              {t("piano.trajectory.title", { bucket: data?.bucket ?? "P3" })}
-            </caption>
-            <thead>
-              <tr>
-                <th>{t("piano.trajectory.date")}</th>
-                <th>{names.value}</th>
-                <th>{names.projected}</th>
-                <th>{t("piano.trajectory.floor")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {points.map((p) => (
-                <tr key={p.date}>
-                  <td>{formatDate(p.date)}</td>
-                  <td>{money(p.value)}</td>
-                  <td>{money(p.projected)}</td>
-                  <td>{money(p.floor)}</td>
+          <div className="sr-only">
+            <table>
+              <caption>
+                {t("piano.trajectory.title", { bucket: data?.bucket ?? "P3" })}
+              </caption>
+              <thead>
+                <tr>
+                  <th>{t("piano.trajectory.date")}</th>
+                  <th>{names.value}</th>
+                  <th>{names.projected}</th>
+                  <th>{t("piano.trajectory.floor")}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {points.map((p) => (
+                  <tr key={p.date}>
+                    <td>{formatDate(p.date)}</td>
+                    <td>{money(p.value)}</td>
+                    <td>{money(p.projected)}</td>
+                    <td>{money(p.floor)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </>
       )}
     </section>

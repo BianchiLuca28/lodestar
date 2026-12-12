@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { ChevronDown, Workflow } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { type Step, useSteps } from "./useChat";
@@ -121,31 +122,34 @@ export function StepLog({ threadId, questionId }: { threadId: string; questionId
   const first = steps.data?.[0] ? Date.parse(steps.data[0].at) : null;
 
   return (
-    <div className="mt-2 text-xs">
+    <div className="mt-3 text-xs">
       <button
         type="button"
-        className="text-gray-500 hover:text-gray-800"
+        className="inline-flex items-center gap-1 rounded-control px-1.5 py-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen((o) => !o)}
       >
+        <Workflow size={13} aria-hidden="true" />
         {open ? t("chat.steps.hide") : t("chat.steps.show")}
+        <ChevronDown size={13} aria-hidden="true" className={open ? "rotate-180 transition-transform" : "transition-transform"} />
       </button>
       {open && (
-        <div id={id} className="mt-1 rounded bg-gray-50 p-2 text-gray-700">
+        <div id={id} className="mt-1.5 rounded-control border border-border bg-muted/50 p-3 text-muted-foreground">
           {steps.isPending && <p>{t("chat.loading")}</p>}
-          {steps.isError && <p className="text-red-700">{t("chat.steps.error")}</p>}
+          {steps.isError && <p className="text-danger">{t("chat.steps.error")}</p>}
           {steps.data?.length === 0 && <p>{t("chat.steps.none")}</p>}
           {steps.data && steps.data.length > 0 && (
-            <ol aria-label={t("chat.steps.title")} className="space-y-0.5 font-mono">
+            <ol aria-label={t("chat.steps.title")} className="space-y-1 font-mono leading-relaxed">
               {steps.data.map((step, i) => {
                 const { what, meta } = describe(step, t);
                 const offset = first === null ? 0 : (Date.parse(step.at) - first) / 1000;
                 return (
                   <li key={`${step.at}-${String(i)}`}>
-                    <span className="text-gray-400">+{seconds.format(offset)} s</span> {what}
+                    <span className="text-muted-foreground/70">+{seconds.format(offset)} s</span>{" "}
+                    <span className="text-foreground">{what}</span>
                     {meta.filter(Boolean).map((m) => (
-                      <span key={m} className="text-gray-500">
+                      <span key={m} className="text-muted-foreground">
                         {" "}
                         · {m}
                       </span>

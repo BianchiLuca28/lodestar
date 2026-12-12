@@ -78,7 +78,7 @@ A plan proposal is a draft of your whole plan: your answers (income, spending, t
 
 ## "Chiedi al piano"
 
-The [plan agent](../../../CONTEXT.md#plan): ask a question about the plan ("Cosa devo fare questo mese?", prefilled), up to 500 characters, and "Chiedi".
+The [plan agent](../../../CONTEXT.md#plan), in the same chatbot layout as the Chat page: ask a question about the plan ("Cosa devo fare questo mese?", prefilled in the message box), up to 500 characters, and send it with Enter or the arrow ("Chiedi"). Your question shows as a bubble, then the agent's steps and its answer next to the star.
 - It reads your data with seven read-only tools (rules, next P3 order, ledger, portfolio, planned expenses, plan sections, instruments), and shows one line per tool while it works.
 - The answer lists the rules and plan sections it used ("Regole: …", "Piano §…").
 - Code checks it as on the Chat page: every figure must come from a tool, no market-timing language; one rewrite, then it's withheld. The same limits apply: `plan_agent.max_tool_calls` (8), `tool_timeout_s` (15 s), `answer_timeout_s` (180 s). It ends with `plan_agent.disclaimer`.

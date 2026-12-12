@@ -76,24 +76,26 @@ export function BucketSplit({ showP4 }: { showP4: boolean }) {
               </li>
             ))}
           </ul>
-          <table className="sr-only">
-            <thead>
-              <tr>
-                <th>{t("portafoglio.split.bucket")}</th>
-                <th>{t("portafoglio.split.value")}</th>
-                <th>{t("portafoglio.split.share")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {slices.map((s) => (
-                <tr key={s.id}>
-                  <td>{s.label}</td>
-                  <td>{formatMoney(s.value)}</td>
-                  <td>{formatPercent(s.share ?? "0")}</td>
+          <div className="sr-only">
+            <table>
+              <thead>
+                <tr>
+                  <th>{t("portafoglio.split.bucket")}</th>
+                  <th>{t("portafoglio.split.value")}</th>
+                  <th>{t("portafoglio.split.share")}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {slices.map((s) => (
+                  <tr key={s.id}>
+                    <td>{s.label}</td>
+                    <td>{formatMoney(s.value)}</td>
+                    <td>{formatPercent(s.share ?? "0")}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </Card>

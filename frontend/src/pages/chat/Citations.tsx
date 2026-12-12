@@ -15,7 +15,8 @@ import {
   usePlanSection,
 } from "./useChat";
 
-const chip = "rounded border border-gray-300 px-1.5 py-0.5 text-xs hover:bg-gray-50";
+const chip =
+  "inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground";
 
 /** "corso.pdf, p. 12 › 2. Il fondo emergenza", or "Manuale · Inbox › Approva tutte":
  * where a passage comes from. */
@@ -50,35 +51,45 @@ function Passage({ source }: { source: Source }) {
     <li className="relative">
       <button
         type="button"
-        className="text-left text-xs text-blue-800 hover:underline"
+        className="inline-flex items-start gap-1.5 rounded-control px-1.5 py-0.5 text-left text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen((o) => !o)}
       >
-        [{source.n}] {label}
+        <span className="rounded bg-primary/10 px-1 font-medium text-primary tabular-nums">[{source.n}]</span>{" "}
+        <span>{label}</span>
       </button>
       {open && (
         <div
           id={id}
           role="dialog"
           aria-label={t("chat.cite.passage", { n: source.n })}
-          className="absolute left-0 z-10 mt-1 w-[28rem] max-w-[90vw] rounded border border-gray-200 bg-white p-3 text-sm shadow-lg"
+          className="absolute left-0 z-20 mt-1 w-[28rem] max-w-[90vw] rounded-card border border-border bg-card p-4 text-sm text-card-foreground shadow-lg"
         >
-          <p className="mb-1 text-xs font-semibold text-gray-600">{label}</p>
+          <p className="mb-2 text-xs font-semibold text-muted-foreground">{label}</p>
           {source.text ? (
-            <p className="max-h-64 overflow-y-auto whitespace-pre-line">{source.text}</p>
+            <p className="max-h-64 overflow-y-auto leading-relaxed whitespace-pre-line">{source.text}</p>
           ) : (
-            <p className="text-gray-500">{t("chat.cite.noText")}</p>
+            <p className="text-muted-foreground">{t("chat.cite.noText")}</p>
           )}
-          <div className="mt-2 flex justify-between gap-2 text-xs">
-            <a href={fileUrl(source)} target="_blank" rel="noreferrer" className="text-blue-800 underline">
+          <div className="mt-3 flex items-center justify-between gap-2 border-t border-border pt-2 text-xs">
+            <a
+              href={fileUrl(source)}
+              target="_blank"
+              rel="noreferrer"
+              className="font-medium text-primary underline-offset-2 hover:underline"
+            >
               {source.source === "manual"
                 ? t("chat.cite.openManual")
                 : source.pages
                   ? t("chat.cite.openAtPage", { page: source.pages.split("-")[0] })
                   : t("chat.cite.openFile")}
             </a>
-            <button type="button" className="text-gray-600" onClick={() => setOpen(false)}>
+            <button
+              type="button"
+              className="rounded-control px-2 py-1 text-muted-foreground hover:bg-muted"
+              onClick={() => setOpen(false)}
+            >
               {t("chat.cite.close")}
             </button>
           </div>
@@ -106,9 +117,9 @@ function Section({ refId }: { refId: string }) {
         {t("chat.cite.section", { section: refId })}
       </button>
       {open && (
-        <div id={id} className="mt-1 rounded border border-gray-200 bg-gray-50 p-2 text-xs">
-          {section.isPending && <p className="text-gray-500">{t("chat.loading")}</p>}
-          {section.isError && <p className="text-red-700">{t("chat.cite.sectionError")}</p>}
+        <div id={id} className="mt-1.5 rounded-control border border-border bg-muted/50 p-3 text-xs">
+          {section.isPending && <p className="text-muted-foreground">{t("chat.loading")}</p>}
+          {section.isError && <p className="text-danger">{t("chat.cite.sectionError")}</p>}
           {section.data && <p className="whitespace-pre-line">{section.data.text}</p>}
         </div>
       )}
@@ -166,7 +177,7 @@ export function Citations({
   };
 
   return (
-    <div aria-label={t("chat.cite.title")} role="group" className="mt-2 space-y-2 border-t border-gray-100 pt-2">
+    <div aria-label={t("chat.cite.title")} role="group" className="mt-3 space-y-2 border-t border-border pt-3">
       {course.length > 0 && (
         <ul aria-label={t("chat.cite.sources")} className="space-y-1">
           {course.map((s) => (
@@ -182,7 +193,7 @@ export function Citations({
         </ul>
       )}
       {ledger.length > 0 && (
-        <ul aria-label={t("chat.cite.ledgerQueries")} className="flex flex-wrap gap-1">
+        <ul aria-label={t("chat.cite.ledgerQueries")} className="flex flex-wrap gap-1.5">
           {ledger.map((query) => (
             <li key={ledgerUrl(query)}>
               <Link className={chip} to={ledgerUrl(query)}>
@@ -193,7 +204,7 @@ export function Citations({
         </ul>
       )}
       {transactions.length > 0 && (
-        <ul aria-label={t("chat.cite.transactions")} className="flex flex-wrap gap-1">
+        <ul aria-label={t("chat.cite.transactions")} className="flex flex-wrap gap-1.5">
           {transactions.map((row) => (
             <li key={row.id}>
               <Link className={chip} to={`/movimenti?date_from=${row.date}&date_to=${row.date}`}>
@@ -204,7 +215,7 @@ export function Citations({
         </ul>
       )}
       {rules.length > 0 && (
-        <ul aria-label={t("chat.cite.rules")} className="flex flex-wrap gap-1">
+        <ul aria-label={t("chat.cite.rules")} className="flex flex-wrap gap-1.5">
           {rules.map((kind) => (
             <li key={kind}>
               <Link className={chip} to={`/piano#rule-${kind}`}>
@@ -215,7 +226,7 @@ export function Citations({
         </ul>
       )}
       {sections.length > 0 && (
-        <ul aria-label={t("chat.cite.sections")} className="flex flex-wrap gap-1">
+        <ul aria-label={t("chat.cite.sections")} className="flex flex-wrap gap-1.5">
           {sections.map((ref) => (
             <Section key={ref} refId={ref} />
           ))}

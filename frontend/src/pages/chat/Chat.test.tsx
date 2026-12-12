@@ -82,7 +82,8 @@ test("a question opens a thread, shows progress, then the answer with its citati
   const draft = await screen.findByLabelText("Bozza in verifica");
   expect(draft).toHaveTextContent("Sto verificando…");
   expect(draft).toHaveTextContent("Hai speso 12,50 €");
-  expect(screen.getByTestId("location")).toHaveTextContent("/chat?thread=t1");
+  // the URL follows the stream's thread event, which can render after the draft: wait for it
+  await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/chat?thread=t1"));
 
   release();
   const answer = await screen.findByRole("article", { name: "Risposta" });
@@ -250,7 +251,8 @@ test("threads are opened, renamed and deleted with confirmation; new clears the 
   const list = await screen.findByRole("navigation", { name: "Conversazioni" });
 
   fireEvent.click(await within(list).findByRole("button", { name: "Il fondo emergenza" }));
-  expect(screen.getByTestId("location")).toHaveTextContent("/chat?thread=t2");
+  // the router updates the URL a tick after the render: wait for it
+  await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/chat?thread=t2"));
 
   fireEvent.click(within(list).getByRole("button", { name: "Rinomina «Il fondo emergenza»" }));
   const input = within(list).getByLabelText("Nuovo titolo");
@@ -273,9 +275,11 @@ test("threads are opened, renamed and deleted with confirmation; new clears the 
   await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent(/^\/chat$/));
 
   fireEvent.click(within(list).getByRole("button", { name: THREAD.title }));
-  expect(screen.getByTestId("location")).toHaveTextContent("/chat?thread=t1");
+  // the router updates the URL a tick after the render: wait for it
+  await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/chat?thread=t1"));
   fireEvent.click(screen.getByRole("button", { name: "Nuova conversazione" }));
-  expect(screen.getByTestId("location")).toHaveTextContent(/^\/chat$/);
+  // the router updates the URL a tick after the render: wait for it
+  await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent(/^\/chat$/));
 });
 
 test("a total from the ledger cites the query it came from, linked to Movimenti", async () => {

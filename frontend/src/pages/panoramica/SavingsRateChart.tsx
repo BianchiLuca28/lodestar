@@ -118,24 +118,26 @@ export function SavingsRateChart({ month }: { month: string }) {
               </LineChart>
             </ResponsiveContainer>
           </div>
-          <table className="sr-only">
-            <thead>
-              <tr>
-                <th>{t("panoramica.month")}</th>
-                <th>{t("panoramica.savingsRate")}</th>
-                <th>{t("panoramica.savingsVsTarget")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.months.map((m) => (
-                <tr key={m.month}>
-                  <td>{formatMonth(m.month)}</td>
-                  <td>{m.rate === null || m.rate === undefined ? "—" : formatPercent(m.rate)}</td>
-                  <td>{m.below ? t("panoramica.belowTarget") : ""}</td>
+          <div className="sr-only">
+            <table>
+              <thead>
+                <tr>
+                  <th>{t("panoramica.month")}</th>
+                  <th>{t("panoramica.savingsRate")}</th>
+                  <th>{t("panoramica.savingsVsTarget")}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {data.months.map((m) => (
+                  <tr key={m.month}>
+                    <td>{formatMonth(m.month)}</td>
+                    <td>{m.rate === null || m.rate === undefined ? "—" : formatPercent(m.rate)}</td>
+                    <td>{m.below ? t("panoramica.belowTarget") : ""}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </>
       )}
     </Card>

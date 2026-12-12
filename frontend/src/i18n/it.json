@@ -843,7 +843,9 @@
       "limit": {
         "tool_calls": "Risposta parziale: ho raggiunto il numero massimo di letture.",
         "time": "Risposta parziale: ho raggiunto il tempo massimo."
-      }
+      },
+      "intro": "Chiedi qualcosa sul tuo piano: l'agente legge regole, movimenti e portafoglio, e risponde con cifre verificate.",
+      "working": "Cosa sta leggendo l'agente"
     },
     "interview": {
       "title": "Costruisci il piano",

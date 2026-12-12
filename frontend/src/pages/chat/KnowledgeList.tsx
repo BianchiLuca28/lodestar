@@ -1,5 +1,9 @@
 import { useId } from "react";
+import { BookOpen, FileText } from "lucide-react";
 import { useTranslation } from "react-i18next";
+
+import { Alert } from "@/components/ui/alert";
+import { Skeleton } from "@/components/ui/skeleton";
 
 import { formatDate } from "@/lib/format";
 
@@ -30,23 +34,27 @@ export function KnowledgeList() {
   }
 
   return (
-    <section className="mt-6" aria-labelledby={titleId}>
-      <h2 id={titleId} className="mb-1 text-lg font-semibold">
+    <section aria-labelledby={titleId} className="rounded-card border border-border bg-card p-3 shadow-card">
+      <h2 id={titleId} className="mb-1 flex items-center gap-1.5 text-sm font-semibold">
+        <BookOpen size={14} aria-hidden="true" className="text-primary" />
         {t("chat.knowledge.title")}
       </h2>
-      <p className="mb-3 max-w-xl text-sm text-gray-600">{t("chat.knowledge.intro")}</p>
-      {knowledge.isError && <p className="text-red-700">{t("chat.knowledge.error")}</p>}
-      {knowledge.isPending && <p className="text-gray-500">{t("chat.loading")}</p>}
+      <p className="mb-2 text-xs text-muted-foreground">{t("chat.knowledge.intro")}</p>
+      {knowledge.isError && <Alert tone="danger">{t("chat.knowledge.error")}</Alert>}
+      {knowledge.isPending && <Skeleton className="h-12" />}
       {data && data.files.length === 0 && (
-        <p className="text-gray-500">{t("chat.knowledge.empty")}</p>
+        <p className="text-xs text-muted-foreground">{t("chat.knowledge.empty")}</p>
       )}
       {data && data.files.length > 0 && (
-        <ul aria-labelledby={titleId} className="max-w-xl divide-y divide-gray-200 text-sm">
+        <ul aria-labelledby={titleId} className="divide-y divide-border text-xs">
           {data.files.map((f) => (
             <li key={f.path} className="py-2">
-              <span className="font-medium text-gray-900">{f.path}</span>
+              <span className="flex items-center gap-1.5 font-medium break-all text-foreground">
+                <FileText size={12} aria-hidden="true" className="shrink-0 text-muted-foreground" />
+                {f.path}
+              </span>
               {status(f, data.ocr_available).map((line) => (
-                <p key={line} className={f.error ? "text-red-700" : "text-gray-600"}>
+                <p key={line} className={f.error ? "text-danger" : "text-muted-foreground"}>
                   {line}
                 </p>
               ))}
