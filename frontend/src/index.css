@@ -30,6 +30,7 @@
   --sidebar-active-foreground: #1f1c19;
   --sidebar-active-ring: #e6e1da;
   --shadow-card: 0 1px 2px rgb(60 45 30 / 0.04);
+  --overlay: rgb(31 28 25 / 0.35);
 }
 
 .dark {
@@ -56,6 +57,7 @@
   --sidebar-active-foreground: #f2eee9;
   --sidebar-active-ring: #3a342e;
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
+  --overlay: rgb(0 0 0 / 0.6);
 }
 
 @theme inline {
@@ -82,6 +84,7 @@
   --color-sidebar-active: var(--sidebar-active);
   --color-sidebar-active-foreground: var(--sidebar-active-foreground);
   --color-sidebar-active-ring: var(--sidebar-active-ring);
+  --color-overlay: var(--overlay);
   --radius-control: 9px;
   --radius-card: 16px;
   --shadow-card: var(--shadow-card);

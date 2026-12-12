@@ -10,6 +10,11 @@
     "closeMenu": "Close the menu",
     "main": "Main menu"
   },
+  "ui": {
+    "cancel": "Cancel",
+    "close": "Close",
+    "loading": "Loading…"
+  },
   "status": {
     "online": "Backend online · v{{version}}",
     "offline": "Backend unreachable",
