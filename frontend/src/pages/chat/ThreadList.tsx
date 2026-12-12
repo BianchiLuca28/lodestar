@@ -2,7 +2,7 @@ import { type FormEvent, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { cn } from "@/lib/utils";
-import { ConfirmDialog } from "@/pages/movimenti/ConfirmDialog";
+import { ConfirmDialog } from "@/components/ui/dialog";
 import { ApiError } from "@/pages/movimenti/useTransactions";
 
 import { type ThreadOut, useDeleteThread, useRenameThread, useThreads } from "./useChat";
@@ -111,11 +111,12 @@ export function ThreadList({
       </ul>
       {deleting && (
         <ConfirmDialog
+          open
+          onOpenChange={(open) => !open && setDeleting(null)}
           message={t("chat.threads.confirmDelete", { title: name(deleting) })}
           confirmLabel={t("chat.threads.deleteConfirm")}
           error={deleteError}
           busy={remove.isPending}
-          onCancel={() => setDeleting(null)}
           onConfirm={() =>
             remove.mutate(deleting.id, {
               onSuccess: () => {

@@ -2,7 +2,7 @@ import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { formatDate, formatMoney, formatPrice, formatQuantity } from "@/lib/format";
-import { ConfirmDialog } from "@/pages/movimenti/ConfirmDialog";
+import { ConfirmDialog } from "@/components/ui/dialog";
 import { ApiError } from "@/pages/movimenti/useTransactions";
 
 import { type Trade, useTradeMutations, useTrades } from "./useTrades";
@@ -98,11 +98,12 @@ export function TradesLog({ onEdit }: { onEdit: (trade: Trade) => void }) {
       )}
       {deleting && (
         <ConfirmDialog
+          open
+          onOpenChange={(open) => !open && close()}
           message={t("portafoglio.trades.confirmDelete")}
           confirmLabel={t("portafoglio.trades.delete")}
           error={deleteError}
           busy={remove.isPending}
-          onCancel={close}
           onConfirm={() =>
             remove.mutate(deleting.id, {
               onSuccess: close,

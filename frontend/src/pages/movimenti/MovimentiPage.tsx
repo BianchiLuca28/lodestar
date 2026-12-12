@@ -1,11 +1,17 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
+import { Plus } from "lucide-react";
 
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { ConfirmDialog, Dialog, DialogContent } from "@/components/ui/dialog";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
 import { todayRome } from "@/lib/format";
 
 import { Balances } from "./Balances";
-import { ConfirmDialog } from "./ConfirmDialog";
 import { ExportMenu } from "./ExportMenu";
 import { type FilterKey, Filters, type FilterValues } from "./Filters";
 import { TransactionForm } from "./TransactionForm";
@@ -109,109 +115,125 @@ export function MovimentiPage() {
 
   const total = page.data?.total ?? 0;
   const items = page.data?.items ?? [];
+  const editing = items.find((tx) => tx.id === editingId);
 
   return (
     <section>
-      <div className="mb-4 flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">{t("nav.movimenti")}</h1>
-        <button
-          type="button"
-          className="rounded bg-blue-700 px-3 py-2 text-sm text-white"
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">{t("nav.movimenti")}</h1>
+        <Button
           onClick={() => {
             setEditingId(null);
             setAdding(true);
           }}
         >
+          <Plus size={16} aria-hidden="true" />
           {t("movimenti.add")}
-        </button>
+        </Button>
       </div>
-      {adding && config.data && (
-        <TransactionForm
-          config={config.data}
-          today={todayRome()}
-          onSubmit={async (input) => {
-            await create.mutateAsync(input);
+      {config.data && (
+        <Dialog
+          open={adding || editing !== undefined}
+          onOpenChange={(open) => {
+            if (open) return;
             setAdding(false);
+            setEditingId(null);
           }}
-          onCancel={() => setAdding(false)}
-        />
+        >
+          <DialogContent
+            title={editing ? t("movimenti.edit") : t("movimenti.add")}
+            className="max-w-2xl"
+          >
+            <TransactionForm
+              key={editing?.id ?? "new"}
+              framed={false}
+              config={config.data}
+              initial={editing}
+              today={todayRome()}
+              onSubmit={async (input) => {
+                if (editing) await update.mutateAsync({ id: editing.id, input });
+                else await create.mutateAsync(input);
+                setAdding(false);
+                setEditingId(null);
+              }}
+              onCancel={() => {
+                setAdding(false);
+                setEditingId(null);
+              }}
+            />
+          </DialogContent>
+        </Dialog>
       )}
       <Balances />
-      <div className="mb-2 flex justify-end">
-        <ExportMenu filters={filters} sort={chosen} />
-      </div>
-      <Filters
-        values={filters}
-        config={config.data}
-        onChange={setFilter}
-        onClear={() => setSearch(new URLSearchParams())}
+      <Card className="mb-4 p-4">
+        <Filters
+          values={filters}
+          config={config.data}
+          onChange={setFilter}
+          onClear={() => setSearch(new URLSearchParams())}
+        />
+        <div className="mt-3 flex justify-end border-t border-border pt-3">
+          <ExportMenu filters={filters} sort={chosen} />
+        </div>
+      </Card>
+
+      {page.isError && <Alert tone="danger">{t("movimenti.error")}</Alert>}
+      {page.isPending && (
+        <div className="flex flex-col gap-2">
+          {[0, 1, 2, 3, 4].map((i) => (
+            <Skeleton key={i} className="h-10" />
+          ))}
+        </div>
+      )}
+      {page.isSuccess && items.length === 0 && <EmptyState title={t("movimenti.empty")} />}
+      {items.length > 0 && (
+        <Card className="overflow-x-auto px-2 py-1">
+          <TransactionsTable
+            rows={items}
+            sort={sort}
+            onSort={sortBy}
+            editingId={editingId}
+            onEdit={startEdit}
+            onDelete={askDelete}
+          />
+        </Card>
+      )}
+      <ConfirmDialog
+        open={deleting !== null}
+        onOpenChange={(open) => !open && closeDelete()}
+        message={t("movimenti.confirmDelete")}
+        confirmLabel={t("movimenti.delete")}
+        cancelLabel={t("movimenti.cancel")}
+        error={deleteError}
+        busy={remove.isPending}
+        onConfirm={() => deleting && remove.mutate(deleting.id, { onSuccess: closeDelete })}
       />
 
-      {page.isError && <p className="text-red-700">{t("movimenti.error")}</p>}
-      {page.isPending && <p className="text-gray-500">{t("movimenti.loading")}</p>}
-      {page.isSuccess && items.length === 0 && (
-        <p className="text-gray-500">{t("movimenti.empty")}</p>
-      )}
-      {items.length > 0 && (
-        <TransactionsTable
-          rows={items}
-          sort={sort}
-          onSort={sortBy}
-          editingId={editingId}
-          onEdit={startEdit}
-          onDelete={askDelete}
-          renderEditor={(tx) =>
-            config.data && (
-              <TransactionForm
-                config={config.data}
-                initial={tx}
-                today={todayRome()}
-                onSubmit={async (input) => {
-                  await update.mutateAsync({ id: tx.id, input });
-                  setEditingId(null);
-                }}
-                onCancel={() => setEditingId(null)}
-              />
-            )
-          }
-        />
-      )}
-      {deleting && (
-        <ConfirmDialog
-          message={t("movimenti.confirmDelete")}
-          confirmLabel={t("movimenti.delete")}
-          error={deleteError}
-          busy={remove.isPending}
-          onCancel={closeDelete}
-          onConfirm={() => remove.mutate(deleting.id, { onSuccess: closeDelete })}
-        />
-      )}
-
       {total > 0 && (
-        <div className="mt-4 flex items-center justify-end gap-3 text-sm">
-          <span>
+        <div className="mt-4 flex items-center justify-end gap-3 text-sm text-muted-foreground">
+          <span className="tabular-nums">
             {t("movimenti.range", {
               from: offset + 1,
               to: Math.min(offset + PAGE_SIZE, total),
               total,
             })}
           </span>
-          <button
-            type="button"
-            className="rounded border px-3 py-1 disabled:opacity-40"
+          <Button
+            variant="secondary"
+            size="sm"
             disabled={offset === 0}
             onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
           >
             {t("movimenti.previous")}
-          </button>
-          <button
-            type="button"
-            className="rounded border px-3 py-1 disabled:opacity-40"
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
             disabled={offset + PAGE_SIZE >= total}
             onClick={() => setOffset(offset + PAGE_SIZE)}
           >
             {t("movimenti.next")}
-          </button>
+          </Button>
         </div>
       )}
     </section>

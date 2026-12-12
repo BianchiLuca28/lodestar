@@ -2,6 +2,8 @@ import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { DateField } from "@/components/DateField";
+import { Button } from "@/components/ui/button";
+import { Input, Select } from "@/components/ui/form";
 
 import type { AppConfig } from "./useTransactions";
 
@@ -10,8 +12,7 @@ export type FilterValues = Partial<Record<FilterKey, string>>;
 
 const TYPING_DELAY_MS = 300;
 
-const field = "flex flex-col gap-1 text-xs text-gray-600";
-const control = "rounded border border-gray-300 px-2 py-1 text-sm text-gray-900";
+const field = "flex flex-col gap-1.5 text-xs font-medium text-muted-foreground";
 
 /**
  * A text input that reports its value after typing pauses.
@@ -48,10 +49,10 @@ function DebouncedInput({
   return (
     <label htmlFor={id} className={field}>
       {label}
-      <input
+      <Input
         id={id}
         type="search"
-        className={control}
+        className="w-40"
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
       />
@@ -92,7 +93,7 @@ function DateFilter({
         }}
       />
       {unreadable && left && (
-        <span id={`${id}-error`} className="text-red-700">
+        <span id={`${id}-error`} className="font-normal text-danger">
           {t("error.invalidDate")}
         </span>
       )}
@@ -115,7 +116,7 @@ export function Filters({
   const ids = { account: useId(), category: useId() };
 
   return (
-    <div className="mb-4 flex flex-wrap items-end gap-3">
+    <div className="flex flex-wrap items-end gap-3">
       <DateFilter
         label={t("movimenti.filters.dateFrom")}
         value={values.date_from ?? ""}
@@ -128,9 +129,9 @@ export function Filters({
       />
       <label htmlFor={ids.account} className={field}>
         {t("movimenti.filters.account")}
-        <select
+        <Select
           id={ids.account}
-          className={control}
+          className="w-44"
           value={values.account ?? ""}
           onChange={(e) => onChange("account", e.target.value)}
         >
@@ -140,13 +141,13 @@ export function Filters({
               {a.name}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       <label htmlFor={ids.category} className={field}>
         {t("movimenti.filters.category")}
-        <select
+        <Select
           id={ids.category}
-          className={control}
+          className="w-44"
           value={values.category ?? ""}
           onChange={(e) => onChange("category", e.target.value)}
         >
@@ -156,7 +157,7 @@ export function Filters({
               {c.name}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       <DebouncedInput
         label={t("movimenti.filters.tag")}
@@ -168,9 +169,9 @@ export function Filters({
         value={values.q ?? ""}
         onCommit={(v) => onChange("q", v)}
       />
-      <button type="button" className="text-sm text-blue-700 underline" onClick={onClear}>
+      <Button variant="ghost" onClick={onClear}>
         {t("movimenti.filters.clear")}
-      </button>
+      </Button>
     </div>
   );
 }

@@ -1,4 +1,7 @@
+import { Download } from "lucide-react";
 import { useTranslation } from "react-i18next";
+
+import { buttonVariants } from "@/components/ui/variants";
 
 import type { FilterValues } from "./Filters";
 import type { SortState } from "./useTransactions";
@@ -28,14 +31,15 @@ export function ExportMenu({ filters, sort }: { filters: FilterValues; sort: Sor
   const { t } = useTranslation();
   return (
     <div className="flex items-center gap-2 text-sm">
-      <span className="text-gray-600">{t("movimenti.export.label")}</span>
+      <span className="text-muted-foreground">{t("movimenti.export.label")}</span>
       {FORMATS.map(({ format, labelKey }) => (
         <a
           key={format}
           href={exportUrl(format, filters, sort)}
           download
-          className="rounded border border-gray-300 px-2 py-1 hover:bg-gray-50"
+          className={buttonVariants({ variant: "secondary", size: "sm" })}
         >
+          <Download size={14} aria-hidden="true" />
           {t(labelKey)}
         </a>
       ))}

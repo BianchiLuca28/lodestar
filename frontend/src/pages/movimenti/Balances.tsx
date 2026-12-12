@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
 
+import { Button } from "@/components/ui/button";
 import { formatDate, formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -42,7 +43,7 @@ export function Balances() {
 
   return (
     <section aria-labelledby="saldi-title" className="mb-6">
-      <h2 id="saldi-title" className="mb-2 text-lg font-semibold">
+      <h2 id="saldi-title" className="mb-3 text-base font-semibold tracking-tight">
         {t("movimenti.balances.title")}
       </h2>
       <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
@@ -52,32 +53,33 @@ export function Balances() {
             <li
               key={account}
               aria-label={account}
-              className="flex flex-col gap-1 rounded border border-gray-200 p-3"
+              className="flex flex-col gap-1 rounded-card border border-border bg-card p-4 shadow-card"
             >
-              <span className="text-xs text-gray-500">{account}</span>
+              <span className="truncate text-xs font-medium text-muted-foreground">{account}</span>
               <span
                 className={cn(
-                  "text-lg tabular-nums",
-                  Number(balance) < 0 ? "text-red-700" : "text-gray-900",
+                  "text-xl font-bold tracking-tight tabular-nums",
+                  Number(balance) < 0 ? "text-danger" : "text-foreground",
                 )}
               >
                 {formatMoney(balance)}
               </span>
               {last && (
-                <span className="text-xs text-gray-500">
+                <span className="text-xs text-muted-foreground">
                   {t("movimenti.balances.lastCheck", {
                     date: formatDate(last.date),
                     gap: formatMoney(last.gap),
                   })}
                 </span>
               )}
-              <button
-                type="button"
-                className="mt-1 self-start text-xs text-blue-700 underline"
+              <Button
+                variant="ghost"
+                size="sm"
+                className="mt-1 -ml-2 self-start text-primary"
                 onClick={() => setChecking(account)}
               >
                 {t("movimenti.balances.check")}
-              </button>
+              </Button>
             </li>
           );
         })}

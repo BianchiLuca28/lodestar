@@ -2,6 +2,9 @@ import { type FormEvent, type ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { DateField } from "@/components/DateField";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Checkbox, Input, Label, Select } from "@/components/ui/form";
 import { amountForInput, parseAmount } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -17,7 +20,6 @@ type FieldName = "date" | "amount" | "from_account" | "to_account" | "category" 
 type FormError = { field: FieldName | null; key: string };
 
 const KINDS: Kind[] = ["expense", "income", "transfer"];
-const control = "rounded border border-gray-300 px-2 py-1 text-sm";
 
 function defaultAccount(config: AppConfig): string {
   return (config.accounts.find((a) => a.is_default) ?? config.accounts[0])?.name ?? "";
@@ -33,12 +35,15 @@ export function TransactionForm({
   today,
   onSubmit,
   onCancel,
+  framed = true,
 }: {
   config: AppConfig;
   initial?: Transaction;
   today: string;
   onSubmit: (input: TransactionInput) => Promise<unknown>;
   onCancel: () => void;
+  /** A panel of its own (inline, in an Inbox draft); false inside a dialog (Movimenti). */
+  framed?: boolean;
 }) {
   const { t } = useTranslation();
   const ids = useId();
@@ -116,11 +121,11 @@ export function TransactionForm({
     const id = `${ids}-${name}`;
     const hasError = error?.field === name;
     return (
-      <div className="flex flex-col gap-1 text-xs text-gray-600">
-        <label htmlFor={id}>{label}</label>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor={id}>{label}</Label>
         {children({ id, "aria-describedby": hasError ? errorId(name as FieldName) : undefined })}
         {hasError && (
-          <span id={errorId(name as FieldName)} className="text-red-700">
+          <span id={errorId(name as FieldName)} className="text-xs text-danger">
             {t(error.key)}
           </span>
         )}
@@ -138,16 +143,17 @@ export function TransactionForm({
     <form
       aria-label={t("movimenti.formLabel")}
       onSubmit={(e) => void submit(e)}
-      className="mb-4 rounded border border-gray-200 bg-gray-50 p-4"
+      className={cn(framed && "rounded-card border border-border bg-muted/50 p-4")}
     >
-      {error?.field === null && <p className="mb-3 text-sm text-red-700">{t(error.key)}</p>}
+      {error?.field === null && <p className="mb-3 text-sm text-danger">{t(error.key)}</p>}
 
-      <fieldset className="mb-3 flex gap-4 text-sm">
+      <fieldset className="mb-4 flex gap-5 text-sm">
         <legend className="sr-only">{t("movimenti.form.type")}</legend>
         {KINDS.map((k) => (
-          <label key={k} className="flex items-center gap-1">
+          <label key={k} className="flex items-center gap-2">
             <input
               type="radio"
+              className="size-4 accent-primary"
               name={`${ids}-kind`}
               checked={kind === k}
               onChange={() => chooseKind(k)}
@@ -157,7 +163,7 @@ export function TransactionForm({
         ))}
       </fieldset>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className={cn("grid grid-cols-2 gap-3", framed && "md:grid-cols-4")}>
         {Field({
           name: "date",
           label: t("movimenti.form.date"),
@@ -169,10 +175,9 @@ export function TransactionForm({
           name: "amount",
           label: t("movimenti.form.amount"),
           children: (p) => (
-            <input
+            <Input
               {...p}
               inputMode="decimal"
-              className={control}
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
             />
@@ -183,9 +188,9 @@ export function TransactionForm({
             name: "from_account",
             label: t("movimenti.form.from"),
             children: (p) => (
-              <select {...p} className={control} value={from} onChange={(e) => setFrom(e.target.value)}>
+              <Select {...p} value={from} onChange={(e) => setFrom(e.target.value)}>
                 {accountOptions}
-              </select>
+              </Select>
             ),
           })}
         {kind !== "expense" &&
@@ -193,18 +198,17 @@ export function TransactionForm({
             name: "to_account",
             label: t("movimenti.form.to"),
             children: (p) => (
-              <select {...p} className={control} value={to} onChange={(e) => setTo(e.target.value)}>
+              <Select {...p} value={to} onChange={(e) => setTo(e.target.value)}>
                 {accountOptions}
-              </select>
+              </Select>
             ),
           })}
         {Field({
           name: "category",
           label: t("movimenti.form.category"),
           children: (p) => (
-            <select
+            <Select
               {...p}
-              className={control}
               value={category}
               onChange={(e) => {
                 setCategory(e.target.value);
@@ -217,7 +221,7 @@ export function TransactionForm({
                   {c.name}
                 </option>
               ))}
-            </select>
+            </Select>
           ),
         })}
         {Field({
@@ -225,9 +229,8 @@ export function TransactionForm({
           label: t("movimenti.form.subcategory"),
           children: (p) =>
             subcategories.length > 0 ? (
-              <select
+              <Select
                 {...p}
-                className={control}
                 value={subcategory}
                 onChange={(e) => setSubcategory(e.target.value)}
               >
@@ -237,11 +240,10 @@ export function TransactionForm({
                     {s}
                   </option>
                 ))}
-              </select>
+              </Select>
             ) : (
-              <input
+              <Input
                 {...p}
-                className={control}
                 value={subcategory}
                 onChange={(e) => setSubcategory(e.target.value)}
               />
@@ -251,40 +253,36 @@ export function TransactionForm({
           name: "note",
           label: t("movimenti.form.note"),
           children: (p) => (
-            <input {...p} className={control} value={note} onChange={(e) => setNote(e.target.value)} />
+            <Input {...p} value={note} onChange={(e) => setNote(e.target.value)} />
           ),
         })}
         {Field({
           name: "tag",
           label: t("movimenti.form.tag"),
           children: (p) => (
-            <input {...p} className={control} value={tag} onChange={(e) => setTag(e.target.value)} />
+            <Input {...p} value={tag} onChange={(e) => setTag(e.target.value)} />
           ),
         })}
       </div>
 
       {category !== "" && category === config.trade_category && (
         // A purchase or sale written here would leave Portafoglio unaware of it (ADR 0023).
-        <p role="note" className="mt-3 rounded bg-amber-50 px-2 py-1 text-sm text-amber-900">
+        <Alert tone="warning" role="note" className="mt-4">
           {t("movimenti.form.tradeHint")}
-        </p>
+        </Alert>
       )}
-      <div className="mt-3 flex items-center justify-between">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={exclude} onChange={(e) => setExclude(e.target.checked)} />
+          <Checkbox checked={exclude} onChange={(e) => setExclude(e.target.checked)} />
           {t("movimenti.form.exclude")}
         </label>
         <div className="flex gap-2">
-          <button type="button" className="rounded border px-3 py-1 text-sm" onClick={onCancel}>
+          <Button variant="secondary" onClick={onCancel}>
             {t("movimenti.cancel")}
-          </button>
-          <button
-            type="submit"
-            disabled={saving}
-            className={cn("rounded bg-blue-700 px-3 py-1 text-sm text-white", saving && "opacity-50")}
-          >
+          </Button>
+          <Button type="submit" disabled={saving}>
             {t("movimenti.save")}
-          </button>
+          </Button>
         </div>
       </div>
     </form>

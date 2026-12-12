@@ -1,7 +1,12 @@
 import { createColumnHelper, flexRender, getCoreRowModel, useReactTable } from "@tanstack/react-table";
-import { type ReactNode, useMemo } from "react";
+import { useMemo } from "react";
+import { ArrowDown, ArrowUp, Pencil, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Table, TBody, TCell, THead, THeadCell, TRow } from "@/components/ui/table";
 
 import { formatDate, formatSignedMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -39,21 +44,24 @@ function SortHeader({
     <button
       type="button"
       title={t("movimenti.sortBy", { column: label })}
-      className="inline-flex items-center gap-1 font-medium hover:text-gray-900"
+      className="inline-flex items-center gap-1 font-medium hover:text-foreground"
       onClick={() => onSort(sortKey)}
     >
       {label}
-      <span aria-hidden="true" className={cn("text-[10px]", !active && "invisible")}>
-        {sort.order === "asc" ? "▲" : "▼"}
-      </span>
+      {sort.order === "asc" ? (
+        <ArrowUp size={12} aria-hidden="true" className={cn(!active && "invisible")} />
+      ) : (
+        <ArrowDown size={12} aria-hidden="true" className={cn(!active && "invisible")} />
+      )}
     </button>
   );
 }
 
+// Red is kept for problems (#220): an expense is the normal text colour, income green.
 const AMOUNT_COLOUR = {
-  expense: "text-red-700",
-  income: "text-green-700",
-  transfer: "text-gray-500",
+  expense: "text-foreground",
+  income: "text-success",
+  transfer: "text-muted-foreground",
 } as const;
 
 function accounts(t: Transaction): string {
@@ -66,15 +74,13 @@ export function TransactionsTable({
   sort,
   onSort,
   editingId,
-  renderEditor,
   onEdit,
   onDelete,
 }: {
   rows: Transaction[];
   sort: SortState;
   onSort: (key: SortKey) => void;
-  editingId: number | null;
-  renderEditor: (tx: Transaction) => ReactNode;
+  editingId: number | null; // the row being edited in the dialog, highlighted
   onEdit: (tx: Transaction) => void;
   onDelete: (tx: Transaction) => void;
 }) {
@@ -91,7 +97,7 @@ export function TransactionsTable({
         cell: (c) => {
           const tx = c.row.original;
           return (
-            <span className={cn("whitespace-nowrap tabular-nums", AMOUNT_COLOUR[tx.direction])}>
+            <span className={cn("font-medium whitespace-nowrap tabular-nums", AMOUNT_COLOUR[tx.direction])}>
               {formatSignedMoney(tx.amount, tx.direction)}
             </span>
           );
@@ -108,7 +114,7 @@ export function TransactionsTable({
           <div>
             <div>{c.getValue()}</div>
             {c.row.original.subcategory && (
-              <div className="text-xs text-gray-500">{c.row.original.subcategory}</div>
+              <div className="text-xs text-muted-foreground">{c.row.original.subcategory}</div>
             )}
           </div>
         ),
@@ -118,16 +124,11 @@ export function TransactionsTable({
         header: t("movimenti.columns.tag"),
         cell: (c) => (
           <div className="flex flex-wrap gap-1">
-            {c.getValue() && (
-              <span className="rounded bg-blue-50 px-2 text-xs text-blue-800">{c.getValue()}</span>
-            )}
+            {c.getValue() && <Badge tone="info">{c.getValue()}</Badge>}
             {c.row.original.exclude_from_stats && (
-              <span
-                title={t("movimenti.excludedHint")}
-                className="rounded bg-gray-100 px-2 text-xs text-gray-600"
-              >
+              <Badge tone="neutral" title={t("movimenti.excludedHint")}>
                 {t("movimenti.excluded")}
-              </span>
+              </Badge>
             )}
           </div>
         ),
@@ -141,7 +142,7 @@ export function TransactionsTable({
             <div className="flex justify-end whitespace-nowrap text-xs">
               <Link
                 to="/portafoglio"
-                className="rounded bg-gray-100 px-1 text-gray-700 hover:underline"
+                className="rounded-full bg-muted px-2 py-0.5 font-medium text-muted-foreground hover:text-foreground hover:underline"
                 aria-label={t("movimenti.fromTradeOpen")}
                 title={t("movimenti.fromTradeHint")}
               >
@@ -149,21 +150,26 @@ export function TransactionsTable({
               </Link>
             </div>
           ) : (
-            <div className="flex justify-end gap-2 whitespace-nowrap text-xs">
-              <button
-                type="button"
-                className="text-blue-700"
+            <div className="flex justify-end gap-0.5 whitespace-nowrap">
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={t("movimenti.edit")}
+                title={t("movimenti.edit")}
                 onClick={() => onEdit(c.row.original)}
               >
-                {t("movimenti.edit")}
-              </button>
-              <button
-                type="button"
-                className="text-red-700"
+                <Pencil size={15} aria-hidden="true" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={t("movimenti.delete")}
+                title={t("movimenti.delete")}
+                className="hover:text-danger"
                 onClick={() => onDelete(c.row.original)}
               >
-                {t("movimenti.delete")}
-              </button>
+                <Trash2 size={15} aria-hidden="true" />
+              </Button>
             </div>
           ),
       }),
@@ -176,17 +182,17 @@ export function TransactionsTable({
   const table = useReactTable({ data: rows, columns, getCoreRowModel: getCoreRowModel() });
 
   return (
-    <table className="w-full border-collapse text-sm">
-      <thead>
+    <Table>
+      <THead>
         {table.getHeaderGroups().map((group) => (
-          <tr key={group.id} className="border-b text-left text-xs text-gray-500">
+          <TRow key={group.id}>
             {group.headers.map((header) => {
               const sortKey = SORT_KEYS[header.column.id];
               const label = flexRender(header.column.columnDef.header, header.getContext());
               return (
-                <th
+                <THeadCell
                   key={header.id}
-                  className="px-2 py-2 font-medium"
+                  numeric={header.column.id === "amount"}
                   aria-sort={
                     sortKey ? (sort.key === sortKey ? ARIA_SORT[sort.order] : "none") : undefined
                   }
@@ -201,31 +207,23 @@ export function TransactionsTable({
                   ) : (
                     label
                   )}
-                </th>
+                </THeadCell>
               );
             })}
-          </tr>
+          </TRow>
         ))}
-      </thead>
-      <tbody>
-        {table.getRowModel().rows.map((row) =>
-          row.original.id === editingId ? (
-            <tr key={row.id}>
-              <td colSpan={row.getVisibleCells().length} className="py-2">
-                {renderEditor(row.original)}
-              </td>
-            </tr>
-          ) : (
-          <tr key={row.id} className="border-b border-gray-100 align-top">
+      </THead>
+      <TBody>
+        {table.getRowModel().rows.map((row) => (
+          <TRow key={row.id} className={cn(row.original.id === editingId && "bg-accent")}>
             {row.getVisibleCells().map((cell) => (
-              <td key={cell.id} className="px-2 py-2">
+              <TCell key={cell.id} numeric={cell.column.id === "amount"}>
                 {flexRender(cell.column.columnDef.cell, cell.getContext())}
-              </td>
+              </TCell>
             ))}
-          </tr>
-          ),
-        )}
-      </tbody>
-    </table>
+          </TRow>
+        ))}
+      </TBody>
+    </Table>
   );
 }
