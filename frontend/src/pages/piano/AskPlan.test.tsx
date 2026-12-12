@@ -22,7 +22,7 @@ const STATUS = {
 };
 
 async function askDefault() {
-  renderPage(<PianoPage />, "/piano");
+  renderPage(<PianoPage />, "/piano?sezione=domande");
   const section = await screen.findByRole("region", {
     name: "Chiedi al piano",
   });

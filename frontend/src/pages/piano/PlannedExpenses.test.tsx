@@ -41,10 +41,10 @@ function api() {
 
 it("lists planned expenses and highlights those due within 60 days or overdue", async () => {
   api();
-  renderPage(<PianoPage />, "/piano");
+  renderPage(<PianoPage />, "/piano?sezione=spese");
 
   const soon = await screen.findByRole("row", { name: "Assicurazione" });
-  expect(soon).toHaveClass("bg-amber-50");
+  expect(soon).toHaveAttribute("data-due-soon");
   expect(within(soon).getByText("entro 60 giorni")).toBeInTheDocument();
   expect(nbsp(soon.textContent)).toContain("640,00 €");
   expect(nbsp(soon.textContent)).toContain("20/01/2099");
@@ -53,7 +53,7 @@ it("lists planned expenses and highlights those due within 60 days or overdue", 
   expect(within(late).getByText("in ritardo")).toBeInTheDocument();
 
   const car = screen.getByRole("row", { name: "Auto nuova" });
-  expect(car).not.toHaveClass("bg-amber-50");
+  expect(car).not.toHaveAttribute("data-due-soon");
   expect(within(car).queryByText("entro 60 giorni")).toBeNull();
 
   const phone = screen.getByRole("row", { name: "Telefono" });
@@ -69,7 +69,7 @@ it("lists planned expenses and highlights those due within 60 days or overdue", 
 
 it("adds a planned expense with an Italian amount and date", async () => {
   const fetchMock = api();
-  renderPage(<PianoPage />, "/piano");
+  renderPage(<PianoPage />, "/piano?sezione=spese");
 
   fireEvent.click(await screen.findByRole("button", { name: "Nuova spesa" }));
   const form = screen.getByRole("form", { name: "Nuova spesa pianificata" });
@@ -98,7 +98,7 @@ it("adds a planned expense with an Italian amount and date", async () => {
 
 it("edits an expense, keeping its date empty, and marks another done", async () => {
   const fetchMock = api();
-  renderPage(<PianoPage />, "/piano");
+  renderPage(<PianoPage />, "/piano?sezione=spese");
 
   const phone = await screen.findByRole("row", { name: "Telefono" });
   fireEvent.click(within(phone).getByRole("button", { name: "Modifica" }));
@@ -135,7 +135,7 @@ it("edits an expense, keeping its date empty, and marks another done", async () 
 
 it("refuses an amount that isn't a positive number of euros", async () => {
   const fetchMock = api();
-  renderPage(<PianoPage />, "/piano");
+  renderPage(<PianoPage />, "/piano?sezione=spese");
 
   fireEvent.click(await screen.findByRole("button", { name: "Nuova spesa" }));
   const form = screen.getByRole("form", { name: "Nuova spesa pianificata" });

@@ -2,6 +2,10 @@ import { useEffect, useId } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
 
+import { Alert } from "@/components/ui/alert";
+import { StatusPill, type Tone } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   formatDate,
   formatMoney,
@@ -9,17 +13,16 @@ import {
   formatNumber,
   formatPercent,
 } from "@/lib/format";
-import { cn } from "@/lib/utils";
 
 import { type RuleStatus, useRules } from "./useRules";
 
 type T = (key: string, values?: Record<string, string>) => string;
 
-const BADGE: Record<RuleStatus["status"], string> = {
-  ok: "bg-green-100 text-green-800",
-  warning: "bg-amber-100 text-amber-800",
-  breach: "bg-red-100 text-red-800",
-  not_evaluated: "bg-gray-100 text-gray-600",
+const TONE: Record<RuleStatus["status"], Tone> = {
+  ok: "ok",
+  warning: "warning",
+  breach: "breach",
+  not_evaluated: "neutral",
 };
 
 /** The rule's title; kinds without one of their own fall back to the kind. */
@@ -153,20 +156,25 @@ export function RuleCards() {
   }, [loaded, hash]);
 
   return (
-    <section className="mb-8" aria-labelledby={titleId}>
-      <h2 id={titleId} className="mb-2 text-lg font-semibold">
+    <section className="mb-6" aria-labelledby={titleId}>
+      <h2 id={titleId} className="mb-3 text-base font-semibold tracking-tight">
         {t("piano.rules.title")}
       </h2>
-      {rules.isError && (
-        <p className="text-red-700">{t("piano.rules.error")}</p>
+      {rules.isError && <Alert tone="danger">{t("piano.rules.error")}</Alert>}
+      {rules.isPending && (
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} className="h-32" />
+          ))}
+        </div>
       )}
-      {rules.isPending && <p className="text-gray-500">{t("piano.loading")}</p>}
       {rules.data && (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {rules.data.rules.map((rule, index) => {
             const name = title(rule, t);
             return (
-              <article
+              <Card
+                as="article"
                 key={`${rule.kind}-${String(index)}`}
                 id={
                   rules.data.rules.findIndex((r) => r.kind === rule.kind) === index
@@ -174,35 +182,33 @@ export function RuleCards() {
                     : undefined
                 }
                 aria-label={name}
-                className="rounded border border-gray-200 p-3 text-sm"
+                className="flex scroll-mt-6 flex-col p-5 text-sm target:ring-2 target:ring-ring"
               >
-                <div className="mb-1 flex items-start justify-between gap-2">
+                <div className="mb-2 flex items-start justify-between gap-2">
                   <h3 className="font-semibold">{name}</h3>
-                  <span
-                    className={cn("rounded px-1.5 text-xs", BADGE[rule.status])}
-                  >
+                  <StatusPill tone={TONE[rule.status]}>
                     {t(`piano.rules.status.${rule.status}`)}
-                  </span>
+                  </StatusPill>
                 </div>
-                <ul className="space-y-0.5 text-gray-600 tabular-nums">
+                <ul className="space-y-1 text-muted-foreground tabular-nums">
                   {details(rule, t).map((line) => (
                     <li key={line}>{line}</li>
                   ))}
                 </ul>
                 {rule.plan_section.length > 0 && (
-                  <p className="mt-2 border-t border-gray-100 pt-1 text-xs text-gray-500">
+                  <p className="mt-auto border-t border-border pt-2 text-xs text-muted-foreground">
                     {t("piano.rules.section", {
                       sections: rule.plan_section.join(", §"),
                     })}
                   </p>
                 )}
-              </article>
+              </Card>
             );
           })}
         </div>
       )}
       {rules.data && (
-        <p className="mt-1 text-xs text-gray-500">
+        <p className="mt-2 text-xs text-muted-foreground">
           {t("piano.rules.asOf", { date: formatDate(rules.data.date) })}
         </p>
       )}

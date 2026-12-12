@@ -15,7 +15,7 @@ test("Piano shows the latest monthly digest as it was sent", async () => {
       sent_at: "2027-02-01T08:01:00Z",
     },
   });
-  renderPage(<PianoPage />, "/piano");
+  renderPage(<PianoPage />, "/piano?sezione=riepilogo");
 
   await screen.findByText("Inviato su Telegram il 01/02/2027");
   const card = screen.getByRole("region", { name: "Ultimo riepilogo mensile" });
@@ -31,12 +31,12 @@ test("a digest not sent says so", async () => {
       sent_at: null,
     },
   });
-  renderPage(<PianoPage />, "/piano");
+  renderPage(<PianoPage />, "/piano?sezione=riepilogo");
   expect(await screen.findByText(/Non inviato su Telegram/)).toBeInTheDocument();
 });
 
 test("before the first digest Piano says when it comes", async () => {
   mockApi({ "/api/plan/digest": null });
-  renderPage(<PianoPage />, "/piano");
+  renderPage(<PianoPage />, "/piano?sezione=riepilogo");
   expect(await screen.findByText(/Il primo riepilogo arriva il 1° del mese/)).toBeInTheDocument();
 });

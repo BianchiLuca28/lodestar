@@ -1,6 +1,10 @@
 import { type FormEvent, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { Button } from "@/components/ui/button";
+import { control as sharedControl } from "@/components/ui/variants";
+import { cn } from "@/lib/utils";
+
 import { DateField } from "@/components/DateField";
 import { amountForInput, parseAmount } from "@/lib/format";
 import { ApiError } from "@/pages/movimenti/useTransactions";
@@ -10,7 +14,7 @@ import type { Planned, PlannedInput } from "./usePlannedExpenses";
 type Field = "name" | "amount" | "expected_date" | "note";
 type FormError = { field: Field | null; key: string };
 
-const control = "rounded border border-gray-300 px-2 py-1 text-sm";
+const control = cn(sharedControl, "h-9");
 
 /** Add or edit a planned expense (#167); the date may stay empty ("da definire"). */
 export function PlannedForm({
@@ -69,7 +73,7 @@ export function PlannedForm({
 
   const fieldError = (field: Field) =>
     error?.field === field ? (
-      <span id={`${ids}-${field}-error`} className="text-red-700">
+      <span id={`${ids}-${field}-error`} className="text-xs font-normal text-danger">
         {t(error.key)}
       </span>
     ) : null;
@@ -80,14 +84,12 @@ export function PlannedForm({
     <form
       aria-label={title}
       onSubmit={(e) => void submit(e)}
-      className="mb-4 rounded border border-gray-200 bg-gray-50 p-4"
     >
-      <p className="mb-3 text-sm font-semibold">{title}</p>
       {error?.field === null && (
-        <p className="mb-3 text-sm text-red-700">{t(error.key)}</p>
+        <p className="mb-3 text-sm text-danger">{t(error.key)}</p>
       )}
-      <div className="flex flex-wrap items-start gap-3">
-        <div className="flex flex-col gap-1 text-xs text-gray-600">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="flex flex-col gap-1.5 text-sm font-medium text-foreground">
           <label htmlFor={`${ids}-name`}>{t("piano.planned.name")}</label>
           <input
             id={`${ids}-name`}
@@ -98,7 +100,7 @@ export function PlannedForm({
           />
           {fieldError("name")}
         </div>
-        <div className="flex flex-col gap-1 text-xs text-gray-600">
+        <div className="flex flex-col gap-1.5 text-sm font-medium text-foreground">
           <label htmlFor={`${ids}-amount`}>{t("piano.planned.amount")}</label>
           <input
             id={`${ids}-amount`}
@@ -110,7 +112,7 @@ export function PlannedForm({
           />
           {fieldError("amount")}
         </div>
-        <div className="flex flex-col gap-1 text-xs text-gray-600">
+        <div className="flex flex-col gap-1.5 text-sm font-medium text-foreground">
           <label htmlFor={`${ids}-date`}>{t("piano.planned.date")}</label>
           <DateField
             id={`${ids}-date`}
@@ -119,10 +121,10 @@ export function PlannedForm({
             onChange={setDate}
           />
           {fieldError("expected_date") ?? (
-            <span className="text-gray-500">{t("piano.planned.dateHint")}</span>
+            <span className="text-xs font-normal text-muted-foreground">{t("piano.planned.dateHint")}</span>
           )}
         </div>
-        <div className="flex flex-col gap-1 text-xs text-gray-600">
+        <div className="flex flex-col gap-1.5 text-sm font-medium text-foreground">
           <label htmlFor={`${ids}-note`}>{t("piano.planned.note")}</label>
           <input
             id={`${ids}-note`}
@@ -135,20 +137,12 @@ export function PlannedForm({
         </div>
       </div>
       <div className="mt-4 flex justify-end gap-2">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="rounded border border-gray-300 px-3 py-1 text-sm"
-        >
+        <Button type="button" variant="secondary" onClick={onCancel}>
           {t("piano.planned.cancelForm")}
-        </button>
-        <button
-          type="submit"
-          disabled={saving}
-          className="rounded bg-blue-600 px-3 py-1 text-sm text-white disabled:opacity-50"
-        >
+        </Button>
+        <Button type="submit" disabled={saving}>
           {t("piano.planned.save")}
-        </button>
+        </Button>
       </div>
     </form>
   );

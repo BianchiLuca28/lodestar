@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
+
 import {
   Area,
   CartesianGrid,
@@ -11,6 +12,12 @@ import {
   YAxis,
 } from "recharts";
 
+import { ChartTooltip } from "@/components/chart/ChartTooltip";
+import { cursorProps, gridProps, xAxisProps, yAxisProps } from "@/components/chart/presets";
+import { Alert } from "@/components/ui/alert";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
+import { SERIES } from "@/lib/chartTheme";
 import { formatDate, formatMoney } from "@/lib/format";
 
 import { type TrajectoryPoint, useTrajectory } from "./usePlan";
@@ -22,10 +29,10 @@ const compact = new Intl.NumberFormat("it-IT", {
   maximumFractionDigits: 1,
 });
 
-// Validated with the dataviz palette check: distinct for colour-blind readers; the projection
-// is also dashed, so it never depends on colour alone.
-const VALUE_COLOR = "#2563eb";
-const PLAN_COLOR = "#059669";
+// The chart palette (#219): the bucket keeps its Portafoglio colour (P3 is the third pillar);
+// the projection is the second series and also dashed, so it never depends on colour alone.
+const VALUE_COLOR = SERIES[2];
+const PLAN_COLOR = SERIES[1];
 
 /** "2026-03-31" → "mar 26", for the axis. */
 function shortDate(iso: string): string {
@@ -74,20 +81,14 @@ export function TrajectoryChart() {
   return (
     <section
       aria-labelledby={titleId}
-      className="mb-8 rounded border border-gray-200 p-4"
+      className="rounded-card border border-border bg-card p-5 shadow-card"
     >
-      <h2 id={titleId} className="mb-3 text-lg font-semibold">
+      <h2 id={titleId} className="mb-4 text-base font-semibold tracking-tight">
         {t("piano.trajectory.title", { bucket: data?.bucket ?? "P3" })}
       </h2>
-      {trajectory.isError && (
-        <p className="text-red-700">{t("piano.trajectory.error")}</p>
-      )}
-      {trajectory.isPending && (
-        <p className="text-gray-500">{t("piano.loading")}</p>
-      )}
-      {data && data.bucket === null && (
-        <p className="text-gray-500">{t("piano.trajectory.noRule")}</p>
-      )}
+      {trajectory.isError && <Alert tone="danger">{t("piano.trajectory.error")}</Alert>}
+      {trajectory.isPending && <Skeleton className="h-64" />}
+      {data && data.bucket === null && <EmptyState title={t("piano.trajectory.noRule")} />}
       {points.length > 0 && (
         <>
           <div aria-hidden="true" className="h-64 w-full">
@@ -96,32 +97,28 @@ export function TrajectoryChart() {
                 data={series}
                 margin={{ top: 4, right: 8, bottom: 0, left: 8 }}
               >
-                <CartesianGrid stroke="#e5e7eb" vertical={false} />
-                <XAxis
-                  dataKey="date"
-                  tickFormatter={shortDate}
-                  tick={{ fontSize: 12, fill: "#6b7280" }}
-                  minTickGap={24}
-                />
-                <YAxis
-                  tickFormatter={(v: number) => compact.format(v)}
-                  tick={{ fontSize: 12, fill: "#6b7280" }}
-                  width={64}
-                />
+                <CartesianGrid {...gridProps} />
+                <XAxis {...xAxisProps} dataKey="date" tickFormatter={shortDate} minTickGap={24} />
+                <YAxis {...yAxisProps} tickFormatter={(v: number) => compact.format(v)} />
                 <Tooltip
-                  labelFormatter={(label) => formatDate(String(label))}
-                  formatter={(value, name) => [
-                    Array.isArray(value)
-                      ? value.map((v) => formatMoney(String(v))).join(" – ")
-                      : formatMoney(String(value)),
-                    names[String(name)] ?? String(name),
-                  ]}
+                  cursor={cursorProps}
+                  content={
+                    <ChartTooltip
+                      names={names}
+                      formatLabel={(label) => formatDate(String(label))}
+                      formatValue={(value) =>
+                        Array.isArray(value)
+                          ? (value as number[]).map((v) => formatMoney(String(v))).join(" – ")
+                          : formatMoney(String(value))
+                      }
+                    />
+                  }
                 />
                 <Area
                   dataKey="band"
                   stroke="none"
                   fill={PLAN_COLOR}
-                  fillOpacity={0.12}
+                  fillOpacity={0.14}
                   isAnimationActive={false}
                   connectNulls={false}
                 />
@@ -145,7 +142,7 @@ export function TrajectoryChart() {
               </ComposedChart>
             </ResponsiveContainer>
           </div>
-          <ul className="mt-2 flex flex-wrap gap-4 text-xs text-gray-600">
+          <ul className="mt-2 flex flex-wrap gap-4 text-xs text-muted-foreground">
             <li className="flex items-center gap-1">
               <span
                 aria-hidden="true"
@@ -172,7 +169,7 @@ export function TrajectoryChart() {
             </li>
           </ul>
           {atCost && (
-            <p className="mt-2 text-xs text-gray-500">
+            <p className="mt-2 text-xs text-muted-foreground">
               {t("piano.trajectory.atCost")}
             </p>
           )}

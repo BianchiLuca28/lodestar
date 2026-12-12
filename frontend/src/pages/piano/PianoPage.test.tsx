@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 
 import { mockApi, renderPage } from "@/test-utils";
 
@@ -217,7 +217,7 @@ it("shows the next P3 order, picked by the plan's rule, and the instrument polic
       never_buy: ["CCT", "crypto"],
     },
   });
-  renderPage(<PianoPage />, "/piano");
+  renderPage(<PianoPage />, "/piano?sezione=strumenti");
 
   const order = await screen.findByRole("article", {
     name: "Prossimo ordine P3",
@@ -257,4 +257,24 @@ it("gives each rule kind an anchor a Chat citation links to, and scrolls to it",
   expect(card).toHaveAttribute("id", "rule-p1_range");
   await waitFor(() => expect(scrolled).toHaveBeenCalled());
   expect(scrolled.mock.contexts[0]).toBe(card);
+});
+
+it("keeps rules and the next order in view and the detail in tabs kept in the URL (#224)", async () => {
+  mockApi({ "/api/rules/status": { date: "2026-11-20", rules: [] } });
+  renderPage(<PianoPage />, "/piano");
+  const tabs = await screen.findByRole("tablist", { name: "Dettagli del piano" });
+  expect(within(tabs).getByRole("tab", { name: "Traiettoria" })).toHaveAttribute("aria-selected", "true");
+  expect(screen.getByRole("heading", { name: "Regole del piano" })).toBeInTheDocument();
+
+  const planned = within(tabs).getByRole("tab", { name: "Spese pianificate" });
+  fireEvent.mouseDown(planned); // Radix selects a tab on mouse down
+  fireEvent.click(planned);
+  await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("sezione=spese"));
+});
+
+it("opens the Regole form in a dialog", async () => {
+  mockApi({ "/api/rules/status": { date: "2026-11-20", rules: [] } });
+  renderPage(<PianoPage />, "/piano");
+  fireEvent.click(await screen.findByRole("button", { name: "Modifica regole" }));
+  expect(await screen.findByRole("dialog", { name: "Modifica regole" })).toBeInTheDocument();
 });
