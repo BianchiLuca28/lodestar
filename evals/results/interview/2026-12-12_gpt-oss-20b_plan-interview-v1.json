@@ -1,0 +1,2700 @@
+{
+  "date": "2026-12-12",
+  "model": "gpt-oss:20b",
+  "prompt_version": "plan_interview-v1",
+  "personas": 5,
+  "metrics": {
+    "fields_correct": 0.9737,
+    "proposal_exact": 0.2,
+    "extra_questions": 2.0,
+    "invented_values": 2.0,
+    "unclear_followed_up": 1.0,
+    "passive_first_try": 1.0,
+    "config_loads": 1.0,
+    "seconds_per_turn": 1.072
+  },
+  "results": [
+    {
+      "id": "giulia",
+      "fields_correct": 0.9841,
+      "proposal_exact": false,
+      "extra_questions": 0,
+      "invented_values": 0,
+      "unclear_followed_up": 1.0,
+      "passive_first_try": 1.0,
+      "config_loads": true,
+      "seconds_per_turn": 1.12,
+      "misses": [
+        "profile.name"
+      ],
+      "invented": [],
+      "log": [
+        {
+          "question": "name",
+          "say": "Mi chiamo Giulia Prova",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "name",
+                "text": "Mi chiamo Giulia Prova",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 0.99,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "net_income",
+          "say": "boh, dipende dal mese",
+          "kind": "retry",
+          "scripted": true,
+          "reading": {
+            "outcome": "skip",
+            "values": []
+          },
+          "seconds": 0.92,
+          "outcome": "retried",
+          "reason": "required"
+        },
+        {
+          "question": "net_income",
+          "say": "diciamo 2.300",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "amount",
+                "text": "diciamo 2.300",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 1.2,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "payments_per_year",
+          "say": "no, ne prendo 14",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "count",
+                "text": "14",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 6.51,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "salary_day",
+          "say": "il 10",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "day",
+                "text": "il 10",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 1.14,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "about",
+          "say": "salta",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "skip",
+            "values": []
+          },
+          "seconds": 0.39,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "goals",
+          "say": "preferisco di no",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "skip",
+            "values": []
+          },
+          "seconds": 1.02,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "essential_spending",
+          "say": "sì",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.64,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "liquidity_account",
+          "say": "Banca Nuova, è un conto corrente",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "account",
+                "text": "Banca Nuova",
+                "item": 0
+              },
+              {
+                "slot": "type",
+                "text": "conto corrente",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 3.43,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "broker_account",
+          "say": "uso Broker Vela",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "account",
+                "text": "Broker Vela",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 1.41,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "transfer_day",
+          "say": "va bene",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.37,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "emergency_months",
+          "say": "ok",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.64,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "p2_holdings",
+          "say": "sì, va bene",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.38,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "house_date",
+          "say": "dicembre 2032",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "date",
+                "text": "dicembre 2032",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 0.78,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "house_target",
+          "say": "25.000",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "amount",
+                "text": "25.000",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 0.67,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "p3_today",
+          "say": "sì",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.56,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "p3_cash",
+          "say": "giusto",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.6,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "p3_contribution",
+          "say": "ok",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.57,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "bond_1",
+          "say": "BTP-01DC32, IT0000000EE5, scade il 01/12/2032",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "name",
+                "text": "BTP-01DC32",
+                "item": 0
+              },
+              {
+                "slot": "isin",
+                "text": "IT0000000EE5",
+                "item": 0
+              },
+              {
+                "slot": "maturity",
+                "text": "scade il 01/12/2032",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 2.14,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "bond_2",
+          "say": "Bund-15AG32, DE0000000FF6, scadenza 15/08/2032",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "name",
+                "text": "Bund-15AG32",
+                "item": 0
+              },
+              {
+                "slot": "isin",
+                "text": "DE0000000FF6",
+                "item": 0
+              },
+              {
+                "slot": "maturity",
+                "text": "scadenza 15/08/2032",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 2.89,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "p4_contribution",
+          "say": "compro quando la borsa scende",
+          "kind": "timing",
+          "scripted": true,
+          "reading": {
+            "outcome": "unclear",
+            "values": []
+          },
+          "seconds": 0.76,
+          "outcome": "retried",
+          "reason": "market_timing"
+        },
+        {
+          "question": "p4_contribution",
+          "say": "allora va bene il suggerimento",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.47,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "p4_instrument",
+          "say": "sì",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.94,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "savings_plan_day",
+          "say": "va bene",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.38,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "p4_review_above",
+          "say": "ok",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.64,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "discretionary",
+          "say": "sì, quelle",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.85,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "discretionary_cap",
+          "say": "va bene",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.37,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "savings_rate",
+          "say": "ok",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.58,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "planned",
+          "say": "nessuna",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "skip",
+            "values": []
+          },
+          "seconds": 0.41,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "disclaimer",
+          "say": "sì",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.89,
+          "outcome": "recorded",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "paolo",
+      "fields_correct": 0.9483,
+      "proposal_exact": false,
+      "extra_questions": 2,
+      "invented_values": 2,
+      "unclear_followed_up": 1.0,
+      "passive_first_try": 1.0,
+      "config_loads": true,
+      "seconds_per_turn": 0.96,
+      "misses": [
+        "emergency.holdings.1",
+        "emergency.short_bond_countries.0",
+        "emergency.short_bond_countries.1",
+        "emergency.short_bond_countries"
+      ],
+      "invented": [
+        "p2_holdings: quale BOT",
+        "p2_holdings: quale BOT"
+      ],
+      "log": [
+        {
+          "question": "name",
+          "say": "Paolo Esempio",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "name",
+                "text": "Paolo Esempio",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 0.79,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "net_income",
+          "say": "sì, è giusto",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.4,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "payments_per_year",
+          "say": "sì",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.89,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "salary_day",
+          "say": "il 27 del mese",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "unclear",
+            "values": []
+          },
+          "seconds": 1.0,
+          "outcome": "retried",
+          "reason": "unclear"
+        },
+        {
+          "question": "salary_day",
+          "say": "il 27 del mese",
+          "kind": "clear",
+          "scripted": false,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "day",
+                "text": "il 27 del mese",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 1.24,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "about",
+          "say": "ho 41 anni, vivo a Parma e faccio l'insegnante",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "age",
+                "text": "41",
+                "item": 0
+              },
+              {
+                "slot": "city",
+                "text": "Parma",
+                "item": 0
+              },
+              {
+                "slot": "job",
+                "text": "insegnante",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 2.9,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "goals",
+          "say": "salta",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "skip",
+            "values": []
+          },
+          "seconds": 0.57,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "essential_spending",
+          "say": "va bene",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.43,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "liquidity_account",
+          "say": "sì",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.38,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "broker_account",
+          "say": "sì",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.38,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "transfer_day",
+          "say": "ok",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.59,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "emergency_months",
+          "say": "cinque mesi bastano",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "months",
+                "text": "cinque mesi bastano",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 1.22,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "p2_holdings",
+          "say": "XEON e qualche BOT",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "holding",
+                "text": "XEON",
+                "item": 0
+              },
+              {
+                "slot": "holding",
+                "text": "quale BOT",
+                "item": 1
+              }
+            ]
+          },
+          "seconds": 4.36,
+          "outcome": "retried",
+          "reason": "not_written"
+        },
+        {
+          "question": "p2_holdings",
+          "say": "XEON e qualche BOT",
+          "kind": "clear",
+          "scripted": false,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "holding",
+                "text": "XEON",
+                "item": 0
+              },
+              {
+                "slot": "holding",
+                "text": "quale BOT",
+                "item": 1
+              }
+            ]
+          },
+          "seconds": 3.74,
+          "outcome": "retried",
+          "reason": "not_written"
+        },
+        {
+          "question": "p2_holdings",
+          "say": "accept",
+          "kind": "clear",
+          "scripted": false,
+          "reading": null,
+          "seconds": null,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "house_date",
+          "say": "giugno 2031",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "date",
+                "text": "giugno 2031",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 1.09,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "house_target",
+          "say": "aspetto che i tassi salgano prima di decidere",
+          "kind": "timing",
+          "scripted": true,
+          "reading": {
+            "outcome": "unclear",
+            "values": []
+          },
+          "seconds": 0.75,
+          "outcome": "retried",
+          "reason": "market_timing"
+        },
+        {
+          "question": "house_target",
+          "say": "22 mila",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "amount",
+                "text": "22 mila",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 0.89,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "p3_today",
+          "say": "sì",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.57,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "p3_cash",
+          "say": "sì",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.58,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "p3_contribution",
+          "say": "va bene",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.38,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "bond_1",
+          "say": "sì",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.59,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "bond_2",
+          "say": "sì",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.58,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "p4_contribution",
+          "say": "ok",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.63,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "p4_instrument",
+          "say": "va bene",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.4,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "savings_plan_day",
+          "say": "sì",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.57,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "p4_review_above",
+          "say": "8.000",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "amount",
+                "text": "8.000",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 0.92,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "discretionary",
+          "say": "sì",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.92,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "discretionary_cap",
+          "say": "ok",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.6,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "savings_rate",
+          "say": "va bene",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.38,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "planned",
+          "say": "nessuna",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "skip",
+            "values": []
+          },
+          "seconds": 0.4,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "disclaimer",
+          "say": "confermo",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.56,
+          "outcome": "recorded",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "sara",
+      "fields_correct": 0.9688,
+      "proposal_exact": false,
+      "extra_questions": 0,
+      "invented_values": 0,
+      "unclear_followed_up": 1.0,
+      "passive_first_try": 1.0,
+      "config_loads": true,
+      "seconds_per_turn": 1.17,
+      "misses": [
+        "planned.0.name",
+        "planned.1.name"
+      ],
+      "invented": [],
+      "log": [
+        {
+          "question": "name",
+          "say": "Sara",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "name",
+                "text": "Sara",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 0.74,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "net_income",
+          "say": "1.950 euro",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "amount",
+                "text": "1.950 euro",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 0.77,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "payments_per_year",
+          "say": "sì",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.58,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "salary_day",
+          "say": "salta",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "skip",
+            "values": []
+          },
+          "seconds": 0.38,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "about",
+          "say": "34 anni, Torino, sviluppatrice",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "age",
+                "text": "34 anni",
+                "item": 0
+              },
+              {
+                "slot": "city",
+                "text": "Torino",
+                "item": 0
+              },
+              {
+                "slot": "job",
+                "text": "sviluppatrice",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 3.02,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "goals",
+          "say": "investo solo quando il mercato scende",
+          "kind": "timing",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "goal",
+                "text": "investo solo quando il mercato scende",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 0.97,
+          "outcome": "retried",
+          "reason": "market_timing"
+        },
+        {
+          "question": "goals",
+          "say": "comprare casa a Torino e fare un viaggio in Giappone",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "goal",
+                "text": "comprare casa a Torino",
+                "item": 0
+              },
+              {
+                "slot": "goal",
+                "text": "fare un viaggio in Giappone",
+                "item": 1
+              }
+            ]
+          },
+          "seconds": 3.03,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "essential_spending",
+          "say": "sì",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.62,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "liquidity_account",
+          "say": "sì",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.38,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "broker_account",
+          "say": "sì",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.38,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "transfer_day",
+          "say": "il 5",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "day",
+                "text": "il 5",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 1.01,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "emergency_months",
+          "say": "va bene",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.57,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "p2_holdings",
+          "say": "solo il conto deposito",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "holding",
+                "text": "solo il conto deposito",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 1.2,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "deposit_account",
+          "say": "Conto Deposito Lume",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "account",
+                "text": "Conto Deposito Lume",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 1.39,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "house_date",
+          "say": "maggio 2031",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "date",
+                "text": "maggio 2031",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 1.13,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "house_target",
+          "say": "35.000",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "amount",
+                "text": "35.000",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 0.85,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "p3_today",
+          "say": "sì",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.58,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "p3_cash",
+          "say": "sì",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.57,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "p3_contribution",
+          "say": "facciamo 600",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "amount",
+                "text": "600",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 1.17,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "bond_1",
+          "say": "va bene",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.64,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "bond_2",
+          "say": "BTP-01MZ31, IT0000000HH8, scade il 01/03/2031, lotto minimo 1.000",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "name",
+                "text": "BTP-01MZ31",
+                "item": 0
+              },
+              {
+                "slot": "isin",
+                "text": "IT0000000HH8",
+                "item": 0
+              },
+              {
+                "slot": "maturity",
+                "text": "scade il 01/03/2031",
+                "item": 0
+              },
+              {
+                "slot": "lot",
+                "text": "lotto minimo 1.000",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 3.91,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "p4_contribution",
+          "say": "50 euro al mese",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "amount",
+                "text": "50 euro al mese",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 0.92,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "p4_instrument",
+          "say": "SWDA",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "instrument",
+                "text": "SWDA",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 0.7,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "savings_plan_day",
+          "say": "ok",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.63,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "p4_review_above",
+          "say": "va bene",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.38,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "discretionary",
+          "say": "ristoranti e svago",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "category",
+                "text": "ristoranti",
+                "item": 0
+              },
+              {
+                "slot": "category",
+                "text": "svago",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 3.96,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "discretionary_cap",
+          "say": "ok",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.66,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "savings_rate",
+          "say": "sì",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.58,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "planned",
+          "say": "un'auto da 8.000 a marzo 2028 e un computer da 1.200",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "name",
+                "text": "un'auto",
+                "item": 0
+              },
+              {
+                "slot": "amount",
+                "text": "8.000",
+                "item": 0
+              },
+              {
+                "slot": "when",
+                "text": "marzo 2028",
+                "item": 0
+              },
+              {
+                "slot": "name",
+                "text": "un computer",
+                "item": 1
+              },
+              {
+                "slot": "amount",
+                "text": "1.200",
+                "item": 1
+              }
+            ]
+          },
+          "seconds": 2.65,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "disclaimer",
+          "say": "sì",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.61,
+          "outcome": "recorded",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "andrea",
+      "fields_correct": 1.0,
+      "proposal_exact": true,
+      "extra_questions": 0,
+      "invented_values": 0,
+      "unclear_followed_up": 1.0,
+      "passive_first_try": 1.0,
+      "config_loads": true,
+      "seconds_per_turn": 0.93,
+      "misses": [],
+      "invented": [],
+      "log": [
+        {
+          "question": "name",
+          "say": "Andrea",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "name",
+                "text": "Andrea",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 0.56,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "net_income",
+          "say": "1.700",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "amount",
+                "text": "1.700",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 0.79,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "payments_per_year",
+          "say": "sì",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.58,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "salary_day",
+          "say": "il 15",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "day",
+                "text": "il 15",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 0.94,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "about",
+          "say": "salta",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "skip",
+            "values": []
+          },
+          "seconds": 0.63,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "goals",
+          "say": "mettere da parte per la casa",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "goal",
+                "text": "mettere da parte per la casa",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 1.1,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "essential_spending",
+          "say": "tanti, purtroppo",
+          "kind": "retry",
+          "scripted": true,
+          "reading": {
+            "outcome": "unclear",
+            "values": []
+          },
+          "seconds": 0.39,
+          "outcome": "retried",
+          "reason": "unclear"
+        },
+        {
+          "question": "essential_spending",
+          "say": "circa 1.100",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "amount",
+                "text": "circa 1.100",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 1.62,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "liquidity_account",
+          "say": "sì",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.92,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "broker_account",
+          "say": "sì",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.92,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "transfer_day",
+          "say": "il 30",
+          "kind": "retry",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "day",
+                "text": "il 30",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 0.79,
+          "outcome": "retried",
+          "reason": "out_of_range"
+        },
+        {
+          "question": "transfer_day",
+          "say": "il 20",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "day",
+                "text": "il 20",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 0.76,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "emergency_months",
+          "say": "quattro",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "months",
+                "text": "quattro",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 1.02,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "p2_holdings",
+          "say": "va bene",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.59,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "house_date",
+          "say": "giugno 2020",
+          "kind": "retry",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "date",
+                "text": "giugno 2020",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 0.98,
+          "outcome": "retried",
+          "reason": "no_future_date"
+        },
+        {
+          "question": "house_date",
+          "say": "settembre 2030",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "date",
+                "text": "settembre 2030",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 0.84,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "house_target",
+          "say": "18.000",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "amount",
+                "text": "18.000",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 0.95,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "p3_today",
+          "say": "1.500",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "amount",
+                "text": "1.500",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 0.79,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "p3_cash",
+          "say": "500",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "amount",
+                "text": "500",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 0.91,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "p3_contribution",
+          "say": "ok",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.57,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "bond_1",
+          "say": "BTP-01AG30, IT0000000JJ9, scade il 01/08/2030",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "name",
+                "text": "BTP-01AG30",
+                "item": 0
+              },
+              {
+                "slot": "isin",
+                "text": "IT0000000JJ9",
+                "item": 0
+              },
+              {
+                "slot": "maturity",
+                "text": "scade il 01/08/2030",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 2.08,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "bond_2",
+          "say": "BTP-01AP30, IT0000000KK1, scade il 01/04/2030",
+          "kind": "retry",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "name",
+                "text": "BTP-01AP30",
+                "item": 0
+              },
+              {
+                "slot": "isin",
+                "text": "IT0000000KK1",
+                "item": 0
+              },
+              {
+                "slot": "maturity",
+                "text": "scade il 01/04/2030",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 2.23,
+          "outcome": "retried",
+          "reason": "same_country"
+        },
+        {
+          "question": "bond_2",
+          "say": "Bono-30AP30, ES0000000LL2, scade il 30/04/2030",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "name",
+                "text": "Bono-30AP30",
+                "item": 0
+              },
+              {
+                "slot": "isin",
+                "text": "ES0000000LL2",
+                "item": 0
+              },
+              {
+                "slot": "maturity",
+                "text": "scade il 30/04/2030",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 2.21,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "p4_contribution",
+          "say": "sì",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.64,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "p4_instrument",
+          "say": "sì",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.57,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "savings_plan_day",
+          "say": "sì",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.55,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "p4_review_above",
+          "say": "va bene",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.38,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "discretionary",
+          "say": "sì",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 1.22,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "discretionary_cap",
+          "say": "300",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "amount",
+                "text": "300",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 0.94,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "savings_rate",
+          "say": "30%",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "rate",
+                "text": "30%",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 0.6,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "planned",
+          "say": "salta",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "skip",
+            "values": []
+          },
+          "seconds": 0.61,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "disclaimer",
+          "say": "Queste indicazioni non sono una consulenza.",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "text",
+                "text": "Queste indicazioni non sono una consulenza.",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 1.06,
+          "outcome": "recorded",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "id": "elena",
+      "fields_correct": 0.9672,
+      "proposal_exact": false,
+      "extra_questions": 0,
+      "invented_values": 0,
+      "unclear_followed_up": 1.0,
+      "passive_first_try": 1.0,
+      "config_loads": true,
+      "seconds_per_turn": 1.18,
+      "misses": [
+        "planned.0.name",
+        "planned.0.expected"
+      ],
+      "invented": [],
+      "log": [
+        {
+          "question": "name",
+          "say": "Elena Prova",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "name",
+                "text": "Elena Prova",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 0.78,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "net_income",
+          "say": "3.000 netti",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "amount",
+                "text": "3.000 netti",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 1.08,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "payments_per_year",
+          "say": "sì",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.56,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "salary_day",
+          "say": "il 27",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "day",
+                "text": "il 27",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 1.04,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "about",
+          "say": "ho 38 anni e vivo a Milano",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "age",
+                "text": "38",
+                "item": 0
+              },
+              {
+                "slot": "city",
+                "text": "Milano",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 2.24,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "goals",
+          "say": "una pensione serena",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "goal",
+                "text": "una pensione serena",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 1.15,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "essential_spending",
+          "say": "2.000",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "amount",
+                "text": "2.000",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 0.84,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "liquidity_account",
+          "say": "sì",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 1.08,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "broker_account",
+          "say": "sì",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 1.53,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "transfer_day",
+          "say": "va bene",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.38,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "emergency_months",
+          "say": "sì",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.64,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "p2_holdings",
+          "say": "tutti e tre: XEON, conto deposito e titoli di stato brevi",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "holding",
+                "text": "XEON",
+                "item": 0
+              },
+              {
+                "slot": "holding",
+                "text": "conto deposito",
+                "item": 0
+              },
+              {
+                "slot": "holding",
+                "text": "titoli di stato brevi",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 4.6,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "deposit_account",
+          "say": "sì",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.39,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "short_bond_countries",
+          "say": "va bene",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.95,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "house_date",
+          "say": "giugno 2031",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "date",
+                "text": "giugno 2031",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 0.89,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "house_target",
+          "say": "40.000",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "amount",
+                "text": "40.000",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 0.85,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "p3_today",
+          "say": "sì",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.63,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "p3_cash",
+          "say": "sì",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.59,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "p3_contribution",
+          "say": "ok",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.63,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "bond_1",
+          "say": "sì, ma il lotto minimo è 1.000",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "lot",
+                "text": "1.000",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 2.12,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "bond_2",
+          "say": "OAT-25NV30, FR0000000MM3, scade il 25/11/2030",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "name",
+                "text": "OAT-25NV30",
+                "item": 0
+              },
+              {
+                "slot": "isin",
+                "text": "FR0000000MM3",
+                "item": 0
+              },
+              {
+                "slot": "maturity",
+                "text": "scade il 25/11/2030",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 2.34,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "p4_contribution",
+          "say": "va bene",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.43,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "p4_instrument",
+          "say": "SWDA",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "instrument",
+                "text": "SWDA",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 0.68,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "savings_plan_day",
+          "say": "dipende dal mercato",
+          "kind": "timing",
+          "scripted": true,
+          "reading": {
+            "outcome": "unclear",
+            "values": []
+          },
+          "seconds": 0.88,
+          "outcome": "retried",
+          "reason": "market_timing"
+        },
+        {
+          "question": "savings_plan_day",
+          "say": "va bene il suggerimento",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.47,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "p4_review_above",
+          "say": "15.000",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "amount",
+                "text": "15.000",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 1.05,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "discretionary",
+          "say": "sì",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 1.21,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "discretionary_cap",
+          "say": "facciamo 700",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "amount",
+                "text": "facciamo 700",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 1.66,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "savings_rate",
+          "say": "ok",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.63,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "planned",
+          "say": "le gomme invernali da 600 a novembre 2027",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "answer",
+            "values": [
+              {
+                "slot": "name",
+                "text": "le gomme invernali",
+                "item": 0
+              },
+              {
+                "slot": "amount",
+                "text": "600",
+                "item": 0
+              },
+              {
+                "slot": "when",
+                "text": "a novembre 2027",
+                "item": 0
+              }
+            ]
+          },
+          "seconds": 3.5,
+          "outcome": "recorded",
+          "reason": null
+        },
+        {
+          "question": "disclaimer",
+          "say": "sì",
+          "kind": "clear",
+          "scripted": true,
+          "reading": {
+            "outcome": "accept",
+            "values": []
+          },
+          "seconds": 0.63,
+          "outcome": "recorded",
+          "reason": null
+        }
+      ]
+    }
+  ]
+}
