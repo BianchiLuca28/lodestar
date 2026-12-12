@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 
+import { Markdown } from "@/components/chat/Markdown";
 import { Alert } from "@/components/ui/alert";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -8,9 +9,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 import { formatDate } from "@/lib/format";
 
+import { digestMarkdown } from "./digestMarkdown";
 import { useDigest } from "./usePlan";
 
-/** Piano's latest monthly digest (#172), the text exactly as it went out on Telegram. */
+/** Piano's latest monthly digest (#172): the text that went out on Telegram, formatted (#245). */
 export function DigestCard() {
   const { t } = useTranslation();
   const titleId = useId();
@@ -32,7 +34,7 @@ export function DigestCard() {
               ? t("piano.digest.sent", { date: formatDate(d.sent_at.slice(0, 10)) })
               : t("piano.digest.notSent", { date: formatDate(d.built_at.slice(0, 10)) })}
           </p>
-          <p className="whitespace-pre-line leading-relaxed text-foreground">{d.text}</p>
+          <Markdown className="text-foreground">{digestMarkdown(d.text)}</Markdown>
         </Card>
       )}
     </section>

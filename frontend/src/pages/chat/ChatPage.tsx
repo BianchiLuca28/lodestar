@@ -70,7 +70,7 @@ export function ChatPage() {
         {slot ? (
           createPortal(<div className="flex flex-col gap-4 border-t border-border pt-4">{side}</div>, slot)
         ) : (
-          <aside className="flex max-h-48 shrink-0 flex-col gap-4 overflow-y-auto border-b border-border pb-4 md:max-h-none md:w-64 md:border-r md:border-b-0 md:pr-6 md:pb-0">
+          <aside className="flex max-h-48 shrink-0 flex-col gap-4 overflow-y-auto border-b border-border pr-1.5 pb-4 md:max-h-none md:w-64 md:border-r md:border-b-0 md:pr-6 md:pb-0">
             {side}
           </aside>
         )}

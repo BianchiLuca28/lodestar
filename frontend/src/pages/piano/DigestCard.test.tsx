@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 
 import { mockApi, renderPage } from "@/test-utils";
 
@@ -19,7 +19,10 @@ test("Piano shows the latest monthly digest as it was sent", async () => {
 
   await screen.findByText("Inviato su Telegram il 01/02/2027");
   const card = screen.getByRole("region", { name: "Ultimo riepilogo mensile" });
-  expect(card).toHaveTextContent("3. Patrimonio netto: € 15.234,50");
+  // formatted (#245): the five numbers are a numbered list, the text is the same
+  const item = within(card).getByText("Patrimonio netto: € 15.234,50", { exact: false });
+  expect(item.closest("li")?.parentElement?.tagName).toBe("OL");
+  expect(within(card).getByRole("heading", { name: /Riepilogo di/ })).toBeInTheDocument();
 });
 
 test("a digest not sent says so", async () => {
