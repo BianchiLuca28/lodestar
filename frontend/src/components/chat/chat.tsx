@@ -4,6 +4,8 @@ import { type FormEvent, type ReactNode, useEffect, useId, useRef } from "react"
 import { Logo } from "@/components/Logo";
 import { cn } from "@/lib/utils";
 
+import { Markdown } from "./Markdown";
+
 // The chatbot pieces Chat and Piano's "Chiedi al piano" share (#225): the user's message as a
 // bubble on the right, the agent's turn on the left with the star (what it did, then its answer),
 // and the composer pinned under the conversation. Theme tokens only (ADR 0034).
@@ -70,14 +72,14 @@ export function AgentActivity({
 }
 
 /** The answer streaming in, not yet checked: muted and dashed, under "Sto verificando…". */
-export function DraftAnswer({ children, checking, label }: { children: ReactNode; checking: string; label: string }) {
+export function DraftAnswer({ children, checking, label }: { children: string; checking: string; label: string }) {
   return (
     <div aria-label={label} className="rounded-control border border-dashed border-border px-3 py-2.5 text-sm text-muted-foreground">
       <p className="mb-1 flex items-center gap-1.5 text-xs italic">
         <LoaderCircle size={12} aria-hidden="true" className="animate-spin" />
         {checking}
       </p>
-      <p className="leading-relaxed whitespace-pre-line">{children}</p>
+      <Markdown>{children}</Markdown>
     </div>
   );
 }

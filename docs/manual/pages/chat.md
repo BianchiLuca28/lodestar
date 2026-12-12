@@ -63,6 +63,8 @@ Every answer that used your data or the course ends with the plan's disclaimer (
 
 Under each answer, "Fonti" lists what it was built from. Only what a tool actually returned in that conversation can be cited.
 
+Answers are formatted (lists, bold, headings, tables, code), and each citation number in the text, such as `[1]`, is shown as a small badge. Links written by the model show as plain text: the citations below the answer are the links.
+
 - **Course passages** ("Materiale del corso") are numbered `[1]`, `[2]` in the text and listed as file, pages and section, e.g. "[1] Dispensa.pdf, pp. 12-13 › Fondo emergenza". Clicking one opens a popover with the passage's text and "Apri il file a pagina 12", which opens the PDF in a new tab at that page (a Markdown note opens as text, with "Apri il file"). Only files in `knowledge/` that the index has read can be opened this way.
 - **Manual passages** ("Manuale") are numbered with the course passages and listed as "[2] Manuale · Inbox › «Approva tutte»". Clicking one opens the passage, with "Apri la pagina del manuale": the whole page, as plain text, from the copy your Lodestar ships with, so it always matches your version. When the manual doesn't answer a question about the app, the agent says so instead of guessing.
 - **Ledger reads** ("Movimenti letti") show the period read, e.g. "Registro dal 01/10/2026 fino al 31/10/2026 · 35 movimenti", and open Movimenti filtered to that period.
@@ -95,7 +97,7 @@ Each question goes into a [thread](../../../CONTEXT.md#plan) ("Conversazione"), 
 
 ## Step log ("Dettagli")
 
-Under each answer, "Dettagli" lists what the agent did, with the time since your question:
+Above each answer, "Dettagli" opens a small timeline of what the agent did, one step under the other with an icon, its figures and the time since your question (steps that went wrong are in yellow):
 - "Domanda ricevuta";
 - each model call: which tools it asked for, or "Modello: scrive la risposta", its time, tokens (input and output) and why it stopped;
 - each tool: its name, its arguments, the size of its result in characters, its time, any error;
