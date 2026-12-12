@@ -1,5 +1,11 @@
 import { type FormEvent, useId, useState } from "react";
+import { Pencil, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/form";
+import { Skeleton } from "@/components/ui/skeleton";
 
 import { cn } from "@/lib/utils";
 import { ConfirmDialog } from "@/components/ui/dialog";
@@ -38,28 +44,29 @@ export function ThreadList({
     remove.error instanceof ApiError ? t(remove.error.key) : remove.error ? t("error.domain") : null;
 
   return (
-    <nav aria-labelledby={titleId} className="mb-6">
-      <h2 id={titleId} className="mb-2 text-sm font-semibold text-gray-600">
+    <nav aria-labelledby={titleId}>
+      <h2 id={titleId} className="mb-2 px-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
         {t("chat.threads.title")}
       </h2>
-      {threads.isError && <p className="text-sm text-red-700">{t("chat.threads.error")}</p>}
+      {threads.isError && <Alert tone="danger">{t("chat.threads.error")}</Alert>}
+      {threads.isPending && <Skeleton className="h-24" />}
       {threads.data?.length === 0 && (
-        <p className="text-sm text-gray-500">{t("chat.threads.empty")}</p>
+        <p className="px-2 text-sm text-muted-foreground">{t("chat.threads.empty")}</p>
       )}
-      <ul className="space-y-1">
+      <ul className="space-y-0.5">
         {threads.data?.map((thread) => (
           <li
             key={thread.id}
             className={cn(
-              "group rounded px-2 py-1 text-sm",
-              thread.id === current ? "bg-blue-50" : "hover:bg-gray-50",
+              "group rounded-control px-2 py-1.5 text-sm transition-colors",
+              thread.id === current ? "bg-accent font-medium text-accent-foreground" : "hover:bg-muted",
             )}
           >
             {editing === thread.id ? (
               <form onSubmit={(e) => save(e, thread.id)} className="flex gap-1">
-                <input
+                <Input
                   aria-label={t("chat.threads.newTitle")}
-                  className="min-w-0 flex-1 rounded border border-gray-300 px-1 text-sm"
+                  className="h-8 min-w-0 flex-1"
                   maxLength={80}
                   value={title}
                   autoFocus
@@ -68,9 +75,9 @@ export function ThreadList({
                     if (e.key === "Escape") setEditing(null);
                   }}
                 />
-                <button type="submit" className="text-xs text-blue-800" disabled={!title.trim()}>
+                <Button type="submit" size="sm" disabled={!title.trim()}>
                   {t("chat.threads.save")}
-                </button>
+                </Button>
               </form>
             ) : (
               <div className="flex items-center gap-1">
@@ -85,24 +92,26 @@ export function ThreadList({
                 <button
                   type="button"
                   aria-label={t("chat.threads.rename", { title: name(thread) })}
-                  className="text-xs text-gray-500 hover:text-gray-800"
+                  title={t("chat.threads.rename", { title: name(thread) })}
+                  className="rounded p-1 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:text-foreground focus-visible:opacity-100"
                   onClick={() => {
                     setTitle(thread.title ?? "");
                     setEditing(thread.id);
                   }}
                 >
-                  ✎
+                  <Pencil size={14} aria-hidden="true" />
                 </button>
                 <button
                   type="button"
                   aria-label={t("chat.threads.delete", { title: name(thread) })}
-                  className="text-xs text-gray-500 hover:text-red-700"
+                  title={t("chat.threads.delete", { title: name(thread) })}
+                  className="rounded p-1 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:text-danger focus-visible:opacity-100"
                   onClick={() => {
                     remove.reset();
                     setDeleting(thread);
                   }}
                 >
-                  ✕
+                  <Trash2 size={14} aria-hidden="true" />
                 </button>
               </div>
             )}

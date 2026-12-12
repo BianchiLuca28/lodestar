@@ -1,6 +1,9 @@
+import { SquarePen } from "lucide-react";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
+
+import { Button } from "@/components/ui/button";
 
 import { Conversation } from "./Conversation";
 import { KnowledgeList } from "./KnowledgeList";
@@ -31,22 +34,22 @@ export function ChatPage() {
   };
 
   return (
-    <section>
-      <div className="mb-4 flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">{t("nav.chat")}</h1>
-        <button
-          type="button"
-          className="rounded bg-blue-700 px-3 py-2 text-sm text-white"
+    // A chatbot fills the window: the conversation scrolls, the message box stays in view.
+    <section className="flex h-[calc(100dvh-6.5rem)] flex-col md:h-[calc(100dvh-3.5rem)]">
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">{t("nav.chat")}</h1>
+        <Button
           onClick={() => {
             clear();
             open(null);
           }}
         >
+          <SquarePen size={16} aria-hidden="true" />
           {t("chat.new")}
-        </button>
+        </Button>
       </div>
-      <div className="flex flex-col gap-6 md:flex-row">
-        <aside className="md:w-64 md:shrink-0">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 md:flex-row md:gap-6">
+        <aside className="flex max-h-48 shrink-0 flex-col gap-4 overflow-y-auto md:max-h-none md:w-64">
           <ThreadList
             current={current}
             onOpen={switchTo}
