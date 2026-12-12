@@ -17,7 +17,7 @@ Fix them (see [configuration/overview.md](../configuration/overview.md)) and run
 
 ## The model doesn't answer
 
-**The badge at the top right says "LLM non raggiungibile", or an answer says "Il modello non risponde: riprova più tardi."**
+**The badge at the bottom of the sidebar says "LLM non raggiungibile", or an answer says "Il modello non risponde: riprova più tardi."**
 
 1. Is Ollama running? Look for its icon in the tray, or open <http://127.0.0.1:11434> in a browser: it should say "Ollama is running".
 2. In Docker, Ollama must listen on every interface: the user environment variable `OLLAMA_HOST=0.0.0.0`, then quit Ollama from the tray and start it again.

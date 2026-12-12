@@ -5,7 +5,10 @@
     "movimenti": "Transactions",
     "portafoglio": "Portfolio",
     "piano": "Plan",
-    "chat": "Chat"
+    "chat": "Chat",
+    "openMenu": "Open the menu",
+    "closeMenu": "Close the menu",
+    "main": "Main menu"
   },
   "status": {
     "online": "Backend online · v{{version}}",

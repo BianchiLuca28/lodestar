@@ -37,7 +37,7 @@ export function StatusBadge() {
   if (!data) return <Pill ok label={t("status.checking")} />;
 
   return (
-    <div className="flex gap-2">
+    <div className="flex flex-col items-start gap-1.5">
       <Pill ok label={t("status.online", { version: data.version })} />
       <Pill
         ok={data.llm.reachable}
