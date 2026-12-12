@@ -1,6 +1,18 @@
 import { useId, useState } from "react";
-import { ChevronDown, Workflow } from "lucide-react";
+import {
+  ChevronDown,
+  CircleCheck,
+  type LucideIcon,
+  MessageSquare,
+  ShieldCheck,
+  Sparkles,
+  TriangleAlert,
+  Workflow,
+  Wrench,
+} from "lucide-react";
 import { useTranslation } from "react-i18next";
+
+import { cn } from "@/lib/utils";
 
 import { type Step, useSteps } from "./useChat";
 
@@ -113,7 +125,27 @@ function describe(step: Step, t: (key: string, o?: Record<string, unknown>) => s
   }
 }
 
-/** An answer's "Dettagli" (design §6.4 guideline 9, #190): every step, in order, with times. */
+const ICONS: Record<string, LucideIcon> = {
+  question: MessageSquare,
+  model: Sparkles,
+  tool: Wrench,
+  check: ShieldCheck,
+  limit: TriangleAlert,
+  stream: TriangleAlert,
+  answer: CircleCheck,
+};
+
+/** Whether a step went wrong: drawn in the warning colour. */
+function failed(step: Step): boolean {
+  if (typeof step.error === "string") return true;
+  if (step.step === "limit" || step.step === "stream") return true;
+  if (step.step === "check") return list(step.ungrounded).length > 0 || list(step.market_timing).length > 0;
+  if (step.step === "answer") return !step.verified;
+  return false;
+}
+
+/** An answer's "Dettagli" (design §6.4 guideline 9, #190), above the answer (#239): the agent's
+ * steps as a vertical timeline, each with its icon, what it did, its figures and its time. */
 export function StepLog({ threadId, questionId }: { threadId: string; questionId: string }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -122,10 +154,10 @@ export function StepLog({ threadId, questionId }: { threadId: string; questionId
   const first = steps.data?.[0] ? Date.parse(steps.data[0].at) : null;
 
   return (
-    <div className="mt-3 text-xs">
+    <div className="mb-3 text-xs">
       <button
         type="button"
-        className="inline-flex items-center gap-1 rounded-control px-1.5 py-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        className="inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen((o) => !o)}
@@ -135,25 +167,39 @@ export function StepLog({ threadId, questionId }: { threadId: string; questionId
         <ChevronDown size={13} aria-hidden="true" className={open ? "rotate-180 transition-transform" : "transition-transform"} />
       </button>
       {open && (
-        <div id={id} className="mt-1.5 rounded-control border border-border bg-muted/50 p-3 text-muted-foreground">
-          {steps.isPending && <p>{t("chat.loading")}</p>}
+        <div id={id} className="mt-2 rounded-card border border-border bg-muted/40 px-3 py-3">
+          {steps.isPending && <p className="text-muted-foreground">{t("chat.loading")}</p>}
           {steps.isError && <p className="text-danger">{t("chat.steps.error")}</p>}
-          {steps.data?.length === 0 && <p>{t("chat.steps.none")}</p>}
+          {steps.data?.length === 0 && <p className="text-muted-foreground">{t("chat.steps.none")}</p>}
           {steps.data && steps.data.length > 0 && (
-            <ol aria-label={t("chat.steps.title")} className="space-y-1 font-mono leading-relaxed">
+            <ol aria-label={t("chat.steps.title")}>
               {steps.data.map((step, i) => {
                 const { what, meta } = describe(step, t);
                 const offset = first === null ? 0 : (Date.parse(step.at) - first) / 1000;
+                const Icon = ICONS[step.step] ?? Sparkles;
+                const bad = failed(step);
+                const last = i === steps.data.length - 1;
+                const figures = meta.filter(Boolean).join(" · ");
                 return (
-                  <li key={`${step.at}-${String(i)}`}>
-                    <span className="text-muted-foreground/70">+{seconds.format(offset)} s</span>{" "}
-                    <span className="text-foreground">{what}</span>
-                    {meta.filter(Boolean).map((m) => (
-                      <span key={m} className="text-muted-foreground">
-                        {" "}
-                        · {m}
-                      </span>
-                    ))}
+                  <li key={`${step.at}-${String(i)}`} className="relative flex gap-3 pb-3 last:pb-0">
+                    {/* the line joining one step to the next */}
+                    {!last && <span aria-hidden="true" className="absolute top-6 bottom-0 left-[11px] w-px bg-border" />}
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "relative flex size-6 shrink-0 items-center justify-center rounded-full border bg-card",
+                        bad ? "border-warning/50 text-warning" : "border-border text-primary",
+                      )}
+                    >
+                      <Icon size={12} />
+                    </span>
+                    <div className="min-w-0 flex-1 pt-0.5">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <span className={cn("font-medium", bad ? "text-warning" : "text-foreground")}>{what}</span>
+                        <span className="shrink-0 text-muted-foreground tabular-nums">+{seconds.format(offset)} s</span>
+                      </div>
+                      {figures && <p className="mt-0.5 break-words text-muted-foreground">{figures}</p>}
+                    </div>
                   </li>
                 );
               })}

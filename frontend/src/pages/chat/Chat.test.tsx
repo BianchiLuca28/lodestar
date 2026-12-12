@@ -353,14 +353,17 @@ test("an answer's Dettagli lists its steps in order, with the times", async () =
   fireEvent.click(within(answer).getByRole("button", { name: "Dettagli" }));
 
   const steps = await within(answer).findByRole("list", { name: "Passi della risposta" });
+  // a timeline (#239): each step says what it did, then its time, then its figures
   const items = within(steps).getAllByRole("listitem").map((li) => li.textContent);
   expect(items).toEqual([
-    "+0,0 s Domanda ricevuta",
-    "+0,1 s Modello: chiama query_ledger · 1,2 s · 845 token (812 in, 33 out) · fine: tool_calls",
-    "+1,3 s Strumento query_ledger (date_from: 2026-10-01) · 2340 caratteri · 35 ms",
-    "+2,2 s Verifica superata",
-    "+2,3 s Risposta mostrata · 2,3 s in totale",
+    "Domanda ricevuta+0,0 s",
+    "Modello: chiama query_ledger+0,1 s1,2 s · 845 token (812 in, 33 out) · fine: tool_calls",
+    "Strumento query_ledger (date_from: 2026-10-01)+1,3 s2340 caratteri · 35 ms",
+    "Verifica superata+2,2 s",
+    "Risposta mostrata+2,3 s2,3 s in totale",
   ]);
+  // above the answer's text, as a chatbot shows its work first
+  expect(answer.firstElementChild).toContainElement(steps);
   fireEvent.click(within(answer).getByRole("button", { name: "Nascondi dettagli" }));
   expect(within(answer).queryByRole("list", { name: "Passi della risposta" })).toBeNull();
 });

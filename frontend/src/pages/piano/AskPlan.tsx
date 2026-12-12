@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Alert } from "@/components/ui/alert";
+import { Markdown } from "@/components/chat/Markdown";
 import { AgentActivity, AgentTurn, Composer, UserMessage } from "@/components/chat/chat";
 import { Logo } from "@/components/Logo";
 
@@ -68,7 +69,7 @@ export function AskPlan() {
             {answer && (
               <article aria-label={t("piano.ask.answer")} className="text-sm leading-relaxed text-foreground">
                 {answer.verified ? (
-                  <p className="whitespace-pre-line">{answer.text}</p>
+                  <Markdown>{answer.text ?? ""}</Markdown>
                 ) : (
                   <Alert tone="warning">{t(`piano.ask.withheld.${answer.problem ?? "empty"}`)}</Alert>
                 )}

@@ -48,7 +48,7 @@ export function ThreadList({
       <h2 id={titleId} className="mb-2 px-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
         {t("chat.threads.title")}
       </h2>
-      {threads.isError && <Alert tone="danger">{t("chat.threads.error")}</Alert>}
+      {threads.isError && <Alert tone="danger" className="mb-3">{t("chat.threads.error")}</Alert>}
       {threads.isPending && <Skeleton className="h-24" />}
       {threads.data?.length === 0 && (
         <p className="px-2 text-sm text-muted-foreground">{t("chat.threads.empty")}</p>

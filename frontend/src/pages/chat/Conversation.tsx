@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { AgentActivity, AgentTurn, Composer, DraftAnswer, UserMessage } from "@/components/chat/chat";
+import { Markdown } from "@/components/chat/Markdown";
 import { useStickToBottom } from "@/components/chat/useStickToBottom";
 import { Logo } from "@/components/Logo";
 import { Alert } from "@/components/ui/alert";
@@ -23,8 +24,10 @@ function Answer({
   const { t } = useTranslation();
   return (
     <article aria-label={t("chat.answer")} className="text-sm leading-relaxed text-foreground">
+      {/* the agent's steps first, as a chatbot shows its work above the answer (#239) */}
+      {threadId && questionId && <StepLog threadId={threadId} questionId={questionId} />}
       {answer.verified ? (
-        <p className="whitespace-pre-line">{answer.text}</p>
+        <Markdown>{answer.text ?? ""}</Markdown>
       ) : (
         <Alert tone="warning" role="status">
           {t(`piano.ask.withheld.${answer.problem ?? "empty"}`)}
@@ -40,7 +43,6 @@ function Answer({
           sections={answer.sections ?? []}
         />
       )}
-      {threadId && questionId && <StepLog threadId={threadId} questionId={questionId} />}
     </article>
   );
 }
