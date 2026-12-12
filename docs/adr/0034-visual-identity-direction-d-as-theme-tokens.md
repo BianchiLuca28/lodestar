@@ -8,6 +8,10 @@ The look lives in `frontend/src/index.css` as shadcn-style tokens (`background`,
 
 To show the new look on every page at once, the pages' Tailwind `gray`, `blue`, `red` and `green` scales are temporarily remapped to D's colours, in light mode only. Each page's v0.7 issue moves it onto the tokens, and the dark-mode issue (#226) removes the remap and forbids raw palette classes.
 
+## Charts (#219)
+
+Charts use six categorical slots in a fixed order, starting from the clay: clay, blue, green, violet, gold, rose (light `#b9532c #2b6fb0 #3f8a47 #7552b8 #c08a12 #c4507e`, dark `#d97a50 #4f8fd0 #5ea860 #9479d8 #c4911f #dc6f9b`), as `--chart-1…6`. The order was checked with the dataviz validator against the card surface: neighbouring colours stay apart for colour-blind readers (worst ΔE 14.8 light, 13.2 dark; target 8) and in normal vision (20.0 and 18.9; floor 15), and every slot reaches 3:1 contrast. It is checked for neighbours (stacks, bars, lines, adjacent slices), not for every pair at once, so a scatter-like chart would show at most three series. An entity keeps its colour by its place in the full list (`colorsFor`), so hiding one never repaints the others; past six, series fold into a neutral "other". Status colours stay reserved for status, and a single-series magnitude uses the primary colour alone. Grid, axes, tooltip and legend are shared (`src/components/chart/`).
+
 ## Considered Options
 
 - **A · calm** (zinc, indigo, Inter), **B · fintech** (slate, a dark sidebar, violet, Manrope), **C · warm** (stone, terracotta, Nunito), **E** (D with an indigo accent): shown to the user, who found B too cold and preferred D to E.
