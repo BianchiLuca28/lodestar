@@ -63,7 +63,7 @@ If you have past movements, write them as a CSV in the layout of `config.example
 make dev
 ```
 
-The first build takes a few minutes. Open <http://127.0.0.1:8080>. The badge at the top right says whether the backend and the models are reachable. Docker restarts Lodestar on its own after a reboot as long as Docker Desktop starts (`restart: unless-stopped`).
+The first build takes a few minutes. Open <http://127.0.0.1:8080>. The sidebar on the left lists the six pages (on a narrow window it folds into a top bar: open it with the menu button), and the badges at its bottom say whether the backend and the models are reachable. Docker restarts Lodestar on its own after a reboot as long as Docker Desktop starts (`restart: unless-stopped`).
 
 What happens on its own once it runs:
 

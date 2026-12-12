@@ -11,7 +11,7 @@ The interface talks to the backend through this API. You don't need it to use Lo
 
 | Route | What it does |
 | --- | --- |
-| `GET /api/health` | The version, whether the model endpoint answers, the database, the latest backup and Telegram's state (the badge at the top right). |
+| `GET /api/health` | The version, whether the model endpoint answers, the database, the latest backup and Telegram's state (the badges at the bottom of the sidebar). |
 | `GET /api/config` | The configuration the interface needs: accounts, categories, buckets, and whether `config/` is still the example copied at the first start (`example_plan`). |
 
 ## Movimenti: the ledger

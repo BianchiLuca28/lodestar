@@ -37,7 +37,7 @@ All AI runs on this endpoint. Nothing is sent to a cloud model.
 | `models.vision` | model name, optional | The OCR model that reads receipt photos and scanned pages of your course PDFs. Example: `glm-ocr`. Without it, photos sent to the bot can't be read, and scanned PDF pages in `knowledge/` are listed as waiting for OCR. |
 | `models.embed` | model name, required | The embedding model for the examples the parser learns from and for searching your course material. Example: `bge-m3`. Changing it re-embeds everything on the next start (it takes a few minutes with a large course). |
 
-Each name must be pulled in Ollama first (`ollama pull gpt-oss:20b`). A name Ollama doesn't have isn't caught at startup: the calls fail, and the top-right badge and the pages say the model doesn't answer. Compare models with `make eval` before switching (see [make-targets.md](../operations/make-targets.md)).
+Each name must be pulled in Ollama first (`ollama pull gpt-oss:20b`). A name Ollama doesn't have isn't caught at startup: the calls fail, and the status badges at the bottom of the sidebar and the pages say the model doesn't answer. Compare models with `make eval` before switching (see [make-targets.md](../operations/make-targets.md)).
 
 ## `plan_agent`: the plan agent's budgets and disclaimer
 
