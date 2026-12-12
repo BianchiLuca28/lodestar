@@ -26,7 +26,7 @@ Every command Lodestar offers, run from the project folder. `make help` prints t
 
 | Command | What it does | When |
 | --- | --- | --- |
-| `make eval` | Runs an eval set on fake data and prints its scores. By default the message parser; `ARGS="--task bank"`, `"--task plan"`, `"--task knowledge"` or `"--task chat"` for the others. Add `--live` to use the real models (otherwise a scripted model), `--model NAME` to try another model, `--compare` for a before/after against the last result. | Before switching models. |
+| `make eval` | Runs an eval set on fake data and prints its scores. By default the message parser; `ARGS="--task bank"`, `"--task plan"`, `"--task knowledge"`, `"--task chat"` or `"--task interview"` (the plan interview) for the others. Add `--live` to use the real models (otherwise a scripted model), `--model NAME` to try another model, `--compare` for a before/after against the last result. | Before switching models. |
 | `make eval-receipts` | Runs the receipt eval: the OCR model, then the parse model. `ARGS="--vision NAME"` tries another OCR model. | Before switching the OCR model. |
 | `make eval-gen-private` | Drafts about 100 eval cases from your real ledger into `evals/data/private/` (git-ignored), for you to review. | To measure the parser on your own messages. |
 | `make receipt-samples` | Regenerates the synthetic receipts used by the receipt eval. | Rarely. |

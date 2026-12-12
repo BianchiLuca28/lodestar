@@ -1,0 +1,1508 @@
+[
+ {
+  "id": "giulia",
+  "about": "New bank and broker named in words, 14 payments, an unclear income, market timing at P4",
+  "today": "2026-12-11",
+  "figures": {
+   "income": "2385.60",
+   "spending": "1612.40",
+   "p3_value": "0",
+   "p3_cash": "0",
+   "bonds": [],
+   "category_spending": {
+    "🍝 Ristoranti": "140",
+    "🎬 Svago": "60",
+    "🛍️ Shopping": "85.30",
+    "📺 Abbonamenti": "25.99",
+    "🧳 Vacanze": "120"
+   }
+  },
+  "turns": [
+   {
+    "q": "name",
+    "say": "Mi chiamo Giulia Prova",
+    "read": {
+     "name": "Giulia Prova"
+    }
+   },
+   {
+    "q": "net_income",
+    "say": "boh, dipende dal mese",
+    "read": "unclear",
+    "kind": "retry"
+   },
+   {
+    "q": "net_income",
+    "say": "diciamo 2.300",
+    "read": {
+     "amount": "2.300"
+    }
+   },
+   {
+    "q": "payments_per_year",
+    "say": "no, ne prendo 14",
+    "read": {
+     "count": "14"
+    }
+   },
+   {
+    "q": "salary_day",
+    "say": "il 10",
+    "read": {
+     "day": "10"
+    }
+   },
+   {
+    "q": "about",
+    "say": "salta",
+    "read": "skip"
+   },
+   {
+    "q": "goals",
+    "say": "preferisco di no",
+    "read": "skip"
+   },
+   {
+    "q": "essential_spending",
+    "say": "sì",
+    "read": "accept"
+   },
+   {
+    "q": "liquidity_account",
+    "say": "Banca Nuova, è un conto corrente",
+    "read": {
+     "account": "Banca Nuova",
+     "type": "conto corrente"
+    }
+   },
+   {
+    "q": "broker_account",
+    "say": "uso Broker Vela",
+    "read": {
+     "account": "Broker Vela"
+    }
+   },
+   {
+    "q": "transfer_day",
+    "say": "va bene",
+    "read": "accept"
+   },
+   {
+    "q": "emergency_months",
+    "say": "ok",
+    "read": "accept"
+   },
+   {
+    "q": "p2_holdings",
+    "say": "sì, va bene",
+    "read": "accept"
+   },
+   {
+    "q": "house_date",
+    "say": "dicembre 2032",
+    "read": {
+     "date": "dicembre 2032"
+    }
+   },
+   {
+    "q": "house_target",
+    "say": "25.000",
+    "read": {
+     "amount": "25.000"
+    }
+   },
+   {
+    "q": "p3_today",
+    "say": "sì",
+    "read": "accept"
+   },
+   {
+    "q": "p3_cash",
+    "say": "giusto",
+    "read": "accept"
+   },
+   {
+    "q": "p3_contribution",
+    "say": "ok",
+    "read": "accept"
+   },
+   {
+    "q": "bond_1",
+    "say": "BTP-01DC32, IT0000000EE5, scade il 01/12/2032",
+    "read": {
+     "name": "BTP-01DC32",
+     "isin": "IT0000000EE5",
+     "maturity": "01/12/2032"
+    }
+   },
+   {
+    "q": "bond_2",
+    "say": "Bund-15AG32, DE0000000FF6, scadenza 15/08/2032",
+    "read": {
+     "name": "Bund-15AG32",
+     "isin": "DE0000000FF6",
+     "maturity": "15/08/2032"
+    }
+   },
+   {
+    "q": "p4_contribution",
+    "say": "compro quando la borsa scende",
+    "read": "unclear",
+    "kind": "timing"
+   },
+   {
+    "q": "p4_contribution",
+    "say": "allora va bene il suggerimento",
+    "read": "accept"
+   },
+   {
+    "q": "p4_instrument",
+    "say": "sì",
+    "read": "accept"
+   },
+   {
+    "q": "savings_plan_day",
+    "say": "va bene",
+    "read": "accept"
+   },
+   {
+    "q": "p4_review_above",
+    "say": "ok",
+    "read": "accept"
+   },
+   {
+    "q": "discretionary",
+    "say": "sì, quelle",
+    "read": "accept"
+   },
+   {
+    "q": "discretionary_cap",
+    "say": "va bene",
+    "read": "accept"
+   },
+   {
+    "q": "savings_rate",
+    "say": "ok",
+    "read": "accept"
+   },
+   {
+    "q": "planned",
+    "say": "nessuna",
+    "read": "skip"
+   },
+   {
+    "q": "disclaimer",
+    "say": "sì",
+    "read": "accept"
+   }
+  ],
+  "expected": {
+   "profile": {
+    "name": "Giulia Prova",
+    "age": null,
+    "city": null,
+    "job": null,
+    "notes": null,
+    "net_income": "2300",
+    "payments_per_year": 14,
+    "salary_day": 10
+   },
+   "goals": [],
+   "flows": {
+    "essential_spending": "1610",
+    "liquidity_account": "Banca Nuova",
+    "broker_account": "Broker Vela",
+    "transfer_day": 16
+   },
+   "emergency": {
+    "months_of_spending": 6,
+    "holdings": [
+     "money_market_etf"
+    ],
+    "deposit_account": null,
+    "short_bond_countries": []
+   },
+   "house": {
+    "house_date": "2032-12-31",
+    "target": "25000",
+    "monthly_contribution": "350",
+    "current_value": "0",
+    "cash": "0",
+    "pair": [
+     {
+      "country": "IT",
+      "name": "BTP-01DC32",
+      "isin": "IT0000000EE5",
+      "maturity": "2032-12-01",
+      "lot": null
+     },
+     {
+      "country": "DE",
+      "name": "Bund-15AG32",
+      "isin": "DE0000000FF6",
+      "maturity": "2032-08-15",
+      "lot": null
+     }
+    ],
+    "cash_date": "2026-12-11"
+   },
+   "long_term": {
+    "monthly_contribution": "300",
+    "instrument": "VWCE",
+    "savings_plan_day": 19,
+    "review_above": "10000"
+   },
+   "spending": {
+    "discretionary": [
+     "🍝 Ristoranti",
+     "🎬 Svago",
+     "🛍️ Shopping",
+     "📺 Abbonamenti",
+     "🧳 Vacanze"
+    ],
+    "cap": "450",
+    "savings_rate": "0.25"
+   },
+   "planned": [],
+   "disclaimer": "Queste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata.",
+   "new_accounts": [
+    {
+     "name": "Banca Nuova",
+     "type": "bank",
+     "bucket": "P1",
+     "is_default": true
+    },
+    {
+     "name": "Broker Vela",
+     "type": "broker",
+     "bucket": "P3",
+     "is_default": false
+    }
+   ]
+  }
+ },
+ {
+  "id": "paolo",
+  "about": "Accepts the ledger's suggestions, XEON and short bonds in P2, market timing at the house target",
+  "today": "2026-12-11",
+  "figures": {
+   "income": "2148.40",
+   "spending": "1493.12",
+   "p3_value": "2000",
+   "p3_cash": "400",
+   "bonds": [
+    {
+     "name": "BTP-01GN31",
+     "isin": "IT0000000AA1",
+     "maturity": "2031-06-01"
+    },
+    {
+     "name": "Bund-15FB31",
+     "isin": "DE0000000BB2",
+     "maturity": "2031-02-15"
+    },
+    {
+     "name": "BTP-01GN35",
+     "isin": "IT0000000CC3",
+     "maturity": "2035-06-01"
+    }
+   ],
+   "category_spending": {
+    "🍝 Ristoranti": "180",
+    "🎬 Svago": "95.50",
+    "🛍️ Shopping": "60",
+    "📺 Abbonamenti": "30",
+    "🧳 Vacanze": "150"
+   }
+  },
+  "turns": [
+   {
+    "q": "name",
+    "say": "Paolo Esempio",
+    "read": {
+     "name": "Paolo Esempio"
+    }
+   },
+   {
+    "q": "net_income",
+    "say": "sì, è giusto",
+    "read": "accept"
+   },
+   {
+    "q": "payments_per_year",
+    "say": "sì",
+    "read": "accept"
+   },
+   {
+    "q": "salary_day",
+    "say": "il 27 del mese",
+    "read": {
+     "day": "27"
+    }
+   },
+   {
+    "q": "about",
+    "say": "ho 41 anni, vivo a Parma e faccio l'insegnante",
+    "read": {
+     "age": "41",
+     "city": "Parma",
+     "job": "insegnante"
+    }
+   },
+   {
+    "q": "goals",
+    "say": "salta",
+    "read": "skip"
+   },
+   {
+    "q": "essential_spending",
+    "say": "va bene",
+    "read": "accept"
+   },
+   {
+    "q": "liquidity_account",
+    "say": "sì",
+    "read": "accept"
+   },
+   {
+    "q": "broker_account",
+    "say": "sì",
+    "read": "accept"
+   },
+   {
+    "q": "transfer_day",
+    "say": "ok",
+    "read": "accept"
+   },
+   {
+    "q": "emergency_months",
+    "say": "cinque mesi bastano",
+    "read": {
+     "months": "cinque"
+    }
+   },
+   {
+    "q": "p2_holdings",
+    "say": "XEON e qualche BOT",
+    "read": {
+     "holding": [
+      "XEON",
+      "BOT"
+     ]
+    }
+   },
+   {
+    "q": "short_bond_countries",
+    "say": "italiani e tedeschi",
+    "read": {
+     "country": [
+      "italiani",
+      "tedeschi"
+     ]
+    }
+   },
+   {
+    "q": "house_date",
+    "say": "giugno 2031",
+    "read": {
+     "date": "giugno 2031"
+    }
+   },
+   {
+    "q": "house_target",
+    "say": "aspetto che i tassi salgano prima di decidere",
+    "read": "unclear",
+    "kind": "timing"
+   },
+   {
+    "q": "house_target",
+    "say": "22 mila",
+    "read": {
+     "amount": "22 mila"
+    }
+   },
+   {
+    "q": "p3_today",
+    "say": "sì",
+    "read": "accept"
+   },
+   {
+    "q": "p3_cash",
+    "say": "sì",
+    "read": "accept"
+   },
+   {
+    "q": "p3_contribution",
+    "say": "va bene",
+    "read": "accept"
+   },
+   {
+    "q": "bond_1",
+    "say": "sì",
+    "read": "accept"
+   },
+   {
+    "q": "bond_2",
+    "say": "sì",
+    "read": "accept"
+   },
+   {
+    "q": "p4_contribution",
+    "say": "ok",
+    "read": "accept"
+   },
+   {
+    "q": "p4_instrument",
+    "say": "va bene",
+    "read": "accept"
+   },
+   {
+    "q": "savings_plan_day",
+    "say": "sì",
+    "read": "accept"
+   },
+   {
+    "q": "p4_review_above",
+    "say": "8.000",
+    "read": {
+     "amount": "8.000"
+    }
+   },
+   {
+    "q": "discretionary",
+    "say": "sì",
+    "read": "accept"
+   },
+   {
+    "q": "discretionary_cap",
+    "say": "ok",
+    "read": "accept"
+   },
+   {
+    "q": "savings_rate",
+    "say": "va bene",
+    "read": "accept"
+   },
+   {
+    "q": "planned",
+    "say": "nessuna",
+    "read": "skip"
+   },
+   {
+    "q": "disclaimer",
+    "say": "confermo",
+    "read": "accept"
+   }
+  ],
+  "expected": {
+   "profile": {
+    "name": "Paolo Esempio",
+    "age": 41,
+    "city": "Parma",
+    "job": "insegnante",
+    "notes": null,
+    "net_income": "2150",
+    "payments_per_year": 13,
+    "salary_day": 27
+   },
+   "goals": [],
+   "flows": {
+    "essential_spending": "1490",
+    "liquidity_account": "Banca Aurora",
+    "broker_account": "Broker Orsa",
+    "transfer_day": 3
+   },
+   "emergency": {
+    "months_of_spending": 5,
+    "holdings": [
+     "money_market_etf",
+     "short_bonds"
+    ],
+    "deposit_account": null,
+    "short_bond_countries": [
+     "IT",
+     "DE"
+    ]
+   },
+   "house": {
+    "house_date": "2031-06-30",
+    "target": "22000",
+    "monthly_contribution": "380",
+    "current_value": "2000",
+    "cash": "400",
+    "pair": [
+     {
+      "country": "IT",
+      "name": "BTP-01GN31",
+      "isin": "IT0000000AA1",
+      "maturity": "2031-06-01",
+      "lot": null
+     },
+     {
+      "country": "DE",
+      "name": "Bund-15FB31",
+      "isin": "DE0000000BB2",
+      "maturity": "2031-02-15",
+      "lot": null
+     }
+    ],
+    "cash_date": "2026-12-11"
+   },
+   "long_term": {
+    "monthly_contribution": "250",
+    "instrument": "VWCE",
+    "savings_plan_day": 6,
+    "review_above": "8000"
+   },
+   "spending": {
+    "discretionary": [
+     "🍝 Ristoranti",
+     "🎬 Svago",
+     "🛍️ Shopping",
+     "📺 Abbonamenti",
+     "🧳 Vacanze"
+    ],
+    "cap": "550",
+    "savings_rate": "0.25"
+   },
+   "planned": [],
+   "disclaimer": "Queste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata.",
+   "new_accounts": []
+  }
+ },
+ {
+  "id": "sara",
+  "about": "A new deposit account, a French and an Italian bond, goals after market timing, planned expenses",
+  "today": "2026-12-11",
+  "figures": {
+   "income": "1980",
+   "spending": "1420",
+   "p3_value": "5000",
+   "p3_cash": "1000",
+   "bonds": [
+    {
+     "name": "OAT-25MG31",
+     "isin": "FR0000000GG7",
+     "maturity": "2031-05-25"
+    }
+   ],
+   "category_spending": {
+    "🍝 Ristoranti": "120",
+    "🎬 Svago": "70"
+   }
+  },
+  "turns": [
+   {
+    "q": "name",
+    "say": "Sara",
+    "read": {
+     "name": "Sara"
+    }
+   },
+   {
+    "q": "net_income",
+    "say": "1.950 euro",
+    "read": {
+     "amount": "1.950"
+    }
+   },
+   {
+    "q": "payments_per_year",
+    "say": "sì",
+    "read": "accept"
+   },
+   {
+    "q": "salary_day",
+    "say": "salta",
+    "read": "skip"
+   },
+   {
+    "q": "about",
+    "say": "34 anni, Torino, sviluppatrice",
+    "read": {
+     "age": "34",
+     "city": "Torino",
+     "job": "sviluppatrice"
+    }
+   },
+   {
+    "q": "goals",
+    "say": "investo solo quando il mercato scende",
+    "read": "unclear",
+    "kind": "timing"
+   },
+   {
+    "q": "goals",
+    "say": "comprare casa a Torino e fare un viaggio in Giappone",
+    "read": {
+     "goal": [
+      "comprare casa a Torino",
+      "fare un viaggio in Giappone"
+     ]
+    }
+   },
+   {
+    "q": "essential_spending",
+    "say": "sì",
+    "read": "accept"
+   },
+   {
+    "q": "liquidity_account",
+    "say": "sì",
+    "read": "accept"
+   },
+   {
+    "q": "broker_account",
+    "say": "sì",
+    "read": "accept"
+   },
+   {
+    "q": "transfer_day",
+    "say": "il 5",
+    "read": {
+     "day": "5"
+    }
+   },
+   {
+    "q": "emergency_months",
+    "say": "va bene",
+    "read": "accept"
+   },
+   {
+    "q": "p2_holdings",
+    "say": "solo il conto deposito",
+    "read": {
+     "holding": [
+      "conto deposito"
+     ]
+    }
+   },
+   {
+    "q": "deposit_account",
+    "say": "Conto Deposito Lume",
+    "read": {
+     "account": "Conto Deposito Lume"
+    }
+   },
+   {
+    "q": "house_date",
+    "say": "maggio 2031",
+    "read": {
+     "date": "maggio 2031"
+    }
+   },
+   {
+    "q": "house_target",
+    "say": "35.000",
+    "read": {
+     "amount": "35.000"
+    }
+   },
+   {
+    "q": "p3_today",
+    "say": "sì",
+    "read": "accept"
+   },
+   {
+    "q": "p3_cash",
+    "say": "sì",
+    "read": "accept"
+   },
+   {
+    "q": "p3_contribution",
+    "say": "facciamo 600",
+    "read": {
+     "amount": "600"
+    }
+   },
+   {
+    "q": "bond_1",
+    "say": "va bene",
+    "read": "accept"
+   },
+   {
+    "q": "bond_2",
+    "say": "BTP-01MZ31, IT0000000HH8, scade il 01/03/2031, lotto minimo 1.000",
+    "read": {
+     "name": "BTP-01MZ31",
+     "isin": "IT0000000HH8",
+     "maturity": "01/03/2031",
+     "lot": "1.000"
+    }
+   },
+   {
+    "q": "p4_contribution",
+    "say": "50 euro al mese",
+    "read": {
+     "amount": "50"
+    }
+   },
+   {
+    "q": "p4_instrument",
+    "say": "SWDA",
+    "read": {
+     "instrument": "SWDA"
+    }
+   },
+   {
+    "q": "savings_plan_day",
+    "say": "ok",
+    "read": "accept"
+   },
+   {
+    "q": "p4_review_above",
+    "say": "va bene",
+    "read": "accept"
+   },
+   {
+    "q": "discretionary",
+    "say": "ristoranti e svago",
+    "read": {
+     "category": [
+      "ristoranti",
+      "svago"
+     ]
+    }
+   },
+   {
+    "q": "discretionary_cap",
+    "say": "ok",
+    "read": "accept"
+   },
+   {
+    "q": "savings_rate",
+    "say": "sì",
+    "read": "accept"
+   },
+   {
+    "q": "planned",
+    "say": "un'auto da 8.000 a marzo 2028 e un computer da 1.200",
+    "read": [
+     {
+      "name": "auto",
+      "amount": "8.000",
+      "when": "marzo 2028"
+     },
+     {
+      "name": "computer",
+      "amount": "1.200"
+     }
+    ]
+   },
+   {
+    "q": "disclaimer",
+    "say": "sì",
+    "read": "accept"
+   }
+  ],
+  "expected": {
+   "profile": {
+    "name": "Sara",
+    "age": 34,
+    "city": "Torino",
+    "job": "sviluppatrice",
+    "notes": null,
+    "net_income": "1950",
+    "payments_per_year": 13,
+    "salary_day": null
+   },
+   "goals": [
+    "comprare casa a Torino",
+    "fare un viaggio in Giappone"
+   ],
+   "flows": {
+    "essential_spending": "1420",
+    "liquidity_account": "Banca Aurora",
+    "broker_account": "Broker Orsa",
+    "transfer_day": 5
+   },
+   "emergency": {
+    "months_of_spending": 6,
+    "holdings": [
+     "deposit_account"
+    ],
+    "deposit_account": "Conto Deposito Lume",
+    "short_bond_countries": []
+   },
+   "house": {
+    "house_date": "2031-05-31",
+    "target": "35000",
+    "monthly_contribution": "600",
+    "current_value": "5000",
+    "cash": "1000",
+    "pair": [
+     {
+      "country": "FR",
+      "name": "OAT-25MG31",
+      "isin": "FR0000000GG7",
+      "maturity": "2031-05-25",
+      "lot": null
+     },
+     {
+      "country": "IT",
+      "name": "BTP-01MZ31",
+      "isin": "IT0000000HH8",
+      "maturity": "2031-03-01",
+      "lot": "1000"
+     }
+    ],
+    "cash_date": "2026-12-11"
+   },
+   "long_term": {
+    "monthly_contribution": "50",
+    "instrument": "SWDA",
+    "savings_plan_day": 8,
+    "review_above": "10000"
+   },
+   "spending": {
+    "discretionary": [
+     "🍝 Ristoranti",
+     "🎬 Svago"
+    ],
+    "cap": "200",
+    "savings_rate": "0.3"
+   },
+   "planned": [
+    {
+     "name": "auto",
+     "amount": "8000",
+     "expected": "marzo 2028",
+     "expected_date": "2028-03-31"
+    },
+    {
+     "name": "computer",
+     "amount": "1200",
+     "expected": null,
+     "expected_date": null
+    }
+   ],
+   "disclaimer": "Queste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata.",
+   "new_accounts": [
+    {
+     "name": "Conto Deposito Lume",
+     "type": "bank",
+     "bucket": "P2",
+     "is_default": false
+    }
+   ]
+  }
+ },
+ {
+  "id": "andrea",
+  "about": "A new user with an empty ledger: every value typed, and invalid answers asked again",
+  "today": "2026-12-11",
+  "figures": {
+   "income": null,
+   "spending": null,
+   "p3_value": null,
+   "p3_cash": null,
+   "bonds": [],
+   "category_spending": {}
+  },
+  "turns": [
+   {
+    "q": "name",
+    "say": "Andrea",
+    "read": {
+     "name": "Andrea"
+    }
+   },
+   {
+    "q": "net_income",
+    "say": "1.700",
+    "read": {
+     "amount": "1.700"
+    }
+   },
+   {
+    "q": "payments_per_year",
+    "say": "sì",
+    "read": "accept"
+   },
+   {
+    "q": "salary_day",
+    "say": "il 15",
+    "read": {
+     "day": "15"
+    }
+   },
+   {
+    "q": "about",
+    "say": "salta",
+    "read": "skip"
+   },
+   {
+    "q": "goals",
+    "say": "mettere da parte per la casa",
+    "read": {
+     "goal": [
+      "mettere da parte per la casa"
+     ]
+    }
+   },
+   {
+    "q": "essential_spending",
+    "say": "tanti, purtroppo",
+    "read": "unclear",
+    "kind": "retry"
+   },
+   {
+    "q": "essential_spending",
+    "say": "circa 1.100",
+    "read": {
+     "amount": "1.100"
+    }
+   },
+   {
+    "q": "liquidity_account",
+    "say": "sì",
+    "read": "accept"
+   },
+   {
+    "q": "broker_account",
+    "say": "sì",
+    "read": "accept"
+   },
+   {
+    "q": "transfer_day",
+    "say": "il 30",
+    "read": {
+     "day": "30"
+    },
+    "kind": "retry"
+   },
+   {
+    "q": "transfer_day",
+    "say": "il 20",
+    "read": {
+     "day": "20"
+    }
+   },
+   {
+    "q": "emergency_months",
+    "say": "quattro",
+    "read": {
+     "months": "quattro"
+    }
+   },
+   {
+    "q": "p2_holdings",
+    "say": "va bene",
+    "read": "accept"
+   },
+   {
+    "q": "house_date",
+    "say": "giugno 2020",
+    "read": {
+     "date": "giugno 2020"
+    },
+    "kind": "retry"
+   },
+   {
+    "q": "house_date",
+    "say": "settembre 2030",
+    "read": {
+     "date": "settembre 2030"
+    }
+   },
+   {
+    "q": "house_target",
+    "say": "18.000",
+    "read": {
+     "amount": "18.000"
+    }
+   },
+   {
+    "q": "p3_today",
+    "say": "1.500",
+    "read": {
+     "amount": "1.500"
+    }
+   },
+   {
+    "q": "p3_cash",
+    "say": "500",
+    "read": {
+     "amount": "500"
+    }
+   },
+   {
+    "q": "p3_contribution",
+    "say": "ok",
+    "read": "accept"
+   },
+   {
+    "q": "bond_1",
+    "say": "BTP-01AG30, IT0000000JJ9, scade il 01/08/2030",
+    "read": {
+     "name": "BTP-01AG30",
+     "isin": "IT0000000JJ9",
+     "maturity": "01/08/2030"
+    }
+   },
+   {
+    "q": "bond_2",
+    "say": "BTP-01AP30, IT0000000KK1, scade il 01/04/2030",
+    "read": {
+     "name": "BTP-01AP30",
+     "isin": "IT0000000KK1",
+     "maturity": "01/04/2030"
+    },
+    "kind": "retry"
+   },
+   {
+    "q": "bond_2",
+    "say": "Bono-30AP30, ES0000000LL2, scade il 30/04/2030",
+    "read": {
+     "name": "Bono-30AP30",
+     "isin": "ES0000000LL2",
+     "maturity": "30/04/2030"
+    }
+   },
+   {
+    "q": "p4_contribution",
+    "say": "sì",
+    "read": "accept"
+   },
+   {
+    "q": "p4_instrument",
+    "say": "sì",
+    "read": "accept"
+   },
+   {
+    "q": "savings_plan_day",
+    "say": "sì",
+    "read": "accept"
+   },
+   {
+    "q": "p4_review_above",
+    "say": "va bene",
+    "read": "accept"
+   },
+   {
+    "q": "discretionary",
+    "say": "sì",
+    "read": "accept"
+   },
+   {
+    "q": "discretionary_cap",
+    "say": "300",
+    "read": {
+     "amount": "300"
+    }
+   },
+   {
+    "q": "savings_rate",
+    "say": "30%",
+    "read": {
+     "rate": "30%"
+    }
+   },
+   {
+    "q": "planned",
+    "say": "salta",
+    "read": "skip"
+   },
+   {
+    "q": "disclaimer",
+    "say": "Queste indicazioni non sono una consulenza.",
+    "read": {
+     "text": "Queste indicazioni non sono una consulenza."
+    }
+   }
+  ],
+  "expected": {
+   "profile": {
+    "name": "Andrea",
+    "age": null,
+    "city": null,
+    "job": null,
+    "notes": null,
+    "net_income": "1700",
+    "payments_per_year": 13,
+    "salary_day": 15
+   },
+   "goals": [
+    "mettere da parte per la casa"
+   ],
+   "flows": {
+    "essential_spending": "1100",
+    "liquidity_account": "Banca Aurora",
+    "broker_account": "Broker Orsa",
+    "transfer_day": 20
+   },
+   "emergency": {
+    "months_of_spending": 4,
+    "holdings": [
+     "money_market_etf"
+    ],
+    "deposit_account": null,
+    "short_bond_countries": []
+   },
+   "house": {
+    "house_date": "2030-09-30",
+    "target": "18000",
+    "monthly_contribution": "370",
+    "current_value": "1500",
+    "cash": "500",
+    "pair": [
+     {
+      "country": "IT",
+      "name": "BTP-01AG30",
+      "isin": "IT0000000JJ9",
+      "maturity": "2030-08-01",
+      "lot": null
+     },
+     {
+      "country": "ES",
+      "name": "Bono-30AP30",
+      "isin": "ES0000000LL2",
+      "maturity": "2030-04-30",
+      "lot": null
+     }
+    ],
+    "cash_date": "2026-12-11"
+   },
+   "long_term": {
+    "monthly_contribution": "200",
+    "instrument": "VWCE",
+    "savings_plan_day": 23,
+    "review_above": "10000"
+   },
+   "spending": {
+    "discretionary": [
+     "🍝 Ristoranti",
+     "🎬 Svago",
+     "🛍️ Shopping",
+     "📺 Abbonamenti",
+     "🧳 Vacanze"
+    ],
+    "cap": "300",
+    "savings_rate": "0.30"
+   },
+   "planned": [],
+   "disclaimer": "Queste indicazioni non sono una consulenza.",
+   "new_accounts": []
+  }
+ },
+ {
+  "id": "elena",
+  "about": "Partial changes to suggestions, all three P2 holdings, SWDA, market timing at the savings plan day",
+  "today": "2026-12-11",
+  "figures": {
+   "income": "3010.20",
+   "spending": "2012.75",
+   "p3_value": "8500",
+   "p3_cash": "1200",
+   "bonds": [
+    {
+     "name": "BTP-01GN31",
+     "isin": "IT0000000AA1",
+     "maturity": "2031-06-01"
+    },
+    {
+     "name": "OAT-25NV30",
+     "isin": "FR0000000MM3",
+     "maturity": "2030-11-25"
+    },
+    {
+     "name": "Bund-15FB31",
+     "isin": "DE0000000BB2",
+     "maturity": "2031-02-15"
+    }
+   ],
+   "category_spending": {
+    "🍝 Ristoranti": "220",
+    "🎬 Svago": "110.40",
+    "🛍️ Shopping": "140",
+    "📺 Abbonamenti": "45",
+    "🧳 Vacanze": "260"
+   }
+  },
+  "turns": [
+   {
+    "q": "name",
+    "say": "Elena Prova",
+    "read": {
+     "name": "Elena Prova"
+    }
+   },
+   {
+    "q": "net_income",
+    "say": "3.000 netti",
+    "read": {
+     "amount": "3.000"
+    }
+   },
+   {
+    "q": "payments_per_year",
+    "say": "sì",
+    "read": "accept"
+   },
+   {
+    "q": "salary_day",
+    "say": "il 27",
+    "read": {
+     "day": "27"
+    }
+   },
+   {
+    "q": "about",
+    "say": "ho 38 anni e vivo a Milano",
+    "read": {
+     "age": "38",
+     "city": "Milano"
+    }
+   },
+   {
+    "q": "goals",
+    "say": "una pensione serena",
+    "read": {
+     "goal": [
+      "una pensione serena"
+     ]
+    }
+   },
+   {
+    "q": "essential_spending",
+    "say": "2.000",
+    "read": {
+     "amount": "2.000"
+    }
+   },
+   {
+    "q": "liquidity_account",
+    "say": "sì",
+    "read": "accept"
+   },
+   {
+    "q": "broker_account",
+    "say": "sì",
+    "read": "accept"
+   },
+   {
+    "q": "transfer_day",
+    "say": "va bene",
+    "read": "accept"
+   },
+   {
+    "q": "emergency_months",
+    "say": "sì",
+    "read": "accept"
+   },
+   {
+    "q": "p2_holdings",
+    "say": "tutti e tre: XEON, conto deposito e titoli di stato brevi",
+    "read": {
+     "holding": [
+      "XEON",
+      "conto deposito",
+      "titoli di stato brevi"
+     ]
+    }
+   },
+   {
+    "q": "deposit_account",
+    "say": "sì",
+    "read": "accept"
+   },
+   {
+    "q": "short_bond_countries",
+    "say": "va bene",
+    "read": "accept"
+   },
+   {
+    "q": "house_date",
+    "say": "giugno 2031",
+    "read": {
+     "date": "giugno 2031"
+    }
+   },
+   {
+    "q": "house_target",
+    "say": "40.000",
+    "read": {
+     "amount": "40.000"
+    }
+   },
+   {
+    "q": "p3_today",
+    "say": "sì",
+    "read": "accept"
+   },
+   {
+    "q": "p3_cash",
+    "say": "sì",
+    "read": "accept"
+   },
+   {
+    "q": "p3_contribution",
+    "say": "ok",
+    "read": "accept"
+   },
+   {
+    "q": "bond_1",
+    "say": "sì, ma il lotto minimo è 1.000",
+    "read": {
+     "lot": "1.000"
+    }
+   },
+   {
+    "q": "bond_2",
+    "say": "OAT-25NV30, FR0000000MM3, scade il 25/11/2030",
+    "read": {
+     "name": "OAT-25NV30",
+     "isin": "FR0000000MM3",
+     "maturity": "25/11/2030"
+    }
+   },
+   {
+    "q": "p4_contribution",
+    "say": "va bene",
+    "read": "accept"
+   },
+   {
+    "q": "p4_instrument",
+    "say": "SWDA",
+    "read": {
+     "instrument": "SWDA"
+    }
+   },
+   {
+    "q": "savings_plan_day",
+    "say": "dipende dal mercato",
+    "read": "unclear",
+    "kind": "timing"
+   },
+   {
+    "q": "savings_plan_day",
+    "say": "va bene il suggerimento",
+    "read": "accept"
+   },
+   {
+    "q": "p4_review_above",
+    "say": "15.000",
+    "read": {
+     "amount": "15.000"
+    }
+   },
+   {
+    "q": "discretionary",
+    "say": "sì",
+    "read": "accept"
+   },
+   {
+    "q": "discretionary_cap",
+    "say": "facciamo 700",
+    "read": {
+     "amount": "700"
+    }
+   },
+   {
+    "q": "savings_rate",
+    "say": "ok",
+    "read": "accept"
+   },
+   {
+    "q": "planned",
+    "say": "le gomme invernali da 600 a novembre 2027",
+    "read": [
+     {
+      "name": "gomme invernali",
+      "amount": "600",
+      "when": "novembre 2027"
+     }
+    ]
+   },
+   {
+    "q": "disclaimer",
+    "say": "sì",
+    "read": "accept"
+   }
+  ],
+  "expected": {
+   "profile": {
+    "name": "Elena Prova",
+    "age": 38,
+    "city": "Milano",
+    "job": null,
+    "notes": null,
+    "net_income": "3000",
+    "payments_per_year": 13,
+    "salary_day": 27
+   },
+   "goals": [
+    "una pensione serena"
+   ],
+   "flows": {
+    "essential_spending": "2000",
+    "liquidity_account": "Banca Aurora",
+    "broker_account": "Broker Orsa",
+    "transfer_day": 3
+   },
+   "emergency": {
+    "months_of_spending": 6,
+    "holdings": [
+     "money_market_etf",
+     "deposit_account",
+     "short_bonds"
+    ],
+    "deposit_account": "Libretto Postale",
+    "short_bond_countries": [
+     "IT"
+    ]
+   },
+   "house": {
+    "house_date": "2031-06-30",
+    "target": "40000",
+    "monthly_contribution": "590",
+    "current_value": "8500",
+    "cash": "1200",
+    "pair": [
+     {
+      "country": "IT",
+      "name": "BTP-01GN31",
+      "isin": "IT0000000AA1",
+      "maturity": "2031-06-01",
+      "lot": "1000"
+     },
+     {
+      "country": "FR",
+      "name": "OAT-25NV30",
+      "isin": "FR0000000MM3",
+      "maturity": "2030-11-25",
+      "lot": null
+     }
+    ],
+    "cash_date": "2026-12-11"
+   },
+   "long_term": {
+    "monthly_contribution": "400",
+    "instrument": "SWDA",
+    "savings_plan_day": 6,
+    "review_above": "15000"
+   },
+   "spending": {
+    "discretionary": [
+     "🍝 Ristoranti",
+     "🎬 Svago",
+     "🛍️ Shopping",
+     "📺 Abbonamenti",
+     "🧳 Vacanze"
+    ],
+    "cap": "700",
+    "savings_rate": "0.3"
+   },
+   "planned": [
+    {
+     "name": "gomme invernali",
+     "amount": "600",
+     "expected": "novembre 2027",
+     "expected_date": "2027-11-30"
+    }
+   ],
+   "disclaimer": "Queste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata.",
+   "new_accounts": []
+  }
+ }
+]

@@ -28,6 +28,7 @@ from lodestar.domain.answers import (
     parse_month_date,
     parse_percent,
 )
+from lodestar.domain.passive import timing_words
 
 Answers = dict[str, dict[str, Any]]  # question id → slot → JSON value; {} when skipped
 SlotKind = Literal["text", "amount", "int", "percent", "future_date", "date", "option",
@@ -526,6 +527,8 @@ def read_answer(
     if interpretation is None:
         return Problem("model_unreadable")
     suggested = suggestion.values if suggestion else {}
+    if interpretation.outcome != "skip" and timing_words(answer):
+        return Problem("market_timing")  # the plan follows its calendar (invariant 3)
     match interpretation.outcome:
         case "unclear":
             return Problem("unclear")

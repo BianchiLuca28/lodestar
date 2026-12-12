@@ -191,7 +191,9 @@ def main() -> None:
         "--no-examples", action="store_true", help="parse without few-shot retrieval"
     )
     parser.add_argument(
-        "--task", choices=("parse", "bank", "plan", "knowledge", "chat"), default="parse"
+        "--task",
+        choices=("parse", "bank", "plan", "knowledge", "chat", "interview"),
+        default="parse",
     )
     parser.add_argument("--no-hint", action="store_true", help="bank: hide the bank's own category")
     args = parser.parse_args()
@@ -206,6 +208,9 @@ def main() -> None:
         return
     if args.task == "knowledge":
         run_knowledge_task(args)
+        return
+    if args.task == "interview":
+        run_interview_task(args)
         return
     dataset, results, config = paths(args.private)
     dataset, results, config = (
@@ -287,6 +292,28 @@ def run_chat_task(args: argparse.Namespace) -> None:
                                     args.config or plan.DEFAULT_CONFIG)  # fmt: skip
     else:
         path, table = chat.run_scripted(cases, results, date.today(), args.compare)
+    print(table)
+    print(f"\nSaved {path}")
+
+
+def run_interview_task(args: argparse.Namespace) -> None:
+    from lodestar.ai.evals import interview
+
+    if args.private:
+        raise SystemExit("--task interview has no private set: the fake personas only")
+    personas = interview.load_personas(args.dataset or interview.DEFAULT_DATASET)
+    results = args.results or interview.DEFAULT_RESULTS
+    if args.live:
+        path, table = interview.run_live(
+            personas,
+            results,
+            date.today(),
+            args.model,
+            args.compare,
+            args.config or interview.DEFAULT_CONFIG,
+        )
+    else:
+        path, table = interview.run_scripted(personas, results, date.today(), args.compare)
     print(table)
     print(f"\nSaved {path}")
 
