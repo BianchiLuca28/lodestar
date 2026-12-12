@@ -13,6 +13,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import ROUND_CEILING, ROUND_FLOOR, ROUND_HALF_UP, Decimal
+from difflib import SequenceMatcher
 from typing import Any, Literal
 
 from pydantic import BaseModel
@@ -416,10 +417,34 @@ def _written(slot: Slot, text: str, answer: str) -> bool:
     return slot.kind in _NAMES and bool(_plain(text)) and _plain(text) in _plain(answer)
 
 
+# A long free text the model copied almost exactly (#237): enough words, most of them in order.
+_NEAR_MIN_WORDS = 8
+_NEAR_SHARE = 0.85
+
+
+def _near_copy(text: str, answer: str) -> str | None:
+    """The user's own words that `text` copies with small changes ("ho" read as "ha", a word
+    dropped), or None. Only for long texts: a short one changed is a different value."""
+    wanted = [w for w in (_plain(t) for t in text.split()) if w]
+    if len(wanted) < _NEAR_MIN_WORDS:
+        return None
+    tokens = answer.split()
+    plain = [_plain(t) for t in tokens]
+    matcher = SequenceMatcher(None, plain, wanted, autojunk=False)
+    blocks = [b for b in matcher.get_matching_blocks() if b.size]
+    if not blocks or sum(b.size for b in blocks) < _NEAR_SHARE * len(wanted):
+        return None
+    return " ".join(tokens[blocks[0].a : blocks[-1].a + blocks[-1].size])
+
+
 def _read_slot(slot: Slot, text: str, answer: str, f: Figures) -> Any:
     """The value of `text` for `slot`, or a Problem."""
     if not _written(slot, text, answer):
-        return Problem("not_written", {"words": text})
+        # free text keeps the user's words, never the model's copy of them
+        near = _near_copy(text, answer) if slot.kind == "text" else None
+        if near is None:
+            return Problem("not_written", {"words": text})
+        text = near
     match slot.kind:
         case "text":
             return " ".join(text.split())

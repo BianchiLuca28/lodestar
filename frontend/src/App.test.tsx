@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { App } from "./App";
@@ -134,6 +134,43 @@ describe("the shell (#217)", () => {
       expect(
         await within(screen.getByRole("main")).findByRole("navigation", { name: "Conversazioni" }),
       ).toBeInTheDocument();
+    });
+  });
+
+  describe("resizing the sidebar (#237)", () => {
+    afterEach(() => localStorage.clear());
+
+    it("its edge moves with the arrow keys within bounds, is kept, and a double click resets it", async () => {
+      respond([]);
+      const user = userEvent.setup();
+      const { unmount } = render(<App initialPath="/" />);
+      const edge = screen.getByRole("separator", { name: "Ridimensiona il menu" });
+      expect(edge).toHaveAttribute("aria-valuenow", "272"); // a little wider than before
+      edge.focus();
+      await user.keyboard("{ArrowRight}{ArrowRight}");
+      expect(edge).toHaveAttribute("aria-valuenow", "304");
+      await user.keyboard("{End}");
+      expect(edge).toHaveAttribute("aria-valuenow", "420");
+      unmount();
+
+      render(<App initialPath="/" />); // a reload keeps it
+      const again = screen.getByRole("separator", { name: "Ridimensiona il menu" });
+      expect(again).toHaveAttribute("aria-valuenow", "420");
+      await user.dblClick(again);
+      expect(again).toHaveAttribute("aria-valuenow", "272");
+      again.focus();
+      await user.keyboard("{Home}{ArrowLeft}");
+      expect(again).toHaveAttribute("aria-valuenow", "208");
+    });
+
+    it("dragging the edge sets the width", () => {
+      respond([]);
+      render(<App initialPath="/" />);
+      const edge = screen.getByRole("separator", { name: "Ridimensiona il menu" });
+      fireEvent.pointerDown(edge, { clientX: 272 });
+      fireEvent.pointerMove(window, { clientX: 330 });
+      fireEvent.pointerUp(window);
+      expect(edge).toHaveAttribute("aria-valuenow", "330");
     });
   });
 });

@@ -216,3 +216,42 @@ def test_a_name_copied_from_the_list_counts_when_the_user_wrote_it_without_the_e
     assert read("net_income", say("answer", ("amount", "1.800")), "18,00") == Problem(
         "not_written", {"words": "1.800"}
     )
+
+
+# --- A long free text the model copied almost exactly (#237) ---
+
+ABOUT = (
+    "Ho 27 anni. Non ho figli a carico, però lavoro da solo 1 anno, per cui il mio futuro è "
+    "ancora in via di sviluppo. Abitando con mia madre, non ho spese oltre a quelle per me "
+    "(divertimento, salute, macchina, e altro...)"
+)
+
+
+def test_a_long_free_text_the_model_slightly_rewrote_keeps_the_users_own_words() -> None:
+    # the model changed "ho" to "ha" and dropped a word: the user's words are stored, not its copy
+    copy = (
+        "Non ho figli a carico, però lavoro da solo 1 anno, per cui il mio futuro è ancora in "
+        "via di sviluppo. Abitando con mia madre, non ha spese oltre a quelle per me "
+        "(divertimento, salute, macchina, altro...)"
+    )
+    value = read("about", say("answer", ("age", "27"), ("notes", copy)), ABOUT)
+    assert value == {
+        "age": 27,
+        "notes": "Non ho figli a carico, però lavoro da solo 1 anno, per cui il mio futuro è "
+        "ancora in via di sviluppo. Abitando con mia madre, non ho spese oltre a quelle per me "
+        "(divertimento, salute, macchina, e altro...)",
+    }
+
+
+def test_a_free_text_that_is_not_in_the_answer_is_still_refused() -> None:
+    invented = "Vivo da solo in affitto a Milano e ho un mutuo da pagare ogni mese"
+    assert read("about", say("answer", ("notes", invented)), ABOUT) == Problem(
+        "not_written", {"words": invented}
+    )
+
+
+def test_short_texts_and_names_stay_exact() -> None:
+    # a one-word change in a short text is a different value, not a copy
+    assert read(
+        "name", say("answer", ("name", "Marta Rossi")), "Mi chiamo Marta Bianchi"
+    ) == Problem("not_written", {"words": "Marta Rossi"})

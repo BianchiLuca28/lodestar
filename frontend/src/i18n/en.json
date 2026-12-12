@@ -10,7 +10,8 @@
     "closeMenu": "Close the menu",
     "main": "Main menu",
     "hideMenu": "Hide menu",
-    "showMenu": "Show menu"
+    "showMenu": "Show menu",
+    "resize": "Resize the menu"
   },
   "ui": {
     "cancel": "Cancel",

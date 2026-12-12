@@ -54,3 +54,29 @@ export function useDesktop(): boolean {
   }, []);
   return desktop;
 }
+
+// Its width (#237): dragged on its edge or moved with the arrow keys, kept in localStorage.
+export const WIDTH_KEY = "lodestar.sidebar.width";
+export const WIDTH = { min: 208, max: 420, default: 272, step: 16 } as const;
+
+const clamp = (n: number) => Math.min(WIDTH.max, Math.max(WIDTH.min, Math.round(n)));
+
+export function useSidebarWidth(): [number, (width: number) => void] {
+  const [width, setWidth] = useState(() => {
+    try {
+      const stored = Number(localStorage.getItem(WIDTH_KEY));
+      return stored ? clamp(stored) : WIDTH.default;
+    } catch {
+      return WIDTH.default;
+    }
+  });
+  useEffect(() => {
+    try {
+      if (width === WIDTH.default) localStorage.removeItem(WIDTH_KEY);
+      else localStorage.setItem(WIDTH_KEY, String(width));
+    } catch {
+      // storage unavailable: the width holds for this visit
+    }
+  }, [width]);
+  return [width, (next: number) => setWidth(clamp(next))];
+}
