@@ -23,6 +23,7 @@ BOT_USER_ENV = "LODESTAR_TELEGRAM_USER_ID"
 # The Telegram relay (ADR 0035): its function URL and the secret Telegram sends it.
 RELAY_URL_ENV = "LODESTAR_RELAY_URL"
 RELAY_WEBHOOK_SECRET_ENV = "LODESTAR_RELAY_WEBHOOK_SECRET"
+RELAY_KEY_ENV = "LODESTAR_RELAY_KEY"  # the app's key for GET /inbound and the ack
 
 
 @dataclass(frozen=True)
@@ -36,10 +37,16 @@ class Settings:
     telegram_user_id: int | None = None
     relay_url: str | None = None
     relay_webhook_secret: str | None = None
+    relay_key: str | None = None
 
     @property
     def telegram_enabled(self) -> bool:
         return bool(self.telegram_bot_token) and self.telegram_user_id is not None
+
+    def relay_missing(self) -> list[str]:
+        """What `.env` still needs for `telegram.source: relay` (#243); empty when ready."""
+        needed = ((RELAY_URL_ENV, self.relay_url), (RELAY_KEY_ENV, self.relay_key))
+        return [name for name, value in needed if not value]
 
     @classmethod
     def from_config(cls, config: AppConfig, environ: Mapping[str, str] = os.environ) -> "Settings":
@@ -54,6 +61,7 @@ class Settings:
             telegram_user_id=int(user) if (user := environ.get(BOT_USER_ENV)) else None,
             relay_url=environ.get(RELAY_URL_ENV) or None,
             relay_webhook_secret=environ.get(RELAY_WEBHOOK_SECRET_ENV) or None,
+            relay_key=environ.get(RELAY_KEY_ENV) or None,
         )
 
     @staticmethod

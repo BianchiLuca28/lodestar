@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from importlib.metadata import version
 from pathlib import Path
 from typing import Annotated, Literal
@@ -35,8 +35,14 @@ class BackupStatus(BaseModel):
 
 class TelegramStatus(BaseModel):
     enabled: bool
+    source: Literal["polling", "relay"]
     last_poll: datetime | None
-    gap_warning: bool  # over 24 h since the last poll: some messages may be lost
+    gap_warning: bool  # polling only: over 24 h since the last poll, some messages may be lost
+    # The relay (#243): the last successful read, the error since, and whether it looks fine
+    # (read in the last 5 minutes, no error); None when polling.
+    relay_last_read: datetime | None = None
+    relay_error: str | None = None
+    relay_reachable: bool | None = None
 
 
 class HealthResponse(BaseModel):
@@ -75,12 +81,32 @@ def _backup_status(request: Request, db: Path) -> BackupStatus:
     return BackupStatus(enabled=True, last_backup=last_backup(folder), folder=configured)
 
 
+RELAY_STALE = timedelta(minutes=5)  # ten missed reads
+
+
 def _telegram_status(request: Request, settings: Settings) -> TelegramStatus:
+    source = request.app.state.config.settings.telegram.source
     if not settings.telegram_enabled:
-        return TelegramStatus(enabled=False, last_poll=None, gap_warning=False)
-    last = InboundRepository(request.app.state.engine).last_poll_at()
+        return TelegramStatus(enabled=False, source=source, last_poll=None, gap_warning=False)
+    repo = InboundRepository(request.app.state.engine)
+    now = datetime.now(UTC)
+    if source == "polling":
+        last = repo.last_poll_at()
+        return TelegramStatus(
+            enabled=True, source=source, last_poll=last, gap_warning=gap_exceeded(last, now)
+        )
+    read, error = repo.relay_status()
+    if missing := settings.relay_missing():
+        error = f"Missing in .env: {', '.join(missing)}"
+    fine = error is None and read is not None and now - read <= RELAY_STALE
     return TelegramStatus(
-        enabled=True, last_poll=last, gap_warning=gap_exceeded(last, datetime.now(UTC))
+        enabled=True,
+        source=source,
+        last_poll=None,
+        gap_warning=False,
+        relay_last_read=read,
+        relay_error=error,
+        relay_reachable=fine,
     )
 
 

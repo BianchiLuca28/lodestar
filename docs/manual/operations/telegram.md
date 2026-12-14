@@ -38,7 +38,7 @@ How each of these works, what the bot answers and what happens when the model is
 
 ## The 24-hour limit
 
-The [Telegram relay](relay.md) removes this limit: it keeps messages for up to 30 days on your own AWS account, at about €0 a month.
+The [Telegram relay](relay.md) removes this limit: it keeps messages for up to 30 days on your own AWS account, at about €0 a month. Everything below is about the default, `telegram.source: polling`; with the relay, the warning doesn't apply.
 
 Lodestar reads the bot every 30 seconds while it runs. Telegram keeps messages the bot hasn't read for **24 hours only**: if your PC is off for longer, messages sent in that time may be lost. When Lodestar starts after more than 24 hours, the bot warns you:
 

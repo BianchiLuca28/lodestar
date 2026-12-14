@@ -2,7 +2,7 @@
 
 Telegram keeps a message for your bot for 24 hours at most. If Lodestar is off for longer, messages sent in the meantime are lost (see [telegram.md](telegram.md)). The relay fixes that: a tiny function on your own AWS account receives every Telegram message, button press and photo while your PC is off, keeps it for up to 30 days, and Lodestar collects it as soon as it starts. Nothing is parsed in the cloud: the relay only stores what Telegram sent, and all the reading and AI stay on your PC (ADR 0035).
 
-> **Status:** this page covers creating the relay. Lodestar starts reading from it with the next update (`telegram.source: relay`, #243). Until then, don't switch Telegram to the relay: the app would not collect the messages.
+Lodestar reads the relay when `settings.yaml` has `telegram.source: relay` (default `polling`, see [settings.md](../configuration/settings.md)).
 
 ## How it works
 
@@ -10,7 +10,15 @@ Telegram keeps a message for your bot for 24 hours at most. If Lodestar is off f
 2. While Lodestar runs, it asks the relay every 30 seconds for waiting updates, saves them like any Telegram message, then tells the relay to delete them.
 3. Lodestar still sends drafts, buttons and digests straight to Telegram. No port is opened on your PC.
 
-Photos and PDFs stay on Telegram: the relay keeps only their Telegram ID, and Lodestar downloads them when it collects the message. Your bot token never leaves your PC.
+Photos and PDFs stay on Telegram: the relay keeps only their Telegram ID, and Lodestar downloads them when it collects the message, before telling the relay to delete it. If the download fails (no internet, Telegram down), the message stays on the relay and is collected at the next read. If Telegram no longer has the file, the bot says "📷 Questa foto non è più disponibile su Telegram: rimandala se vuoi registrarla." Your bot token never leaves your PC.
+
+Lodestar doesn't answer "Ricevuto" a second time: the relay already did when you sent the message. A message collected twice (if the delete got lost on the way) is kept once.
+
+## Checking it works
+
+The sidebar shows **Relay collegato** when the last read worked in the last 5 minutes, and **Relay non raggiungibile** otherwise (hover it to see the error, for example a wrong key or a missing `.env` value). `/api/health` → `telegram` has the details: `source`, `relay_last_read` and `relay_error`. In relay mode there is no 24-hour warning: the relay keeps messages for 30 days.
+
+If `telegram.source` is `relay` but `.env` lacks `LODESTAR_RELAY_URL` or `LODESTAR_RELAY_KEY`, Lodestar doesn't read Telegram at all (it never falls back to polling behind your back) and the sidebar shows the relay as unreachable, naming what's missing.
 
 ## What it costs: about €0 a month
 

@@ -108,6 +108,10 @@ class TelegramClient(Protocol):
     def download_file(self, file_id: str) -> bytes: ...
 
 
+class FileGone(Exception):
+    """Telegram no longer has the file (`getFile` refused its id): it can't be downloaded."""
+
+
 class HttpTelegramClient:
     """Long polling over the Bot API; the PC opens no inbound port."""
 
@@ -154,7 +158,12 @@ class HttpTelegramClient:
 
     def download_file(self, file_id: str) -> bytes:
         """A photo or file the user sent (up to 20 MB, the Bot API's limit)."""
-        path = self._call("getFile", {"file_id": file_id}, 10)["file_path"]
+        try:
+            path = self._call("getFile", {"file_id": file_id}, 10)["file_path"]
+        except httpx.HTTPStatusError as error:
+            if error.response.status_code == 400:  # an expired or unknown file id
+                raise FileGone(file_id) from error
+            raise
         response = httpx.get(f"{self._files}/{path}", timeout=60)
         response.raise_for_status()
         return response.content

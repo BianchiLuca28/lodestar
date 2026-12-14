@@ -13,6 +13,9 @@ from lodestar.adapters.telegram import ParsedUpdate
 
 LAST_POLL = "telegram.last_poll_at"
 LAST_UPDATE = "telegram.last_update_id"
+# The relay (#243): the last successful read, and the last failure (cleared by a success).
+RELAY_LAST_READ = "relay.last_read_at"
+RELAY_ERROR = "relay.error"
 
 
 def _utc(value: datetime) -> datetime:
@@ -55,8 +58,10 @@ class InboundRepository:
         raw: dict[str, Any],
         now: datetime,
         file_path: str | None = None,
+        processed_at: datetime | None = None,
     ) -> bool:
-        """Store one update, with the photo kept for it; False when it was already stored."""
+        """Store one update, with the photo kept for it; False when it was already stored.
+        `processed_at`: already handled (a photo Telegram no longer has, #243)."""
         row = InboundMessage(
             telegram_update_id=update.update_id,
             kind=update.kind,
@@ -67,6 +72,7 @@ class InboundRepository:
             file_path=file_path,
             sent_at=update.sent_at,
             received_at=now,
+            processed_at=processed_at,
             raw=json.dumps(raw, ensure_ascii=False),
         )
         with Session(self._engine) as session:
@@ -104,3 +110,17 @@ class InboundRepository:
 
     def set_last_poll_at(self, when: datetime) -> None:
         self._set(LAST_POLL, when.isoformat())
+
+    def relay_status(self) -> tuple[datetime | None, str | None]:
+        """The relay's last successful read and the last error since, if any (#243)."""
+        last = self._get(RELAY_LAST_READ)
+        return (_utc(datetime.fromisoformat(last)) if last else None), (
+            self._get(RELAY_ERROR) or None
+        )
+
+    def relay_read(self, when: datetime) -> None:
+        self._set(RELAY_LAST_READ, when.isoformat())
+        self._set(RELAY_ERROR, "")
+
+    def relay_failed(self, error: str) -> None:
+        self._set(RELAY_ERROR, error[:300])

@@ -29,6 +29,7 @@ from lodestar.adapters.prices.borsa_italiana import BorsaItalianaProvider
 from lodestar.adapters.prices.yfinance import YFinanceProvider
 from lodestar.adapters.receipt_store import FOLDER as RECEIPTS
 from lodestar.adapters.receipt_store import ReceiptStore
+from lodestar.adapters.relay import HttpRelayClient
 from lodestar.adapters.telegram import HttpTelegramClient
 from lodestar.ai.conversation import Conversations
 from lodestar.ai.graphs.parse_message import ParseContext
@@ -74,6 +75,7 @@ from lodestar.jobs.digest import DIGEST_DELAY_MIN, order_due, rule_statuses, run
 from lodestar.jobs.knowledge import KNOWLEDGE_DELAY_MIN, ocr_with, sync_knowledge
 from lodestar.jobs.parse_inbound import Receipts, parse_pending, safe_sync
 from lodestar.jobs.prices import refresh_prices
+from lodestar.jobs.relay_poll import safe_relay
 from lodestar.jobs.suggest_categories import CategorySuggester
 from lodestar.jobs.telegram_commands import announce_expired, handle_commands
 from lodestar.jobs.telegram_drafts import (
@@ -181,7 +183,14 @@ def create_app(
             id="suggestions",
         )
         send_digest = None
-        if settings.telegram_enabled:
+        source = app_config.settings.telegram.source
+        relay_missing = settings.relay_missing() if source == "relay" else []
+        if settings.telegram_enabled and relay_missing:
+            # Never fall back to polling behind the user's back: Telegram's webhook points at
+            # the relay, so getUpdates would fail anyway. /api/health shows what's missing.
+            log.error("telegram.source is relay but .env lacks %s: Telegram is not read",
+                      ", ".join(relay_missing))  # fmt: skip
+        if settings.telegram_enabled and not relay_missing:
             assert settings.telegram_bot_token and settings.telegram_user_id is not None
             client = HttpTelegramClient(settings.telegram_bot_token)
             inbound = InboundRepository(app.state.engine)
@@ -193,11 +202,20 @@ def create_app(
                 vision, photos, lambda chat_id, text: client.send_message(chat_id, text)
             )
 
+            relay = (
+                HttpRelayClient(settings.relay_url, settings.relay_key)
+                if source == "relay" and settings.relay_url and settings.relay_key
+                else None
+            )
+
             def poll_and_parse(
                 client: HttpTelegramClient, inbound: InboundRepository, user: int
             ) -> None:
                 # One job, so parsing never races the poll; a down LLM leaves messages pending.
-                safe_poll(client, inbound, user, datetime.now(UTC), photos)
+                if relay is None:
+                    safe_poll(client, inbound, user, datetime.now(UTC), photos)
+                else:  # the relay keeps what arrived while the PC was off (ADR 0035, #243)
+                    safe_relay(relay, client, inbound, user, datetime.now(UTC), photos)
                 # Button presses first: they need no LLM, so ✅/❌ work while Ollama is off.
                 handle_callbacks(
                     client,
