@@ -1,0 +1,15 @@
+# AWS SAM settings for the Telegram relay (ADR 0035). Deploy with `make deploy-relay`, only with
+# the user's OK: it creates AWS resources (expected cost ≈ €0 a month).
+version = 0.1
+
+[default.global.parameters]
+stack_name = "lodestar-relay"
+region = "eu-central-1"
+
+[default.build.parameters]
+cached = true
+
+[default.deploy.parameters]
+capabilities = "CAPABILITY_IAM"
+confirm_changeset = true
+resolve_s3 = true

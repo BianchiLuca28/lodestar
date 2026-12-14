@@ -1,0 +1,71 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >-
+  Lodestar's Telegram relay (ADR 0035): one Lambda function behind its function URL stores
+  Telegram updates in a DynamoDB table until the PC reads them. No API Gateway, no S3 for files.
+  Its settings live in SSM parameters under /lodestar/relay/ (see docs/manual/operations/relay.md).
+
+Resources:
+  InboundTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: lodestar-relay-inbound
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: update_id
+          AttributeType: "N"
+      KeySchema:
+        - AttributeName: update_id
+          KeyType: HASH
+      TimeToLiveSpecification:
+        AttributeName: expires_at
+        Enabled: true
+
+  RelayLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /aws/lambda/lodestar-relay
+      RetentionInDays: 14
+
+  RelayFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: lodestar-relay
+      Description: Stores the user's Telegram updates until the PC reads them (ADR 0035)
+      CodeUri: relay/src/
+      Handler: relay.handler
+      Runtime: python3.12
+      Architectures:
+        - arm64
+      MemorySize: 128
+      Timeout: 10
+      LoggingConfig:
+        LogGroup: !Ref RelayLogs
+      FunctionUrlConfig:
+        AuthType: NONE # the code checks Telegram's secret header and the app's key
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref InboundTable
+          WEBHOOK_SECRET_PARAM: /lodestar/relay/webhook-secret
+          APP_KEY_PARAM: /lodestar/relay/app-key
+          USER_ID_PARAM: /lodestar/relay/user-id
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:PutItem
+                - dynamodb:Scan
+                - dynamodb:DeleteItem
+              Resource: !GetAtt InboundTable.Arn
+            - Effect: Allow
+              Action:
+                - ssm:GetParameters
+              Resource:
+                - !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/lodestar/relay/webhook-secret
+                - !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/lodestar/relay/app-key
+                - !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/lodestar/relay/user-id
+
+Outputs:
+  RelayUrl:
+    Description: The relay's address; put it in .env as LODESTAR_RELAY_URL
+    Value: !GetAtt RelayFunctionUrl.FunctionUrl

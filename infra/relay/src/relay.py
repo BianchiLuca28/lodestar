@@ -64,6 +64,26 @@ class DynamoTable:
 
 
 _cached: Table | None = None
+_secrets_cache: dict[str, str] | None = None
+
+
+def _secrets() -> dict[str, str]:
+    """The webhook secret, the app's key and the user's Telegram ID (ADR 0035, #242): SSM
+    parameters named by the environment (the two secrets encrypted), read once per cold start and
+    kept in memory. No value is written in the template or the repository."""
+    global _secrets_cache
+    if _secrets_cache is None:
+        import boto3  # provided by the Lambda runtime
+
+        names = {
+            "webhook": os.environ["WEBHOOK_SECRET_PARAM"],
+            "app": os.environ["APP_KEY_PARAM"],
+            "user": os.environ["USER_ID_PARAM"],
+        }
+        found = boto3.client("ssm").get_parameters(Names=list(names.values()), WithDecryption=True)
+        values = {p["Name"]: p["Value"] for p in found["Parameters"]}
+        _secrets_cache = {key: values.get(name, "") for key, name in names.items()}
+    return _secrets_cache
 
 
 def _table() -> Table:
@@ -109,13 +129,13 @@ def _sender(update: dict[str, Any]) -> tuple[str, dict[str, Any]] | None:
 
 def _webhook(event: dict[str, Any], headers: dict[str, str]) -> dict[str, Any]:
     """Telegram's call: always 200, so it never retries; only the user's updates are kept."""
-    if not _same(headers.get("x-telegram-bot-api-secret-token"), os.environ["WEBHOOK_SECRET"]):
+    if not _same(headers.get("x-telegram-bot-api-secret-token"), _secrets()["webhook"]):
         return _response(200)
     update = _json_body(event)
     if not isinstance(update, dict) or not isinstance(update.get("update_id"), int):
         return _response(200)
     found = _sender(update)
-    user = os.environ["TELEGRAM_USER_ID"]
+    user = _secrets()["user"]
     if found is None or str(found[1].get("from", {}).get("id")) != user:
         return _response(200)
     kind, part = found
@@ -134,7 +154,7 @@ def _webhook(event: dict[str, Any], headers: dict[str, str]) -> dict[str, Any]:
 
 def _authorised(headers: dict[str, str]) -> bool:
     given = headers.get("authorization", "")
-    return given.startswith("Bearer ") and _same(given[7:], os.environ["APP_KEY"])
+    return given.startswith("Bearer ") and _same(given[7:], _secrets()["app"])
 
 
 def _inbound() -> dict[str, Any]:

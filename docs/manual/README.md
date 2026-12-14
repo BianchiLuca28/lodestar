@@ -37,6 +37,7 @@ The files in `config/`: every field, its default and limits, what it changes, an
 
 - [make targets](operations/make-targets.md): every command.
 - [Telegram](operations/telegram.md): setting up the bot, what to send, the 24-hour limit.
+- [The Telegram relay](operations/relay.md): keeping messages while the PC is off (AWS, ≈ €0): cost, setup, switching, removal.
 - [Backups and restore](operations/backups.md)
 - [The data folder and logs](operations/data-and-logs.md): what's stored where, the agents' step logs, what leaves your PC.
 - [Updating](operations/updating.md)
