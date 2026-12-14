@@ -23,6 +23,19 @@ jobs:
       - run: make lint-backend
       - run: make test-backend
 
+  relay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: infra/relay/uv.lock
+      - run: uv sync --locked
+        working-directory: infra/relay
+      - run: make lint-relay
+      - run: make test-relay
+
   frontend:
     runs-on: ubuntu-latest
     steps:

@@ -6,16 +6,18 @@ AWS resources for the Telegram relay, defined with AWS SAM (`template.yaml`, `sa
 
 ## Relay contract
 
+One Lambda function behind its **function URL** (ADR 0035); the code is `relay/relay.py`, tested with `make test-relay` (no AWS).
+
 | Route | Caller | Behaviour |
 | --- | --- | --- |
-| `POST /telegram` | Telegram webhook | Verify `X-Telegram-Bot-Api-Secret-Token` and sender user ID; store the update in DynamoDB `inbound` (key `update_id`, TTL 30 days); download photos and documents to S3 `inbound/`; reply "📥 Ricevuto…"; always answer 200 |
+| `POST /telegram` | Telegram webhook | Verify `X-Telegram-Bot-Api-Secret-Token` and sender user ID (message, edit, button press); store the raw update in DynamoDB `inbound` (key `update_id`, TTL 30 days), once per `update_id`; reply "📥 Ricevuto…" in the response body (`sendMessage` / `answerCallbackQuery`); always answer 200. Photos and documents stay on Telegram as `file_id`s |
 | `GET /inbound` | Local app | Return pending updates oldest first, max 100 |
-| `POST /inbound/ack` | Local app | Delete the listed `update_id`s and their S3 objects |
+| `POST /inbound/ack` | Local app | Delete the listed `update_id`s (idempotent) |
 
-The local app authenticates with an API key held in `.env`. Handlers are idempotent on `update_id`.
+The local app authenticates with an API key held in `.env` (`Authorization: Bearer …`). The function never calls Telegram, so it holds no bot token.
 
 ## Rules
 
 - The relay stores raw input only. Parsing and every AI call happen on the user's PC.
-- Use on-demand and serverless resources only: Lambda, API Gateway HTTP API, DynamoDB on-demand, S3.
-- Secrets (bot token, webhook secret, API key) live in SSM Parameter Store standard parameters, never in the template.
+- Use on-demand and serverless resources only: Lambda with a function URL, DynamoDB on-demand. No API Gateway, no S3 (ADR 0035). Region `eu-central-1`.
+- Secrets (webhook secret, app key, user ID) live in SSM Parameter Store standard parameters, never in the template. The bot token stays on the PC.

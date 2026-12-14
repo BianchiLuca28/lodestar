@@ -393,15 +393,17 @@ In code (#170): `ai/graphs/plan_agent.py`, prompt `ai/prompts/plan_agent.md`, to
 
 **Inbound (phone → PC)**
 
-1.  Telegram calls the webhook: API Gateway (HTTP API) → Lambda `ingest` (Python).
+Shape (ADR 0035): one Lambda function behind its own **function URL** (no API Gateway), a DynamoDB table as the queue, no S3, region `eu-central-1`. The code is `infra/relay/relay.py`.
 
-2.  Lambda checks the `X-Telegram-Bot-Api-Secret-Token` header and that the sender is your Telegram user ID; anything else gets a 200 and is dropped.
+1.  Telegram calls the webhook: `POST /telegram` on the function URL.
 
-3.  Text and button presses go to DynamoDB table `inbound` (key: `update_id`, TTL 30 days). Photos and documents are downloaded to an S3 bucket (`inbound/`, lifecycle 30 days) and referenced by key.
+2.  The function checks the `X-Telegram-Bot-Api-Secret-Token` header and that the sender is your Telegram user ID (messages, edits and button presses); anything else gets an empty 200 and is dropped.
 
-4.  Lambda replies “📥 Ricevuto, lo elaboro appena il PC è acceso”.
+3.  The raw update goes to DynamoDB table `inbound` (key: `update_id`, TTL 30 days); a Telegram retry of the same `update_id` is stored once. Photos and documents stay on Telegram: the update carries their `file_id`, and the PC downloads them with `getFile` when it reads the update.
 
-5.  The local app polls the relay every 30 s while running (via a signed Lambda Function URL or API Gateway route with an API key), stores rows in `inbound_messages`, then calls `ack` to delete them from DynamoDB/S3.
+4.  The function replies “📥 Ricevuto, lo elaboro appena il PC è acceso” inside the webhook's response (`sendMessage`, or `answerCallbackQuery` for a button press), so it never calls Telegram and holds no bot token.
+
+5.  The local app reads `GET /inbound` every 30 s while running (oldest first, at most 100, with its key as `Authorization: Bearer …`), stores the updates in `inbound_messages`, then calls `POST /inbound/ack` to delete them from DynamoDB.
 
 **Outbound (PC → phone)** goes straight from the local app to the Telegram Bot API: drafts with inline buttons, confirmations, digests and alerts. No inbound port is ever opened on the PC.
 
@@ -411,7 +413,7 @@ In code (#170): `ai/graphs/plan_agent.py`, prompt `ai/prompts/plan_agent.md`, to
 
 **Trip mode (user's decisions, 28/11/2026).** `/viaggio Zante` opens a trip tagged “Vacanza Zante - 2026” (the year the trip starts, in Rome; a name already starting with “Vacanza” is kept as is). A year after the name sets the tag's year instead (`/viaggio Parigi 2024` or `Parigi - 2024` → “Vacanza Parigi - 2024”); a name needs a letter, otherwise the bot answers with the usage and opens nothing. It lasts 14 days, or the days given (`/viaggio Zante 5`, 1–365; a number from 1900 to 2100 is a year), unless `/fine` ends it earlier. `/viaggio` with the active trip's name extends it (the days count from that message); with another name it ends the current trip and the reply names both. A trip that runs out by itself (not ended with `/fine` nor replaced) is announced once on the next cycle, “🧳 Viaggio «…» terminato il …”, also when the PC was off at expiry (`trips.announced_at`; trips already expired before this existed are not announced). Every trip is kept in the `trips` table with its start, expiry and end, and a message gets the tag of the trip active **when it was sent** (a correction, its original message's), so messages read late after the PC was off are tagged right. The tag is applied in code to every line the model left untagged (gpt-oss often drops it, because a tag is otherwise set only when the message states one); a line with another stated tag keeps it. The tag shows on every draft (#tag) and is removed from one draft by replying “senza tag”: corrections do not re-apply it.
 
-**Infrastructure as code:** AWS SAM in `infra/` (ADR 0019); one `make deploy-relay`, run only with the user's OK. Expected cost ≈ €0: API Gateway, Lambda and DynamoDB requests stay far below free-tier volumes for one person.
+**Infrastructure as code:** AWS SAM in `infra/` (ADR 0019); one `make deploy-relay`, run only with the user's OK. Expected cost ≈ €0: Lambda requests stay far below its permanent free tier (1 million a month), and DynamoDB on-demand costs a fraction of a cent for one person (ADR 0035).
 
 **Backups (F21):** the PC may be on once a week, so there is no fixed time: at startup and then hourly, if the newest backup is over a day old, the job copies the SQLite file with the SQLite online backup API into the `folder` target (default `data/backups/`, plain SQLite copies), and copies new receipt photos to its `receipts/` folder; `make restore` copies missing photos back. Retention keeps the newest backup of each of the last 30 days that have one and of the last 12 months. `make restore` puts one back, keeping the replaced database aside. Off-site copies are an open point (ADR 0019).
 
@@ -497,7 +499,7 @@ In code (#170): `ai/graphs/plan_agent.py`, prompt `ai/prompts/plan_agent.md`, to
 | Telegram         | `python-telegram-bot` (send; receive by polling in v0.2, via the relay later)                                                                                                     |
 | Prices           | `yfinance` (ETFs), Borsa Italiana/MOT page (BTPs and foreign government bonds: the last trade dated by “Ultimo Contratto”, as Fineco and the Sheet show it; else the dated “Prezzo di riferimento” or “Prezzo ufficiale”, which lag a day; the page's ISIN must match), manual entry. Tradegate dropped (user, 29/11/2026) |
 | Excel            | `openpyxl` (import of the sheet and bank XLSX)                                                                                                           |
-| AWS relay (later)| Python Lambda, API Gateway HTTP API, DynamoDB, S3; AWS SAM                                                                                               |
+| AWS relay (later)| Python Lambda behind its function URL, DynamoDB; AWS SAM (ADR 0035)                                                                                      |
 | Backups          | SQLite backup API; local folder (plain copies)                                                                                                           |
 | Quality          | pytest, Ruff, mypy (strict on `domain/`), Vitest + ESLint for the frontend, pre-commit                                                                   |
 | CI               | GitHub Actions: lint, type-check, tests, fast eval subset with a mocked LLM                                                                              |
@@ -649,6 +651,7 @@ Each phase becomes a GitHub milestone; each item below becomes an issue.
 | 0030 | The Regole form writes `rules.yaml` back in place (ruamel.yaml round trip, `.bak` kept); `config/` is mounted read-write | Rule overrides in the database; mounting only `rules.yaml` writable; re-dumping with PyYAML | One source of truth the user can still edit by hand; comments survive |
 | 0031 | No web search in the chat; general knowledge labelled by code | Opt-in self-hosted SearXNG; a hosted search API | Invariant 4 kept: no query leaves the PC; news and prices must not drive a passive plan |
 | 0034 | Lodestar's look is direction "D" (warm neutrals, clay accent, Plus Jakarta Sans) as shadcn-style theme tokens for light and dark; the font is bundled; the pages' Tailwind palette classes are remapped to D until each page moves onto the tokens (v0.7) | Calm zinc and indigo; fintech slate and violet; warm terracotta and Nunito; leaving the pages cold until restyled | Chosen by the user from screenshots of the real app; tokens make dark mode a values swap; no request leaves the PC |
+| 0035 | The Telegram relay is one Lambda function behind its function URL with a DynamoDB queue (TTL 30 days); photos stay on Telegram as `file_id`s; it replies in the webhook response and holds no bot token; `eu-central-1` (amends ADR 0003) | SNS; SQS; API Gateway; S3 for files; Milan | Free for good, fewest pieces, the token stays on the PC, nothing lost while the PC is off |
 | 0033 | The plan interview on Piano is a fixed workflow: code writes each question, its suggestion and why; the model only classifies the answer and copies the user's words, which code reads and checks; resumable through the checkpointer; a first start without `config/` copies the example and opens it | The model writing the questions; a ReAct agent; accounts only from `accounts.yaml` | Passive and repeatable by construction; no invented values; a new user never edits YAML |
 | 0032 | A typed plan proposal builds `plan.md` and the plan's config files in code; Piano previews the diff and "Applica" writes them (checked, `.bak` kept, comments merged) | The model writing the files; a free-form plan; the plan in the database | Numbers stay code-computed and reviewed; the template stays what the rules engine knows |
 

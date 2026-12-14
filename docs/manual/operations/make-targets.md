@@ -38,10 +38,12 @@ Every command Lodestar offers, run from the project folder. `make help` prints t
 | Command | What it does |
 | --- | --- |
 | `make help` | Lists every target. |
-| `make test` | Runs every test (`make test-backend`: pytest; `make test-frontend`: Vitest). |
+| `make test` | Runs every test (`make test-backend`: pytest; `make test-frontend`: Vitest; `make test-relay`: the Telegram relay's tests, which never touch AWS). |
 | `make test-backend` | Backend tests only. |
 | `make test-frontend` | Frontend tests only. |
-| `make lint` | Every linter and type check (`make lint-backend`: Ruff and mypy; `make lint-frontend`: ESLint and tsc). |
+| `make lint` | Every linter and type check (`make lint-backend`: Ruff and mypy; `make lint-frontend`: ESLint and tsc; `make lint-relay`: Ruff and strict mypy on the relay). |
 | `make lint-backend` | Backend lint and types only. |
 | `make lint-frontend` | Frontend lint and types only. |
+| `make test-relay` | The Telegram relay's tests only (`infra/relay/`). |
+| `make lint-relay` | The relay's lint and strict types only. |
 | `make gen-api` | Regenerates the frontend's API types from the backend. |
