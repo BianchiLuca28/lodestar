@@ -17,6 +17,22 @@ function Pill({ ok, label }: { ok: boolean; label: string }) {
   return <StatusPill tone={ok ? "ok" : "breach"}>{label}</StatusPill>;
 }
 
+/** Where Telegram is read from (#243): directly, or through the relay with its state. */
+function TelegramPill({ telegram }: { telegram?: HealthResponse["telegram"] }) {
+  const { t } = useTranslation();
+  if (!telegram?.enabled) return null;
+  if (telegram.source !== "relay") return <Pill ok label={t("status.telegramPolling")} />;
+  const ok = telegram.relay_reachable === true;
+  return (
+    <StatusPill
+      tone={ok ? "ok" : "breach"}
+      title={ok ? undefined : (telegram.relay_error ?? undefined)}
+    >
+      {ok ? t("status.relayOnline") : t("status.relayOffline")}
+    </StatusPill>
+  );
+}
+
 export function StatusBadge() {
   const { t } = useTranslation();
   const { data, isError } = useQuery({
@@ -35,6 +51,7 @@ export function StatusBadge() {
         ok={data.llm.reachable}
         label={data.llm.reachable ? t("status.llmOnline") : t("status.llmOffline")}
       />
+      <TelegramPill telegram={data.telegram} />
     </div>
   );
 }

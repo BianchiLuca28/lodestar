@@ -49,6 +49,11 @@ class NotificationsConfig(Strict):
     quiet_hours: list[str] = []
 
 
+class TelegramConfig(Strict):
+    # Where Telegram updates come from (#243): the bot API directly, or the AWS relay (ADR 0035).
+    source: Literal["polling", "relay"] = "polling"
+
+
 class LedgerConfig(Strict):
     adjustment_category: str  # category of the lines that close a balance-check gap
 
@@ -151,6 +156,7 @@ class SettingsFile(Strict):
     initial_import: InitialImportConfig = InitialImportConfig()
     backup: BackupConfig = BackupConfig()
     notifications: NotificationsConfig = NotificationsConfig()
+    telegram: TelegramConfig = TelegramConfig()
     plan_agent: PlanAgentConfig = PlanAgentConfig()
     chat_agent: ChatAgentConfig = ChatAgentConfig()
     alerts: AlertsConfig = AlertsConfig()

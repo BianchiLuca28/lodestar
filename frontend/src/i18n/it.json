@@ -23,7 +23,10 @@
     "offline": "Backend non raggiungibile",
     "checking": "Verifica backend…",
     "llmOnline": "LLM attivo",
-    "llmOffline": "LLM non raggiungibile"
+    "llmOffline": "LLM non raggiungibile",
+    "telegramPolling": "Telegram attivo",
+    "relayOnline": "Relay collegato",
+    "relayOffline": "Relay non raggiungibile"
   },
   "movimenti": {
     "filters": {

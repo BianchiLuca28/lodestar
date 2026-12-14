@@ -171,6 +171,13 @@ initial_import:
 
 What a backup contains, how many are kept and how to restore one: [backups.md](../operations/backups.md).
 
+## `telegram`: where messages are read from
+
+| Field | Type, default | What it changes |
+| --- | --- | --- |
+| `telegram` | section, optional | |
+| `telegram.source` | `polling` or `relay`, default `polling` | `polling`: Lodestar reads the bot directly while it runs; Telegram keeps unread messages 24 hours. `relay`: Lodestar reads them from your [Telegram relay](../operations/relay.md) on AWS, which keeps them 30 days; needs `LODESTAR_RELAY_URL` and `LODESTAR_RELAY_KEY` in `.env`. Point Telegram at the relay first with `make relay-webhook MODE=relay`. Read at startup: restart after changing it. |
+
 ## `notifications`
 
 | Field | Type, default | What it changes |

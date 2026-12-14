@@ -403,7 +403,7 @@ Shape (ADR 0035): one Lambda function behind its own **function URL** (no API Ga
 
 4.  The function replies “📥 Ricevuto, lo elaboro appena il PC è acceso” inside the webhook's response (`sendMessage`, or `answerCallbackQuery` for a button press), so it never calls Telegram and holds no bot token.
 
-5.  The local app reads `GET /inbound` every 30 s while running (oldest first, at most 100, with its key as `Authorization: Bearer …`), stores the updates in `inbound_messages`, then calls `POST /inbound/ack` to delete them from DynamoDB.
+5.  With `telegram.source: relay` in `settings.yaml` (default `polling`), the local app reads `GET /inbound` every 30 s while running (oldest first, at most 100, with `LODESTAR_RELAY_KEY` as `Authorization: Bearer …`) in place of `getUpdates`, and keeps each update exactly as the poller does (`jobs/relay_poll.py` and `store_update` in `jobs/telegram_poll.py`): photos and PDFs are downloaded by `file_id` first; a file Telegram no longer has is kept as handled with a note to the user. It then calls `POST /inbound/ack` for what it kept; a failure stops before acking the rest, so the next read retries it, and an update seen twice is stored once. It doesn't send "Ricevuto" again. `/api/health` reports the source, the last read and the last error; the sidebar shows the relay's state; the 24-hour warning applies to polling only. A missing `.env` value means Telegram isn't read at all, never a silent fall-back to polling (#243).
 
 **Outbound (PC → phone)** goes straight from the local app to the Telegram Bot API: drafts with inline buttons, confirmations, digests and alerts. No inbound port is ever opened on the PC.
 

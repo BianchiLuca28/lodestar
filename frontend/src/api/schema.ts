@@ -3333,10 +3333,21 @@ export interface components {
         TelegramStatus: {
             /** Enabled */
             enabled: boolean;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "polling" | "relay";
             /** Last Poll */
             last_poll: string | null;
             /** Gap Warning */
             gap_warning: boolean;
+            /** Relay Last Read */
+            relay_last_read?: string | null;
+            /** Relay Error */
+            relay_error?: string | null;
+            /** Relay Reachable */
+            relay_reachable?: boolean | null;
         };
         /** ThreadDetail */
         ThreadDetail: {

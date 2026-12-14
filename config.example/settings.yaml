@@ -76,6 +76,9 @@ backup:
       region: eu-south-1
       enabled: false
 
+telegram:
+  source: polling # polling: the app reads the bot; relay: through the AWS relay (operations/relay.md)
+
 notifications:
   telegram: false
   digest_day: 1 # monthly digest on day 1

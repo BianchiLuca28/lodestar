@@ -23,7 +23,10 @@
     "offline": "Backend unreachable",
     "checking": "Checking backend…",
     "llmOnline": "LLM online",
-    "llmOffline": "LLM unreachable"
+    "llmOffline": "LLM unreachable",
+    "telegramPolling": "Telegram on",
+    "relayOnline": "Relay connected",
+    "relayOffline": "Relay unreachable"
   },
   "movimenti": {
     "filters": {

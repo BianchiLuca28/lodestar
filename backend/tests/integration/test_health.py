@@ -32,7 +32,15 @@ def test_health_reports_ok_version_llm_and_database(client: TestClient) -> None:
         "llm": {"reachable": True, "base_url": TEST_LLM_URL},
         "database": {"reachable": True, "revision": "0031"},
         "backup": {"enabled": True, "last_backup": None, "folder": "backups"},
-        "telegram": {"enabled": False, "last_poll": None, "gap_warning": False},
+        "telegram": {
+            "enabled": False,
+            "source": "polling",
+            "last_poll": None,
+            "gap_warning": False,
+            "relay_last_read": None,
+            "relay_error": None,
+            "relay_reachable": None,
+        },  # fmt: skip
     }
 
 
@@ -88,3 +96,42 @@ def test_health_warns_when_the_last_telegram_poll_is_over_a_day_old(
     body = TestClient(app).get("/api/health").json()  # no lifespan: the poller does not start
     assert body["telegram"]["enabled"] is True
     assert body["telegram"]["gap_warning"] is True
+
+
+@respx.mock
+def test_health_reports_the_relay_and_no_gap_warning_in_relay_mode(
+    example_config: Any, settings: Any
+) -> None:
+    from dataclasses import replace
+    from datetime import UTC, datetime, timedelta
+
+    from lodestar.adapters.db.inbound_repo import InboundRepository
+    from lodestar.main import create_app
+
+    respx.get(MODELS_URL).mock(return_value=httpx.Response(200, json={"data": []}))
+    from lodestar.config.models import TelegramConfig
+
+    settings_yaml = example_config.settings.model_copy(
+        update={"telegram": TelegramConfig(source="relay")}
+    )
+    config = example_config.model_copy(update={"settings": settings_yaml})
+    relay = replace(settings, telegram_bot_token="t", telegram_user_id=42,
+                    relay_url="https://r.test", relay_key="k")  # fmt: skip
+    app = create_app(config, relay, HashingEmbedder())
+    repo = InboundRepository(app.state.engine)
+    repo.set_last_poll_at(datetime.now(UTC) - timedelta(hours=30))  # from earlier polling
+    read = datetime.now(UTC) - timedelta(seconds=40)
+    repo.relay_read(read)
+
+    status = TestClient(app).get("/api/health").json()["telegram"]
+    assert status["source"] == "relay" and status["gap_warning"] is False
+    assert status["relay_reachable"] is True and status["relay_error"] is None
+    assert datetime.fromisoformat(status["relay_last_read"]) == read
+
+    repo.relay_failed("ConnectError: relay unreachable")
+    status = TestClient(app).get("/api/health").json()["telegram"]
+    assert status["relay_reachable"] is False and "unreachable" in status["relay_error"]
+
+    missing = create_app(config, replace(relay, relay_key=None), HashingEmbedder())
+    status = TestClient(missing).get("/api/health").json()["telegram"]
+    assert status["relay_reachable"] is False and "LODESTAR_RELAY_KEY" in status["relay_error"]
