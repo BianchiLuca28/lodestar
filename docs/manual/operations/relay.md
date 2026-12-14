@@ -1,0 +1,68 @@
+# The Telegram relay (AWS)
+
+Telegram keeps a message for your bot for 24 hours at most. If Lodestar is off for longer, messages sent in the meantime are lost (see [telegram.md](telegram.md)). The relay fixes that: a tiny function on your own AWS account receives every Telegram message, button press and photo while your PC is off, keeps it for up to 30 days, and Lodestar collects it as soon as it starts. Nothing is parsed in the cloud: the relay only stores what Telegram sent, and all the reading and AI stay on your PC (ADR 0035).
+
+> **Status:** this page covers creating the relay. Lodestar starts reading from it with the next update (`telegram.source: relay`, #243). Until then, don't switch Telegram to the relay: the app would not collect the messages.
+
+## How it works
+
+1. Telegram sends each update to the relay's address. The relay checks Telegram's secret and that the sender is you, stores the update, and answers "📥 Ricevuto, lo elaboro appena il PC è acceso". Anything else is ignored.
+2. While Lodestar runs, it asks the relay every 30 seconds for waiting updates, saves them like any Telegram message, then tells the relay to delete them.
+3. Lodestar still sends drafts, buttons and digests straight to Telegram. No port is opened on your PC.
+
+Photos and PDFs stay on Telegram: the relay keeps only their Telegram ID, and Lodestar downloads them when it collects the message. Your bot token never leaves your PC.
+
+## What it costs: about €0 a month
+
+| Piece | Why it's free or nearly |
+| --- | --- |
+| Lambda function | 1 million calls a month are free, permanently. Lodestar asks every 30 s only while it runs: at most about 90,000 calls a month. |
+| DynamoDB table | Pay per request: a few hundred messages a month cost a fraction of a cent. Rows delete themselves after 30 days. |
+| Logs | Kept 14 days; far below the 5 GB free. |
+| SSM parameters | Standard parameters are free; the default key that encrypts the two secrets is free, and decrypting (once per cold start) stays within the 20,000 free requests a month. |
+| SAM's deployment bucket | `sam deploy` keeps the function's zip (a few KB) in a small S3 bucket it creates: a fraction of a cent a year. |
+
+Set a **€1 budget alert** in the AWS console (Billing → Budgets; the first two budgets are free), so you get an email if anything ever costs money.
+
+## Setting it up
+
+You need an AWS account and the AWS CLI logged in on your PC (`aws login`, or `aws configure` with a user that may manage CloudFormation, Lambda, DynamoDB, IAM roles, SSM and S3). Every command uses the region `eu-central-1` (Frankfurt).
+
+**1. Create two secrets** (random strings) and keep them for the next steps:
+
+```
+uv run --no-project python -c "import secrets; print(secrets.token_urlsafe(32))"
+```
+
+Run it twice: one is the **webhook secret** (Telegram sends it with every update), the other the **app key** (Lodestar sends it to collect messages).
+
+**2. Store the relay's settings in SSM** (the secrets encrypted):
+
+```
+aws ssm put-parameter --region eu-central-1 --name /lodestar/relay/webhook-secret --type SecureString --value <webhook secret>
+aws ssm put-parameter --region eu-central-1 --name /lodestar/relay/app-key --type SecureString --value <app key>
+aws ssm put-parameter --region eu-central-1 --name /lodestar/relay/user-id --type String --value <your Telegram user ID>
+```
+
+**3. Deploy:** `make deploy-relay`. It builds the function and shows what it will create (a function with its address, a table, a log group, a role); type `y` to confirm. At the end it prints `RelayUrl`, the relay's address.
+
+**4. Add to `.env`:**
+
+```
+LODESTAR_RELAY_URL=<RelayUrl>
+LODESTAR_RELAY_WEBHOOK_SECRET=<webhook secret>
+LODESTAR_RELAY_KEY=<app key>
+```
+
+**5. Point Telegram at the relay:** `make relay-webhook MODE=relay`, then set `telegram.source: relay` in `settings.yaml` and restart (`make dev`). Updates still waiting on Telegram go to the relay too, so none is lost.
+
+## Switching back to polling
+
+`make relay-webhook MODE=polling` removes the webhook, so Lodestar can read Telegram directly again; set `telegram.source: polling` and restart. Do it while Lodestar is running and has collected what was waiting, since the relay's queue isn't read in polling mode.
+
+## Removing it
+
+1. `make relay-webhook MODE=polling` (above).
+2. `cd infra` then `uvx --from aws-sam-cli sam delete --stack-name lodestar-relay --region eu-central-1`: removes the function, the table and its messages, the logs and the role.
+3. Delete the three SSM parameters: `aws ssm delete-parameters --region eu-central-1 --names /lodestar/relay/webhook-secret /lodestar/relay/app-key /lodestar/relay/user-id`.
+4. Optionally, SAM's deployment bucket: delete the `aws-sam-cli-managed-default` stack in the CloudFormation console (empty its bucket first).

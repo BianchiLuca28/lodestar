@@ -84,6 +84,8 @@ A few things come from the environment rather than from `config/`, because they 
 | --- | --- |
 | `LODESTAR_TELEGRAM_BOT_TOKEN` | The bot's token from BotFather. Without it Telegram is off. See [telegram.md](../operations/telegram.md). |
 | `LODESTAR_TELEGRAM_USER_ID` | Your numeric Telegram user ID: only your messages are read. |
+| `LODESTAR_RELAY_URL` | The Telegram relay's address (`RelayUrl` from `make deploy-relay`). See [relay.md](../operations/relay.md). |
+| `LODESTAR_RELAY_WEBHOOK_SECRET` | The secret Telegram sends the relay with every update; the same value as the SSM parameter `/lodestar/relay/webhook-secret`. |
 | `LODESTAR_LLM_BASE_URL` | Overrides `llm.base_url`. Docker sets it to `http://host.docker.internal:11434` to reach Ollama on the host. |
 | `LODESTAR_CONFIG_DIR`, `LODESTAR_DATA_DIR`, `LODESTAR_KNOWLEDGE_DIR` | Where the backend looks for `config/`, `data/` and `knowledge/`. Docker sets them; you don't need to. |
 | `LODESTAR_EXAMPLE_CONFIG_DIR` | The example configuration copied into an empty `config/` at the first start. Default: `config.example` in the repository; Docker copies it into the image as `/app/config.example` and sets this. |

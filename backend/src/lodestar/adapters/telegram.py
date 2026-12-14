@@ -142,6 +142,16 @@ class HttpTelegramClient:
     def answer_callback_query(self, callback_id: str, text: str) -> None:
         self._call("answerCallbackQuery", {"callback_query_id": callback_id, "text": text}, 10)
 
+    def set_webhook(self, url: str, secret: str, allowed: list[str]) -> None:
+        """Telegram delivers updates to `url` with the secret header (the relay, ADR 0035)."""
+        self._call(
+            "setWebhook", {"url": url, "secret_token": secret, "allowed_updates": allowed}, 10
+        )
+
+    def delete_webhook(self) -> None:
+        """Back to getUpdates; pending updates are kept."""
+        self._call("deleteWebhook", {"drop_pending_updates": False}, 10)
+
     def download_file(self, file_id: str) -> bytes:
         """A photo or file the user sent (up to 20 MB, the Bot API's limit)."""
         path = self._call("getFile", {"file_id": file_id}, 10)["file_path"]

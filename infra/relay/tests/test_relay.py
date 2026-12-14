@@ -35,9 +35,9 @@ class FakeTable:
 @pytest.fixture
 def table(monkeypatch: pytest.MonkeyPatch) -> FakeTable:
     fake = FakeTable()
-    monkeypatch.setenv("WEBHOOK_SECRET", SECRET)
-    monkeypatch.setenv("APP_KEY", KEY)
-    monkeypatch.setenv("TELEGRAM_USER_ID", str(USER))
+    monkeypatch.setattr(
+        relay, "_secrets", lambda: {"webhook": SECRET, "app": KEY, "user": str(USER)}
+    )
     monkeypatch.setenv("TABLE_NAME", "inbound")
     monkeypatch.setattr(relay, "_table", lambda: fake)
     monkeypatch.setattr(relay, "_now", lambda: NOW)
@@ -210,6 +210,38 @@ def test_an_unknown_route_gets_404(table: FakeTable) -> None:
 
 def test_no_secret_is_written_in_the_source() -> None:
     source = Path(relay.__file__).read_text(encoding="utf-8")
-    for name in ("WEBHOOK_SECRET", "APP_KEY", "TELEGRAM_USER_ID"):
-        assert f'os.environ["{name}"]' in source  # read from the environment only
+    # the secrets come from encrypted SSM parameters named by the environment (#242)
+    for name in ("WEBHOOK_SECRET_PARAM", "APP_KEY_PARAM", "USER_ID_PARAM", "TABLE_NAME"):
+        assert f'os.environ["{name}"]' in source
+    assert "WithDecryption=True" in source
     assert "api.telegram.org" not in source  # it never calls Telegram, so it holds no token
+
+
+def test_the_secrets_are_read_once_from_encrypted_parameters(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls: list[dict[str, Any]] = []
+
+    class FakeSsm:
+        def get_parameters(self, **kwargs: Any) -> dict[str, Any]:
+            calls.append(kwargs)
+            return {"Parameters": [
+                {"Name": "/lodestar/relay/webhook-secret", "Value": "s"},
+                {"Name": "/lodestar/relay/app-key", "Value": "k"},
+                {"Name": "/lodestar/relay/user-id", "Value": "4242"},
+            ]}  # fmt: skip
+
+    class FakeBoto3:
+        @staticmethod
+        def client(name: str) -> FakeSsm:
+            assert name == "ssm"
+            return FakeSsm()
+
+    monkeypatch.setitem(__import__("sys").modules, "boto3", FakeBoto3)
+    monkeypatch.setenv("WEBHOOK_SECRET_PARAM", "/lodestar/relay/webhook-secret")
+    monkeypatch.setenv("APP_KEY_PARAM", "/lodestar/relay/app-key")
+    monkeypatch.setenv("USER_ID_PARAM", "/lodestar/relay/user-id")
+    monkeypatch.setattr(relay, "_secrets_cache", None)
+    assert relay._secrets() == {"webhook": "s", "app": "k", "user": "4242"}
+    assert relay._secrets() == {"webhook": "s", "app": "k", "user": "4242"}
+    assert len(calls) == 1 and calls[0]["WithDecryption"] is True

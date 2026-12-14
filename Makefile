@@ -7,7 +7,7 @@ CONFIG ?= config
 DATA ?= data
 KNOWLEDGE ?= knowledge
 
-.PHONY: help dev test test-backend test-frontend test-relay lint lint-backend lint-frontend lint-relay gen-api fake-ledger bank-samples inspect-xlsx eval eval-receipts receipt-samples eval-gen-private migrate import import-planned demo dev-demo backup restore index-knowledge
+.PHONY: help dev test test-backend test-frontend test-relay lint lint-backend lint-frontend lint-relay gen-api fake-ledger bank-samples inspect-xlsx eval eval-receipts receipt-samples eval-gen-private migrate import import-planned demo dev-demo backup restore index-knowledge deploy-relay relay-webhook
 
 help: ## List every target
 	@uv run --no-project python -c "import re; [print(f'  {m[1]:<14} {m[2]}') for m in re.finditer(r'^([a-z-]+):.*?## (.*)$$', open('Makefile', encoding='utf-8').read(), re.M)]"
@@ -34,8 +34,8 @@ lint-backend: ## Ruff lint and format check, mypy (strict on domain/)
 lint-frontend: ## ESLint and tsc
 	cd $(FRONTEND) && pnpm lint && pnpm typecheck
 
-lint-relay: ## Ruff and strict mypy on the Telegram relay
-	cd $(RELAY) && uv run ruff check . && uv run ruff format --check . && uv run mypy
+lint-relay: ## Ruff and strict mypy on the Telegram relay, cfn-lint on its SAM template
+	cd $(RELAY) && uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run cfn-lint ../template.yaml
 
 gen-api: ## Regenerate frontend API types from the backend OpenAPI schema
 	cd $(FRONTEND) && pnpm gen:api
@@ -86,3 +86,9 @@ restore: ## Restore a backup: make restore FILE=data/backups/lodestar-YYYYMMDD-H
 
 index-knowledge: ## Index the course material in knowledge/ now (the app also does it hourly); needs Ollama
 	cd $(BACKEND) && uv run python -m lodestar.jobs.knowledge --config "$(abspath $(CONFIG))" --data "$(abspath $(DATA))" --knowledge "$(abspath $(KNOWLEDGE))"
+
+deploy-relay: ## Build and deploy the Telegram relay to AWS (SAM). ONLY with the user's OK: creates AWS resources (≈ €0/month)
+	cd infra && uvx --from aws-sam-cli sam build && uvx --from aws-sam-cli sam deploy
+
+relay-webhook: ## Point Telegram at the relay (MODE=relay) or back to polling (MODE=polling); reads .env in the backend container
+	docker compose run --rm --no-deps backend python -m lodestar.jobs.relay_webhook $(MODE)
