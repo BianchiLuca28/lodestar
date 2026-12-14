@@ -2,11 +2,12 @@
 
 BACKEND := backend
 FRONTEND := frontend
+RELAY := infra/relay
 CONFIG ?= config
 DATA ?= data
 KNOWLEDGE ?= knowledge
 
-.PHONY: help dev test test-backend test-frontend lint lint-backend lint-frontend gen-api fake-ledger bank-samples inspect-xlsx eval eval-receipts receipt-samples eval-gen-private migrate import import-planned demo dev-demo backup restore index-knowledge
+.PHONY: help dev test test-backend test-frontend test-relay lint lint-backend lint-frontend lint-relay gen-api fake-ledger bank-samples inspect-xlsx eval eval-receipts receipt-samples eval-gen-private migrate import import-planned demo dev-demo backup restore index-knowledge
 
 help: ## List every target
 	@uv run --no-project python -c "import re; [print(f'  {m[1]:<14} {m[2]}') for m in re.finditer(r'^([a-z-]+):.*?## (.*)$$', open('Makefile', encoding='utf-8').read(), re.M)]"
@@ -14,7 +15,7 @@ help: ## List every target
 dev: ## Build and start the stack in Docker (UI on http://127.0.0.1:8080)
 	docker compose up --build
 
-test: test-backend test-frontend ## Run all tests
+test: test-backend test-frontend test-relay ## Run all tests
 
 test-backend: ## Run backend tests (pytest)
 	cd $(BACKEND) && uv run pytest
@@ -22,13 +23,19 @@ test-backend: ## Run backend tests (pytest)
 test-frontend: ## Run frontend tests (Vitest)
 	cd $(FRONTEND) && pnpm test
 
-lint: lint-backend lint-frontend ## Run every linter and type check
+test-relay: ## Run the Telegram relay's tests (pytest, no AWS)
+	cd $(RELAY) && uv run pytest
+
+lint: lint-backend lint-frontend lint-relay ## Run every linter and type check
 
 lint-backend: ## Ruff lint and format check, mypy (strict on domain/)
 	cd $(BACKEND) && uv run ruff check . && uv run ruff format --check . && uv run mypy
 
 lint-frontend: ## ESLint and tsc
 	cd $(FRONTEND) && pnpm lint && pnpm typecheck
+
+lint-relay: ## Ruff and strict mypy on the Telegram relay
+	cd $(RELAY) && uv run ruff check . && uv run ruff format --check . && uv run mypy
 
 gen-api: ## Regenerate frontend API types from the backend OpenAPI schema
 	cd $(FRONTEND) && pnpm gen:api
