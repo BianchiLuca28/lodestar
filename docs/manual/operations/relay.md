@@ -64,6 +64,12 @@ LODESTAR_RELAY_KEY=<app key>
 
 **5. Point Telegram at the relay:** `make relay-webhook MODE=relay`, then set `telegram.source: relay` in `settings.yaml` and restart (`make dev`). Updates still waiting on Telegram go to the relay too, so none is lost.
 
+## If the bot stops answering
+
+- **You replaced the bot's token** (@BotFather → `/revoke`): Telegram forgets the webhook with the old token, so messages wait on Telegram and nobody answers. Put the new token in `.env` and run `make relay-webhook MODE=relay` again; the waiting messages then go to the relay (without a "Ricevuto", which is only sent live). The relay itself needs no change: it never uses the token.
+- **The sidebar says "Relay non raggiungibile"**: hover it for the reason. A missing `.env` value names itself; `401` means `LODESTAR_RELAY_KEY` differs from the SSM parameter `/lodestar/relay/app-key`.
+- **Messages get "Ricevuto" but never reach the Inbox**: check that `settings.yaml` has `telegram.source: relay` and that you rebuilt the app after updating (`make dev`).
+
 ## Switching back to polling
 
 `make relay-webhook MODE=polling` removes the webhook, so Lodestar can read Telegram directly again; set `telegram.source: polling` and restart. Do it while Lodestar is running and has collected what was waiting, since the relay's queue isn't read in polling mode.
