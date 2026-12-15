@@ -108,6 +108,20 @@ class TelegramClient(Protocol):
     def download_file(self, file_id: str) -> bytes: ...
 
 
+class TelegramError(Exception):
+    """A Bot API call that failed, said without its address: the address holds the bot token,
+    so the original error (and its traceback) is never shown (#244)."""
+
+    def __init__(self, method: str, status: int | None, description: str) -> None:
+        super().__init__(f"Telegram {method} failed ({status or 'no answer'}): {description}")
+        self.method, self.status, self.description = method, status, description
+
+
+# Refusals that mean "nothing to do" (#244): a second press shows the same outcome again, and
+# with the relay the press was already answered when it was made.
+_HARMLESS = ("message is not modified", "query is too old", "query id is invalid")
+
+
 class FileGone(Exception):
     """Telegram no longer has the file (`getFile` refused its id): it can't be downloaded."""
 
@@ -120,9 +134,20 @@ class HttpTelegramClient:
         self._files = f"{base_url}/file/bot{token}"
 
     def _call(self, method: str, payload: dict[str, Any], timeout: float) -> Any:
-        response = httpx.post(f"{self._url}/{method}", json=payload, timeout=timeout)
-        response.raise_for_status()
+        try:
+            response = httpx.post(f"{self._url}/{method}", json=payload, timeout=timeout)
+        except httpx.HTTPError as error:
+            raise TelegramError(method, None, type(error).__name__) from None
+        if response.is_error:
+            raise TelegramError(method, response.status_code, _description(response)) from None
         return response.json()["result"]
+
+    def _quiet(self, method: str, payload: dict[str, Any]) -> None:
+        try:
+            self._call(method, payload, 10)
+        except TelegramError as error:
+            if not any(h in error.description.lower() for h in _HARMLESS):
+                raise
 
     def get_updates(self, offset: int | None, timeout: int) -> list[dict[str, Any]]:
         payload: dict[str, Any] = {"timeout": timeout}
@@ -139,12 +164,10 @@ class HttpTelegramClient:
         return int(self._call("sendMessage", payload, 10)["message_id"])
 
     def edit_message_text(self, chat_id: int, message_id: int, text: str) -> None:
-        self._call(
-            "editMessageText", {"chat_id": chat_id, "message_id": message_id, "text": text}, 10
-        )
+        self._quiet("editMessageText", {"chat_id": chat_id, "message_id": message_id, "text": text})
 
     def answer_callback_query(self, callback_id: str, text: str) -> None:
-        self._call("answerCallbackQuery", {"callback_query_id": callback_id, "text": text}, 10)
+        self._quiet("answerCallbackQuery", {"callback_query_id": callback_id, "text": text})
 
     def set_webhook(self, url: str, secret: str, allowed: list[str]) -> None:
         """Telegram delivers updates to `url` with the secret header (the relay, ADR 0035)."""
@@ -160,10 +183,22 @@ class HttpTelegramClient:
         """A photo or file the user sent (up to 20 MB, the Bot API's limit)."""
         try:
             path = self._call("getFile", {"file_id": file_id}, 10)["file_path"]
-        except httpx.HTTPStatusError as error:
-            if error.response.status_code == 400:  # an expired or unknown file id
-                raise FileGone(file_id) from error
+        except TelegramError as error:
+            if error.status == 400:  # an expired or unknown file id
+                raise FileGone(file_id) from None
             raise
-        response = httpx.get(f"{self._files}/{path}", timeout=60)
-        response.raise_for_status()
+        try:
+            response = httpx.get(f"{self._files}/{path}", timeout=60)
+        except httpx.HTTPError as error:
+            raise TelegramError("file download", None, type(error).__name__) from None
+        if response.is_error:
+            raise TelegramError("file download", response.status_code, "refused") from None
         return response.content
+
+
+def _description(response: httpx.Response) -> str:
+    """Telegram's reason for a refusal, e.g. "Bad Request: chat not found"."""
+    try:
+        return str(response.json().get("description") or response.reason_phrase)
+    except ValueError:
+        return response.reason_phrase
