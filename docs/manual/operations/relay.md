@@ -52,7 +52,7 @@ aws ssm put-parameter --region eu-central-1 --name /lodestar/relay/app-key --typ
 aws ssm put-parameter --region eu-central-1 --name /lodestar/relay/user-id --type String --value <your Telegram user ID>
 ```
 
-**3. Deploy:** `make deploy-relay`. It builds the function and shows what it will create (a function with its address, a table, a log group, a role); type `y` to confirm. At the end it prints `RelayUrl`, the relay's address.
+**3. Deploy:** `make deploy-relay` (with `AWS_PROFILE` set to your profile, if you use one). It packages the function and shows what it will create (a function with its address, a table, a log group, a role); type `y` to confirm. At the end it prints `RelayUrl`, the relay's address.
 
 **4. Add to `.env`:**
 

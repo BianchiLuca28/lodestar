@@ -20,7 +20,7 @@ Every command Lodestar offers, run from the project folder. `make help` prints t
 | `make backup` | Makes a database backup now, into the folder in `settings.yaml → backup`. | Before an update or a big change. |
 | `make restore FILE=data/backups/lodestar-YYYYMMDD-HHMMSS.db` | Puts a backup back. Stop the app first. It asks you to type `si`; the replaced database is kept as `lodestar.db.before-restore-…`. See [backups.md](backups.md). | When something went wrong. |
 | `make index-knowledge` | Indexes this manual and the course material in `knowledge/` now, instead of waiting for the hourly run. Needs Ollama running. | After adding or changing a file. |
-| `make deploy-relay` | Builds and deploys the Telegram relay to your AWS account; shows what it will create and asks you to confirm. Creates AWS resources (≈ €0 a month). See [relay.md](relay.md). | Once, when setting up the relay, or after updating it. |
+| `make deploy-relay` | Deploys the Telegram relay to your AWS account; shows what it will create and asks you to confirm. Creates AWS resources (≈ €0 a month). See [relay.md](relay.md). | Once, when setting up the relay, or after updating it. |
 | `make relay-webhook MODE=relay` | Points Telegram at the relay (`MODE=polling` points it back). Runs in the backend container, which reads `.env`. See [relay.md](relay.md). | When switching to or from the relay. |
 | `make inspect-xlsx FILE=path.xlsx` | Prints the structure of a bank export (sheets, header, column types) without any of its values. | When your bank's export isn't recognised and you want to report it. |
 
