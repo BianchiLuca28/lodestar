@@ -152,7 +152,9 @@ it("shows the photo a receipt draft was read from", async () => {
 it("shows the empty state", async () => {
   mockApi({ "/api/drafts": [] });
   renderPage(<InboxPage />, "/inbox");
-  expect(await screen.findByText("Nessuna bozza da controllare.")).toBeInTheDocument();
+  const empty = await screen.findByText("Nessuna bozza da controllare.");
+  // space below, so an "Approva tutte" result under it doesn't touch it (#266)
+  expect(empty.closest(".mb-4")).not.toBeNull();
 });
 
 it("shows the pending count in the nav", async () => {
