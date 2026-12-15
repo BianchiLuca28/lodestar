@@ -145,8 +145,8 @@ def best_effort(call: Callable[..., object], *args: object) -> bool:
     """Replies are best effort: the decision is already saved. True when Telegram took it."""
     try:
         call(*args)
-    except Exception:
-        log.warning("Telegram reply failed", exc_info=True)
+    except Exception as error:  # one line: a Telegram error names no address or token (#244)
+        log.warning("Telegram reply failed: %s", error)
         return False
     return True
 

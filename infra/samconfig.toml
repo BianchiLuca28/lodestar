@@ -6,9 +6,7 @@ version = 0.1
 stack_name = "lodestar-relay"
 region = "eu-central-1"
 
-[default.build.parameters]
-cached = true
-
+# No `sam build`: the function has no dependencies, so `sam deploy` zips relay/src/ as it is.
 [default.deploy.parameters]
 capabilities = "CAPABILITY_IAM"
 confirm_changeset = true

@@ -87,8 +87,8 @@ restore: ## Restore a backup: make restore FILE=data/backups/lodestar-YYYYMMDD-H
 index-knowledge: ## Index the course material in knowledge/ now (the app also does it hourly); needs Ollama
 	cd $(BACKEND) && uv run python -m lodestar.jobs.knowledge --config "$(abspath $(CONFIG))" --data "$(abspath $(DATA))" --knowledge "$(abspath $(KNOWLEDGE))"
 
-deploy-relay: ## Build and deploy the Telegram relay to AWS (SAM). ONLY with the user's OK: creates AWS resources (≈ €0/month)
-	cd infra && uvx --from aws-sam-cli sam build && uvx --from aws-sam-cli sam deploy
+deploy-relay: ## Deploy the Telegram relay to AWS (SAM; set AWS_PROFILE). ONLY with the user's OK: creates AWS resources (≈ €0/month)
+	cd infra && uvx --python 3.12 --from aws-sam-cli sam deploy
 
 relay-webhook: ## Point Telegram at the relay (MODE=relay) or back to polling (MODE=polling); reads .env in the backend container
 	docker compose run --rm --no-deps backend python -m lodestar.jobs.relay_webhook $(MODE)

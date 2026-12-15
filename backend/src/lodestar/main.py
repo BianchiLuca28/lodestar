@@ -87,6 +87,9 @@ from lodestar.jobs.telegram_drafts import (
 from lodestar.jobs.telegram_poll import safe_poll
 
 log = logging.getLogger(__name__)
+# httpx logs every request's address at INFO, and a Telegram address holds the bot token (#244).
+for _name in ("httpx", "httpcore"):
+    logging.getLogger(_name).setLevel(logging.WARNING)
 
 
 def plan_status(app: FastAPI) -> tuple[list[RuleStatus], OrderDue | None]:

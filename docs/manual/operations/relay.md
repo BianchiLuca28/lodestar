@@ -52,7 +52,7 @@ aws ssm put-parameter --region eu-central-1 --name /lodestar/relay/app-key --typ
 aws ssm put-parameter --region eu-central-1 --name /lodestar/relay/user-id --type String --value <your Telegram user ID>
 ```
 
-**3. Deploy:** `make deploy-relay`. It builds the function and shows what it will create (a function with its address, a table, a log group, a role); type `y` to confirm. At the end it prints `RelayUrl`, the relay's address.
+**3. Deploy:** `make deploy-relay` (with `AWS_PROFILE` set to your profile, if you use one). It packages the function and shows what it will create (a function with its address, a table, a log group, a role); type `y` to confirm. At the end it prints `RelayUrl`, the relay's address.
 
 **4. Add to `.env`:**
 
@@ -63,6 +63,12 @@ LODESTAR_RELAY_KEY=<app key>
 ```
 
 **5. Point Telegram at the relay:** `make relay-webhook MODE=relay`, then set `telegram.source: relay` in `settings.yaml` and restart (`make dev`). Updates still waiting on Telegram go to the relay too, so none is lost.
+
+## If the bot stops answering
+
+- **You replaced the bot's token** (@BotFather → `/revoke`): Telegram forgets the webhook with the old token, so messages wait on Telegram and nobody answers. Put the new token in `.env` and run `make relay-webhook MODE=relay` again; the waiting messages then go to the relay (without a "Ricevuto", which is only sent live). The relay itself needs no change: it never uses the token.
+- **The sidebar says "Relay non raggiungibile"**: hover it for the reason. A missing `.env` value names itself; `401` means `LODESTAR_RELAY_KEY` differs from the SSM parameter `/lodestar/relay/app-key`.
+- **Messages get "Ricevuto" but never reach the Inbox**: check that `settings.yaml` has `telegram.source: relay` and that you rebuilt the app after updating (`make dev`).
 
 ## Switching back to polling
 
