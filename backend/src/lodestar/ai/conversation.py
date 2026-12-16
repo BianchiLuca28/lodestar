@@ -17,7 +17,6 @@ import json
 import math
 import operator
 import re
-import sqlite3
 import threading
 from collections.abc import Sequence
 from dataclasses import dataclass, field
@@ -30,6 +29,7 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 
+from lodestar.adapters.db.engine import connect
 from lodestar.ai.graphs.react import text_of
 
 CHARS_PER_TOKEN = 3.5  # on the safe side: Italian and JSON cut into more tokens than English
@@ -122,7 +122,7 @@ class Conversations:
     """The threads' state, in the app's SQLite database through LangGraph's checkpointer."""
 
     def __init__(self, db: Path) -> None:
-        self._conn = sqlite3.connect(db, check_same_thread=False)
+        self._conn = connect(db, check_same_thread=False)
         self._saver = SqliteSaver(self._conn)
         self._saver.setup()
         self._lock = threading.Lock()

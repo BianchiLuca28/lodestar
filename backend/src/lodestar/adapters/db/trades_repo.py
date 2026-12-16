@@ -8,6 +8,7 @@ from decimal import Decimal
 from sqlalchemy import Engine
 from sqlmodel import Session, col, select
 
+from lodestar.adapters.db.drafts_repo import claim
 from lodestar.adapters.db.tables import BalanceCheck, Draft, Instrument, Trade, Transaction
 from lodestar.adapters.db.transactions_repo import edit_row, new_row
 from lodestar.domain.drafts import ensure_pending
@@ -158,6 +159,7 @@ class TradeRepository:
                 if draft is None:
                     raise NotFound(f"draft {draft_id} not found")
                 ensure_pending(draft.status)
+                claim(session, draft)  # an Inbox and a Telegram approval never both record it
                 if draft.proposal is None:
                     raise Conflict("error.notATradeProposal", "the draft proposes no trade")
                 draft.status, draft.decided_at = "approved", datetime.now(UTC)
