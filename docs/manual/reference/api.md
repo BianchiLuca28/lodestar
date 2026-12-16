@@ -39,6 +39,9 @@ The interface talks to the backend through this API. You don't need it to use Lo
 | `PUT /api/drafts/{draft_id}/lines` | Replaces a draft's lines (a new version). |
 | `POST /api/drafts/{draft_id}/approve` | Approves it: the lines are checked and written to the ledger. |
 | `POST /api/drafts/{draft_id}/reject` | Rejects it. |
+| `GET /api/inbound/failed` | Telegram messages Lodestar gave up reading after 3 tries ("Messaggi non letti"), newest first. |
+| `POST /api/inbound/{message_id}/retry` | "Riprova": puts the message back in the queue with 3 fresh tries. |
+| `POST /api/inbound/{message_id}/dismiss` | "Ignora": takes it off the list; it stays stored and handled. |
 | `POST /api/receipts` | Reads a receipt photo (JPEG, PNG, HEIC, WebP) into a draft. |
 | `POST /api/bank-imports` | Reads a bank statement into one draft per movement, with the import report. |
 | `GET /api/bank-imports` | Imports that still have drafts to review. |

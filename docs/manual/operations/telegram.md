@@ -53,6 +53,7 @@ To avoid it, start the PC (or just Lodestar) at least once a day. A later versio
 
 ## Limits
 
+- A message Lodestar can't read after 3 tries is listed in the Inbox under "Messaggi non letti", with Riprova and Ignora: see [Inbox](../pages/inbox.md#from-telegram).
 - One user per install: the bot reads only the user ID in `.env`.
 - The bot never writes to your ledger on its own: every message becomes a draft you approve.
 - Photos are kept, shrunk, in `data/receipts/` so the draft can show them; they are included in backups.
