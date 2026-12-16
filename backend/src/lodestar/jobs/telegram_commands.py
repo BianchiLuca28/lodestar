@@ -119,7 +119,8 @@ class _Bot:
             )
         ]
         if earlier and earlier[-1].id is not None:
-            self.inbound.mark_processed(earlier[-1].id, self.now)
+            # The message and this command, in one transaction: run again, it cancels nothing more.
+            self.inbound.mark_processed(earlier[-1].id, command.id or -1, when=self.now)
             what = earlier[-1].text if earlier[-1].kind == "text" else "foto dello scontrino"
             return f"🗑️ Messaggio annullato: «{what}»"
         pending = [d for d in self.drafts.by_status("pending") if d.draft.source in CHAT_SOURCES]
@@ -127,7 +128,7 @@ class _Bot:
             return NOTHING_TO_CANCEL
         newest = max(pending, key=lambda d: d.draft.id or 0)
         assert newest.draft.id is not None
-        rejected = self.drafts.reject(newest.draft.id)
+        rejected = self.drafts.reject(newest.draft.id, handled_message_id=command.id)
         sent_in = latest_message(newest)
         if sent_in is not None:  # the message with the buttons shows the outcome, as after ❌
             text = f"{STATUS['rejected']}\n{summary(rejected, self.drafts)}"
@@ -184,8 +185,11 @@ def handle_commands(
         except Exception as error:  # still handled: a command that fails once fails again (#252)
             log.warning("command %s failed: %r", command[0], error)
             reply = COMMAND_FAILED
+        # Handled before the answer goes out: an app stopped in between never runs it twice. The
+        # effects of /viaggio and /fine depend only on the send time, and /annulla saves its own
+        # mark with what it cancels (#253).
+        inbound.mark_processed(message.id, when=bot.now)
         best_effort(client.send_message, message.chat_id, reply)
-        inbound.mark_processed(message.id, bot.now)
         handled += 1
     return handled
 

@@ -138,8 +138,8 @@ def answer_replies_to_decided(
         if stored is None or stored.draft.status == "pending":
             continue
         text = f"Bozza #{stored.draft.id} {CLOSED[stored.draft.status]}"
+        inbound.mark_processed(message.id, when=datetime.now(UTC))  # first: answered once (#253)
         best_effort(client.send_message, message.chat_id, text)
-        inbound.mark_processed(message.id, datetime.now(UTC))
         answered += 1
     return answered
 
@@ -228,6 +228,6 @@ def handle_callbacks(
                 drafts.mark_closed(shown.draft.id, datetime.now(UTC))
         if approved:
             on_approved()  # the parser learns from what the user approved
-        inbound.mark_processed(message.id, datetime.now(UTC))
+        inbound.mark_processed(message.id, when=datetime.now(UTC))
         handled += 1
     return handled
