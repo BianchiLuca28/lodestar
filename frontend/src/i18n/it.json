@@ -166,7 +166,8 @@
     "agentFailed": "Il piano non è riuscito a rispondere: riprova.",
     "useTradeForm": "Questa bozza propone un'operazione: registrala con «Registra l'operazione», non con Approva.",
     "draftNotPending": "Questa bozza è già stata decisa: ricarica la pagina.",
-    "notATradeProposal": "Questa bozza non propone un'operazione."
+    "notATradeProposal": "Questa bozza non propone un'operazione.",
+    "messageNotFailed": "Questo messaggio non è più tra quelli non letti: ricarica la pagina."
   },
   "inbox": {
     "loading": "Caricamento…",
@@ -345,6 +346,14 @@
       "model_down": "Il modello non risponde: la categoria arriverà quando torna, o sceglila ora.",
       "coupon_not_in_calendar": "Cedola non prevista dal calendario: controlla il titolo e l'importo.",
       "text": "{{text}}"
+    },
+    "failed": {
+      "title": "Messaggi non letti",
+      "hint": "Lodestar non è riuscito a leggere questi messaggi di Telegram dopo alcuni tentativi.",
+      "photo": "Foto",
+      "retry": "Riprova",
+      "dismiss": "Ignora",
+      "error": "Operazione non riuscita: riprova."
     }
   },
   "panoramica": {

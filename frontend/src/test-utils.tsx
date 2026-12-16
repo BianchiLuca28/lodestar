@@ -64,6 +64,7 @@ export function mockApi(routes: Record<string, unknown>) {
     "/api/plan/proposal": null,
     "/api/knowledge": { folder_found: true, ocr_available: true, files: [] },
     "/api/bank-imports": [],
+    "/api/inbound/failed": [],
     "/api/bonds/calendar": {
       coupons: [],
       maturities: [],

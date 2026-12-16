@@ -646,3 +646,55 @@ it("an import's possible duplicates are rejected from its group, even when none 
     "/api/drafts/6/reject",
   ]);
 });
+
+const FAILED = [
+  {
+    id: 7,
+    kind: "photo",
+    text: null,
+    sent_at: "2026-03-14T19:30:00Z",
+    failed_at: "2026-03-14T19:31:30Z",
+    error: "ValueError: cannot render",
+  },
+  {
+    id: 6,
+    kind: "text",
+    text: "BOOM 12",
+    sent_at: "2026-03-14T18:00:00Z",
+    failed_at: "2026-03-14T18:01:30Z",
+    error: "ValueError: the model choked",
+  },
+];
+
+it("lists the Telegram messages it gave up on, with Riprova and Ignora (#252)", async () => {
+  const fetchMock = mockApi({
+    "/api/drafts": [],
+    "/api/inbound/failed": FAILED,
+    "POST /api/inbound": new Reply(204),
+  });
+  renderPage(<InboxPage />, "/inbox");
+  const section = await screen.findByRole("region", { name: "Messaggi non letti" });
+  expect(within(section).getByText("📷 Foto")).toBeInTheDocument();
+  expect(within(section).getByText("BOOM 12")).toBeInTheDocument();
+  expect(within(section).getByText("14/03/2026, 20:30")).toBeInTheDocument(); // Rome time
+
+  const [, retryText] = within(section).getAllByRole("button", { name: "Riprova" });
+  fireEvent.click(retryText as HTMLElement);
+  await waitFor(() => {
+    const posts = fetchMock.mock.calls.filter(([, init]) => init?.method === "POST");
+    expect(posts.map(([url]) => String(url))).toEqual(["/api/inbound/6/retry"]);
+  });
+  const [dismissPhoto] = within(section).getAllByRole("button", { name: "Ignora" });
+  fireEvent.click(dismissPhoto as HTMLElement);
+  await waitFor(() => {
+    const posts = fetchMock.mock.calls.filter(([, init]) => init?.method === "POST");
+    expect(posts.map(([url]) => String(url))).toContain("/api/inbound/7/dismiss");
+  });
+});
+
+it("shows no unread-messages section when nothing failed", async () => {
+  mockApi({ "/api/drafts": [] });
+  renderPage(<InboxPage />, "/inbox");
+  await screen.findByText("Nessuna bozza da controllare.");
+  expect(screen.queryByRole("region", { name: "Messaggi non letti" })).not.toBeInTheDocument();
+});

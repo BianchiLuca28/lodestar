@@ -166,7 +166,8 @@
     "agentFailed": "The plan could not answer: try again.",
     "useTradeForm": "This draft proposes a trade: record it with «Registra l'operazione», not with Approve.",
     "draftNotPending": "This draft has already been decided: reload the page.",
-    "notATradeProposal": "This draft does not propose a trade."
+    "notATradeProposal": "This draft does not propose a trade.",
+    "messageNotFailed": "This message is no longer unread: reload the page."
   },
   "inbox": {
     "loading": "Loading…",
@@ -345,6 +346,14 @@
       "model_down": "The model isn't answering: the category will come when it's back, or choose it now.",
       "coupon_not_in_calendar": "Coupon not expected by the calendar: check the bond and the amount.",
       "text": "{{text}}"
+    },
+    "failed": {
+      "title": "Unread messages",
+      "hint": "Lodestar couldn't read these Telegram messages after a few tries.",
+      "photo": "Photo",
+      "retry": "Retry",
+      "dismiss": "Dismiss",
+      "error": "That didn't work: try again."
     }
   },
   "panoramica": {

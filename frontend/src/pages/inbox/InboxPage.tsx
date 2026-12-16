@@ -18,6 +18,7 @@ import { DraftCard } from "./DraftCard";
 import { NewFormatDialog } from "./NewFormatDialog";
 import { ReceiptUpload } from "./ReceiptUpload";
 import { RejectDuplicates } from "./RejectDuplicates";
+import { FailedMessages } from "./FailedMessages";
 import {
   type BankImport,
   type Draft,
@@ -244,6 +245,7 @@ export function InboxPage() {
           ))}
         </div>
       )}
+      <FailedMessages />
       {drafts.isError && <Alert tone="danger" className="mb-3">{t("inbox.error")}</Alert>}
       {drafts.isSuccess && items.length === 0 && (
         <EmptyState title={t("inbox.empty")} className="mb-4" />
