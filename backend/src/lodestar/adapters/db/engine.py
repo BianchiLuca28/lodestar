@@ -1,5 +1,6 @@
 """SQLite engine (WAL, foreign keys) and Alembic migrations, configured in code."""
 
+import sqlite3
 from pathlib import Path
 from typing import Any
 
@@ -29,8 +30,18 @@ def db_path(data_dir: Path) -> Path:
     return data_dir / DB_FILE
 
 
+# How long a connection waits for another writer before "database is locked" (#251). Writes are
+# short, so a wait this long only happens when something is wrong, and failing then is fine.
+BUSY_TIMEOUT_S = 30
+
+
+def connect(db: Path, check_same_thread: bool = True) -> sqlite3.Connection:
+    """A raw connection to the app's database that waits for a busy database like the engine."""
+    return sqlite3.connect(db, timeout=BUSY_TIMEOUT_S, check_same_thread=check_same_thread)
+
+
 def make_engine(db: Path) -> Engine:
-    engine = create_engine(f"sqlite:///{db.as_posix()}")
+    engine = create_engine(f"sqlite:///{db.as_posix()}", connect_args={"timeout": BUSY_TIMEOUT_S})
 
     @event.listens_for(engine, "connect")
     def _pragmas(dbapi_conn: Any, _record: Any) -> None:

@@ -21,6 +21,7 @@ from pathlib import Path
 
 import sqlite_vec  # type: ignore[import-untyped]
 
+from lodestar.adapters.db.engine import connect
 from lodestar.adapters.embeddings import Embedder
 from lodestar.adapters.knowledge_files import SUFFIXES, Ocr, UnreadableFile, read_chunks
 from lodestar.domain.knowledge import CHUNKING_VERSION, Chunk, Passage
@@ -84,7 +85,7 @@ class KnowledgeIndex:
 
     @contextmanager
     def _connect(self) -> Iterator[sqlite3.Connection]:
-        conn = sqlite3.connect(self._db)
+        conn = connect(self._db)
         try:
             conn.enable_load_extension(True)
             sqlite_vec.load(conn)

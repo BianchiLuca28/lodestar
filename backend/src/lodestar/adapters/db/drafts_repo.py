@@ -7,7 +7,7 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import Engine, or_
+from sqlalchemy import Engine, or_, update
 from sqlmodel import Session, col, select
 
 from lodestar.adapters.db.tables import Draft, DraftVersion, Transaction
@@ -68,6 +68,24 @@ class StoredDraft:
     versions: list[StoredVersion]
 
 
+def claim(session: Session, draft: Draft) -> None:
+    """Take the database's write lock for a draft that is still pending, or raise Conflict.
+
+    Reading "pending" is not enough: two callers (the Inbox and a Telegram ✅) can both read it
+    before either writes, and both write the ledger (#251). This UPDATE takes SQLite's write lock
+    at once, so the second caller waits until the first commits, then finds the draft decided.
+    """
+    claimed = session.execute(
+        update(Draft)
+        .where(col(Draft.id) == draft.id, col(Draft.status) == "pending")
+        .values(status="pending")
+    )
+    if claimed.rowcount == 0:  # type: ignore[attr-defined]
+        session.refresh(draft)
+        ensure_pending(draft.status)
+    session.refresh(draft)  # another caller may have added a version meanwhile
+
+
 class DraftRepository:
     def __init__(self, engine: Engine) -> None:
         self._engine = engine
@@ -93,10 +111,12 @@ class DraftRepository:
 
     @staticmethod
     def _pending(session: Session, draft_id: int) -> Draft:
+        """The draft, still pending, claimed for this transaction (see `claim`)."""
         draft = session.get(Draft, draft_id)
         if draft is None:
             raise NotFound(f"draft {draft_id} not found")
         ensure_pending(draft.status)
+        claim(session, draft)
         return draft
 
     def _save(self, session: Session, draft: Draft) -> StoredDraft:
