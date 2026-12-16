@@ -100,13 +100,15 @@ class InboundRepository:
         with Session(self._engine) as session:
             return list(session.exec(query).all())
 
-    def mark_processed(self, message_id: int, when: datetime) -> None:
+    def mark_processed(self, *message_ids: int, when: datetime) -> None:
+        """Handled, all of them in one transaction (/annulla and the message it cancels, #253)."""
         with Session(self._engine) as session:
-            row = session.get(InboundMessage, message_id)
-            if row is not None:
-                row.processed_at = when
-                session.add(row)
-                session.commit()
+            for message_id in message_ids:
+                row = session.get(InboundMessage, message_id)
+                if row is not None and row.processed_at is None:
+                    row.processed_at = when
+                    session.add(row)
+            session.commit()
 
     def attempt_failed(self, message_id: int, error: str, when: datetime) -> bool:
         """Count one failed try at reading a message; True when it is now given up: handled, and

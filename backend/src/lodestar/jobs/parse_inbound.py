@@ -89,14 +89,14 @@ def parse_pending(
         assert message.id is not None
         if message.kind in PHOTO_KINDS:
             if message.file_path is None:  # a file that is no image: answered by the poller
-                inbound.mark_processed(message.id, datetime.now(UTC))
+                inbound.mark_processed(message.id, when=datetime.now(UTC))
                 continue
             if receipts is None:
                 continue
         elif message.kind != "text":
             continue  # button presses are handled elsewhere
         elif not (message.text or "").strip():
-            inbound.mark_processed(message.id, datetime.now(UTC))  # nothing to read
+            inbound.mark_processed(message.id, when=datetime.now(UTC))  # nothing to read
             continue
         elif command_of(message.text or "") is not None:
             continue  # commands are the Telegram command job's
@@ -113,7 +113,7 @@ def parse_pending(
                 _tell(tell, message.chat_id, CANT_READ)
             continue
         if done:
-            inbound.mark_processed(message.id, datetime.now(UTC))
+            inbound.mark_processed(message.id, when=datetime.now(UTC))
             handled += 1
     return handled
 
@@ -166,7 +166,14 @@ def _handle(
         model, current, target.draft.origin_text or "", target.lines, text, sent_at, retriever
     )
     try:
-        drafts.add_version(target.draft.id, result.lines, "ai", result.review_note, resend=True)
+        drafts.add_version(
+            target.draft.id,
+            result.lines,
+            "ai",
+            result.review_note,
+            resend=True,
+            handled_message_id=message.id,  # saved together: never corrected twice (#253)
+        )
     except Conflict:  # decided in the Inbox while the model was answering
         log.info("draft %s was decided meanwhile; correction dropped", target.draft.id)
     return True
