@@ -8,9 +8,17 @@ import logging
 from datetime import datetime, timedelta
 from typing import Any
 
+import httpx
+
 from lodestar.adapters.db.inbound_repo import InboundRepository
 from lodestar.adapters.receipt_store import ReceiptStore
-from lodestar.adapters.telegram import FileGone, ParsedUpdate, TelegramClient, parse_update
+from lodestar.adapters.telegram import (
+    FileGone,
+    ParsedUpdate,
+    TelegramClient,
+    TelegramError,
+    parse_update,
+)
 
 log = logging.getLogger(__name__)
 
@@ -36,6 +44,14 @@ def _is_image(update: ParsedUpdate) -> bool:
 
 
 FILE_GONE = "📷 Questa foto non è più disponibile su Telegram: rimandala se vuoi registrarla."
+CANT_DOWNLOAD = "📷 Non riesco a scaricare questa foto da Telegram: rimandala se vuoi registrarla."
+
+
+def _no_answer(error: Exception) -> bool:
+    """The network, not the file: every update waits, and no try is counted (#252)."""
+    if isinstance(error, TelegramError):
+        return error.status is None
+    return isinstance(error, httpx.TransportError | ConnectionError)
 
 
 def store_update(
@@ -50,7 +66,8 @@ def store_update(
     """Keep one update the way polling and the relay both do; True when it was new.
 
     A photo, or an image sent as a file, is downloaded and kept first (#141): a failed download
-    raises, so the caller doesn't confirm the update and it comes again. A file Telegram no
+    raises, so the caller doesn't confirm the update and it comes again; after a few failures
+    that aren't the network, it is kept as handled with a note (#252). A file Telegram no
     longer has is kept as handled, with a note to the user (#243). Another user's update is
     skipped. `say_received`: the relay already answered "Ricevuto" itself (ADR 0035)."""
     update = parse_update(raw)
@@ -64,6 +81,15 @@ def store_update(
             file_path = photos.save(str(update.update_id), client.download_file(update.file_id))
         except FileGone:
             reply, done = FILE_GONE, now
+        except Exception as error:
+            # Raised again so the update isn't confirmed and comes back, unless it keeps failing:
+            # then it is kept as handled, so the updates behind it go on (#252).
+            if _no_answer(error) or not repo.download_failed(update.update_id):
+                raise
+            log.warning("giving up downloading update %s: %s", update.update_id, error)
+            reply, done = CANT_DOWNLOAD, now
+        else:
+            repo.downloaded(update.update_id)
     if not repo.add(update, raw, now, file_path, processed_at=done):
         return False
     if reply and update.kind != "callback":

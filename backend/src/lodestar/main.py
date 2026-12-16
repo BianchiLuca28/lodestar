@@ -60,6 +60,7 @@ from lodestar.api import (
     transactions,
 )
 from lodestar.api import chat as chat_api
+from lodestar.api import inbound as inbound_api
 from lodestar.config.catalog import catalog_of
 from lodestar.config.first_start import ensure_config
 from lodestar.config.loader import load_config
@@ -371,6 +372,7 @@ def create_app(
     app.include_router(transactions.router)
     app.include_router(balances.router)
     app.include_router(drafts.router)
+    app.include_router(inbound_api.router)
     app.include_router(overview.router)
     app.include_router(instruments.router)
     app.include_router(positions.router)

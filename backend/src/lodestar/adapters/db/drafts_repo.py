@@ -305,6 +305,21 @@ class DraftRepository:
         with Session(self._engine) as session:
             return [self._stored(session, d) for d in session.exec(query).all()]
 
+    def send_refused(self, draft_id: int, when: datetime, give_up_after: int) -> bool:
+        """Count a send Telegram refused; after `give_up_after` the draft stays in the Inbox
+        only: marked sent, with no message (#252). True when it was given up."""
+        with Session(self._engine) as session:
+            draft = session.get(Draft, draft_id)
+            if draft is None:
+                return False
+            draft.telegram_attempts += 1
+            given_up = draft.telegram_attempts >= give_up_after
+            if given_up:
+                draft.telegram_sent_at = when
+            session.add(draft)
+            session.commit()
+            return given_up
+
     def mark_sent(self, draft_id: int, when: datetime, message_id: int | None = None) -> None:
         """The draft was sent; its current version remembers the message, for replies."""
         with Session(self._engine) as session:

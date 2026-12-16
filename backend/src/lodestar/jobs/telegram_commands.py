@@ -41,6 +41,7 @@ VIAGGIO_USAGE = (
 )
 NO_TRIP = "Nessun viaggio attivo"
 NOTHING_TO_CANCEL = "Niente da annullare"
+COMMAND_FAILED = "⚠️ Comando non riuscito: riprova tra poco o guarda l'app"
 UNKNOWN = "Comando sconosciuto: /aiuto per la lista"
 PLAN_UNAVAILABLE = "Stato del piano non disponibile: controlla Piano nell'app."
 ALL_OK = "Tutte le regole sono in regola ✅"
@@ -178,7 +179,12 @@ def handle_commands(
         command = command_of(message.text) if message.kind == "text" else None
         if command is None or message.id is None:
             continue
-        best_effort(client.send_message, message.chat_id, bot.answer(message, *command))
+        try:
+            reply = bot.answer(message, *command)
+        except Exception as error:  # still handled: a command that fails once fails again (#252)
+            log.warning("command %s failed: %r", command[0], error)
+            reply = COMMAND_FAILED
+        best_effort(client.send_message, message.chat_id, reply)
         inbound.mark_processed(message.id, bot.now)
         handled += 1
     return handled

@@ -19,6 +19,7 @@ from lodestar.adapters.db.drafts_repo import DraftRepository, StoredDraft
 from lodestar.adapters.db.examples_index import ExampleIndex
 from lodestar.adapters.db.inbound_repo import InboundRepository
 from lodestar.adapters.db.tables import InboundMessage
+from lodestar.adapters.llm import model_unreachable
 from lodestar.adapters.receipt_store import ReceiptStore
 from lodestar.adapters.telegram import command_of, replied_message_id
 from lodestar.ai.graphs.parse_message import (
@@ -38,6 +39,7 @@ UNREADABLE = (
     "(es. «pizzeria 46,30»)."
 )
 NO_VISION = "🧾 La lettura degli scontrini non è attiva: imposta models.vision in settings.yaml."
+CANT_READ = "⚠️ Non riesco a leggere questo messaggio: rimandalo o aggiungilo dall'Inbox"
 
 
 @dataclass(frozen=True)
@@ -72,72 +74,102 @@ def parse_pending(
     retriever: Retriever | None = None,
     trip_tag_at: Callable[[datetime], str | None] | None = None,
     receipts: Receipts | None = None,
+    say: Callable[[int, str], object] | None = None,
 ) -> int:
-    """Draft or correct every pending message; stop at the first model failure, retry later.
+    """Draft or correct every pending message; returns how many were handled.
 
-    `trip_tag_at` gives the trip tag active when a message was sent (trip mode, §7).
+    A message that fails is tried again on the next runs and given up after a few, with a note
+    to the user, so it never blocks the ones after it (#252). Only an unreachable model stops
+    the run: every message waits for it. `trip_tag_at` gives the trip tag active when a message
+    was sent (trip mode, §7); `say` replies in the chat (defaults to the receipts' one).
     """
+    tell = say or (receipts.say if receipts else None)
     handled = 0
     for message in inbound.pending():
         assert message.id is not None
         if message.kind in PHOTO_KINDS:
-            if message.file_path is None or receipts is None:
-                continue  # a file that is no image: answered by the poller
-            sent_at = _utc(message.sent_at)
-            current = replace(ctx, trip_tag=trip_tag_at(sent_at)) if trip_tag_at else ctx
-            try:
-                _draft_receipt(model, current, message, receipts, drafts, retriever)
-            except Exception:
-                log.exception("reading a receipt failed; message %s stays pending", message.id)
+            if message.file_path is None:  # a file that is no image: answered by the poller
+                inbound.mark_processed(message.id, datetime.now(UTC))
+                continue
+            if receipts is None:
+                continue
+        elif message.kind != "text":
+            continue  # button presses are handled elsewhere
+        elif not (message.text or "").strip():
+            inbound.mark_processed(message.id, datetime.now(UTC))  # nothing to read
+            continue
+        elif command_of(message.text or "") is not None:
+            continue  # commands are the Telegram command job's
+        try:
+            done = _handle(model, ctx, message, inbound, drafts, retriever, trip_tag_at, receipts)
+        except Exception as error:
+            if model_unreachable(error):
+                log.warning("the model is unreachable; messages stay pending (%s)", error)
                 break
+            log.warning("reading message %s failed: %r", message.id, error)
+            if inbound.attempt_failed(
+                message.id, f"{type(error).__name__}: {error}", datetime.now(UTC)
+            ):
+                _tell(tell, message.chat_id, CANT_READ)
+            continue
+        if done:
             inbound.mark_processed(message.id, datetime.now(UTC))
             handled += 1
-            continue
-        if message.kind != "text" or not message.text:
-            continue  # button presses are handled elsewhere
-        if command_of(message.text) is not None:
-            continue  # commands are the Telegram command job's
-        target = corrected_draft(message, drafts)
-        if target is not None and target.draft.status != "pending":
-            continue  # answered by the Telegram job, without the LLM
-        # A correction's dates and trip are the original message's, not the reply's.
-        sent_at = _original_sent_at(target, inbound) if target else _utc(message.sent_at)
-        current = replace(ctx, trip_tag=trip_tag_at(sent_at)) if trip_tag_at else ctx
-        try:
-            if target is not None:
-                result = correct_draft(
-                    model,
-                    current,
-                    target.draft.origin_text or "",
-                    target.lines,
-                    message.text,
-                    sent_at,
-                    retriever,
-                )
-            else:
-                result = parse_message(model, current, message.text, sent_at, retriever)
-        except Exception:
-            log.exception("parsing failed; message %s stays pending", message.id)
-            break
-        if target is not None:
-            assert target.draft.id is not None
-            try:
-                drafts.add_version(
-                    target.draft.id, result.lines, "ai", result.review_note, resend=True
-                )
-            except Conflict:  # decided in the Inbox while the model was answering
-                log.info("draft %s was decided meanwhile; correction dropped", target.draft.id)
-        else:
-            drafts.create(
-                result.lines,
-                source="telegram",
-                origin_text=message.text,
-                review_note=result.review_note,
-                inbound_message_id=message.id,
-            )
-        inbound.mark_processed(message.id, datetime.now(UTC))
-        handled += 1
     return handled
+
+
+def _tell(say: Callable[[int, str], object] | None, chat_id: int, text: str) -> None:
+    if say is None:
+        return
+    try:
+        say(chat_id, text)
+    except Exception as error:  # the message is already given up; the reply is best effort
+        log.warning("Telegram reply failed: %s", error)
+
+
+def _handle(
+    model: BaseChatModel,
+    ctx: ParseContext,
+    message: InboundMessage,
+    inbound: InboundRepository,
+    drafts: DraftRepository,
+    retriever: Retriever | None,
+    trip_tag_at: Callable[[datetime], str | None] | None,
+    receipts: Receipts | None,
+) -> bool:
+    """One message → a draft, a correction or a reply; False when it is left to another job."""
+    if message.kind in PHOTO_KINDS:
+        assert receipts is not None
+        sent_at = _utc(message.sent_at)
+        current = replace(ctx, trip_tag=trip_tag_at(sent_at)) if trip_tag_at else ctx
+        _draft_receipt(model, current, message, receipts, drafts, retriever)
+        return True
+    text = message.text or ""
+    target = corrected_draft(message, drafts)
+    if target is not None and target.draft.status != "pending":
+        return False  # answered by the Telegram job, without the LLM
+    # A correction's dates and trip are the original message's, not the reply's.
+    sent_at = _original_sent_at(target, inbound) if target else _utc(message.sent_at)
+    current = replace(ctx, trip_tag=trip_tag_at(sent_at)) if trip_tag_at else ctx
+    if target is None:
+        result = parse_message(model, current, text, sent_at, retriever)
+        drafts.create(
+            result.lines,
+            source="telegram",
+            origin_text=text,
+            review_note=result.review_note,
+            inbound_message_id=message.id,
+        )
+        return True
+    assert target.draft.id is not None
+    result = correct_draft(
+        model, current, target.draft.origin_text or "", target.lines, text, sent_at, retriever
+    )
+    try:
+        drafts.add_version(target.draft.id, result.lines, "ai", result.review_note, resend=True)
+    except Conflict:  # decided in the Inbox while the model was answering
+        log.info("draft %s was decided meanwhile; correction dropped", target.draft.id)
+    return True
 
 
 def _draft_receipt(

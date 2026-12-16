@@ -63,7 +63,12 @@ Write to your bot in plain Italian: "pizza 12 contanti", "spesa Esselunga 43,20"
 - A draft decided or edited in the app is updated in the chat too: "✅ Approvata (dall'app)", "❌ Rifiutata (dall'app)", or the new version.
 - Drafts from bank statements are never sent to Telegram.
 
-**If Ollama is off,** buttons and commands still work; messages wait and are read when the model is back. **If Lodestar was off for more than 24 hours,** Telegram may have dropped messages, and the bot warns once: "⚠️ Lodestar è rimasto spento più di 24 ore: alcuni messaggi potrebbero essere andati persi." See [the 24-hour limit](../operations/telegram.md).
+**If Ollama is off,** buttons and commands still work; messages wait and are read when the model is back.
+
+**A message that keeps failing** never holds up the others. Lodestar tries it 3 times, once a run, and moves on to the next messages in between. After the third failure the bot says "⚠️ Non riesco a leggere questo messaggio: rimandalo o aggiungilo dall'Inbox", and the message appears at the top of the Inbox under **"Messaggi non letti"**, with **Riprova** (read it again, with 3 fresh tries) and **Ignora** (take it off the list). The same goes for a photo Telegram keeps failing to hand over: after 3 tries the bot says "📷 Non riesco a scaricare questa foto da Telegram: rimandala se vuoi registrarla." Waiting because Ollama is off, or because there's no network, never counts as a try.
+
+- A draft Telegram refuses to show 3 times stays in the Inbox only, without a chat message. A draft too long for one Telegram message (4096 characters) is cut with "…"; the whole draft is in the Inbox.
+- A command that fails answers "⚠️ Comando non riuscito: riprova tra poco o guarda l'app" and is not tried again. **If Lodestar was off for more than 24 hours,** Telegram may have dropped messages, and the bot warns once: "⚠️ Lodestar è rimasto spento più di 24 ore: alcuni messaggi potrebbero essere andati persi." See [the 24-hour limit](../operations/telegram.md).
 
 ### Commands
 

@@ -65,7 +65,7 @@ A transaction created on purpose to close the gap found by a balance check or a 
 ## Input
 
 **Inbound message**:
-A raw Telegram update (text, photo, document or button press) as received by the local poller (v0.2) or the relay (later), before any interpretation.
+A raw Telegram update (text, photo, document or button press) as received by the local poller (v0.2) or the relay (later), before any interpretation. One that keeps failing to be read is **failed** after 3 tries: handled, so it never blocks the next ones, and listed in the Inbox ("Messaggi non letti") until the user retries or dismisses it (#252).
 
 **Relay**:
 The cloud queue that holds inbound messages until the user's PC collects them.
