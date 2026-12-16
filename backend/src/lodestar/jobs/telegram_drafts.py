@@ -13,7 +13,12 @@ from decimal import Decimal
 
 from lodestar.adapters.db.drafts_repo import DraftRepository, StoredDraft, StoredVersion
 from lodestar.adapters.db.inbound_repo import InboundRepository
-from lodestar.adapters.telegram import TelegramClient, parse_update, replied_message_id
+from lodestar.adapters.telegram import (
+    TelegramClient,
+    TelegramError,
+    parse_update,
+    replied_message_id,
+)
 from lodestar.domain.drafts import possible_duplicates
 from lodestar.domain.errors import Conflict, FieldError, NotFound
 from lodestar.domain.ledger import Catalog, LineInput
@@ -32,6 +37,8 @@ CLOSED = {
 HAS_ERRORS = "Questa bozza ha errori: correggila nell'Inbox"
 UNKNOWN = "Comando non riconosciuto"
 NOT_FOUND = "Bozza non trovata"
+TELEGRAM_LIMIT = 4096  # characters in one message
+MAX_SENDS = 3  # sends Telegram may refuse before a draft stays in the Inbox only (#252)
 _DATA = re.compile(rf"^({APPROVE}|{REJECT}):(\d+)$")
 
 
@@ -74,27 +81,43 @@ def _replaced(stored: StoredDraft) -> StoredVersion | None:
     return next((v for v in reversed(stored.versions[:-1]) if v.telegram_message_id), None)
 
 
+def fit(text: str) -> str:
+    """Cut to what Telegram takes in one message; the whole draft is in the Inbox."""
+    return text if len(text) <= TELEGRAM_LIMIT else text[: TELEGRAM_LIMIT - 1] + "…"
+
+
 def notify_drafts(
     client: TelegramClient, drafts: DraftRepository, chat_id: int, now: datetime | None = None
 ) -> int:
-    """Send every new Telegram draft or correction with ✅/❌; a failed send is retried on the
-    next tick. A correction's previous message is edited, so only one message has buttons."""
+    """Send every new Telegram draft or correction with ✅/❌. A correction's previous message is
+    edited, so only one message has buttons.
+
+    No answer from Telegram (the network): stop and retry on the next tick. A send Telegram
+    refuses is counted and the next drafts go on; after a few the draft stays in the Inbox
+    only (#252)."""
+    when = now or datetime.now(UTC)
     sent = 0
     for stored in drafts.unsent_telegram():
         draft_id = stored.draft.id
         assert draft_id is not None
         buttons = [("✅ Approva", f"{APPROVE}:{draft_id}"), ("❌ Rifiuta", f"{REJECT}:{draft_id}")]
         try:
-            message_id = client.send_message(chat_id, summary(stored, drafts), buttons)
-        except Exception:
-            log.warning(
-                "sending draft %s to Telegram failed; retrying later", draft_id, exc_info=True
-            )
+            message_id = client.send_message(chat_id, fit(summary(stored, drafts)), buttons)
+        except TelegramError as error:
+            if error.status is None:
+                log.warning("Telegram is unreachable; drafts are sent later (%s)", error)
+                break
+            log.warning("Telegram refused draft %s: %s", draft_id, error)
+            if drafts.send_refused(draft_id, when, MAX_SENDS):
+                log.warning("draft %s stays in the Inbox only", draft_id)
+            continue
+        except Exception as error:
+            log.warning("sending draft %s failed; retrying later: %r", draft_id, error)
             break
-        drafts.mark_sent(draft_id, now or datetime.now(UTC), message_id)
+        drafts.mark_sent(draft_id, when, message_id)
         if (old := _replaced(stored)) and old.telegram_message_id is not None:
             text = f"✏️ Sostituita dalla v{stored.draft.version}\n{summary(stored, drafts, old)}"
-            best_effort(client.edit_message_text, chat_id, old.telegram_message_id, text)
+            best_effort(client.edit_message_text, chat_id, old.telegram_message_id, fit(text))
         sent += 1
     return sent
 

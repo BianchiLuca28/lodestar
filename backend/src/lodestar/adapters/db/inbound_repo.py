@@ -10,12 +10,16 @@ from sqlmodel import Session, col, select
 
 from lodestar.adapters.db.tables import AppState, InboundMessage
 from lodestar.adapters.telegram import ParsedUpdate
+from lodestar.domain.errors import Conflict, NotFound
 
 LAST_POLL = "telegram.last_poll_at"
 LAST_UPDATE = "telegram.last_update_id"
 # The relay (#243): the last successful read, and the last failure (cleared by a success).
 RELAY_LAST_READ = "relay.last_read_at"
 RELAY_ERROR = "relay.error"
+DOWNLOAD_TRIES = "telegram.download_tries."  # + the update id (#252)
+# How many times a message is tried before it is given up (#252).
+MAX_ATTEMPTS = 3
 
 
 def _utc(value: datetime) -> datetime:
@@ -102,6 +106,86 @@ class InboundRepository:
             if row is not None:
                 row.processed_at = when
                 session.add(row)
+                session.commit()
+
+    def attempt_failed(self, message_id: int, error: str, when: datetime) -> bool:
+        """Count one failed try at reading a message; True when it is now given up: handled, and
+        listed as failed in the Inbox until retried or dismissed (#252)."""
+        with Session(self._engine) as session:
+            row = session.get(InboundMessage, message_id)
+            if row is None:
+                return False
+            row.attempts += 1
+            row.error = error[:300]
+            given_up = row.attempts >= MAX_ATTEMPTS
+            if given_up:
+                row.processed_at = row.failed_at = when
+            session.add(row)
+            session.commit()
+            return given_up
+
+    def give_up(self, message_id: int, error: str, when: datetime) -> None:
+        """Handled at once, listed as failed: retrying would fail the same way."""
+        with Session(self._engine) as session:
+            row = session.get(InboundMessage, message_id)
+            if row is not None:
+                row.error, row.processed_at, row.failed_at = error[:300], when, when
+                session.add(row)
+                session.commit()
+
+    def failed(self) -> list[InboundMessage]:
+        """Messages given up and not dismissed, newest first (the Inbox's list)."""
+        query = (
+            select(InboundMessage)
+            .where(col(InboundMessage.failed_at).is_not(None))
+            .order_by(col(InboundMessage.telegram_update_id).desc())
+        )
+        with Session(self._engine) as session:
+            return list(session.exec(query).all())
+
+    def _failed_row(self, session: Session, message_id: int) -> InboundMessage:
+        row = session.get(InboundMessage, message_id)
+        if row is None:
+            raise NotFound(f"inbound message {message_id} not found")
+        if row.failed_at is None:
+            raise Conflict("error.messageNotFailed", "the message is not failed")
+        return row
+
+    def retry(self, message_id: int) -> None:
+        """Back in the queue with fresh tries."""
+        with Session(self._engine) as session:
+            row = self._failed_row(session, message_id)
+            row.processed_at = row.failed_at = row.error = None
+            row.attempts = 0
+            session.add(row)
+            session.commit()
+
+    def dismiss(self, message_id: int) -> None:
+        """Off the Inbox's list; the message stays stored, handled."""
+        with Session(self._engine) as session:
+            row = self._failed_row(session, message_id)
+            row.failed_at = None
+            session.add(row)
+            session.commit()
+
+    def download_failed(self, update_id: int) -> bool:
+        """Count one failed download of an update's file; True when it is now given up."""
+        key = f"{DOWNLOAD_TRIES}{update_id}"
+        tries = int(self._get(key) or 0) + 1
+        if tries >= MAX_ATTEMPTS:
+            self._forget(key)
+            return True
+        self._set(key, str(tries))
+        return False
+
+    def downloaded(self, update_id: int) -> None:
+        self._forget(f"{DOWNLOAD_TRIES}{update_id}")
+
+    def _forget(self, key: str) -> None:
+        with Session(self._engine) as session:
+            row = session.get(AppState, key)
+            if row is not None:
+                session.delete(row)
                 session.commit()
 
     def last_poll_at(self) -> datetime | None:

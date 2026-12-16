@@ -173,6 +173,8 @@ class Draft(SQLModel, table=True):
     decided_at: dt.datetime | None = None
     telegram_sent_at: dt.datetime | None = None  # UTC; sent with ✅/❌ buttons (design §7)
     telegram_closed_at: dt.datetime | None = None  # UTC; its message shows the outcome (ADR 0022)
+    # Sends Telegram refused (#252): after a few the draft stays in the Inbox only.
+    telegram_attempts: int = Field(default=0, sa_column_kwargs={"server_default": "0"})
     # The statement it was read from (#134); bank drafts are never sent to Telegram.
     # No foreign key: migration 0019 adds the column without rebuilding drafts.
     bank_import_id: int | None = Field(default=None, index=True)
@@ -220,6 +222,11 @@ class InboundMessage(SQLModel, table=True):
     received_at: dt.datetime  # UTC
     processed_at: dt.datetime | None = Field(default=None, index=True)
     raw: str  # the update as JSON
+    # Failed tries at reading it (#252). After a few it is given up: processed, with `failed_at`
+    # set until the user retries or dismisses it in the Inbox.
+    attempts: int = Field(default=0, sa_column_kwargs={"server_default": "0"})
+    failed_at: dt.datetime | None = None  # UTC
+    error: str | None = None  # the last failure, one line
 
 
 class AppState(SQLModel, table=True):
