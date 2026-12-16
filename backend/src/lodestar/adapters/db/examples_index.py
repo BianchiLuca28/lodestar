@@ -15,6 +15,7 @@ from pathlib import Path
 
 import sqlite_vec  # type: ignore[import-untyped]
 
+from lodestar.adapters.db.engine import connect
 from lodestar.adapters.embeddings import Embedder
 
 BATCH = 64
@@ -42,7 +43,7 @@ class ExampleIndex:
 
     @contextmanager
     def _connect(self) -> Iterator[sqlite3.Connection]:
-        conn = sqlite3.connect(self._db)
+        conn = connect(self._db)
         try:
             conn.enable_load_extension(True)
             sqlite_vec.load(conn)
@@ -64,6 +65,9 @@ class ExampleIndex:
                 " (SELECT note FROM transactions t WHERE t.id = transaction_id)",
                 (self._model,),
             )
+            # Commit before calling the embedder: a slow or cold Ollama must never keep the
+            # database locked for the API and the other jobs (#251).
+            conn.commit()
             rows = conn.execute(
                 "SELECT t.id, t.note FROM transactions t"
                 " LEFT JOIN transaction_embeddings e ON e.transaction_id = t.id"
@@ -72,7 +76,7 @@ class ExampleIndex:
             ).fetchall()
             for start in range(0, len(rows), BATCH):
                 batch = rows[start : start + BATCH]
-                vectors = self._embedder.embed([note for _, note in batch])
+                vectors = self._embedder.embed([note for _, note in batch])  # no transaction open
                 conn.executemany(
                     "INSERT INTO transaction_embeddings (transaction_id, model, text, embedding)"
                     " VALUES (?, ?, ?, ?)",
