@@ -307,12 +307,15 @@ def digest_if_due(
         explanation = _explained(facts, explain, attempts, sleep)
         stored = digests.add(month, full_text(facts, explanation, disclaimer), now)
     if send is not None and stored.sent_at is None:
+        # Recorded before sending: an app stopped right after Telegram took it never sends it
+        # again. A failed send clears the mark, so it goes out next hour (#253).
+        digests.mark_sent(month, now)
         try:
             send(stored.text)
         except Exception:
+            digests.mark_sent(month, None)
             log.warning("the monthly digest was not sent; retried next hour", exc_info=True)
             return stored
-        digests.mark_sent(month, now)
         stored = digests.get(month) or stored
     return stored
 

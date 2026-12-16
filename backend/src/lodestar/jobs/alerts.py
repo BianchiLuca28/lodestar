@@ -102,12 +102,15 @@ def send_new(
         if alert.key in done:
             continue
         text = alert_text(alert, today)
+        # Recorded before sending: an app stopped right after Telegram took it never sends it
+        # again. A failed send removes the record, so it goes out next hour (#253).
+        sent.add(alert.key, alert.kind, text, now)
         try:
             send(text)
         except Exception:
+            sent.remove(alert.key)
             log.warning("alert %s not sent; retried next hour", alert.key, exc_info=True)
             continue
-        sent.add(alert.key, alert.kind, text, now)
         done.add(alert.key)
         out.append(text)
     return out
