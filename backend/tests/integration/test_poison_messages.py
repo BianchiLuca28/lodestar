@@ -78,13 +78,17 @@ def store(app: FastAPI, *updates: dict[str, Any]) -> InboundRepository:
     return inbound
 
 
-def run(app: FastAPI, ctx: ParseContext, inbound: InboundRepository, said: list[Any], **kw: Any) -> int:
+def run(
+    app: FastAPI, ctx: ParseContext, inbound: InboundRepository, said: list[Any], **kw: Any
+) -> int:
     model = Model(messages=iter([]), **kw)
     drafts = DraftRepository(app.state.engine)
     return parse_pending(model, ctx, inbound, drafts, say=lambda c, t: said.append((c, t)))
 
 
-def test_a_message_that_keeps_failing_never_blocks_the_next(app: FastAPI, ctx: ParseContext) -> None:
+def test_a_message_that_keeps_failing_never_blocks_the_next(
+    app: FastAPI, ctx: ParseContext
+) -> None:
     inbound = store(app, message(1, text="BOOM 12"), message(2, text="pizza 12"))
     said: list[Any] = []
     run(app, ctx, inbound, said)
@@ -329,4 +333,3 @@ def test_retry_puts_a_failed_message_back_with_fresh_tries(app: FastAPI, ctx: Pa
         run(app, ctx, inbound, [])
     inbound.dismiss(failed.id)
     assert inbound.failed() == [] and inbound.pending() == []
-

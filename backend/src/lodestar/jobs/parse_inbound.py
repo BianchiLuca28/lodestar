@@ -107,7 +107,9 @@ def parse_pending(
                 log.warning("the model is unreachable; messages stay pending (%s)", error)
                 break
             log.warning("reading message %s failed: %r", message.id, error)
-            if inbound.attempt_failed(message.id, f"{type(error).__name__}: {error}", datetime.now(UTC)):
+            if inbound.attempt_failed(
+                message.id, f"{type(error).__name__}: {error}", datetime.now(UTC)
+            ):
                 _tell(tell, message.chat_id, CANT_READ)
             continue
         if done:
