@@ -50,7 +50,8 @@ class DigestRepository:
             session.refresh(row)
             return _stored(row)
 
-    def mark_sent(self, month: str, at: datetime) -> None:
+    def mark_sent(self, month: str, at: datetime | None) -> None:
+        """`None`: not sent after all (the send failed), so it goes out next hour."""
         with Session(self._engine) as session:
             row = session.get(DigestRow, month)
             if row is not None:

@@ -21,6 +21,14 @@ class SentAlertRepository:
             session.add(SentAlertRow(key=key, kind=kind, text=text, sent_at=sent_at))
             session.commit()
 
+    def remove(self, key: str) -> None:
+        """Not sent after all (the send failed): it goes out next time."""
+        with Session(self._engine) as session:
+            row = session.get(SentAlertRow, key)
+            if row is not None:
+                session.delete(row)
+                session.commit()
+
     def texts(self) -> list[str]:
         """Every alert sent, oldest first."""
         with Session(self._engine) as session:

@@ -33,7 +33,7 @@ TABLES = {
     "bank_imports",
     "bank_formats",
 }
-HEAD = "0032"
+HEAD = "0033"
 
 
 def tables(db: Path) -> set[str]:
@@ -403,3 +403,31 @@ def test_0030_keeps_the_indexed_course_files_as_source_knowledge(tmp_path: Path)
     with sqlite3.connect(db) as conn:
         columns = {row[1] for row in conn.execute("PRAGMA table_info(knowledge_files)")}
     assert "source" not in columns
+
+
+def test_0033_duplicate_drafts_of_one_message_keep_everything_but_the_extra_links(
+    tmp_path: Path,
+) -> None:
+    db = tmp_path / "lodestar.db"
+    upgrade_to(db, "0032")
+    with sqlite3.connect(db) as conn:  # an earlier stop made two drafts of one message
+        conn.execute(
+            "INSERT INTO inbound_messages (telegram_update_id, kind, chat_id, text, sent_at,"
+            " received_at, raw) VALUES (9, 'text', 42, 'pizza 12', '2026-12-05 21:00:00',"
+            " '2026-12-05 21:00:01', '{}')"
+        )
+        for _ in range(2):
+            conn.execute(
+                "INSERT INTO drafts (status, version, source, inbound_message_id, created_at)"
+                " VALUES ('pending', 1, 'telegram', 1, '2026-12-05 21:01:00')"
+            )
+    migrate(db)
+    with sqlite3.connect(db) as conn:
+        rows = conn.execute("SELECT id, inbound_message_id FROM drafts ORDER BY id").fetchall()
+        assert rows == [(1, 1), (2, None)]
+        with pytest.raises(sqlite3.IntegrityError):
+            conn.execute(
+                "INSERT INTO drafts (status, version, source, inbound_message_id, created_at)"
+                " VALUES ('pending', 1, 'telegram', 1, '2026-12-05 21:02:00')"
+            )
+    downgrade_to(db, "0032")

@@ -10,7 +10,7 @@ from typing import Any
 from sqlalchemy import Engine, or_, update
 from sqlmodel import Session, col, select
 
-from lodestar.adapters.db.tables import Draft, DraftVersion, Transaction
+from lodestar.adapters.db.tables import Draft, DraftVersion, InboundMessage, Transaction
 from lodestar.adapters.db.transactions_repo import new_row
 from lodestar.domain.bank_formats import Proposal
 from lodestar.domain.drafts import DUPLICATE_WINDOW, Existing, ensure_pending
@@ -84,6 +84,17 @@ def claim(session: Session, draft: Draft) -> None:
         session.refresh(draft)
         ensure_pending(draft.status)
     session.refresh(draft)  # another caller may have added a version meanwhile
+
+
+def _handled(session: Session, message_id: int | None, when: datetime) -> None:
+    """Mark the Telegram message a change came from as handled, in the change's transaction: an
+    app stopped right after the change never makes it again (#253)."""
+    if message_id is None:
+        return
+    message = session.get(InboundMessage, message_id)
+    if message is not None and message.processed_at is None:
+        message.processed_at = when
+        session.add(message)
 
 
 class DraftRepository:
@@ -161,6 +172,7 @@ class DraftRepository:
                     created_at=now,
                 )
             )
+            _handled(session, inbound_message_id, now)
             return self._save(session, draft)
 
     def get(self, draft_id: int) -> StoredDraft:
@@ -184,9 +196,11 @@ class DraftRepository:
         author: str,
         review_note: str | None = None,
         resend: bool = False,
+        handled_message_id: int | None = None,
     ) -> StoredDraft:
         """A new current version. The API validates its lines first, so no review note there;
-        a Telegram correction may carry one, and `resend` sends it back with ✅/❌."""
+        a Telegram correction may carry one, and `resend` sends it back with ✅/❌.
+        `handled_message_id`: the reply it came from, marked handled in the same transaction."""
         with Session(self._engine) as session:
             draft = self._pending(session, draft_id)
             draft.version += 1
@@ -204,6 +218,7 @@ class DraftRepository:
                     created_at=datetime.now(UTC),
                 )
             )
+            _handled(session, handled_message_id, datetime.now(UTC))
             return self._save(session, draft)
 
     def approve(self, draft_id: int, catalog: Catalog) -> StoredDraft:
@@ -224,11 +239,13 @@ class DraftRepository:
             draft.suggestion = None
             return self._save(session, draft)
 
-    def reject(self, draft_id: int) -> StoredDraft:
+    def reject(self, draft_id: int, handled_message_id: int | None = None) -> StoredDraft:
+        """`handled_message_id`: the /annulla that rejects it, marked handled with it (#253)."""
         with Session(self._engine) as session:
             draft = self._pending(session, draft_id)
             draft.status, draft.decided_at = "rejected", datetime.now(UTC)
             draft.suggestion = None
+            _handled(session, handled_message_id, datetime.now(UTC))
             return self._save(session, draft)
 
     def queued(self) -> list[StoredDraft]:

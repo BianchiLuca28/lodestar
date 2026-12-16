@@ -4,7 +4,7 @@ config names, not foreign keys."""
 import datetime as dt
 from typing import ClassVar
 
-from sqlalchemy import CheckConstraint, ForeignKeyConstraint, Index, UniqueConstraint
+from sqlalchemy import CheckConstraint, ForeignKeyConstraint, Index, UniqueConstraint, text
 from sqlmodel import Field, SQLModel
 
 SOURCES = ("manual", "telegram", "receipt", "bank_xlsx", "import", "adjustment")
@@ -159,6 +159,13 @@ class Draft(SQLModel, table=True):
     __table_args__ = (
         CheckConstraint(_in("status", ("pending", "approved", "rejected")), name="known_status"),
         CheckConstraint(_in("source", DRAFT_SOURCES), name="known_source"),
+        # One draft per Telegram message, even if the app stops mid-step (#253).
+        Index(
+            "uq_drafts_inbound_message",
+            "inbound_message_id",
+            unique=True,
+            sqlite_where=text("inbound_message_id IS NOT NULL"),
+        ),
     )
 
     id: int | None = Field(default=None, primary_key=True)
