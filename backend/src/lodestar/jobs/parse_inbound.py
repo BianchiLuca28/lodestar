@@ -21,7 +21,7 @@ from lodestar.adapters.db.inbound_repo import InboundRepository
 from lodestar.adapters.db.tables import InboundMessage
 from lodestar.adapters.llm import model_unreachable
 from lodestar.adapters.receipt_store import ReceiptStore
-from lodestar.adapters.telegram import command_of, replied_message_id
+from lodestar.adapters.telegram import command_of
 from lodestar.ai.graphs.parse_message import (
     ParseContext,
     Retriever,
@@ -30,6 +30,8 @@ from lodestar.ai.graphs.parse_message import (
 )
 from lodestar.domain.errors import Conflict
 from lodestar.jobs.receipt_drafts import draft_receipt
+from lodestar.jobs.telegram_drafts import CLOSED
+from lodestar.jobs.telegram_replies import reply_target
 
 log = logging.getLogger(__name__)
 
@@ -53,12 +55,6 @@ class Receipts:
 
 def _utc(value: datetime) -> datetime:
     return value if value.tzinfo else value.replace(tzinfo=UTC)
-
-
-def corrected_draft(message: InboundMessage, drafts: DraftRepository) -> StoredDraft | None:
-    """The draft this message replies to on Telegram, if it is one."""
-    target = replied_message_id(message.raw)
-    return drafts.by_telegram_message(target) if target is not None else None
 
 
 def _original_sent_at(stored: StoredDraft, inbound: InboundRepository) -> datetime:
@@ -103,7 +99,9 @@ def parse_pending(
         elif command_of(message.text or "") is not None:
             continue  # commands are the Telegram command job's
         try:
-            done = _handle(model, ctx, message, inbound, drafts, retriever, trip_tag_at, receipts)
+            done = _handle(
+                model, ctx, message, inbound, drafts, retriever, trip_tag_at, receipts, tell
+            )
         except Exception as error:
             if model_unreachable(error):
                 log.warning("the model is unreachable; messages stay pending (%s)", error)
@@ -138,6 +136,7 @@ def _handle(
     retriever: Retriever | None,
     trip_tag_at: Callable[[datetime], str | None] | None,
     receipts: Receipts | None,
+    tell: Callable[[int, str], object] | None = None,
 ) -> bool:
     """One message → a draft, a correction or a reply; False when it is left to another job."""
     if message.edited:
@@ -149,8 +148,9 @@ def _handle(
         _draft_receipt(model, current, message, receipts, drafts, retriever)
         return True
     text = message.text or ""
-    target = corrected_draft(message, drafts)
-    if target is not None and target.draft.status != "pending":
+    replying = reply_target(message, inbound, drafts)
+    target = replying.draft
+    if replying.other_bot_message or (target is not None and target.draft.status != "pending"):
         return False  # answered by the Telegram job, without the LLM
     # A correction's dates and trip are the original message's, not the reply's.
     sent_at = _original_sent_at(target, inbound) if target else _utc(message.sent_at)
@@ -178,8 +178,9 @@ def _handle(
             resend=True,
             handled_message_id=message.id,  # saved together: never corrected twice (#253)
         )
-    except Conflict:  # decided in the Inbox while the model was answering
-        log.info("draft %s was decided meanwhile; correction dropped", target.draft.id)
+    except Conflict:  # decided in the Inbox while the model was answering: say so (#255)
+        status = drafts.get(target.draft.id).draft.status
+        _tell(tell, message.chat_id, f"Bozza #{target.draft.id} {CLOSED[status]}")
     return True
 
 

@@ -237,6 +237,7 @@ class InboundMessage(SQLModel, table=True):
     # An edit of the message `message_id` in the same chat (#254), applied to it or its draft.
     edited: bool = Field(default=False, sa_column_kwargs={"server_default": "0"})
     media: str | None = None  # a message Lodestar can't read: "sticker", "voice"… (#254)
+    ack_message_id: int | None = None  # the poller's "Ricevuto" for it: a reply finds it (#255)
 
 
 class AppState(SQLModel, table=True):

@@ -146,7 +146,8 @@ def test_the_new_version_is_sent_with_buttons_and_the_old_message_says_so(
 
     _, text, buttons = client.sent[-1]
     assert f"Bozza #{draft_id} (v2)" in text and "Contanti" in text
-    assert buttons == [("✅ Approva", f"approve:{draft_id}"), ("❌ Rifiuta", f"reject:{draft_id}")]
+    tag = f"{draft_id}:2"  # the new version's buttons (#255)
+    assert buttons == [("✅ Approva", f"approve:{tag}"), ("❌ Rifiuta", f"reject:{tag}")]
     [(chat, message_id, old)] = client.edited
     assert (chat, message_id) == (USER, 501)
     assert old.startswith("✏️ Sostituita dalla v2") and "Banca Aurora" in old

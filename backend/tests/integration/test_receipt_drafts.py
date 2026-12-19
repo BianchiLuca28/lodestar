@@ -227,8 +227,8 @@ def test_a_receipt_draft_goes_to_the_chat_and_a_reply_corrects_it(
     chat = Chat()
     assert notify_drafts(chat, repo, 42) == 1
     [draft] = drafts(app)
-    assert chat.sent[0][2] == [("✅ Approva", f"approve:{draft.draft.id}"),
-                               ("❌ Rifiuta", f"reject:{draft.draft.id}")]  # fmt: skip
+    assert chat.sent[0][2] == [("✅ Approva", f"approve:{draft.draft.id}:1"),
+                               ("❌ Rifiuta", f"reject:{draft.draft.id}:1")]  # fmt: skip
 
     message = {"message_id": 10, "from": {"id": 42}, "chat": {"id": 42}, "date": SENT + 60,
                "text": "era contanti", "reply_to_message": {"message_id": 501}}  # fmt: skip

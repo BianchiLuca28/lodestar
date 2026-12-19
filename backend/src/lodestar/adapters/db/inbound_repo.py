@@ -1,7 +1,7 @@
 """Inbound Telegram messages and the last-poll time in SQLite."""
 
 import json
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import Engine, func
@@ -92,6 +92,58 @@ class InboundRepository:
     def get(self, message_id: int) -> InboundMessage | None:
         with Session(self._engine) as session:
             return session.get(InboundMessage, message_id)
+
+    def acknowledged(self, update_id: int, message_id: int) -> None:
+        """The poller's "Ricevuto" for this update was sent as `message_id` (#255)."""
+        with Session(self._engine) as session:
+            row = session.exec(
+                select(InboundMessage).where(InboundMessage.telegram_update_id == update_id)
+            ).first()
+            if row is not None:
+                row.ack_message_id = message_id
+                session.add(row)
+                session.commit()
+
+    def sent_as(self, chat_id: int, message_id: int) -> InboundMessage | None:
+        """The user's own message with this Telegram id, as first sent (not an edit)."""
+        query = select(InboundMessage).where(
+            InboundMessage.chat_id == chat_id,
+            InboundMessage.message_id == message_id,
+            col(InboundMessage.edited).is_(False),
+            InboundMessage.kind != "callback",
+        )
+        with Session(self._engine) as session:
+            return session.exec(query).first()
+
+    def acknowledged_by(self, message_id: int) -> InboundMessage | None:
+        """The message the poller's "Ricevuto" `message_id` was for."""
+        query = select(InboundMessage).where(InboundMessage.ack_message_id == message_id)
+        with Session(self._engine) as session:
+            return session.exec(query).first()
+
+    def sent_just_before(
+        self, chat_id: int, when: datetime, window: timedelta, before_update: int
+    ) -> InboundMessage | None:
+        """The newest message the user sent at most `window` before `when`, and before the update
+        `before_update` (the reply itself): what the relay's "Ricevuto", sent at once but with no
+        id the app learns, was for (#255)."""
+        end = when.astimezone(UTC)
+        start = end - window
+        query = (
+            select(InboundMessage)
+            .where(
+                InboundMessage.chat_id == chat_id,
+                col(InboundMessage.edited).is_(False),
+                col(InboundMessage.media).is_(None),
+                InboundMessage.kind != "callback",
+                InboundMessage.telegram_update_id < before_update,
+                col(InboundMessage.sent_at) >= start,
+                col(InboundMessage.sent_at) <= end,
+            )
+            .order_by(col(InboundMessage.telegram_update_id).desc())
+        )
+        with Session(self._engine) as session:
+            return session.exec(query).first()
 
     def original(self, edit: InboundMessage) -> InboundMessage | None:
         """The message an edit changes: the same message id in the same chat, not an edit."""

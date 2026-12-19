@@ -100,7 +100,9 @@ def store_update(
     if not repo.add(update, raw, now, file_path, processed_at=done):
         return False
     if reply and update.kind != "callback":
-        client.send_message(update.chat_id, reply)
+        sent_as = client.send_message(update.chat_id, reply)
+        if reply == RECEIVED:  # a reply to this "Ricevuto" finds the message (#255)
+            repo.acknowledged(update.update_id, sent_as)
     return True
 
 

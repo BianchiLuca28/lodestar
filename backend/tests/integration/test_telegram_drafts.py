@@ -100,7 +100,8 @@ def test_a_new_telegram_draft_is_sent_once_with_buttons(drafts: DraftRepository)
     assert chat == USER
     assert f"Bozza #{draft.id}" in text
     assert "€ 30,50" in text and "🍝 Ristoranti / Pizzeria" in text and "03/01/2026" in text
-    assert buttons == [("✅ Approva", f"approve:{draft.id}"), ("❌ Rifiuta", f"reject:{draft.id}")]
+    tag = f"{draft.id}:1"  # with its version (#255)
+    assert buttons == [("✅ Approva", f"approve:{tag}"), ("❌ Rifiuta", f"reject:{tag}")]
     assert notify_drafts(client, drafts, USER) == 0  # already sent
 
 
