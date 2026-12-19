@@ -13,17 +13,18 @@ from decimal import Decimal
 
 from lodestar.adapters.db.drafts_repo import DraftRepository, StoredDraft, StoredVersion
 from lodestar.adapters.db.inbound_repo import InboundRepository
+from lodestar.adapters.db.tables import InboundMessage
 from lodestar.adapters.telegram import (
     TelegramClient,
     TelegramError,
     parse_update,
-    replied_message_id,
 )
 from lodestar.domain.drafts import possible_duplicates
 from lodestar.domain.errors import Conflict, FieldError, NotFound
 from lodestar.domain.ledger import Catalog, LineInput
 from lodestar.domain.review_notes import decode
 from lodestar.jobs.telegram_notes import italian
+from lodestar.jobs.telegram_replies import HINT, reply_target
 
 log = logging.getLogger(__name__)
 
@@ -39,7 +40,10 @@ UNKNOWN = "Comando non riconosciuto"
 NOT_FOUND = "Bozza non trovata"
 TELEGRAM_LIMIT = 4096  # characters in one message
 MAX_SENDS = 3  # sends Telegram may refuse before a draft stays in the Inbox only (#252)
-_DATA = re.compile(rf"^({APPROVE}|{REJECT}):(\d+)$")
+SUPERSEDED = "Questa versione è superata: usa il messaggio più recente"
+# "approve:12:2": the draft and the version the buttons were sent with (#255). Buttons sent before
+# carry no version and decide the current one.
+_DATA = re.compile(rf"^({APPROVE}|{REJECT}):(\d+)(?::(\d+))?$")
 
 
 def euro(amount: Decimal) -> str:
@@ -100,7 +104,8 @@ def notify_drafts(
     for stored in drafts.unsent_telegram():
         draft_id = stored.draft.id
         assert draft_id is not None
-        buttons = [("✅ Approva", f"{APPROVE}:{draft_id}"), ("❌ Rifiuta", f"{REJECT}:{draft_id}")]
+        tag = f"{draft_id}:{stored.draft.version}"  # a press on an old version is refused
+        buttons = [("✅ Approva", f"{APPROVE}:{tag}"), ("❌ Rifiuta", f"{REJECT}:{tag}")]
         try:
             message_id = client.send_message(chat_id, fit(summary(stored, drafts)), buttons)
         except TelegramError as error:
@@ -125,7 +130,8 @@ def notify_drafts(
 def answer_replies_to_decided(
     client: TelegramClient, inbound: InboundRepository, drafts: DraftRepository
 ) -> int:
-    """A reply to an approved or rejected draft can't correct it: say where to go instead.
+    """A reply to an approved or rejected draft can't correct it: say where to go instead. A
+    reply to a bot message that is no draft gets a hint (#255).
 
     Needs no LLM, so it runs before parsing; replies to pending drafts are left to the parser.
     """
@@ -134,25 +140,55 @@ def answer_replies_to_decided(
         # A photo is a new receipt; an edit is the edits job's (#254).
         if message.kind != "text" or message.id is None or message.edited:
             continue
-        target = replied_message_id(message.raw)
-        stored = drafts.by_telegram_message(target) if target is not None else None
-        if stored is None or stored.draft.status == "pending":
+        target = reply_target(message, inbound, drafts)
+        stored = target.draft
+        if stored is not None and stored.draft.status != "pending":
+            text = f"Bozza #{stored.draft.id} {CLOSED[stored.draft.status]}"
+        elif stored is None and target.other_bot_message:
+            text = HINT
+        else:
             continue
-        text = f"Bozza #{stored.draft.id} {CLOSED[stored.draft.status]}"
         inbound.mark_processed(message.id, when=datetime.now(UTC))  # first: answered once (#253)
         best_effort(client.send_message, message.chat_id, text)
         answered += 1
     return answered
 
 
+def _corrected_before(
+    draft_id: int,
+    press: InboundMessage,
+    waiting: list[InboundMessage],
+    inbound: InboundRepository,
+    drafts: DraftRepository,
+) -> bool:
+    """A correction of this draft (a reply or an edit) sent before the press and not applied yet:
+    the press is on the version the user asked to change (#255)."""
+    for message in waiting:
+        if message.telegram_update_id >= press.telegram_update_id:
+            break
+        if message.kind != "text" or message.id is None or message.processed_at is not None:
+            continue
+        if message.edited:
+            original = inbound.original(message)
+            target = drafts.by_inbound_message(original.id) if original and original.id else None
+        else:
+            target = reply_target(message, inbound, drafts).draft
+        if target is not None and target.draft.id == draft_id:
+            return True
+    return False
+
+
 def _decide(
-    action: str, draft_id: int, drafts: DraftRepository, catalog: Catalog
+    action: str, draft_id: int, version: int | None, drafts: DraftRepository, catalog: Catalog
 ) -> tuple[str, StoredDraft | None, bool]:
     """(answer for the user, the draft to show, whether it was approved now)."""
     try:
         current = drafts.get(draft_id)
     except NotFound:
         return NOT_FOUND, None, False
+    pending = current.draft.status == "pending"
+    if pending and version is not None and version != current.draft.version:
+        return SUPERSEDED, None, False  # its message was replaced by a newer version
     try:
         if action == APPROVE:
             decided = drafts.approve(draft_id, catalog)
@@ -210,7 +246,8 @@ def handle_callbacks(
 ) -> int:
     """Act on stored button presses; returns how many were handled."""
     handled = 0
-    for message in inbound.pending():
+    waiting = inbound.pending()
+    for message in waiting:
         if message.kind != "callback" or message.id is None:
             continue
         update = parse_update(json.loads(message.raw))
@@ -218,8 +255,12 @@ def handle_callbacks(
         match = _DATA.match(message.text or "")
         if match is None:
             answer, shown, approved = UNKNOWN, None, False
+        elif _corrected_before(int(match[2]), message, waiting, inbound, drafts):
+            # The user asked for a correction first: its new version comes with its own buttons.
+            answer, shown, approved = SUPERSEDED, None, False
         else:
-            answer, shown, approved = _decide(match[1], int(match[2]), drafts, catalog)
+            version = int(match[3]) if match[3] else None
+            answer, shown, approved = _decide(match[1], int(match[2]), version, drafts, catalog)
         if callback_id:
             best_effort(client.answer_callback_query, callback_id, answer)
         if shown is not None and message.message_id is not None:
