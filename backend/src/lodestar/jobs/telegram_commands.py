@@ -113,6 +113,7 @@ class _Bot:
             m
             for m in self.inbound.pending()
             if m.telegram_update_id < command.telegram_update_id
+            and not m.edited  # an edit is not something sent: its message is
             and (
                 (m.kind == "text" and m.text and command_of(m.text) is None)
                 or (m.kind in PHOTO_KINDS and m.file_path)  # a receipt photo not read yet
@@ -177,7 +178,10 @@ def handle_commands(
     bot = _Bot(client, inbound, drafts, trips, now or datetime.now(UTC), plan)
     handled = 0
     for message in inbound.pending():
-        command = command_of(message.text) if message.kind == "text" else None
+        # An edited command is the edits job's: it was run as first sent (#254).
+        command = (
+            command_of(message.text) if message.kind == "text" and not message.edited else None
+        )
         if command is None or message.id is None:
             continue
         try:

@@ -26,6 +26,7 @@ RECEIVED = "📥 Ricevuto, lo elaboro a breve"
 GAP_WARNING = (
     "⚠️ Lodestar è rimasto spento più di 24 ore: alcuni messaggi potrebbero essere andati persi."
 )
+ONLY_READABLE = "🤷 Leggo solo testo, foto e PDF: scrivimi la spesa a parole."
 ONLY_PHOTOS = "📄 Leggo solo foto e PDF di scontrini, fatture e bollette."
 TELEGRAM_RETENTION = timedelta(hours=24)
 LONG_POLL_SECONDS = 25
@@ -69,12 +70,18 @@ def store_update(
     raises, so the caller doesn't confirm the update and it comes again; after a few failures
     that aren't the network, it is kept as handled with a note (#252). A file Telegram no
     longer has is kept as handled, with a note to the user (#243). Another user's update is
-    skipped. `say_received`: the relay already answered "Ricevuto" itself (ADR 0035)."""
+    skipped. A sticker, a voice note and the like are kept as handled and answered once; an edit
+    is kept without an answer, for the edits job (#254). `say_received`: the relay already
+    answered "Ricevuto" itself (ADR 0035)."""
     update = parse_update(raw)
     if update is None or update.user_id != user_id:
         return False
     file_path, reply, done = None, RECEIVED if say_received else None, None
-    if update.kind == "document" and not _is_image(update):
+    if update.media is not None:  # a sticker, a voice note…: answered once, nothing to read
+        reply, done = ONLY_READABLE, now
+    elif update.edited:  # applied to its message by the edits job, which answers if needed
+        reply = None
+    elif update.kind == "document" and not _is_image(update):
         reply = ONLY_PHOTOS
     elif _is_image(update) and photos is not None and update.file_id:
         try:

@@ -85,6 +85,7 @@ from lodestar.jobs.telegram_drafts import (
     handle_callbacks,
     notify_drafts,
 )
+from lodestar.jobs.telegram_edits import apply_edits
 from lodestar.jobs.telegram_poll import safe_poll
 
 log = logging.getLogger(__name__)
@@ -228,6 +229,7 @@ def create_app(
                     catalog_of(app.state.config),
                     on_approved=lambda: safe_sync(app.state.examples),
                 )
+                apply_edits(client, inbound, drafts)  # edited messages (#254); no LLM either
                 handle_commands(  # also needs no LLM: /stato's plan comes from code
                     client, inbound, drafts, trips, plan=lambda: plan_status(app)
                 )
