@@ -109,6 +109,31 @@ def command_of(text: str | None) -> tuple[str, str] | None:
     return (name, args.strip()) if name else None
 
 
+@dataclass(frozen=True)
+class RepliedTo:
+    """The message a stored update replies to, as Telegram includes it (#255)."""
+
+    message_id: int
+    from_bot: bool  # one of the bot's messages: a draft, a "Ricevuto", a digest…
+    text: str
+    sent_at: datetime
+
+
+def replied_to(raw: str) -> RepliedTo | None:
+    """What a stored update (its raw JSON) replies to, if anything."""
+    update = json.loads(raw)
+    message = update.get("message") or update.get("edited_message") or {}
+    target = message.get("reply_to_message")
+    if not target or "message_id" not in target:
+        return None
+    return RepliedTo(
+        message_id=int(target["message_id"]),
+        from_bot=bool((target.get("from") or {}).get("is_bot")),
+        text=target.get("text") or target.get("caption") or "",
+        sent_at=datetime.fromtimestamp(int(target.get("date", 0)), tz=UTC),
+    )
+
+
 def replied_message_id(raw: str) -> int | None:
     """The message a stored update (its raw JSON) replies to, if any."""
     update = parse_update(json.loads(raw))
