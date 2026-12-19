@@ -60,6 +60,10 @@ Write to your bot in plain Italian: "pizza 12 contanti", "spesa Esselunga 43,20"
 - The draft comes back as "📝 Bozza #12 (v1)" with one "• € …" line each, any warning in Italian ("⚠️ Riga 1: …", "⚠️ possibile duplicato"), and the buttons ✅ Approva / ❌ Rifiuta.
 - **Buttons** do the same as in the Inbox. If the draft has errors: "Questa bozza ha errori: correggila nell'Inbox", and the buttons stay. Decided already: "Bozza già approvata" / "Bozza già rifiutata".
 - **[Corrections](../../../CONTEXT.md#input):** reply to the draft's message ("era contanti", "erano 15", "dividi con Marco"). The model reads your reply with the original message and the current lines; the new version comes back with the buttons, and the old message becomes "✏️ Sostituita dalla v2". Replying to a decided draft gets "Bozza #12 già approvata: correggila in Movimenti" or "…già rifiutata: mandala come nuovo messaggio".
+- **Editing a message** in Telegram changes the expense. Not read yet: the edited text is read instead. Already a draft waiting for you: the whole edited text is read again and comes back as the next version, with the buttons. Already approved or rejected: "Bozza #12 già approvata: correggila in Movimenti" or "…già rifiutata: mandala come nuovo messaggio". Editing anything else (a command, a reply that corrected a draft, a receipt's caption after it was read) gets "✏️ Modifica non applicata: rimanda il messaggio, o rispondi alla bozza per correggerla".
+- **Stickers, voice notes, videos, GIFs, locations, contacts and polls** get "🤷 Leggo solo testo, foto e PDF: scrivimi la spesa a parole." and nothing else happens.
+- **A forwarded message** counts date words ("ieri") from when it was first written, not from when you forwarded it.
+- **Groups and channels** are ignored, even when you write there: only your private chat with the bot counts.
 - A draft decided or edited in the app is updated in the chat too: "✅ Approvata (dall'app)", "❌ Rifiutata (dall'app)", or the new version.
 - Drafts from bank statements are never sent to Telegram.
 

@@ -28,6 +28,9 @@ Without a token, or without the user ID, the bot is simply off and everything el
 - **A correction:** reply to a draft's message ("era contanti").
 - **A receipt, invoice or bill**, as a photo or a PDF.
 - **Commands:** `/viaggio`, `/fine`, `/annulla`, `/stato`, `/aiuto`.
+- **An edit** of a message you already sent: it changes the expense, or the bot tells you why it can't.
+
+Stickers, voice notes and the like get "🤷 Leggo solo testo, foto e PDF". Messages in groups or channels are ignored.
 
 How each of these works, what the bot answers and what happens when the model is off is on the [Inbox](../pages/inbox.md#from-telegram) page.
 
