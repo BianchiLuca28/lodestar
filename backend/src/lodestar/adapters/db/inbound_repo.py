@@ -78,6 +78,8 @@ class InboundRepository:
             received_at=now,
             processed_at=processed_at,
             raw=json.dumps(raw, ensure_ascii=False),
+            edited=update.edited,
+            media=update.media,
         )
         with Session(self._engine) as session:
             session.add(row)
@@ -90,6 +92,29 @@ class InboundRepository:
     def get(self, message_id: int) -> InboundMessage | None:
         with Session(self._engine) as session:
             return session.get(InboundMessage, message_id)
+
+    def original(self, edit: InboundMessage) -> InboundMessage | None:
+        """The message an edit changes: the same message id in the same chat, not an edit."""
+        query = select(InboundMessage).where(
+            InboundMessage.chat_id == edit.chat_id,
+            InboundMessage.message_id == edit.message_id,
+            col(InboundMessage.edited).is_(False),
+        )
+        with Session(self._engine) as session:
+            return session.exec(query).first()
+
+    def apply_edit(self, edit: InboundMessage, original: InboundMessage, when: datetime) -> None:
+        """An edit of a message not read yet: its new text goes into the original, and the edit is
+        handled, in one transaction (#254). What it replies to can't change with an edit."""
+        with Session(self._engine) as session:
+            target = session.get(InboundMessage, original.id)
+            done = session.get(InboundMessage, edit.id)
+            if target is None or done is None:
+                return
+            target.text = edit.text
+            done.processed_at = when
+            session.add_all([target, done])
+            session.commit()
 
     def pending(self) -> list[InboundMessage]:
         query = (

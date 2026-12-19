@@ -182,6 +182,14 @@ class DraftRepository:
                 raise NotFound(f"draft {draft_id} not found")
             return self._stored(session, draft)
 
+    def by_inbound_message(self, message_id: int) -> StoredDraft | None:
+        """The draft made from a Telegram message, if any (one at most, #253)."""
+        with Session(self._engine) as session:
+            draft = session.exec(
+                select(Draft).where(Draft.inbound_message_id == message_id)
+            ).first()
+            return self._stored(session, draft) if draft else None
+
     def by_status(self, status: str | None) -> list[StoredDraft]:
         query = select(Draft).order_by(col(Draft.created_at).desc(), col(Draft.id).desc())
         if status:
@@ -197,10 +205,12 @@ class DraftRepository:
         review_note: str | None = None,
         resend: bool = False,
         handled_message_id: int | None = None,
+        origin_text: str | None = None,
     ) -> StoredDraft:
         """A new current version. The API validates its lines first, so no review note there;
         a Telegram correction may carry one, and `resend` sends it back with ✅/❌.
-        `handled_message_id`: the reply it came from, marked handled in the same transaction."""
+        `handled_message_id`: the reply it came from, marked handled in the same transaction.
+        `origin_text`: the message as the user edited it (#254), the base of later corrections."""
         with Session(self._engine) as session:
             draft = self._pending(session, draft_id)
             draft.version += 1
@@ -209,6 +219,8 @@ class DraftRepository:
                 draft.suggestion = None  # the user's choice wins over a suggestion to come
             if resend:
                 draft.telegram_sent_at = None
+            if origin_text is not None:
+                draft.origin_text = origin_text
             session.add(
                 DraftVersion(
                     draft_id=draft_id,

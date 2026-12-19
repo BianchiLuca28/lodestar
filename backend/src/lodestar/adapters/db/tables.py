@@ -234,6 +234,9 @@ class InboundMessage(SQLModel, table=True):
     attempts: int = Field(default=0, sa_column_kwargs={"server_default": "0"})
     failed_at: dt.datetime | None = None  # UTC
     error: str | None = None  # the last failure, one line
+    # An edit of the message `message_id` in the same chat (#254), applied to it or its draft.
+    edited: bool = Field(default=False, sa_column_kwargs={"server_default": "0"})
+    media: str | None = None  # a message Lodestar can't read: "sticker", "voice"… (#254)
 
 
 class AppState(SQLModel, table=True):

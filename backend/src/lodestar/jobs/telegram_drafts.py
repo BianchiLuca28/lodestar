@@ -131,7 +131,8 @@ def answer_replies_to_decided(
     """
     answered = 0
     for message in inbound.pending():
-        if message.kind != "text" or message.id is None:  # a photo is a new receipt
+        # A photo is a new receipt; an edit is the edits job's (#254).
+        if message.kind != "text" or message.id is None or message.edited:
             continue
         target = replied_message_id(message.raw)
         stored = drafts.by_telegram_message(target) if target is not None else None

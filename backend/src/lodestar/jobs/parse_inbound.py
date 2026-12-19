@@ -87,6 +87,8 @@ def parse_pending(
     handled = 0
     for message in inbound.pending():
         assert message.id is not None
+        if message.edited and message.kind != "text":
+            continue  # a caption edited: the edits job answers it
         if message.kind in PHOTO_KINDS:
             if message.file_path is None:  # a file that is no image: answered by the poller
                 inbound.mark_processed(message.id, when=datetime.now(UTC))
@@ -138,6 +140,8 @@ def _handle(
     receipts: Receipts | None,
 ) -> bool:
     """One message → a draft, a correction or a reply; False when it is left to another job."""
+    if message.edited:
+        return _edit_draft(model, ctx, message, inbound, drafts, retriever, trip_tag_at)
     if message.kind in PHOTO_KINDS:
         assert receipts is not None
         sent_at = _utc(message.sent_at)
@@ -176,6 +180,42 @@ def _handle(
         )
     except Conflict:  # decided in the Inbox while the model was answering
         log.info("draft %s was decided meanwhile; correction dropped", target.draft.id)
+    return True
+
+
+def _edit_draft(
+    model: BaseChatModel,
+    ctx: ParseContext,
+    message: InboundMessage,
+    inbound: InboundRepository,
+    drafts: DraftRepository,
+    retriever: Retriever | None,
+    trip_tag_at: Callable[[datetime], str | None] | None,
+) -> bool:
+    """An edit of a message that became a pending draft (#254): the edited text is read again as
+    a whole message, dated as the original, and becomes the draft's next version. Anything else
+    is the edits job's."""
+    original = inbound.original(message)
+    target = drafts.by_inbound_message(original.id) if original and original.id else None
+    if original is None or target is None or target.draft.status != "pending":
+        return False
+    assert target.draft.id is not None
+    text = message.text or ""
+    sent_at = _utc(original.sent_at)
+    current = replace(ctx, trip_tag=trip_tag_at(sent_at)) if trip_tag_at else ctx
+    result = parse_message(model, current, text, sent_at, retriever)
+    try:
+        drafts.add_version(
+            target.draft.id,
+            result.lines,
+            "ai",
+            result.review_note,
+            resend=True,
+            handled_message_id=message.id,
+            origin_text=text,
+        )
+    except Conflict:  # decided in the Inbox while the model was answering
+        return False  # the edits job answers "già approvata/rifiutata"
     return True
 
 
