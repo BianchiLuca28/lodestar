@@ -23,10 +23,29 @@ class ParsedUpdate:
     callback_id: str | None = None  # a button press, answered to stop its spinner
     reply_to: int | None = None  # the message this one replies to: a draft's means a correction
     mime: str | None = None  # a photo's or a file's type: only images are read as receipts
+    edited: bool = False  # an edit of the message `message_id` (#254)
+    media: str | None = None  # what a message Lodestar can't read was: "sticker", "voice"… (#254)
+
+
+# Messages Lodestar can't read, answered "Leggo solo testo, foto e PDF" (#254). An animation (a
+# GIF) also carries a `document`, so it is checked first.
+UNSUPPORTED = (
+    "sticker", "animation", "voice", "video", "video_note", "audio", "location", "venue",
+    "contact", "poll", "dice",
+)  # fmt: skip
 
 
 def _sent_at(message: dict[str, Any]) -> datetime:
-    return datetime.fromtimestamp(int(message["date"]), tz=UTC)
+    """When the user wrote it: a forwarded message counts from when it was first sent (#254)."""
+    origin = message.get("forward_origin") or {}
+    stamp = origin.get("date") or message.get("forward_date") or message["date"]
+    return datetime.fromtimestamp(int(stamp), tz=UTC)
+
+
+def _private(message: dict[str, Any]) -> bool:
+    """Only the user's own chat with the bot: a group or channel is ignored, even from them."""
+    chat_type: str = (message.get("chat") or {}).get("type", "private")
+    return chat_type == "private"
 
 
 def parse_update(update: dict[str, Any]) -> ParsedUpdate | None:
@@ -34,6 +53,8 @@ def parse_update(update: dict[str, Any]) -> ParsedUpdate | None:
     update_id = int(update["update_id"])
     if callback := update.get("callback_query"):
         message = callback.get("message") or {}
+        if not _private(message):
+            return None
         return ParsedUpdate(
             update_id=update_id,
             kind="callback",
@@ -45,12 +66,15 @@ def parse_update(update: dict[str, Any]) -> ParsedUpdate | None:
             sent_at=_sent_at(message) if "date" in message else datetime.now(UTC),
             callback_id=callback.get("id"),
         )
-    message = update.get("message")
-    if not message or "from" not in message:
+    edited = "edited_message" in update
+    message = update.get("edited_message") if edited else update.get("message")
+    if not message or "from" not in message or not _private(message):
         return None
     kind: Kind
-    mime = None
-    if "text" in message:
+    mime = media = None
+    if found := next((field for field in UNSUPPORTED if field in message), None):
+        kind, file_id, text, media = "text", None, None, found
+    elif "text" in message:
         kind, file_id, text = "text", None, message["text"]
     elif message.get("photo"):  # sizes, the largest last
         kind, file_id, text = "photo", message["photo"][-1]["file_id"], message.get("caption")
@@ -71,6 +95,8 @@ def parse_update(update: dict[str, Any]) -> ParsedUpdate | None:
         sent_at=_sent_at(message),
         reply_to=(message.get("reply_to_message") or {}).get("message_id"),
         mime=mime,
+        edited=edited,
+        media=media,
     )
 
 
