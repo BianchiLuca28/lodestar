@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
+import { mockApi } from "@/test-utils";
+
 import { App } from "./App";
 
 const PAGES = [
@@ -215,22 +217,14 @@ it("in error mode shows what is wrong instead of the pages (#259)", async () => 
 it("says the backend is restarting and refetches everything when it is back (#261)", async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   let down = true;
+  const backend = mockApi({});
   const asked: string[] = [];
   vi.stubGlobal(
     "fetch",
-    vi.fn((input: RequestInfo | URL) => {
-      const url = String(input);
-      asked.push(url);
+    vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      asked.push(String(input));
       if (down) return Promise.reject(new TypeError("Failed to fetch"));
-      return Promise.resolve(
-        new Response(
-          JSON.stringify(
-            url === "/api/health"
-              ? { status: "ok", version: "0.0.1", llm: { reachable: true, base_url: "x" } }
-              : {},
-          ),
-        ),
-      );
+      return backend(input, init);
     }),
   );
   render(<App initialPath="/" />);
