@@ -47,9 +47,15 @@ def sync_knowledge(index: KnowledgeIndex, folder: Path, ocr: Ocr | None) -> Sync
     except Exception:  # Ollama down, a timeout: the next run takes it up again
         log.warning("Knowledge index not updated: the model could not be reached", exc_info=True)
         return None
+    if report.folder_missing:  # an unmounted volume must not empty the index (#260)
+        log.warning(
+            "Knowledge index (%s): %s is missing or has no files; the index is kept as it was",
+            index.source,
+            folder,
+        )
     if report.indexed or report.failed or report.removed:
         log.info(
-            "Knowledge index: %d indexed, %d without text, %d removed",
+            "Knowledge index: %d indexed, %d failed or without text, %d removed",
             len(report.indexed),
             len(report.failed),
             len(report.removed),
