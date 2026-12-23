@@ -169,7 +169,11 @@
     "notATradeProposal": "This draft does not propose a trade.",
     "messageNotFailed": "This message is no longer unread: reload the page.",
     "chatBusy": "Wait for the answer in progress.",
-    "connectionLost": "Connection lost: try again."
+    "connectionLost": "Connection lost: try again.",
+    "receiptReading": "This receipt is already being read: wait for the result.",
+    "receiptInInbox": "This receipt is already in the Inbox.",
+    "receiptRecorded": "This receipt is already recorded in Movimenti.",
+    "interviewMoved": "The question has changed: here is the current one."
   },
   "inbox": {
     "loading": "Loading…",

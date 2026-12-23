@@ -117,6 +117,10 @@ def interpret(model: BaseChatModel, current: dict[str, Any], text: str,
     return None
 
 
+class Moved(Exception):
+    """A step for a question that is no longer the current one (#257)."""
+
+
 class PlanInterview:
     """The interview's single thread, kept by the app's checkpointer."""
 
@@ -134,8 +138,17 @@ class PlanInterview:
         values: InterviewState = self._graph.get_state(self._config()).values  # type: ignore[assignment]
         return values
 
-    def reply(self, action: Action, text: str | None, turn: Turn) -> InterviewState:
+    def reply(
+        self, action: Action, text: str | None, turn: Turn, question_id: object = ...
+    ) -> InterviewState:
+        """`question_id`: the question the user was shown (#257). If another one is current now
+        (a request that outlived the page, a second tab), nothing changes: `Moved` is raised."""
         with self._lock:
+            if question_id is not ...:
+                current = self.state().get("current")
+                now = current["id"] if current else None
+                if question_id != now:
+                    raise Moved(f"answer to {question_id!r}, but {now!r} is current")
             self._turn = turn
             try:
                 self._graph.invoke({"reply": {"action": action, "text": text}}, self._config())

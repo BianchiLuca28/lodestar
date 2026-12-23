@@ -12,9 +12,12 @@ it("nginx lets a full-size phone photo through (the backend takes up to 25 MB)",
   expect(Number(size)).toBeGreaterThanOrEqual(25);
 });
 
-it("nginx waits for a receipt read longer than a minute (a model swap)", () => {
-  const timeout = /proxy_read_timeout\s+(\d+)s;/.exec(conf)?.[1];
-  expect(Number(timeout)).toBeGreaterThanOrEqual(300);
+it("nginx waits longer than the worst receipt read, so a slow one isn't an error (#257)", () => {
+  // 300 s for the vision model, then parsing (two tries) and a cold model load
+  const read = /proxy_read_timeout\s+(\d+)s;/.exec(conf)?.[1];
+  const send = /proxy_send_timeout\s+(\d+)s;/.exec(conf)?.[1];
+  expect(Number(read)).toBeGreaterThanOrEqual(900);
+  expect(Number(send)).toBeGreaterThanOrEqual(900);
 });
 
 it.each([

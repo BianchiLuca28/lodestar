@@ -50,6 +50,15 @@ def answer(outcome: str, **slots: str) -> dict[str, Any]:
     return {"outcome": outcome, "values": [{"slot": k, "text": v} for k, v in slots.items()]}
 
 
+def step(client: TestClient, action: str, text: str | None = None) -> Any:
+    """One step on the question shown now: its id goes with it (#257)."""
+    current = client.get("/api/plan/interview").json()["question"]
+    body: dict[str, Any] = {"question_id": current["id"] if current else None}
+    if text is not None:
+        body["text"] = text
+    return client.post(f"/api/plan/interview/{action}", json=body)
+
+
 def test_before_starting_there_is_no_interview(client: TestClient) -> None:
     out = client.get("/api/plan/interview").json()
     assert out["status"] == "none" and out["question"] is None and out["example_plan"] is False
@@ -60,7 +69,7 @@ def test_one_question_at_a_time_with_codes_suggestion(app: FastAPI, client: Test
     assert first["status"] == "asking" and first["question"]["id"] == "name"
     assert first["question"]["suggestion"] is None and first["answered"] == 0
     says(app, answer("answer", name="Marta"))
-    out = client.post("/api/plan/interview/answer", json={"text": "Sono Marta"}).json()
+    out = step(client, "answer", "Sono Marta").json()
     q = out["question"]
     assert q["id"] == "net_income" and out["answered"] == 1
     assert out["transcript"][-1] == {"question": "name", "answer": "Sono Marta",
@@ -73,16 +82,16 @@ def test_one_question_at_a_time_with_codes_suggestion(app: FastAPI, client: Test
 
 def test_skip_only_for_optional_questions_and_back_reopens(client: TestClient) -> None:
     client.post("/api/plan/interview/start")
-    refused = client.post("/api/plan/interview/skip").json()
+    refused = step(client, "skip").json()
     assert refused["question"]["retry"] == {"reason": "required", "params": []}
-    back = client.post("/api/plan/interview/back").json()
+    back = step(client, "back").json()
     assert back["question"]["id"] == "name"
 
 
 def test_the_model_off_is_a_503_and_buttons_still_work(app: FastAPI, client: TestClient) -> None:
     client.post("/api/plan/interview/start")
     app.state.chat_model = ModelOff(messages=iter([]))
-    off = client.post("/api/plan/interview/answer", json={"text": "Marta"})
+    off = step(client, "answer", "Marta")
     assert off.status_code == 503 and off.json()["key"] == "error.modelUnavailable"
     assert client.get("/api/plan/interview").json()["question"]["id"] == "name"
 
@@ -90,7 +99,7 @@ def test_the_model_off_is_a_503_and_buttons_still_work(app: FastAPI, client: Tes
 def test_start_over_forgets_the_answers(app: FastAPI, client: TestClient) -> None:
     client.post("/api/plan/interview/start")
     says(app, answer("answer", name="Marta"))
-    client.post("/api/plan/interview/answer", json={"text": "Marta"})
+    step(client, "answer", "Marta")
     assert client.delete("/api/plan/interview").json()["status"] == "none"
     assert client.post("/api/plan/interview/start").json()["question"]["id"] == "name"
 
@@ -121,11 +130,11 @@ def test_a_whole_interview_ends_in_the_proposal_on_piano(
         if q["id"] in WORDS:
             text, reply = WORDS[q["id"]]
             says(app, reply)
-            out = client.post("/api/plan/interview/answer", json={"text": text}).json()
+            out = step(client, "answer", text).json()
         elif q["suggestion"] is not None:
-            out = client.post("/api/plan/interview/accept").json()
+            out = step(client, "accept").json()
         else:
-            out = client.post("/api/plan/interview/skip").json()
+            out = step(client, "skip").json()
     assert out["status"] == "done" and out["answered"] == out["total"]
     proposal = client.get("/api/plan/proposal").json()
     assert proposal["id"] == out["proposal_id"] and proposal["problems"] == []

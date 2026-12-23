@@ -1376,6 +1376,8 @@ export interface components {
         };
         /** AnswerIn */
         AnswerIn: {
+            /** Question Id */
+            question_id: string | null;
             /** Text */
             text: string;
         };
@@ -3371,6 +3373,14 @@ export interface components {
              * @enum {string}
              */
             status: "planned" | "done" | "cancelled";
+        };
+        /**
+         * StepIn
+         * @description A step on the question the page shows (#257): refused if another one is current now.
+         */
+        StepIn: {
+            /** Question Id */
+            question_id: string | null;
         };
         /** Surplus */
         Surplus: {
@@ -6448,7 +6458,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StepIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -6457,6 +6471,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InterviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -6468,7 +6491,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StepIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -6477,6 +6504,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InterviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -6488,7 +6524,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StepIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -6497,6 +6537,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InterviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
