@@ -47,7 +47,9 @@ A pending draft can also be in one of these states, shown on its card:
 - possible duplicates ("possibili duplicati");
 - drafts marked "Da controllare" ("da controllare").
 
-The button at the top does this for the drafts not from a bank import; each bank import has its own button for its drafts. Both say what happened and why the rest stayed: "1 approvata · 3 restano: 1 senza categoria, 1 possibile duplicato, 1 da controllare". The top button goes one draft at a time and stops at the first error.
+The button at the top does this for the drafts not from a bank import; each bank import has its own button for its drafts. Both say what happened and why the rest stayed: "1 approvata · 3 restano: 1 senza categoria, 1 possibile duplicato, 1 da controllare". The top button sends one request: the backend approves them all, even if you close the tab meanwhile, and a draft it can't approve stays in the Inbox and is counted with the rest.
+
+**When an approval or rejection fails** (the backend restarting, a line no longer valid), the page says "Decisione non salvata: …" with the reason and **"Riprova"**, which sends the same decision again.
 
 **"Rifiuta i duplicati (N)"** rejects every possible duplicate at once, after "Conferma: rifiuta N bozze". It's at the top and on each import.
 
