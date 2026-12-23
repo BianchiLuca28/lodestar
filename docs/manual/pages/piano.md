@@ -40,7 +40,7 @@ The Chat page's rule citations open this page at the rule's card.
 
 The form opens in a dialog. Edit the rules' values without touching YAML: thresholds, amounts, days, months, dates, the reduced contributions, trajectory points ("Aggiungi punto", "Rimuovi") and the savings-rate %.
 - Accounts, buckets and instruments are shown but not editable here, and a rule's kind, order and plan section can't change. For those, edit `rules.yaml`.
-- "Salva regole" checks the rules as at startup, keeps the old file as `rules.yaml.bak`, and writes `rules.yaml` keeping your comments and layout. The new rules apply at once, without a restart.
+- "Salva regole" checks the rules as at startup, keeps the old file in `config/.backups/`, and writes `rules.yaml` keeping your comments and layout. The new rules apply at once, without a restart.
 - Errors: "Serve un numero intero.", "Ogni punto vuole una data e un importo.", "Valore non valido per questa regola.". "Le regole non corrispondono a rules.yaml: ricarica la pagina." means the page no longer matches the rules Lodestar has loaded (for example after a restart with a changed `rules.yaml`).
 
 ## "Costruisci il piano"
@@ -73,7 +73,7 @@ A plan proposal is a draft of your whole plan: your answers (income, spending, t
 - **Spending:** the numbers use your monthly average from the ledger (over the fund's averaging months). Until the ledger has a full month, they use the spending you estimated, and the card says so.
 - **What P2 may hold:** the money-market ETF XEON, a deposit account you name ("conto deposito", from `accounts.yaml`), and government bonds maturing within 12 months.
 - **Your files are merged, not replaced:** your comments and layout stay; `accounts.yaml` only gets the new accounts you named (a new liquidity account becomes the default for messages that name none); in `categories.yaml` only the `discretionary` flags change, in `settings.yaml` only `plan_agent.disclaimer`. `plan.md` is written from Lodestar's template, in English.
-- **"Applica"** checks the new files exactly as at startup, keeps each previous file as `.bak`, writes the ones that change and uses them at once, without a restart. Planned expenses that "Spese pianificate" doesn't have yet (matched by name) are added; none is ever deleted.
+- **"Applica"** checks the new files exactly as at startup, keeps the previous ones in a dated folder under `config/.backups/` (the last 20 saves), writes the ones that change, all or none, and uses them at once, without a restart. If the app stops in the middle, the next start puts the previous files back and the proposal is still waiting: press "Applica" again. Planned expenses that "Spese pianificate" doesn't have yet (matched by name) are added; none is ever deleted.
 - **"Non si può applicare"** lists what stops it, for example an account or category that isn't in your config; "Applica" stays off. "La proposta di piano non supera i controlli: correggi i problemi indicati e riprova." means the check failed when applying.
 - **"Scarta"** drops the proposal; nothing is written. A new proposal replaces the one waiting.
 

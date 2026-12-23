@@ -87,7 +87,7 @@ The interface talks to the backend through this API. You don't need it to use Lo
 | --- | --- |
 | `GET /api/rules/status` | Every rule checked today, with its status and numbers. |
 | `GET /api/rules` | `rules.yaml` as the app holds it. |
-| `PUT /api/rules` | The Regole form: checks new rules as at startup, writes `rules.yaml` (keeping `rules.yaml.bak`) and uses them at once. |
+| `PUT /api/rules` | The Regole form: checks new rules as at startup, writes `rules.yaml` (keeping the old one in `config/.backups/`) and uses them at once. |
 | `GET /api/plan/p3-order` | The next quarterly P3 order: when, the cash, which bond and how much. |
 | `GET /api/plan/instrument-policy` | `instrument_policy.yaml`, read-only. |
 | `GET /api/plan/trajectory` | A bucket's value at each month end against the plan's trajectory. |
@@ -96,7 +96,7 @@ The interface talks to the backend through this API. You don't need it to use Lo
 | `POST /api/plan/ask` | "Chiedi al piano": streams progress, then the checked answer, one JSON object per line. |
 | `GET /api/plan/proposal` | The pending plan proposal, with each file it would write as a diff against yours and any problem that stops it; `null` when there is none. |
 | `POST /api/plan/proposal` | Submit a plan proposal (the answers, as JSON); it replaces any pending one. The plan interview will send it; you can too. |
-| `POST /api/plan/proposal/apply` | "Applica": checks the new files as at startup, writes the ones that change (each previous one kept as `.bak`), switches the app to them and adds the new planned expenses. |
+| `POST /api/plan/proposal/apply` | "Applica": checks the new files as at startup, writes the ones that change, all or none (the previous ones kept in `config/.backups/`), switches the app to them and adds the new planned expenses. |
 | `GET /api/plan/interview` | Where the plan interview is: the current question with its suggestion and why, the answers so far, or done. |
 | `POST /api/plan/interview/start` | "Inizia": opens the interview, or resumes it. |
 | `POST /api/plan/interview/answer` | "Invia": the answer in words (`{"text": …}`); the only route that calls the model. |

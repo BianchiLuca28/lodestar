@@ -318,7 +318,7 @@ A rule that lacks its data (no income last month, no complete month of spending,
 
 The expected house date lives in `buckets.yaml` (P3 horizon) and is reviewed every January; the P3 rules read it from there.
 
-The Regole form on the Piano page edits these values (#169, ADR 0030); the YAML stays hand-editable and validated by a Pydantic schema. “Modifica regole”, Piano's primary action, opens one group per rule with its Italian title and plan section. Thresholds are editable: money in Italian format, days and months as whole numbers, the savings rate as a percentage, the order months as checkboxes, trajectory points as rows of date and value that can be added and removed. Accounts, buckets and instruments are shown but changed only in the file; `kind` and `plan_section` never change. “Salva regole” sends every rule in one `PUT /api/rules`, checked with the same models and cross-checks as at startup; an error names the rule and field (`rules.3.transfer.amount`) and the form shows it there. A valid save rewrites `config/rules.yaml` in place with ruamel.yaml, so comments, key order and inline style survive, keeps the previous file as `rules.yaml.bak`, and takes effect at once without a restart.
+The Regole form on the Piano page edits these values (#169, ADR 0030); the YAML stays hand-editable and validated by a Pydantic schema. “Modifica regole”, Piano's primary action, opens one group per rule with its Italian title and plan section. Thresholds are editable: money in Italian format, days and months as whole numbers, the savings rate as a percentage, the order months as checkboxes, trajectory points as rows of date and value that can be added and removed. Accounts, buckets and instruments are shown but changed only in the file; `kind` and `plan_section` never change. “Salva regole” sends every rule in one `PUT /api/rules`, checked with the same models and cross-checks as at startup; an error names the rule and field (`rules.3.transfer.amount`) and the form shows it there. A valid save rewrites `config/rules.yaml` in place with ruamel.yaml, so comments, key order and inline style survive, keeps the previous file in a dated backup (`config/.backups/`, #258), and takes effect at once without a restart.
 
 ### 6.3 Plan agent (v0.5)
 
@@ -463,14 +463,16 @@ Shape (ADR 0035): one Lambda function behind its own **function URL** (no API Ga
         accounts.yaml          # accounts, types, default account, bucket mapping
         categories.yaml        # categories, subcategories, discretionary flag, stats flag
         buckets.yaml           # your 4 pillars: purpose, risk, target, contribution, horizon
-        rules.yaml             # rule thresholds (also edited via the Regole form; previous copy in rules.yaml.bak)
+        rules.yaml             # rule thresholds (also edited via the Regole form)
         instrument_policy.yaml # allowed instruments, blacklist, maturity window, preferences
         plan.md                # the financial plan the agent reads
-                               # plan.md and the plan's YAML can also be built from a plan proposal on Piano (ADR 0032; .bak kept),
+                               # plan.md and the plan's YAML can also be built from a plan proposal on Piano (ADR 0032),
                                # filled by the plan interview (ADR 0033); a first start without config/ copies config.example/
       knowledge/               # git-ignored: Coletti PDFs or any user material
       data/                    # git-ignored: lodestar.db, raw uploads
       .env                     # git-ignored: Telegram token, AWS profile, age public key
+
+**Writing config/ (#258).** "Applica" and the Regole form write through one function (`adapters/config_store.py`), under one lock: the files a save replaces are copied to `config/.backups/<timestamp>/` (the last 20 kept), a marker `config/.applying` names that backup and the files, each file is written to a temporary copy, flushed to disk (`fsync`) and renamed over the old one, then the marker goes. An error halfway puts the old files back at once; a stop halfway leaves the marker, and the next start puts them back from the backup it names (and removes files the save created) before loading the config, so a plan proposal stays pending. The first-start copy of `config.example/` goes through `config/.first-start.partial/` and moves `settings.yaml` last, so a start stopped halfway is done again.
 
 - **License:** AGPL-3.0. Anyone may use and modify it; a hosted version must publish its source.
 

@@ -27,7 +27,7 @@ Everything personal about your finances lives in the `config/` folder at the roo
 
 ## When changes take effect
 
-- **`rules.yaml`** can also be edited on Piano with the **Regole** form. Saving there checks the new rules exactly as at startup, writes `rules.yaml` back (your comments are kept, the previous file is kept as `rules.yaml.bak`) and uses them at once. The form changes thresholds and amounts only; it can't add or remove rules, change a rule's kind or its `plan_section`.
+- **`rules.yaml`** can also be edited on Piano with the **Regole** form. Saving there checks the new rules exactly as at startup, writes `rules.yaml` back (your comments are kept, the previous file is kept in `config/.backups/`) and uses them at once. The form changes thresholds and amounts only; it can't add or remove rules, change a rule's kind or its `plan_section`.
 - **Every other change** needs a restart: stop the app and run `make dev` again (or `docker compose restart backend`).
 
 ## Validation: what happens when something is wrong

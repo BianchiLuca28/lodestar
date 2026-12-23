@@ -6,7 +6,7 @@ Where Lodestar keeps what you enter, what it writes on its own, and how to see w
 
 | Folder | Holds | In git? |
 | --- | --- | --- |
-| `config/` | Your configuration and plan. Lodestar only reads it, except `rules.yaml` (and `rules.yaml.bak`) when you save the Regole form. | No |
+| `config/` | Your configuration and plan. Lodestar only reads it, except when you save the Regole form or press "Applica" on a plan proposal. Each save keeps the files it replaced in `config/.backups/<date-time>/` (the last 20 saves). A save writes all its files or none: if the app stops in the middle, the next start puts the previous files back. | No |
 | `data/` | Everything Lodestar writes (below). | No |
 | `knowledge/` | Your course PDFs and notes for the Chat page. Mounted read-only: Lodestar never writes there. | No (only its README) |
 | `data-demo/` | The fake persona's database, from `make demo`. Safe to delete. | No |
