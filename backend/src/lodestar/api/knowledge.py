@@ -18,9 +18,11 @@ class KnowledgeFileOut(BaseModel):
     pages: int | None  # None: Markdown, or not read yet
     unread_pages: int  # scanned pages waiting for an OCR model
     chunks: int
-    error: str | None  # unreadable · no_text
+    error: str | None  # unreadable · no_text · failed
     indexed_at: dt.datetime | None  # None: not indexed yet
     pending: bool  # new or changed: indexed at the next run
+    failure: str | None  # failed (#260): the error, as the model or reader gave it
+    retry_at: dt.datetime | None  # failed: the next try
 
 
 class KnowledgeOut(BaseModel):
@@ -45,6 +47,8 @@ def list_knowledge(request: Request) -> KnowledgeOut:
                 error=f.error,
                 indexed_at=f.indexed_at,
                 pending=f.pending,
+                failure=f.failure,
+                retry_at=f.retry_at,
             )
             for f in files
         ],

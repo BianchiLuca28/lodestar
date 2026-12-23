@@ -22,6 +22,7 @@ TABLES = {
     "drafts",
     "sent_alerts",
     "knowledge_files",
+    "knowledge_ocr_pages",
     "knowledge_chunks",
     "chat_threads",
     "plan_proposals",
@@ -34,7 +35,7 @@ TABLES = {
     "bank_imports",
     "bank_formats",
 }
-HEAD = "0036"
+HEAD = "0037"
 
 
 def tables(db: Path) -> set[str]:

@@ -43,10 +43,13 @@ def test_the_two_sources_live_side_by_side_even_with_the_same_file_name(
     assert manual_hit.section == "Inbox › Approva tutte"
     assert [f.path for f in knowledge.files(course)] == ["inbox.md"]
 
-    # a sync of one source never removes the other's files
+    # a sync of one source never removes the other's files (another page keeps the folder
+    # from looking unmounted, #260)
+    write(manual, "piano.md", "# Piano\n\n## Regole\n\nLe regole del piano.")
     (manual / "inbox.md").unlink()
     assert manual_index.sync(manual).removed == ["inbox.md"]
-    assert knowledge.search("fondo", k=5) != [] and manual_index.search("fondo", k=5) == []
+    assert knowledge.search("fondo", k=5) != []
+    assert [p.file for p in manual_index.search("fondo", k=5)] == ["piano.md"]
 
 
 def test_a_changed_manual_page_is_read_again_and_an_unchanged_one_is_not(

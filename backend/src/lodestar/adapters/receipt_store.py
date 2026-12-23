@@ -14,6 +14,7 @@ from lodestar.adapters.images import as_jpeg
 
 FOLDER = "receipts"
 KINDS = ("*.jpg", "*.pdf")
+PARTIAL = ".partial"  # a copy being written; removed by the next backup when left over
 UPLOAD = "upload-"
 ORPHAN_AFTER_S = 24 * 3600
 
@@ -80,7 +81,10 @@ def copy_missing(source: Path, target: Path) -> int:
     target.mkdir(parents=True, exist_ok=True)
     copied = 0
     for photo in sorted(p for kind in KINDS for p in source.glob(kind)):
-        if not (target / photo.name).exists():
-            shutil.copy2(photo, target / photo.name)
+        final = target / photo.name
+        if not final.exists():
+            partial = final.with_name(final.name + PARTIAL)
+            shutil.copy2(photo, partial)
+            partial.replace(final)  # a copy cut short never looks like a photo (#260)
             copied += 1
     return copied

@@ -20,7 +20,6 @@ tool. With --live the configured models.chat answers and models.embed indexes th
 
 import json
 import re
-import tempfile
 from collections.abc import Callable, Iterator, Sequence
 from datetime import date
 from pathlib import Path
@@ -305,12 +304,11 @@ def run_chat(
                 rows.append(score_case(case, ask(app, client, log, case)))
                 continue
             manual_dir = app.state.settings.manual_dir
-            with tempfile.TemporaryDirectory() as empty:  # the manual not indexed yet (#212)
-                app.state.manual.sync(Path(empty))
-                try:
-                    rows.append(score_case(case, ask(app, client, log, case)))
-                finally:
-                    app.state.manual.sync(manual_dir)
+            app.state.manual.clear()  # the manual not indexed yet (#212)
+            try:
+                rows.append(score_case(case, ask(app, client, log, case)))
+            finally:
+                app.state.manual.sync(manual_dir)
     metrics = aggregate(rows)
     results_dir.mkdir(parents=True, exist_ok=True)
     path = results_dir / f"{today.isoformat()}_{_slug(model_name)}_{_slug(PROMPT_VERSION)}.json"

@@ -1179,7 +1179,9 @@
       "unreadPages_other": "{{count}} pagine scansionate non lette: serve un modello OCR (models.vision)",
       "noText": "Nessun testo leggibile, nemmeno con l'OCR",
       "noTextNeedsOcr": "Nessun testo: serve un modello OCR (models.vision)",
-      "unreadable": "File illeggibile: è danneggiato o non è un PDF valido"
+      "unreadable": "File illeggibile: è danneggiato o non è un PDF valido",
+      "failed": "Lettura non riuscita: gli altri file sono stati letti",
+      "retryAt": "Nuovo tentativo dopo il {{time}}"
     },
     "new": "Nuova conversazione",
     "label": "La tua domanda",

@@ -307,8 +307,23 @@ class KnowledgeFileRow(SQLModel, table=True):
     pages: int | None = None  # None: Markdown
     unread_pages: int  # scanned pages left unread: no OCR model then
     chunks: int
-    error: str | None = None  # a key the UI translates: unreadable, no_text
+    error: str | None = None  # a key the UI translates: unreadable, no_text, failed
     indexed_at: dt.datetime  # UTC
+    # A read that failed (#260): the error's message, the failures in a row, the next try (UTC)
+    failure: str | None = None
+    attempts: int = Field(default=0, sa_column_kwargs={"server_default": "0"})
+    retry_at: dt.datetime | None = None
+
+
+class KnowledgeOcrPage(SQLModel, table=True):
+    """A scanned page's OCR text, by the file's content (#260): a scan cut short resumes, and a
+    renamed file isn't read again. Removed once no indexed file has that content."""
+
+    __tablename__: ClassVar[str] = "knowledge_ocr_pages"
+
+    sha256: str = Field(primary_key=True)
+    page: int = Field(primary_key=True)
+    text: str
 
 
 class KnowledgeChunkRow(SQLModel, table=True):

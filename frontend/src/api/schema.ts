@@ -1436,6 +1436,8 @@ export interface components {
             last_backup: string | null;
             /** Folder */
             folder: string | null;
+            /** Error */
+            error?: string | null;
         };
         /** BalanceCheckIn */
         BalanceCheckIn: {
@@ -2614,6 +2616,10 @@ export interface components {
             indexed_at: string | null;
             /** Pending */
             pending: boolean;
+            /** Failure */
+            failure: string | null;
+            /** Retry At */
+            retry_at: string | null;
         };
         /** KnowledgeOut */
         KnowledgeOut: {

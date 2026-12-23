@@ -119,16 +119,18 @@ The log keeps only names, arguments and sizes, never what a tool returned. It's 
 Below the conversations, "Materiale del corso" lists what's in `knowledge/`:
 - each file with its pages, passages ("passaggi") and the date it was indexed ("indicizzato il …");
 - "In attesa: verrà letto entro un'ora" for a new file, "Modificato: verrà riletto entro un'ora" for a changed one;
-- problems: "File illeggibile: è danneggiato o non è un PDF valido", "Nessun testo leggibile, nemmeno con l'OCR", or scanned pages that need an OCR model (`models.vision`).
+- problems: "File illeggibile: è danneggiato o non è un PDF valido", "Nessun testo leggibile, nemmeno con l'OCR", or scanned pages that need an OCR model (`models.vision`);
+- "Lettura non riuscita: gli altri file sono stati letti", with the error (an OCR timeout, a page that couldn't be rendered) and "Nuovo tentativo dopo il …". A file that fails doesn't hold up the others. It's tried again after 1 hour, then 2, 4, 8… up to once a day, or at once if you change it. A file read before keeps its passages meanwhile. If the model isn't running at all, nothing is counted and the whole run waits for it.
 
 How indexing works:
 - Only `.pdf` and `.md` files are read, subfolders included; the folder's `README.md` is skipped.
 - Files are split into passages of about 500 tokens by section, keeping their pages, and embedded locally with `models.embed` (`bge-m3`).
-- Pages with no text layer (scans) are read by the OCR model. A long scan can take a while the first time; the app stays usable.
+- Pages with no text layer (scans) are read by the OCR model. A long scan can take a while the first time; the app stays usable. Each page read is kept, so a scan stopped halfway (the app closed, an error) resumes from where it stopped, and a renamed file isn't read again.
 - Indexing runs a minute after startup and then every hour, or at once with `make index-knowledge`. Only new or changed files are read again.
 - If Ollama is down, nothing is half-saved: the next run continues.
 - This manual is indexed the same way, but at startup rather than a minute later, then hourly; kept apart from your files: a search of the course never returns a manual page, and the other way round. It isn't listed under "Materiale del corso".
 - Docker mounts `knowledge/` read-only: Lodestar never writes there.
+- If `knowledge/` is missing, or has no files while the index has some (a folder that isn't mounted), the index is kept as it was and the log says so. Removing a single file removes it from the index at the next run.
 
 Put there the course PDFs and your own notes, nothing personal (bank exports, payslips, passwords): see [data and logs](../operations/data-and-logs.md) for where the folder sits.
 

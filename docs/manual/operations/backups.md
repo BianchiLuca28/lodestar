@@ -8,7 +8,8 @@ With a `folder` target enabled in `settings.yaml → backup` (the example has `b
 
 - At startup and then every hour, Lodestar checks the newest backup. If it's over a day old, it makes a new one. A PC that's off for a week gets a backup as soon as it starts.
 - A backup is a complete copy of the database, taken safely while the app runs: `lodestar-YYYYMMDD-HHMMSS.db` (the time is UTC).
-- Receipt photos (`data/receipts/`) are copied into the backup folder's `receipts/` as they arrive.
+- Receipt photos (`data/receipts/`) are copied into the backup folder's `receipts/` as they arrive. Each copy is written under a temporary `.partial` name and renamed when complete, so a copy cut short never looks like a photo or a backup; leftover `.partial` files are removed at the next run.
+- **An unplugged drive:** if the backup folder doesn't exist and neither does the folder that contains it (`E:/Lodestar/backups` with no `E:` drive), Lodestar doesn't create it, so backups never land on the PC's own disk by mistake. Backups pause, the log says why, and `/api/health` shows it under `backup.error`. They resume on their own once the drive is back. A new folder inside a folder that exists is created as usual.
 - **Kept:** the newest backup of each of the last 30 days that have one, and of each of the last 12 months. Older ones are deleted.
 
 Without an enabled `folder` target, no backups are made. `s3` targets are reserved for a later phase.

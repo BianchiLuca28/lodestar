@@ -14,7 +14,12 @@ from fastapi import FastAPI
 from langchain_core.language_models import BaseChatModel
 
 from lodestar.adapters.agent_log import AgentLog
-from lodestar.adapters.backup_folder import backup_folder, backup_if_due
+from lodestar.adapters.backup_folder import (
+    TargetMissing,
+    backup_folder,
+    backup_if_due,
+    target_problem,
+)
 from lodestar.adapters.config_store import recover_config
 from lodestar.adapters.db.drafts_repo import DraftRepository
 from lodestar.adapters.db.engine import MigrationFailed, db_path, make_engine, migrate
@@ -106,6 +111,14 @@ def plan_status(app: FastAPI) -> tuple[list[RuleStatus], OrderDue | None]:
     return rule_statuses(config, engine, today), order_due(config, engine, today)
 
 
+def scheduled_backup(db: Path, folder: Path) -> None:
+    """The hourly backup; an unplugged drive is a warning (and on /api/health), not a crash."""
+    try:
+        backup_if_due(db, folder, datetime.now(UTC))
+    except TargetMissing as exc:
+        log.warning("backup skipped: %s", exc)
+
+
 def create_app(
     app_config: AppConfig | None = None,
     settings: Settings | None = None,
@@ -131,8 +144,11 @@ def create_app(
     settings = settings or Settings.from_config(app_config)
     db = db_path(settings.data_dir)
     folder = backup_folder(app_config, settings.data_dir)
-    try:  # an existing database is copied first (#259)
-        migrate(db, folder or settings.data_dir / "backups")
+    # An existing database is copied first (#259); to the data folder when the backup
+    # folder's drive isn't there (#260), never to a folder created on the wrong disk.
+    copies = folder if folder is not None and target_problem(folder) is None else None
+    try:
+        migrate(db, copies or settings.data_dir / "backups")
     except MigrationFailed as exc:
         log.error("%s: starting in error mode", exc)
         return error_app(problems_of(str(exc), default_file=db.name))
@@ -166,7 +182,7 @@ def create_app(
         scheduler = BackgroundScheduler(timezone=UTC)
         if folder is not None:
             scheduler.add_job(
-                lambda: backup_if_due(db, folder, datetime.now(UTC)),
+                lambda: scheduled_backup(db, folder),
                 "interval",
                 hours=1,
                 next_run_time=datetime.now(UTC),

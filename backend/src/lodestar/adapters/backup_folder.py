@@ -19,6 +19,36 @@ class BackupNotValid(Exception):
     pass
 
 
+class TargetMissing(Exception):
+    """The backup folder's parent doesn't exist (#260): most likely an unplugged drive. The
+    folder isn't created there, or the backup would land on the PC's own disk instead."""
+
+
+def target_problem(folder: Path) -> str | None:
+    """Why backups can't go to `folder`, or None. A folder that doesn't exist yet is fine as
+    long as its parent does (the drive is there); the parent missing means a drive that isn't."""
+    if folder.is_dir() or folder.parent.is_dir():
+        return None
+    return (
+        f"{folder.parent} doesn't exist (an unplugged drive?): backups are paused until it's back"
+    )
+
+
+def ensure_target(folder: Path) -> None:
+    problem = target_problem(folder)
+    if problem:
+        raise TargetMissing(problem)
+    folder.mkdir(exist_ok=True)
+
+
+def clean_partials(folder: Path) -> list[Path]:
+    """Copies a stop cut short, in the folder and its photos (#260); none is ever a backup."""
+    left = [*folder.glob("*.partial"), *(folder / PHOTOS).glob("*.partial")]
+    for path in left:
+        path.unlink(missing_ok=True)
+    return left
+
+
 def backup_folder(config: AppConfig, data_dir: Path) -> Path | None:
     """The enabled folder target; a relative path lives under the data dir. None: disabled."""
     for target in config.settings.backup.targets:
@@ -54,7 +84,7 @@ def _copy(source: Path, target: Path) -> None:
 
 
 def run_backup(db: Path, folder: Path, now: datetime) -> Path:
-    folder.mkdir(parents=True, exist_ok=True)
+    ensure_target(folder)
     target = folder / f"lodestar-{now.astimezone(UTC):{STAMP}}.db"
     partial = target.with_suffix(".db.partial")
     _copy(db, partial)
@@ -77,6 +107,9 @@ def backup_photos(db: Path, folder: Path) -> int:
 
 
 def backup_if_due(db: Path, folder: Path, now: datetime) -> Path | None:
+    """Raises TargetMissing, creating nothing, when the folder's drive isn't there (#260)."""
+    ensure_target(folder)
+    clean_partials(folder)
     backup_photos(db, folder)
     if not is_due(last_backup(folder), now):
         return None

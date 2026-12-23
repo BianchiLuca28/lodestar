@@ -59,15 +59,16 @@ def refresh_prices(
             continue
         try:
             closes = provider.daily_closes(key, start, today)
+            written += prices.save(stored.id, closes, spec.price_provider)
         except Exception as exc:  # one instrument's failure must not stop the others
             log.warning(
-                "prices: %s for %s (%s) not fetched, kept the last price: %s",
+                "prices: %s for %s (%s) not fetched or not saved, kept the last price: %s",
                 spec.price_provider,
                 spec.name,
                 key,
                 exc,
             )
             continue
+        # Only once its prices are saved (#260): a failure above leaves it due, so retried
         prices.mark_attempted(stored.id, today, closed)
-        written += prices.save(stored.id, closes, spec.price_provider)
     return written
