@@ -2,6 +2,7 @@
 
 import logging
 import os
+import threading
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
@@ -61,6 +62,7 @@ from lodestar.api import (
 )
 from lodestar.api import chat as chat_api
 from lodestar.api import inbound as inbound_api
+from lodestar.api.streaming import AgentRuns
 from lodestar.config.catalog import catalog_of
 from lodestar.config.first_start import ensure_config
 from lodestar.config.loader import load_config
@@ -356,9 +358,9 @@ def create_app(
     os.environ["LANGCHAIN_TRACING_V2"] = "false"
     app.state.conversations = Conversations(db)  # chat threads, kept by the checkpointer (#188)
     # The plan interview (#196) keeps its one thread in the same checkpointer.
-    app.state.plan_interview = PlanInterview(
-        app.state.conversations.checkpointer, app.state.conversations.lock
-    )
+    # Its own lock: an interview reply waiting on the model never holds up the chat (#256).
+    app.state.plan_interview = PlanInterview(app.state.conversations.checkpointer, threading.Lock())
+    app.state.agent_runs = AgentRuns()  # the chat answers being written, by thread (#256)
 
     def suggest_context() -> ParseContext:
         # The user's subcategory names as of now, as the Telegram parser sees them.

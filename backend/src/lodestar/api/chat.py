@@ -20,10 +20,7 @@ afterwards by the checkpointer (ai/conversation.py). /api/chat/threads lists, re
 
 import datetime as dt
 import logging
-import queue
-import threading
 import uuid
-from collections.abc import Iterator
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Request, Response
@@ -35,12 +32,13 @@ from lodestar.adapters.db.chat_threads_repo import ChatThread, ChatThreadReposit
 from lodestar.adapters.db.transactions_repo import TransactionRepository
 from lodestar.ai.conversation import Conversations, trim
 from lodestar.ai.graphs.chat import ChatAgent
-from lodestar.ai.graphs.react import AgentLimits, ModelUnavailable
+from lodestar.ai.graphs.react import AgentLimits, Cancelled, ModelUnavailable
 from lodestar.api.ask import ApiSources, ordered_sections
 from lodestar.api.instruments import Prices, Repo, Today
 from lodestar.api.overview import get_config, get_ledger
 from lodestar.api.planned_expenses import Planned
 from lodestar.api.positions import Trades
+from lodestar.api.streaming import AgentRuns, Put, agent_stream
 from lodestar.config.models import AppConfig
 from lodestar.domain.errors import NotFound
 
@@ -78,8 +76,18 @@ class TurnOut(BaseModel):
     limit: str | None = None
 
 
+class PendingOut(BaseModel):
+    """A question asked and not answered (#256): being answered, or interrupted (a restart, Stop,
+    an error), when the page offers to ask it again."""
+
+    question: str
+    asked_at: dt.datetime
+    running: bool
+
+
 class ThreadDetail(ThreadOut):
     turns: list[TurnOut]
+    pending: PendingOut | None = None
 
 
 class RenameIn(BaseModel):
@@ -155,13 +163,15 @@ def ask_chat(
 ) -> StreamingResponse:
     """Ask the chat agent: the thread, progress, the draft's tokens, then the checked answer."""
     state = request.app.state
+    runs: AgentRuns = state.agent_runs
     now = dt.datetime.now(dt.UTC)
     if body.thread_id is None:
         thread_id = uuid.uuid4().hex
         threads.create(thread_id, now)
     else:
         thread_id = _found(threads, body.thread_id).id
-    threads.asked(thread_id, body.question, now)
+    cancel = runs.start(thread_id)  # 409 while this thread is still answering (#256)
+    threads.asked(thread_id, body.question, now)  # pending until the answer is stored
     thread = conversations.get(thread_id)
     budgets = config.settings.chat_agent
     limits = AgentLimits(budgets.max_tool_calls, budgets.tool_timeout_s, budgets.answer_timeout_s)
@@ -170,20 +180,19 @@ def ask_chat(
     agent = ChatAgent(state.chat_model, limits, config.settings.plan_agent.disclaimer,
                       chat_log.for_question(question_id, thread_id=thread_id))  # fmt: skip
     sources = ApiSources(config, ledger, trades, repo, prices, planned, today)
-    events: queue.Queue[bytes | None] = queue.Queue()
-    events.put(_event(type="thread", id=thread_id))
 
-    def work() -> None:
+    def work(put: Put) -> None:
         try:
             answer = agent.ask(
                 body.question, sources, state.knowledge.search, today,
                 ordered_sections(config.plan),
-                progress=lambda tool: events.put(_event(type="progress", tool=tool)),
-                on_token=lambda text: events.put(_event(type="token", text=text)),
-                on_reset=lambda: events.put(_event(type="reset")),
+                progress=lambda tool: put(_event(type="progress", tool=tool)),
+                on_token=lambda text: put(_event(type="token", text=text)),
+                on_reset=lambda: put(_event(type="reset")),
                 history=trim(thread.messages, budgets.history_tokens),
                 passages=thread.passages,
                 manual=state.manual.search,
+                cancel=cancel,
             )  # fmt: skip
             turn = TurnOut(question=body.question, asked_at=now, question_id=question_id,
                            text=answer.text,
@@ -194,27 +203,24 @@ def ask_chat(
                            limit=answer.limit)  # fmt: skip
             conversations.append(thread_id, answer.messages, answer.passages,
                                  turn.model_dump(mode="json"))  # fmt: skip
-            events.put(_event(type="answer", text=answer.text, verified=answer.verified,
+            threads.answered(thread_id)
+            put(_event(type="answer", text=answer.text, verified=answer.verified,
                               problem=answer.problem, sources=answer.sources,
                               transactions=answer.transactions, rules=answer.rules,
                               sections=answer.sections, tools=answer.tools,
                               limit=answer.limit, general=answer.general,
                               ledger=answer.ledger))  # fmt: skip
+        except Cancelled:  # Stop, or the page went away: the question stays, interrupted
+            log.info("chat answer in thread %s stopped", thread_id)
         except ModelUnavailable:
             log.warning("the chat agent's model did not answer", exc_info=True)
-            events.put(_event(type="error", key="error.modelUnavailable"))
+            put(_event(type="error", key="error.modelUnavailable"))
         except Exception:
             log.exception("the chat agent failed")
-            events.put(_event(type="error", key="error.agentFailed"))
-        finally:
-            events.put(None)
+            put(_event(type="error", key="error.agentFailed"))
 
-    def stream() -> Iterator[bytes]:
-        threading.Thread(target=work, name="chat-agent", daemon=True).start()
-        while (item := events.get()) is not None:
-            yield item
-
-    return StreamingResponse(stream(), media_type="application/x-ndjson")
+    return agent_stream(work, cancel, first=_event(type="thread", id=thread_id),
+                        done=lambda: runs.finish(thread_id, cancel))  # fmt: skip
 
 
 @router.get("/threads")
@@ -230,11 +236,18 @@ def create_thread(threads: Threads) -> ThreadOut:
 
 
 @router.get("/threads/{thread_id}")
-def get_thread(thread_id: str, threads: Threads, conversations: Turns) -> ThreadDetail:
+def get_thread(
+    thread_id: str, request: Request, threads: Threads, conversations: Turns
+) -> ThreadDetail:
     """A conversation with every question and its checked answer, oldest first."""
-    thread = _thread_out(_found(threads, thread_id))
+    found = _found(threads, thread_id)
     turns = [TurnOut.model_validate(t) for t in conversations.get(thread_id).turns]
-    return ThreadDetail(**thread.model_dump(), turns=turns)
+    pending = None
+    if found.pending_question is not None and found.pending_at is not None:
+        runs: AgentRuns = request.app.state.agent_runs
+        pending = PendingOut(question=found.pending_question, asked_at=found.pending_at,
+                             running=runs.running(thread_id))  # fmt: skip
+    return ThreadDetail(**_thread_out(found).model_dump(), turns=turns, pending=pending)
 
 
 @router.patch("/threads/{thread_id}")

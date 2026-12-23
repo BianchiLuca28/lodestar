@@ -359,3 +359,5 @@ class ChatThreadRow(SQLModel, table=True):
     title: str | None = None  # None until the first question gives it one
     created_at: dt.datetime  # UTC
     updated_at: dt.datetime  # UTC: the last question asked
+    pending_question: str | None = None  # asked, not answered yet (#256)
+    pending_at: dt.datetime | None = None  # UTC: when it was asked
