@@ -142,3 +142,41 @@ it("says clearly when the model is down", async () => {
     "Il modello non risponde: riprova più tardi.",
   );
 });
+
+it("Stop ends the request and says the answer was interrupted (#256)", async () => {
+  let signal: AbortSignal | undefined;
+  mockApi({
+    "/api/rules/status": STATUS,
+    "POST /api/plan/ask": (_url: URL, init?: RequestInit) => {
+      signal = init?.signal ?? undefined;
+      const encoder = new TextEncoder();
+      return new Response(
+        new ReadableStream({
+          start(controller) {
+            controller.enqueue(
+              encoder.encode(JSON.stringify({ type: "progress", tool: "get_rule_status" }) + "\n"),
+            );
+          },
+        }),
+      );
+    },
+  });
+  const section = await askDefault();
+  const stop = await within(section).findByRole("button", { name: "Interrompi" });
+
+  fireEvent.click(stop);
+
+  expect(await within(section).findByText("Risposta interrotta")).toBeInTheDocument();
+  expect(signal?.aborted).toBe(true);
+  expect(within(section).getByRole("button", { name: "Chiedi" })).toBeInTheDocument();
+});
+
+it("a stream cut short says the connection was lost (#256)", async () => {
+  mockApi({
+    "/api/rules/status": STATUS,
+    "POST /api/plan/ask": new Stream([{ type: "progress", tool: "get_rule_status" }]),
+  });
+  const section = await askDefault();
+
+  expect(await within(section).findByRole("alert")).toHaveTextContent("Connessione persa");
+});

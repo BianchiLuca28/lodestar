@@ -27,7 +27,7 @@ export function ChatPage() {
       setSearch(id ? { thread: id } : {}, { replace }),
     [setSearch],
   );
-  const { live, ask, clear } = useAsk(useCallback((id: string) => open(id, true), [open]));
+  const { live, ask, clear, stop } = useAsk(useCallback((id: string) => open(id, true), [open]));
 
   const switchTo = (id: string | null) => {
     if (id === current) return;
@@ -79,7 +79,9 @@ export function ChatPage() {
           turns={current ? (thread.data?.turns ?? []) : []}
           loading={current !== null && thread.isPending}
           live={live}
+          pendingTurn={current ? (thread.data?.pending ?? null) : null}
           onAsk={(question) => void ask(question, current)}
+          onStop={stop}
         />
       </div>
     </section>

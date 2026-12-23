@@ -2917,6 +2917,22 @@ export interface components {
             /** Pending */
             pending: number;
         };
+        /**
+         * PendingOut
+         * @description A question asked and not answered (#256): being answered, or interrupted (a restart, Stop,
+         *     an error), when the page offers to ask it again.
+         */
+        PendingOut: {
+            /** Question */
+            question: string;
+            /**
+             * Asked At
+             * Format: date-time
+             */
+            asked_at: string;
+            /** Running */
+            running: boolean;
+        };
         /** PlanProposal */
         "PlanProposal-Input": {
             profile: components["schemas"]["Profile-Input"];
@@ -3445,6 +3461,7 @@ export interface components {
             updated_at: string;
             /** Turns */
             turns: components["schemas"]["TurnOut"][];
+            pending?: components["schemas"]["PendingOut"] | null;
         };
         /** ThreadOut */
         ThreadOut: {
