@@ -169,7 +169,11 @@
     "notATradeProposal": "Questa bozza non propone un'operazione.",
     "messageNotFailed": "Questo messaggio non è più tra quelli non letti: ricarica la pagina.",
     "chatBusy": "Attendi la risposta in corso.",
-    "connectionLost": "Connessione persa: riprova."
+    "connectionLost": "Connessione persa: riprova.",
+    "receiptReading": "Questo scontrino è già in lettura: attendi il risultato.",
+    "receiptInInbox": "Questo scontrino è già nell'Inbox.",
+    "receiptRecorded": "Questo scontrino è già registrato in Movimenti.",
+    "interviewMoved": "La domanda è cambiata: ecco quella attuale."
   },
   "inbox": {
     "loading": "Caricamento…",

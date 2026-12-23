@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 
-import { CONFIG, mockApi, renderPage } from "@/test-utils";
+import { CONFIG, mockApi, renderPage, Reply } from "@/test-utils";
 
 import { PianoPage } from "./PianoPage";
 
@@ -79,7 +79,10 @@ test("an answer in words is sent as typed", async () => {
     target: { value: "circa 1.600" },
   });
   fireEvent.click(screen.getByRole("button", { name: "Invia" }));
-  await waitFor(() => expect(sent).toEqual({ text: "circa 1.600" }));
+  // with the question it answers (#257)
+  await waitFor(() =>
+    expect(sent).toEqual({ question_id: "essential_spending", text: "circa 1.600" }),
+  );
 });
 
 test("an answer that can't be read is asked again with the reason", async () => {
@@ -120,4 +123,25 @@ test("the last answer points to the proposal below", async () => {
   renderPage(<PianoPage />, "/piano");
   openInterview();
   expect(await screen.findByRole("status")).toHaveTextContent("la proposta di piano è qui sotto");
+});
+
+test("an answer to a question no longer current reloads the current one and says so (#257)", async () => {
+  let current = ASKING;
+  const moved = { ...ASKING, answered: 7, question: { ...ASKING.question, id: "emergency_months" } };
+  mockApi({
+    "/api/plan/interview": () => current,
+    "POST /api/plan/interview/accept": () => {
+      current = moved; // a second tab answered meanwhile
+      return new Reply(409, { key: "error.interviewMoved" });
+    },
+  });
+  renderPage(<PianoPage />, "/piano");
+  openInterview();
+  const panel = await screen.findByRole("region", { name: "Costruisci il piano" });
+  await within(panel).findByText(/Quanto spendi in un mese/);
+
+  fireEvent.click(within(panel).getByRole("button", { name: "Usa il suggerimento" }));
+
+  expect(await within(panel).findByText("La domanda è cambiata: ecco quella attuale.")).toBeInTheDocument();
+  await waitFor(() => expect(panel).toHaveTextContent("domanda 8 di 30"));
 });
