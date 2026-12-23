@@ -44,7 +44,10 @@ export interface paths {
         /** List Transactions */
         get: operations["list_transactions_api_transactions_get"];
         put?: never;
-        /** Create Transaction */
+        /**
+         * Create Transaction
+         * @description `Idempotency-Key`: the form's key; sent again (a retry), the first answer (#261).
+         */
         post: operations["create_transaction_api_transactions_post"];
         delete?: never;
         options?: never;
@@ -209,6 +212,27 @@ export interface paths {
         /** Edit Draft */
         put: operations["edit_draft_api_drafts__draft_id__lines_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/drafts/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve Many
+         * @description "Approva tutte" in one request (#261): run to the end on the server even if the page
+         *     is closed; a draft that can't be approved stays, with why, and the others go on.
+         */
+        post: operations["approve_many_api_drafts_approve_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -691,7 +715,8 @@ export interface paths {
         /**
          * Add Trade
          * @description The trade and its lines, in one database transaction. `draft_id`: the trade proposal
-         *     from a bank import this records, approved with it (#139).
+         *     from a bank import this records, approved with it (#139). `Idempotency-Key`: the form's
+         *     key; sent again (a retry), the first answer and no second trade (#261).
          */
         post: operations["add_trade_api_trades_post"];
         delete?: never;
@@ -1389,6 +1414,18 @@ export interface components {
             written: string[];
             /** Planned Added */
             planned_added: string[];
+        };
+        /** ApproveManyIn */
+        ApproveManyIn: {
+            /** Ids */
+            ids: number[];
+        };
+        /** ApproveManyOut */
+        ApproveManyOut: {
+            /** Approved */
+            approved: number[];
+            /** Failed */
+            failed: components["schemas"]["NotApproved"][];
         };
         /** ApprovedOut */
         ApprovedOut: {
@@ -2286,6 +2323,11 @@ export interface components {
              * @default []
              */
             problems: components["schemas"]["StartupProblem"][];
+            /**
+             * Jobs
+             * @default []
+             */
+            jobs: components["schemas"]["JobOut"][];
         };
         /** HoldingOut */
         HoldingOut: {
@@ -2600,6 +2642,24 @@ export interface components {
             /** Value */
             value: unknown;
         };
+        /**
+         * JobOut
+         * @description A background job or a dependency (telegram, relay, ollama) as last seen (#261).
+         */
+        JobOut: {
+            /** Name */
+            name: string;
+            /** Last Run */
+            last_run: string | null;
+            /** Last Ok */
+            last_ok: string | null;
+            /** Last Error */
+            last_error: string | null;
+            /** Last Error At */
+            last_error_at: string | null;
+            /** Failing Since */
+            failing_since: string | null;
+        };
         /** KnowledgeFileOut */
         KnowledgeFileOut: {
             /** Path */
@@ -2832,6 +2892,13 @@ export interface components {
             /** Header */
             header: string[];
             columns: components["schemas"]["ColumnsIO"];
+        };
+        /** NotApproved */
+        NotApproved: {
+            /** Draft Id */
+            draft_id: number;
+            /** Key */
+            key: string;
         };
         /** P1Range */
         P1Range: {
@@ -4009,7 +4076,9 @@ export interface operations {
     create_transaction_api_transactions_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -4635,6 +4704,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DraftDetail"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    approve_many_api_drafts_approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveManyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApproveManyOut"];
                 };
             };
             /** @description Not Found */
@@ -5843,7 +5963,9 @@ export interface operations {
             query?: {
                 draft_id?: number | null;
             };
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
