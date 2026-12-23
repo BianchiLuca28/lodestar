@@ -41,6 +41,7 @@ def test_health_reports_ok_version_llm_and_database(client: TestClient) -> None:
             "relay_error": None,
             "relay_reachable": None,
         },  # fmt: skip
+        "problems": [],  # started normally (#259)
     }
 
 

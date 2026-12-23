@@ -17,7 +17,7 @@ from lodestar.adapters.agent_log import AgentLog
 from lodestar.adapters.backup_folder import backup_folder, backup_if_due
 from lodestar.adapters.config_store import recover_config
 from lodestar.adapters.db.drafts_repo import DraftRepository
-from lodestar.adapters.db.engine import db_path, make_engine, migrate
+from lodestar.adapters.db.engine import MigrationFailed, db_path, make_engine, migrate
 from lodestar.adapters.db.examples_index import ExampleIndex
 from lodestar.adapters.db.inbound_repo import InboundRepository
 from lodestar.adapters.db.instruments_repo import InstrumentRepository
@@ -64,10 +64,11 @@ from lodestar.api import (
 from lodestar.api import chat as chat_api
 from lodestar.api import inbound as inbound_api
 from lodestar.api.receipts import Reading
+from lodestar.api.startup_error import error_app, problems_of
 from lodestar.api.streaming import AgentRuns
 from lodestar.config.catalog import catalog_of
 from lodestar.config.first_start import ensure_config
-from lodestar.config.loader import load_config
+from lodestar.config.loader import ConfigError, load_config
 from lodestar.config.models import AppConfig
 from lodestar.config.settings import Settings
 from lodestar.domain.digest import OrderDue
@@ -120,13 +121,22 @@ def create_app(
         # A first start without config/ copies the example and marks it (#196).
         if ensure_config(config_dir or Settings.config_dir(), Settings.example_config_dir()):
             log.warning("no config/ found: copied config.example/; build your plan on Piano")
-        # An invalid config raises ConfigError here, so the app never starts half-configured.
-        app_config = load_config(config_dir or Settings.config_dir())
+        # An invalid config opens the app in error mode, naming the file and field (#259, ADR
+        # 0036): never half-configured, and never a container restarting in a loop.
+        try:
+            app_config = load_config(config_dir or Settings.config_dir())
+        except ConfigError as exc:
+            log.error("config/ is invalid, starting in error mode:\n%s", exc)
+            return error_app(problems_of(str(exc)))
     settings = settings or Settings.from_config(app_config)
     db = db_path(settings.data_dir)
-    migrate(db)
-
     folder = backup_folder(app_config, settings.data_dir)
+    try:  # an existing database is copied first (#259)
+        migrate(db, folder or settings.data_dir / "backups")
+    except MigrationFailed as exc:
+        log.error("%s: starting in error mode", exc)
+        return error_app(problems_of(str(exc), default_file=db.name))
+
     prices_from = price_providers or {
         "yfinance": YFinanceProvider(),
         "borsa_italiana": BorsaItalianaProvider(),

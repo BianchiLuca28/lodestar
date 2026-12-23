@@ -45,13 +45,23 @@ class TelegramStatus(BaseModel):
     relay_reachable: bool | None = None
 
 
+class StartupProblem(BaseModel):
+    """Why the app started in error mode (#259): the file, the field when known, the message."""
+
+    file: str | None
+    field: str | None
+    message: str
+
+
 class HealthResponse(BaseModel):
-    status: Literal["ok"]
+    status: Literal["ok", "error"]  # error: started in error mode, see `problems`
     version: str
-    llm: LlmStatus
-    database: DatabaseStatus
-    backup: BackupStatus
-    telegram: TelegramStatus
+    # None in error mode: nothing past the problem was started
+    llm: LlmStatus | None = None
+    database: DatabaseStatus | None = None
+    backup: BackupStatus | None = None
+    telegram: TelegramStatus | None = None
+    problems: list[StartupProblem] = []
 
 
 def get_settings(request: Request) -> Settings:
