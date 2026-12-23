@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 
 from lodestar.adapters.db.engine import (
+    MigrationFailed,
     current_revision,
     downgrade_all,
     downgrade_to,
@@ -243,7 +244,7 @@ def test_0017_drops_owns_lines_once_every_trade_owns_its_lines(tmp_path: Path) -
 
 def test_0017_refuses_while_a_trade_does_not_own_its_lines(tmp_path: Path) -> None:
     db = trade_at_0016(tmp_path, owns_lines=False)
-    with pytest.raises(RuntimeError, match="make own-trades"):
+    with pytest.raises(MigrationFailed, match="make own-trades"):
         migrate(db)
     assert current_revision(db) == "0016"
     assert "owns_lines" in trade_columns(db)
