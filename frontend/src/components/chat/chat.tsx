@@ -1,4 +1,4 @@
-import { ArrowUp, Check, LoaderCircle } from "lucide-react";
+import { ArrowUp, Check, LoaderCircle, Square } from "lucide-react";
 import { type FormEvent, type ReactNode, useEffect, useId, useRef } from "react";
 
 import { Logo } from "@/components/Logo";
@@ -96,6 +96,8 @@ export function Composer({
   sendLabel,
   maxLength,
   hint,
+  onStop,
+  stopLabel,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -106,6 +108,9 @@ export function Composer({
   sendLabel: string;
   maxLength: number;
   hint?: ReactNode;
+  /** While an answer is written (#256): a Stop button takes the send button's place. */
+  onStop?: () => void;
+  stopLabel?: string;
 }) {
   const id = useId();
   const box = useRef<HTMLTextAreaElement>(null);
@@ -141,15 +146,27 @@ export function Composer({
           }}
           className="max-h-[200px] min-h-9 flex-1 resize-none bg-transparent py-1.5 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground focus:outline-none"
         />
-        <button
-          type="submit"
-          aria-label={sendLabel}
-          title={sendLabel}
-          disabled={disabled || !value.trim()}
-          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90 disabled:pointer-events-none disabled:opacity-40"
-        >
-          <ArrowUp size={18} aria-hidden="true" />
-        </button>
+        {onStop ? (
+          <button
+            type="button"
+            onClick={onStop}
+            aria-label={stopLabel}
+            title={stopLabel}
+            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-foreground text-background transition-colors hover:bg-foreground/85"
+          >
+            <Square size={14} fill="currentColor" aria-hidden="true" />
+          </button>
+        ) : (
+          <button
+            type="submit"
+            aria-label={sendLabel}
+            title={sendLabel}
+            disabled={disabled || !value.trim()}
+            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90 disabled:pointer-events-none disabled:opacity-40"
+          >
+            <ArrowUp size={18} aria-hidden="true" />
+          </button>
+        )}
       </div>
       {hint && <p className="mt-1.5 px-2 text-center text-xs text-muted-foreground">{hint}</p>}
     </form>

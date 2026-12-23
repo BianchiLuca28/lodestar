@@ -167,7 +167,9 @@
     "useTradeForm": "Questa bozza propone un'operazione: registrala con «Registra l'operazione», non con Approva.",
     "draftNotPending": "Questa bozza è già stata decisa: ricarica la pagina.",
     "notATradeProposal": "Questa bozza non propone un'operazione.",
-    "messageNotFailed": "Questo messaggio non è più tra quelli non letti: ricarica la pagina."
+    "messageNotFailed": "Questo messaggio non è più tra quelli non letti: ricarica la pagina.",
+    "chatBusy": "Attendi la risposta in corso.",
+    "connectionLost": "Connessione persa: riprova."
   },
   "inbox": {
     "loading": "Caricamento…",
@@ -1259,7 +1261,11 @@
       "withheld": "Risposta trattenuta ({{problem}})",
       "total": "{{s}} s in totale",
       "tookMs": "{{ms}} ms"
-    }
+    },
+    "stop": "Interrompi",
+    "interrupted": "Risposta interrotta",
+    "retry": "Riprova",
+    "answering": "Risposta in corso…"
   },
   "theme": {
     "label": "Tema",

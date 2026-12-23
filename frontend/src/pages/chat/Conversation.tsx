@@ -6,11 +6,20 @@ import { Markdown } from "@/components/chat/Markdown";
 import { useStickToBottom } from "@/components/chat/useStickToBottom";
 import { Logo } from "@/components/Logo";
 import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { Citations } from "./Citations";
 import { StepLog } from "./StepLog";
-import type { ChatEvent, CitedRow, LedgerQuery, LiveTurn, Source, TurnOut } from "./useChat";
+import type {
+  ChatEvent,
+  CitedRow,
+  LedgerQuery,
+  LiveTurn,
+  PendingOut,
+  Source,
+  TurnOut,
+} from "./useChat";
 
 /** The checked answer, or why it was withheld (as on Piano), with what it cites. */
 function Answer({
@@ -47,10 +56,54 @@ function Answer({
   );
 }
 
+/** A question with no answer (#256): stopped, cut off by a restart or an error. Riprova asks it again. */
+function Interrupted({
+  message,
+  onRetry,
+  failed = false,
+}: {
+  message: string;
+  onRetry: (() => void) | null;
+  failed?: boolean; // an error, not a Stop or a restart
+}) {
+  const { t } = useTranslation();
+  return (
+    <Alert tone={failed ? "danger" : "warning"}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span>{message}</span>
+        {onRetry && (
+          <Button size="sm" variant="secondary" onClick={onRetry}>
+            {t("chat.retry")}
+          </Button>
+        )}
+      </div>
+    </Alert>
+  );
+}
+
+/** The thread's question still waiting for an answer, as the server keeps it (#256). */
+function Pending({ pending, onRetry }: { pending: PendingOut; onRetry: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <li className="space-y-5">
+      <UserMessage>{pending.question}</UserMessage>
+      <AgentTurn>
+        {pending.running ? (
+          <AgentActivity steps={[]} waiting={t("chat.answering")} label={t("chat.progress.title")} pending />
+        ) : (
+          <Interrupted message={t("chat.interrupted")} onRetry={onRetry} />
+        )}
+      </AgentTurn>
+    </li>
+  );
+}
+
 /** The question being answered: what the agent reads, the draft as it streams, then the answer. */
-function Live({ live }: { live: LiveTurn }) {
+function Live({ live, onRetry }: { live: LiveTurn; onRetry: (question: string) => void }) {
   const { t } = useTranslation();
   const error = live.error === "error.agentFailed" ? "chat.failed" : live.error;
+  // Another question is still being answered: asking again now would get the same refusal.
+  const retry = live.error === "error.chatBusy" ? null : () => onRetry(live.question);
   const steps = live.progress.map((tool) =>
     t([`chat.progress.${tool}`, `piano.ask.progress.${tool}`], { defaultValue: tool }),
   );
@@ -58,7 +111,7 @@ function Live({ live }: { live: LiveTurn }) {
     <li className="space-y-5">
       <UserMessage>{live.question}</UserMessage>
       <AgentTurn>
-        {(live.pending || steps.length > 0) && !live.answer && (
+        {(live.pending || steps.length > 0) && !live.answer && !live.stopped && (
           <AgentActivity
             steps={steps}
             waiting={t("chat.thinking")}
@@ -71,7 +124,8 @@ function Live({ live }: { live: LiveTurn }) {
             {live.draft}
           </DraftAnswer>
         )}
-        {error && <Alert tone="danger">{t(error)}</Alert>}
+        {live.stopped && <Interrupted message={t("chat.interrupted")} onRetry={retry} />}
+        {error && <Interrupted message={t(error)} onRetry={retry} failed />}
         {live.answer && <Answer answer={live.answer} />}
       </AgentTurn>
     </li>
@@ -84,13 +138,17 @@ export function Conversation({
   turns,
   loading,
   live,
+  pendingTurn = null,
   onAsk,
+  onStop,
 }: {
   threadId: string | null;
   turns: TurnOut[];
   loading: boolean;
   live: LiveTurn | null;
+  pendingTurn?: PendingOut | null;
   onAsk: (question: string) => void;
+  onStop?: () => void;
 }) {
   const { t } = useTranslation();
   const [question, setQuestion] = useState("");
@@ -132,7 +190,9 @@ export function Conversation({
                 </AgentTurn>
               </li>
             ))}
-            {live && <Live live={live} />}
+            {/* the live turn is the same question, followed more closely */}
+            {pendingTurn && !live && <Pending pending={pendingTurn} onRetry={() => onAsk(pendingTurn.question)} />}
+            {live && <Live live={live} onRetry={onAsk} />}
           </ol>
         </div>
       </div>
@@ -146,6 +206,8 @@ export function Conversation({
           placeholder={t("chat.placeholder")}
           sendLabel={t("chat.send")}
           maxLength={1000}
+          onStop={pending ? onStop : undefined}
+          stopLabel={t("chat.stop")}
         />
       </div>
     </div>

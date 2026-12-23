@@ -11,10 +11,8 @@ The agent's tools read the same code as the Piano page, through `ApiSources`.
 
 import datetime as dt
 import logging
-import queue
 import threading
 import uuid
-from collections.abc import Iterator
 from dataclasses import asdict
 from typing import Annotated, Any
 
@@ -35,6 +33,7 @@ from lodestar.adapters.db.transactions_repo import (
 )
 from lodestar.ai.agent_tools import LedgerQuery
 from lodestar.ai.graphs.plan_agent import AgentLimits, ModelUnavailable, PlanAgent
+from lodestar.ai.graphs.react import Cancelled
 from lodestar.api.buckets import list_buckets
 from lodestar.api.instruments import Prices, Repo, Today, list_instruments
 from lodestar.api.overview import get_config, get_ledger, uncounted_categories
@@ -42,6 +41,7 @@ from lodestar.api.plan import instrument_policy, next_p3_order
 from lodestar.api.planned_expenses import Planned, list_planned
 from lodestar.api.positions import Trades, list_positions
 from lodestar.api.rules import rules_status
+from lodestar.api.streaming import Put, agent_stream
 from lodestar.api.transactions import to_out
 from lodestar.config.loader import plan_sections
 from lodestar.config.models import AppConfig
@@ -188,32 +188,28 @@ def ask_plan(
     agent = PlanAgent(state.plan_chat, limits, settings.disclaimer,
                       agent_log.for_question(uuid.uuid4().hex[:12]))  # fmt: skip
     sources = ApiSources(config, ledger, trades, repo, prices, planned, today)
-    events: queue.Queue[bytes | None] = queue.Queue()
+    cancel = threading.Event()  # set when the page stops or goes away (#256)
 
-    def work() -> None:
+    def work(put: Put) -> None:
         try:
 
             def progress(tool: str) -> None:
-                events.put(_event(type="progress", tool=tool))
+                put(_event(type="progress", tool=tool))
 
             sections = ordered_sections(config.plan)
-            answer = agent.ask(body.question, sources, today, sections, progress=progress)
-            events.put(_event(type="answer", text=answer.text, verified=answer.verified,
-                              problem=answer.problem, rules=answer.rules,
-                              sections=answer.sections, tools=answer.tools,
-                              limit=answer.limit))  # fmt: skip
+            answer = agent.ask(body.question, sources, today, sections, progress=progress,
+                               cancel=cancel)  # fmt: skip
+            put(_event(type="answer", text=answer.text, verified=answer.verified,
+                       problem=answer.problem, rules=answer.rules,
+                       sections=answer.sections, tools=answer.tools,
+                       limit=answer.limit))  # fmt: skip
+        except Cancelled:
+            log.info("plan answer stopped")
         except ModelUnavailable:
             log.warning("the plan agent's model did not answer", exc_info=True)
-            events.put(_event(type="error", key="error.modelUnavailable"))
+            put(_event(type="error", key="error.modelUnavailable"))
         except Exception:
             log.exception("the plan agent failed")
-            events.put(_event(type="error", key="error.agentFailed"))
-        finally:
-            events.put(None)
+            put(_event(type="error", key="error.agentFailed"))
 
-    def stream() -> Iterator[bytes]:
-        threading.Thread(target=work, name="plan-agent", daemon=True).start()
-        while (item := events.get()) is not None:
-            yield item
-
-    return StreamingResponse(stream(), media_type="application/x-ndjson")
+    return agent_stream(work, cancel)

@@ -10,6 +10,7 @@ export interface AskState {
   progress: string[]; // tool names, in the order the agent read them
   answer: AskEvent | null;
   error: string | null; // an i18n key
+  stopped: boolean; // Stop pressed (#256)
 }
 
 const IDLE: AskState = {
@@ -17,6 +18,7 @@ const IDLE: AskState = {
   progress: [],
   answer: null,
   error: null,
+  stopped: false,
 };
 
 /** The events in a chunk of newline-delimited JSON; the last, unfinished line is kept. */
@@ -96,15 +98,23 @@ export function useAskPlan() {
         }
         lines(buffer + "\n")[0].forEach(apply);
       }
+      // The stream ended with neither an answer nor an error: the connection dropped (#256).
       setState((s) =>
-        s.pending ? { ...s, pending: false, error: "error.agentFailed" } : s,
+        s.pending ? { ...s, pending: false, error: "error.connectionLost" } : s,
       );
     } catch (err) {
       if (controller.signal.aborted) return;
-      const key = err instanceof ApiError ? err.key : "error.modelUnavailable";
+      const key = err instanceof ApiError ? err.key : "error.connectionLost";
       setState((s) => ({ ...s, pending: false, error: key }));
     }
   }, []);
 
-  return { ...state, ask };
+  /** Stop the answer (#256): closing the request makes the server stop the agent too. */
+  const stop = useCallback(() => {
+    current.current?.abort();
+    current.current = null;
+    setState((s) => (s.pending ? { ...s, pending: false, stopped: true } : s));
+  }, []);
+
+  return { ...state, ask, stop };
 }

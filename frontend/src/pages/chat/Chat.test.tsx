@@ -200,7 +200,7 @@ test("the model down shows error.modelUnavailable", async () => {
   expect(screen.getByText("Ciao?")).toBeInTheDocument();
 });
 
-test("a request that fails without a stream also says the model is down", async () => {
+test("a request that fails without a response says the connection was lost", async () => {
   mockApi({
     "/api/chat/threads": [],
     "POST /api/chat/ask": () => {
@@ -211,7 +211,7 @@ test("a request that fails without a stream also says the model is down", async 
 
   await askQuestion("Ciao?");
 
-  expect(await screen.findByRole("alert")).toHaveTextContent("Il modello non risponde");
+  expect(await screen.findByRole("alert")).toHaveTextContent("Connessione persa");
 });
 
 test("a follow-up is asked in the open thread", async () => {
@@ -366,4 +366,117 @@ test("an answer's Dettagli lists its steps in order, with the times", async () =
   expect(answer.firstElementChild).toContainElement(steps);
   fireEvent.click(within(answer).getByRole("button", { name: "Nascondi dettagli" }));
   expect(within(answer).queryByRole("list", { name: "Passi della risposta" })).toBeNull();
+});
+
+// Interruptions (#256)
+
+function heldStream(): { response: Response; cancelled: () => boolean } {
+  let cancelled = false;
+  const encoder = new TextEncoder();
+  const response = new Response(
+    new ReadableStream({
+      start(controller) {
+        controller.enqueue(encoder.encode(JSON.stringify({ type: "thread", id: "t1" }) + "\n"));
+        controller.enqueue(encoder.encode(JSON.stringify({ type: "token", text: "Hai " }) + "\n"));
+      },
+      cancel() {
+        cancelled = true;
+      },
+    }),
+  );
+  return { response, cancelled: () => cancelled };
+}
+
+test("Stop ends the request and leaves the question as interrupted, with Riprova", async () => {
+  const held = heldStream();
+  let signal: AbortSignal | undefined;
+  const fetchMock = mockApi({
+    "/api/chat/threads": [THREAD],
+    "/api/chat/threads/t1": { ...THREAD, turns: [] },
+    "POST /api/chat/ask": (_url: URL, init?: RequestInit) => {
+      signal = init?.signal ?? undefined;
+      return held.response;
+    },
+  });
+  renderPage(<ChatPage />, "/chat?thread=t1");
+  await askQuestion("Quanto ho speso?");
+  expect(await screen.findByText("Hai")).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("button", { name: "Interrompi" }));
+
+  expect(await screen.findByText("Risposta interrotta")).toBeInTheDocument();
+  expect(signal?.aborted).toBe(true);
+  expect(screen.queryByText("Hai")).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Invia" })).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("button", { name: "Riprova" }));
+  await waitFor(() => {
+    const asks = fetchMock.mock.calls.filter(([url]) => String(url) === "/api/chat/ask");
+    expect(asks).toHaveLength(2);
+    expect(JSON.parse(String(asks[1]?.[1]?.body))).toEqual({ question: "Quanto ho speso?", thread_id: "t1" });
+  });
+});
+
+test("a question left by a restart shows as interrupted and Riprova asks it again", async () => {
+  const fetchMock = mockApi({
+    "/api/chat/threads": [THREAD],
+    "/api/chat/threads/t1": {
+      ...THREAD,
+      turns: [],
+      pending: { question: "Quanto ho speso?", asked_at: "2026-12-01T10:00:00Z", running: false },
+    },
+    "POST /api/chat/ask": new Stream([{ type: "thread", id: "t1" }, ANSWER]),
+  });
+  renderPage(<ChatPage />, "/chat?thread=t1");
+
+  expect(await screen.findByText("Risposta interrotta")).toBeInTheDocument();
+  expect(screen.getByText("Quanto ho speso?")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Riprova" }));
+
+  await waitFor(() => {
+    const asked = fetchMock.mock.calls.find(([url]) => String(url) === "/api/chat/ask");
+    expect(JSON.parse(String(asked?.[1]?.body))).toEqual({ question: "Quanto ho speso?", thread_id: "t1" });
+  });
+});
+
+test("a question still being answered elsewhere shows as in progress, not interrupted", async () => {
+  mockApi({
+    "/api/chat/threads": [THREAD],
+    "/api/chat/threads/t1": {
+      ...THREAD,
+      turns: [],
+      pending: { question: "Quanto ho speso?", asked_at: "2026-12-01T10:00:00Z", running: true },
+    },
+  });
+  renderPage(<ChatPage />, "/chat?thread=t1");
+
+  expect(await screen.findByText("Risposta in corso…")).toBeInTheDocument();
+  expect(screen.queryByText("Risposta interrotta")).not.toBeInTheDocument();
+});
+
+test("a second question while the thread answers says to wait", async () => {
+  mockApi({
+    "/api/chat/threads": [THREAD],
+    "/api/chat/threads/t1": { ...THREAD, turns: [] },
+    "POST /api/chat/ask": new Reply(409, { key: "error.chatBusy" }),
+  });
+  renderPage(<ChatPage />, "/chat?thread=t1");
+
+  await askQuestion("E a ottobre?");
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("Attendi la risposta in corso");
+  expect(screen.queryByRole("button", { name: "Riprova" })).not.toBeInTheDocument();
+});
+
+test("a stream cut short says the connection was lost", async () => {
+  mockApi({
+    "/api/chat/threads": [],
+    "POST /api/chat/ask": new Stream([{ type: "thread", id: "t9" }, { type: "token", text: "Hai " }]),
+    "/api/chat/threads/t9": { ...THREAD, id: "t9", title: null, turns: [] },
+  });
+  renderPage(<ChatPage />, "/chat");
+
+  await askQuestion("Ciao?");
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("Connessione persa");
 });

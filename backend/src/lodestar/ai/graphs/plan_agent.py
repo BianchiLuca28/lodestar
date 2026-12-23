@@ -4,6 +4,7 @@ The ReAct loop, its budgets and its checks are shared with the chat agent (graph
 The disclaimer is added by code to every answer shown.
 """
 
+import threading
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import date
@@ -74,6 +75,7 @@ class PlanAgent:
         plan_sections: Sequence[str],
         progress: Callable[[str], None] = lambda name: None,
         facts: str | None = None,
+        cancel: threading.Event | None = None,
     ) -> AgentAnswer:
         """Answer a question. `facts` are figures code already computed (the monthly digest):
         sent with the question as a tool result, so they are data and ground the answer."""
@@ -89,7 +91,7 @@ class PlanAgent:
             SystemMessage(system),
             HumanMessage(_with_facts(question, facts)),
         ]
-        result = run_loop(self.model, tools, run, messages, self.limits, self.log)
+        result = run_loop(self.model, tools, run, messages, self.limits, self.log, cancel=cancel)
         if result.final is None:
             return AgentAnswer("", False, result.problem, tools=run.called, limit=result.limit)
         text, rules, sections = citations(plain_text(result.final), run.outputs, set(plan_sections))

@@ -82,6 +82,7 @@ The [plan agent](../../../CONTEXT.md#plan), in the same chatbot layout as the Ch
 - It reads your data with seven read-only tools (rules, next P3 order, ledger, portfolio, planned expenses, plan sections, instruments), and shows one line per tool while it works.
 - The answer lists the rules and plan sections it used ("Regole: …", "Piano §…").
 - Code checks it as on the Chat page: every figure must come from a tool, no market-timing language; one rewrite, then it's withheld. The same limits apply: `plan_agent.max_tool_calls` (8), `tool_timeout_s` (15 s), `answer_timeout_s` (180 s). It ends with `plan_agent.disclaimer`.
+- While it works, the arrow becomes **"Interrompi"**: it stops the answer, on the server too, and says "Risposta interrotta". A dropped connection says "Connessione persa: riprova.".
 - It doesn't keep a conversation or search the course material: for that, use [Chat](chat.md).
 
 ## The trajectory

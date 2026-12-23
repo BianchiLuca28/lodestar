@@ -49,7 +49,14 @@ A failed answer gets one rewrite, with the problem pointed out. If the rewrite f
 
 If the agent runs out of tool calls (`chat_agent.max_tool_calls`) or time (`chat_agent.answer_timeout_s`, 180 s by default), it answers with what it has and says so: "Risposta parziale: ho raggiunto il numero massimo di letture." or "Risposta parziale: ho raggiunto il tempo massimo.". A single tool that takes longer than `chat_agent.tool_timeout_s` (15 s) is reported to the model as failed.
 
-If Ollama is off or the model fails, you get "Il modello non risponde: riprova più tardi." or "La chat non è riuscita a rispondere: riprova.".
+If Ollama is off or the model fails, you get "Il modello non risponde: riprova più tardi." or "La chat non è riuscita a rispondere: riprova.". If the connection to the app drops (the backend restarted, the network went away), you get "Connessione persa: riprova." instead.
+
+## Stopping and interrupted answers
+
+- While the agent works, the send arrow becomes a square, **"Interrompi"**. Pressing it stops the answer: the agent stops on the server too, nothing is kept, and the question stays as "Risposta interrotta" with **"Riprova"**, which asks it again.
+- Closing the tab or opening another conversation stops the answer the same way.
+- Your question is saved before the agent starts. If the app restarts in the middle, or the answer fails, the conversation shows it again as "Risposta interrotta" with "Riprova". Asking a new question replaces it.
+- A conversation answers one question at a time. Asking again in one that's still answering, for example from a second tab, gets "Attendi la risposta in corso.". Opened from another tab while it answers, the question shows "Risposta in corso…".
 
 Every answer that used your data or the course ends with the plan's disclaimer (`plan_agent.disclaimer` in `settings.yaml`). An answer about the app alone, from this manual, doesn't: it gives no financial indication.
 

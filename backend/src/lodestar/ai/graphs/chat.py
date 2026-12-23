@@ -8,6 +8,7 @@ citing nothing labelled as general knowledge, and the disclaimer added when it u
 data or the course. No web search (ADR 0031): nothing leaves the PC.
 """
 
+import threading
 import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -90,6 +91,7 @@ class ChatAgent:
         history: Sequence[AnyMessage] = (),
         passages: Mapping[str, Any] | None = None,
         manual: KnowledgeSearch | None = None,
+        cancel: threading.Event | None = None,
     ) -> ChatAnswer:
         """Answer a question; `history` is the thread's earlier turns, already trimmed, and
         `passages` the course passages read in it, so their ids go on and still resolve."""
@@ -112,7 +114,7 @@ class ChatAgent:
         asked = HumanMessage(question)
         messages: list[AnyMessage] = [SystemMessage(system), *history, asked]
         result = run_loop(
-            self.model, tools, run, messages, self.limits, self.log, on_token, on_reset
+            self.model, tools, run, messages, self.limits, self.log, on_token, on_reset, cancel
         )
         if result.final is None:
             answered(False, result.problem)

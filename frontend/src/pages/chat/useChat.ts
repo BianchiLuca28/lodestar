@@ -9,6 +9,7 @@ export type ThreadDetail = components["schemas"]["ThreadDetail"];
 export type TurnOut = components["schemas"]["TurnOut"];
 export type ChatEvent = components["schemas"]["ChatEvent"];
 export type PlanSectionOut = components["schemas"]["PlanSectionOut"];
+export type PendingOut = components["schemas"]["PendingOut"];
 
 /** A cited course passage, as the answer lists it (#187, #189). */
 export interface Source {
@@ -110,6 +111,7 @@ export interface LiveTurn {
   draft: string; // the answer as it is written, before its checks
   answer: ChatEvent | null;
   error: string | null; // an i18n key
+  stopped: boolean; // Stop pressed (#256): the question waits as "Risposta interrotta"
 }
 
 /** The events in a chunk of newline-delimited JSON; the last, unfinished line is kept. */
@@ -141,7 +143,15 @@ export function useAsk(onThread: (id: string) => void) {
       current.current?.abort();
       const controller = new AbortController();
       current.current = controller;
-      setLive({ question, pending: true, progress: [], draft: "", answer: null, error: null });
+      setLive({
+        question,
+        pending: true,
+        progress: [],
+        draft: "",
+        answer: null,
+        error: null,
+        stopped: false,
+      });
       let asked = threadId;
 
       const apply = (event: ChatEvent) => {
@@ -207,17 +217,26 @@ export function useAsk(onThread: (id: string) => void) {
           if (current.current === controller) setLive(null); // the stored turn shows it now
           return;
         }
-        setLive((s) => (s?.pending ? { ...s, pending: false, error: "error.agentFailed" } : s));
+        // The stream ended with neither an answer nor an error: the connection dropped (#256).
+        setLive((s) => (s?.pending ? { ...s, pending: false, error: "error.connectionLost" } : s));
       } catch (err) {
         if (controller.signal.aborted) return;
-        const key = err instanceof ApiError ? err.key : "error.modelUnavailable";
+        // No response, or a stream cut short: the network, not the model (#256).
+        const key = err instanceof ApiError ? err.key : "error.connectionLost";
         setLive((s) => (s ? { ...s, pending: false, error: key } : s));
       }
     },
     [client, onThread],
   );
 
-  return { live, ask, clear };
+  /** Stop the answer (#256): closing the request makes the server stop the agent too. */
+  const stop = useCallback(() => {
+    current.current?.abort();
+    current.current = null;
+    setLive((s) => (s?.pending ? { ...s, pending: false, draft: "", stopped: true } : s));
+  }, []);
+
+  return { live, ask, clear, stop };
 }
 
 /** One logged step of an answer (#190): what the agent did, never what a tool returned. */

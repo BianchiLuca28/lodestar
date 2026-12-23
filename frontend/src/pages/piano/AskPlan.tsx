@@ -19,7 +19,7 @@ export function AskPlan() {
   const titleId = useId();
   const [question, setQuestion] = useState(() => t("piano.ask.suggestion"));
   const [asked, setAsked] = useState<string | null>(null);
-  const { pending, progress, answer, error, ask } = useAskPlan();
+  const { pending, progress, answer, error, stopped, ask, stop } = useAskPlan();
   const statuses = useRules().data?.rules ?? [];
 
   function submit() {
@@ -65,6 +65,7 @@ export function AskPlan() {
                 label={t("piano.ask.working")}
               />
             )}
+            {stopped && <Alert tone="warning" role="status">{t("chat.interrupted")}</Alert>}
             {error && <Alert tone="danger">{t(error)}</Alert>}
             {answer && (
               <article aria-label={t("piano.ask.answer")} className="text-sm leading-relaxed text-foreground">
@@ -105,6 +106,8 @@ export function AskPlan() {
           placeholder={t("piano.ask.suggestion")}
           sendLabel={t("piano.ask.submit")}
           maxLength={500}
+          onStop={pending ? stop : undefined}
+          stopLabel={t("chat.stop")}
         />
       </div>
     </section>

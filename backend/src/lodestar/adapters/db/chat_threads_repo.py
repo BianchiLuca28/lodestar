@@ -20,6 +20,8 @@ class ChatThread:
     title: str | None  # None: no question yet
     created_at: dt.datetime  # UTC
     updated_at: dt.datetime  # UTC
+    pending_question: str | None = None  # asked and not answered: running or interrupted (#256)
+    pending_at: dt.datetime | None = None  # UTC
 
 
 def title_of(question: str) -> str:
@@ -36,7 +38,9 @@ def _utc(value: dt.datetime) -> dt.datetime:
 
 
 def _out(row: ChatThreadRow) -> ChatThread:
-    return ChatThread(row.id, row.title, _utc(row.created_at), _utc(row.updated_at))
+    pending_at = _utc(row.pending_at) if row.pending_at is not None else None
+    return ChatThread(row.id, row.title, _utc(row.created_at), _utc(row.updated_at),
+                      row.pending_question, pending_at)  # fmt: skip
 
 
 class ChatThreadRepository:
@@ -63,14 +67,26 @@ class ChatThreadRepository:
             return _out(row)
 
     def asked(self, thread_id: str, question: str, now: dt.datetime) -> None:
-        """A question was asked: the thread moves up, and gets its title if it has none."""
+        """A question was asked: the thread moves up, gets its title if it has none, and keeps
+        the question as pending until its answer is stored (#256)."""
         with Session(self._engine) as session:
             row = session.get(ChatThreadRow, thread_id)
             if row is None:
                 return
             row.updated_at = now
+            row.pending_question, row.pending_at = question, now
             if row.title is None:
                 row.title = title_of(question)
+            session.add(row)
+            session.commit()
+
+    def answered(self, thread_id: str) -> None:
+        """The pending question's answer is stored: nothing is left pending."""
+        with Session(self._engine) as session:
+            row = session.get(ChatThreadRow, thread_id)
+            if row is None:
+                return
+            row.pending_question, row.pending_at = None, None
             session.add(row)
             session.commit()
 
