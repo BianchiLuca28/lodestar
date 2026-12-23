@@ -187,3 +187,28 @@ def test_a_model_that_fails_to_load_is_retried_before_the_digest_goes_without(
     stored = digest_if_due(date(2027, 3, 1), later, DigestRepository(engine), _digest, dead,
                            DISCLAIMER, Sent(), sleep=pauses.append)  # fmt: skip
     assert "💬" not in stored.text and stored.sent_at is not None and len(pauses) == 2
+
+
+def test_the_digest_waits_for_its_day_and_for_the_quiet_hours_to_end() -> None:
+    from lodestar.ai.evals.plan import eval_app
+
+    with eval_app(Scripted(messages=iter([]))) as (app, _client, _log):
+        eng = app.state.engine
+        notifications = app.state.config.settings.notifications.model_copy(
+            update={"digest_day": 5}
+        )
+        settings = app.state.config.settings.model_copy(update={"notifications": notifications})
+        config = app.state.config.model_copy(update={"settings": settings})
+        # An answer that isn't grounded: left out, with no retry pause (only errors retry).
+        chat = Scripted(messages=iter([AIMessage("Un mese tranquillo.")]))
+        sent: list[str] = []
+
+        on_the_4th = datetime(2026, 11, 4, 10, tzinfo=UTC)
+        assert run_monthly_digest(config, eng, chat, app.state.agent_log, on_the_4th,
+                                  sent.append) is None  # fmt: skip
+        night = datetime(2026, 11, 5, 22, tzinfo=UTC)  # the 5th, 23:00 in Rome: quiet
+        stored = run_monthly_digest(config, eng, chat, app.state.agent_log, night, sent.append)
+        assert stored is not None and stored.sent_at is None and sent == []  # built, not sent
+        morning = datetime(2026, 11, 6, 7, tzinfo=UTC)  # 08:00 in Rome
+        stored = run_monthly_digest(config, eng, chat, app.state.agent_log, morning, sent.append)
+        assert stored is not None and sent == [stored.text]

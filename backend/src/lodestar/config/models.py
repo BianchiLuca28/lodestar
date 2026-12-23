@@ -3,6 +3,7 @@
 Every model forbids unknown fields, so a typo in a key fails loudly at startup.
 """
 
+import re
 from datetime import date
 from decimal import Decimal
 from typing import Annotated, Any, Literal
@@ -45,8 +46,17 @@ class BackupConfig(Strict):
 
 class NotificationsConfig(Strict):
     telegram: bool = False
-    digest_day: int = Field(default=1, ge=1, le=28)
-    quiet_hours: list[str] = []
+    digest_day: int = Field(default=1, ge=1, le=28)  # the digest is built from this day (#261)
+    quiet_hours: list[str] = []  # ["22:00", "08:00"]: alerts and the digest wait (#261)
+
+    @field_validator("quiet_hours")
+    @classmethod
+    def _two_times(cls, value: list[str]) -> list[str]:
+        if not value:
+            return value
+        if len(value) != 2 or not all(re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", v) for v in value):
+            raise ValueError('two times as "HH:MM", e.g. ["22:00", "08:00"], or an empty list')
+        return value
 
 
 class TelegramConfig(Strict):

@@ -125,3 +125,18 @@ def test_the_fake_persona_gets_its_events_once_and_switched_off_kinds_never() ->
         quiet = Telegram()
         run_alerts(off, eng, later, quiet)
         assert not any("fuori regola" in t or " scade il " in t for t in quiet.sent)
+
+
+def test_alerts_wait_for_the_quiet_hours_to_end() -> None:
+    from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
+
+    from lodestar.ai.evals.plan import eval_app
+
+    with eval_app(GenericFakeChatModel(messages=iter([]))) as (app, _client, _log):
+        config, eng = app.state.config, app.state.engine
+        assert config.settings.notifications.quiet_hours == ["22:00", "08:00"]  # the persona's
+        telegram = Telegram()
+        night = datetime(2026, 11, 1, 6, 30, tzinfo=UTC)  # 07:30 in Rome: quiet
+        assert run_alerts(config, eng, night, telegram) == [] and telegram.sent == []
+        morning = datetime(2026, 11, 1, 7, 0, tzinfo=UTC)  # 08:00 in Rome
+        assert run_alerts(config, eng, morning, telegram) != []
