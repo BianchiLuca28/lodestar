@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 from sqlalchemy.exc import SQLAlchemyError
 
-from lodestar.adapters.backup_folder import backup_folder, last_backup
+from lodestar.adapters.backup_folder import backup_folder, last_backup, target_problem
 from lodestar.adapters.db.engine import current_revision
 from lodestar.adapters.db.inbound_repo import InboundRepository
 from lodestar.adapters.llm_probe import llm_reachable
@@ -31,6 +31,7 @@ class BackupStatus(BaseModel):
     enabled: bool
     last_backup: datetime | None
     folder: str | None  # as configured; relative paths live under the data dir
+    error: str | None = None  # why backups are paused: the folder's drive isn't there (#260)
 
 
 class TelegramStatus(BaseModel):
@@ -88,7 +89,12 @@ def _backup_status(request: Request, db: Path) -> BackupStatus:
     configured = next(
         t.path for t in request.app.state.config.settings.backup.targets if t.kind == "folder"
     )
-    return BackupStatus(enabled=True, last_backup=last_backup(folder), folder=configured)
+    return BackupStatus(
+        enabled=True,
+        last_backup=last_backup(folder),
+        folder=configured,
+        error=target_problem(folder),
+    )
 
 
 RELAY_STALE = timedelta(minutes=5)  # ten missed reads

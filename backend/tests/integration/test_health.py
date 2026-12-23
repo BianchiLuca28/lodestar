@@ -31,7 +31,7 @@ def test_health_reports_ok_version_llm_and_database(client: TestClient) -> None:
         "version": version("lodestar"),
         "llm": {"reachable": True, "base_url": TEST_LLM_URL},
         "database": {"reachable": True, "revision": "0036"},
-        "backup": {"enabled": True, "last_backup": None, "folder": "backups"},
+        "backup": {"enabled": True, "last_backup": None, "folder": "backups", "error": None},
         "telegram": {
             "enabled": False,
             "source": "polling",

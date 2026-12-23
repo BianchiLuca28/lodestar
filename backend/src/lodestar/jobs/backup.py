@@ -16,10 +16,13 @@ from pathlib import Path
 
 from lodestar.adapters.backup_folder import (
     BackupNotValid,
+    TargetMissing,
     backup_folder,
     backup_if_due,
     backup_photos,
     backups_in,
+    clean_partials,
+    ensure_target,
     prune,
     restore,
     run_backup,
@@ -53,6 +56,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         if folder is None:
             print("Backups are disabled: enable a folder target in settings.yaml.")
             return 1
+        try:
+            ensure_target(folder)
+        except TargetMissing as exc:
+            print(exc, file=sys.stderr)
+            return 1
+        clean_partials(folder)
         backup_photos(db, folder)
         made = run_backup(db, folder, datetime.now(UTC))
         removed = prune(folder)

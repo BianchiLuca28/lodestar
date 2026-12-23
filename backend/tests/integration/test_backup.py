@@ -86,7 +86,7 @@ def test_backup_if_due_catches_up_and_prunes(data: Path, tmp_path: Path) -> None
 def test_health_reports_the_last_backup(app: FastAPI) -> None:
     client = TestClient(app)
     status = client.get("/api/health").json()["backup"]
-    assert status == {"enabled": True, "last_backup": None, "folder": "backups"}
+    assert status == {"enabled": True, "last_backup": None, "folder": "backups", "error": None}
     run_backup(app.state.db_path, app.state.db_path.parent / "backups", NOW)
     status = client.get("/api/health").json()["backup"]
     assert status["last_backup"].startswith("2026-11-01T12:00:00")
