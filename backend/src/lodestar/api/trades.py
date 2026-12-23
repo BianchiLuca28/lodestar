@@ -6,9 +6,10 @@ import datetime as dt
 from decimal import Decimal
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Request, Response, status
+from fastapi import APIRouter, Depends, Header, Request, Response, status
 from pydantic import BaseModel
 
+from lodestar.adapters.db.idempotency_repo import once
 from lodestar.adapters.db.trades_repo import StoredTrade, TradeRepository
 from lodestar.api.instruments import Repo, Today
 from lodestar.api.overview import get_config
@@ -203,12 +204,19 @@ def add_trade(
     repo: Repo,
     trades: Trades,
     today: Today,
+    request: Request,
     draft_id: int | None = None,
+    idempotency_key: Annotated[str | None, Header()] = None,
 ) -> TradeOut:
     """The trade and its lines, in one database transaction. `draft_id`: the trade proposal
-    from a bank import this records, approved with it (#139)."""
-    spec, lines = _checked(data, config, repo, trades, today)
-    return _out(trades.get(trades.record(spec, lines, draft_id)))
+    from a bank import this records, approved with it (#139). `Idempotency-Key`: the form's
+    key; sent again (a retry), the first answer and no second trade (#261)."""
+
+    def save() -> TradeOut:
+        spec, lines = _checked(data, config, repo, trades, today)
+        return _out(trades.get(trades.record(spec, lines, draft_id)))
+
+    return once(request.app.state.engine, "trades", idempotency_key, TradeOut, save)
 
 
 @router.put("/{trade_id}")

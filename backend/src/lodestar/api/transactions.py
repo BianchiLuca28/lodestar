@@ -4,9 +4,10 @@ import datetime as dt
 from decimal import Decimal
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, Query, Request, Response, status
+from fastapi import APIRouter, Depends, Header, Query, Request, Response, status
 from pydantic import BaseModel
 
+from lodestar.adapters.db.idempotency_repo import once
 from lodestar.adapters.db.tables import Transaction
 from lodestar.adapters.db.transactions_repo import (
     OLDEST_FIRST,
@@ -132,10 +133,18 @@ def list_transactions(
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
-def create_transaction(data: TransactionIn, repo: Repo, catalog: Cat) -> TransactionOut:
+def create_transaction(
+    data: TransactionIn,
+    request: Request,
+    repo: Repo,
+    catalog: Cat,
+    idempotency_key: Annotated[str | None, Header()] = None,
+) -> TransactionOut:
+    """`Idempotency-Key`: the form's key; sent again (a retry), the first answer (#261)."""
     line = _line(data)
     validate_line(line, catalog)
-    return to_out(repo.add(line, source="manual"))
+    return once(request.app.state.engine, "transactions", idempotency_key, TransactionOut,
+                lambda: to_out(repo.add(line, source="manual")))  # fmt: skip
 
 
 EXPORT_TYPES = {

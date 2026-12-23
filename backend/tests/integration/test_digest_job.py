@@ -194,9 +194,7 @@ def test_the_digest_waits_for_its_day_and_for_the_quiet_hours_to_end() -> None:
 
     with eval_app(Scripted(messages=iter([]))) as (app, _client, _log):
         eng = app.state.engine
-        notifications = app.state.config.settings.notifications.model_copy(
-            update={"digest_day": 5}
-        )
+        notifications = app.state.config.settings.notifications.model_copy(update={"digest_day": 5})
         settings = app.state.config.settings.model_copy(update={"notifications": notifications})
         config = app.state.config.model_copy(update={"settings": settings})
         # An answer that isn't grounded: left out, with no retry pause (only errors retry).
