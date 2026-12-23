@@ -4,14 +4,18 @@ What you see, why, and what to do. For anything not listed, read the backend's l
 
 ## The app doesn't start
 
-**The page at 127.0.0.1:8080 doesn't load, or shows an error from the backend.** The backend stopped at startup, almost always because of the configuration. Run `docker compose logs backend`: the last lines name the file and the field, such as
+**The page says "Lodestar non è partito".** A configuration file is invalid or half-written, or the database update failed. The page lists each problem with its file and field (the same lines are in `docker compose logs backend`), such as
 
 ```
 settings.yaml → notifications.digest_day: Input should be less than or equal to 28
 accounts.yaml → accounts[4].bucket: unknown bucket 'P5'
 ```
 
-Fix them (see [configuration/overview.md](../configuration/overview.md)) and run `make dev` again. `Config directory config not found` means you haven't created `config/` yet: `cp -r config.example config`.
+Until it's fixed the pages stay closed, and Telegram and the scheduled jobs (prices, backups, digest) are stopped. Fix the file (see [configuration/overview.md](../configuration/overview.md)) and run `make dev` again. `Config directory config not found` means you haven't created `config/` yet: `cp -r config.example config`.
+
+If the problem is in `lodestar.db` ("the database update failed"), the message names the copy saved just before the update, in the backups folder (`lodestar-pre-migration-<revision>-<time>.db`). Restore it with `make restore FILE=…` after going back to the version you had, and report the error.
+
+**The page at 127.0.0.1:8080 doesn't load at all.** The backend container isn't running: `docker compose logs backend` says why.
 
 **Docker says the port is in use.** Something else listens on 8080. Stop it, or change `127.0.0.1:8080:80` in `docker-compose.yml` to another port such as `127.0.0.1:8081:80`.
 
