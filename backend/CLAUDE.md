@@ -21,7 +21,7 @@ Dependencies point inward: `api`, `jobs`, `ai` and `adapters` may import `domain
 - **Money:** `Decimal`, quantized to `0.01`, `ROUND_HALF_EVEN`. Stored as integer cents in SQLite. Parse Italian input (`1.234,56`) only at the edges.
 - **Dates:** `datetime.date` for business dates; timezone `Europe/Rome` for "today" and relative dates ("ieri", "sabato"), resolved against the message's send time.
 - **Direction** is derived, never stored: see `domain/direction.py` and `CONTEXT.md`.
-- **Config** files are validated by Pydantic models on startup; an invalid file stops the app with a message naming the file and field.
+- **Config** files are validated by Pydantic models on startup; an invalid file opens the app in error mode (ADR 0036): `/api/health` and the page name the file and field, and nothing else runs.
 - **Migrations:** every schema change ships an Alembic migration; never edit a released migration.
 - **Errors:** domain raises typed exceptions; `api` maps them to HTTP errors with an Italian-safe message key for the UI.
 

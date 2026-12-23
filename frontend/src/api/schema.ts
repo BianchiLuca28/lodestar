@@ -799,8 +799,9 @@ export interface paths {
         get: operations["read_rules_api_rules_get"];
         /**
          * Write Rules File
-         * @description Check the new rules as at startup, write rules.yaml back (comments kept, the old one as
-         *     rules.yaml.bak) and use them at once. Kinds, order and plan sections can't change here.
+         * @description Check the new rules as at startup, write rules.yaml back (comments kept, the old one in
+         *     config/.backups/) and use them at once. Kinds, order and plan sections can't change here.
+         *     One save at a time (#258): each starts from the config the one before it left.
          */
         put: operations["write_rules_file_api_rules_put"];
         post?: never;
@@ -946,7 +947,8 @@ export interface paths {
         put?: never;
         /**
          * Apply Proposal
-         * @description Check, write and use the pending proposal's files; add its new planned expenses.
+         * @description Check, write and use the pending proposal's files; add its new planned expenses. The files
+         *     are written all or none (#258); the proposal is marked applied only after.
          */
         post: operations["apply_proposal_api_plan_proposal_apply_post"];
         delete?: never;
@@ -2268,15 +2270,20 @@ export interface components {
         HealthResponse: {
             /**
              * Status
-             * @constant
+             * @enum {string}
              */
-            status: "ok";
+            status: "ok" | "error";
             /** Version */
             version: string;
-            llm: components["schemas"]["LlmStatus"];
-            database: components["schemas"]["DatabaseStatus"];
-            backup: components["schemas"]["BackupStatus"];
-            telegram: components["schemas"]["TelegramStatus"];
+            llm?: components["schemas"]["LlmStatus"] | null;
+            database?: components["schemas"]["DatabaseStatus"] | null;
+            backup?: components["schemas"]["BackupStatus"] | null;
+            telegram?: components["schemas"]["TelegramStatus"] | null;
+            /**
+             * Problems
+             * @default []
+             */
+            problems: components["schemas"]["StartupProblem"][];
         };
         /** HoldingOut */
         HoldingOut: {
@@ -3365,6 +3372,18 @@ export interface components {
             cap: string;
             /** Savings Rate */
             savings_rate: string;
+        };
+        /**
+         * StartupProblem
+         * @description Why the app started in error mode (#259): the file, the field when known, the message.
+         */
+        StartupProblem: {
+            /** File */
+            file: string | null;
+            /** Field */
+            field: string | null;
+            /** Message */
+            message: string;
         };
         /** StatusIn */
         StatusIn: {

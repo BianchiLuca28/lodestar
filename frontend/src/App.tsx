@@ -15,7 +15,9 @@ import "@/i18n";
 import { Logo } from "@/components/Logo";
 import { Nav } from "@/components/Nav";
 import { SidebarContext, useDesktop, useSidebarOpen, useSidebarWidth, WIDTH } from "@/components/sidebar";
+import { StartupError } from "@/components/StartupError";
 import { StatusBadge } from "@/components/StatusBadge";
+import { useHealth } from "@/components/useHealth";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { cn } from "@/lib/utils";
 import { PAGES } from "@/pages";
@@ -125,6 +127,7 @@ function ResizeHandle({ width, onResize }: { width: number; onResize: (width: nu
 
 function Layout() {
   const { t } = useTranslation();
+  const health = useHealth().data;
   const [open, setOpen] = useSidebarOpen();
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const desktop = useDesktop();
@@ -155,11 +158,15 @@ function Layout() {
         )}
         <main className={cn("min-w-0 flex-1 px-4 py-5 md:px-8 md:py-7", !shown && "md:pl-20")}>
           <div className="mx-auto max-w-6xl">
-            <Routes>
-              {PAGES.map(({ key, path, Component }) => (
-                <Route key={key} path={path} element={<Component />} />
-              ))}
-            </Routes>
+            {health?.status === "error" ? (
+              <StartupError problems={health.problems} />
+            ) : (
+              <Routes>
+                {PAGES.map(({ key, path, Component }) => (
+                  <Route key={key} path={path} element={<Component />} />
+                ))}
+              </Routes>
+            )}
           </div>
         </main>
       </div>

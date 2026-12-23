@@ -1,16 +1,8 @@
-import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
-import type { components } from "@/api/schema";
+import { type HealthResponse, useHealth } from "@/components/useHealth";
 import { StatusPill } from "@/components/ui/badge";
 
-type HealthResponse = components["schemas"]["HealthResponse"];
-
-async function fetchHealth(): Promise<HealthResponse> {
-  const response = await fetch("/api/health");
-  if (!response.ok) throw new Error(`Health check failed: ${response.status}`);
-  return (await response.json()) as HealthResponse;
-}
 
 /** A status in words with its dot, never colour alone (ADR 0034). */
 function Pill({ ok, label }: { ok: boolean; label: string }) {
@@ -35,23 +27,22 @@ function TelegramPill({ telegram }: { telegram?: HealthResponse["telegram"] }) {
 
 export function StatusBadge() {
   const { t } = useTranslation();
-  const { data, isError } = useQuery({
-    queryKey: ["health"],
-    queryFn: fetchHealth,
-    refetchInterval: 30_000,
-  });
+  const { data, isError } = useHealth();
 
   if (isError) return <Pill ok={false} label={t("status.offline")} />;
   if (!data) return <Pill ok label={t("status.checking")} />;
+  if (data.status === "error") return <Pill ok={false} label={t("startup.badge")} />;
 
   return (
     <div className="flex flex-col items-start gap-1.5">
       <Pill ok label={t("status.online", { version: data.version })} />
-      <Pill
-        ok={data.llm.reachable}
-        label={data.llm.reachable ? t("status.llmOnline") : t("status.llmOffline")}
-      />
-      <TelegramPill telegram={data.telegram} />
+      {data.llm && (
+        <Pill
+          ok={data.llm.reachable}
+          label={data.llm.reachable ? t("status.llmOnline") : t("status.llmOffline")}
+        />
+      )}
+      <TelegramPill telegram={data.telegram ?? undefined} />
     </div>
   );
 }

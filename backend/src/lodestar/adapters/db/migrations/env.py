@@ -6,6 +6,7 @@ from alembic import context
 from sqlmodel import SQLModel
 
 import lodestar.adapters.db.tables  # noqa: F401  (registers the tables on SQLModel.metadata)
+from lodestar.adapters.db import engine as db_engine
 from lodestar.adapters.db.engine import include_object, make_engine
 
 url = context.config.get_main_option("sqlalchemy.url")
@@ -14,6 +15,7 @@ if url is None:
 engine = make_engine(Path(url.removeprefix("sqlite:///")))
 
 with engine.connect() as connection:
+    db_engine.prepare_migration(connection)  # foreign keys off while tables are rebuilt (#259)
     context.configure(
         connection=connection,
         target_metadata=SQLModel.metadata,
@@ -22,4 +24,5 @@ with engine.connect() as connection:
     )
     with context.begin_transaction():
         context.run_migrations()
+        db_engine.after_migration(connection)  # no row left pointing to nothing
 engine.dispose()

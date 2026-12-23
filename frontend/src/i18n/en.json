@@ -173,7 +173,8 @@
     "receiptReading": "This receipt is already being read: wait for the result.",
     "receiptInInbox": "This receipt is already in the Inbox.",
     "receiptRecorded": "This receipt is already recorded in Movimenti.",
-    "interviewMoved": "The question has changed: here is the current one."
+    "interviewMoved": "The question has changed: here is the current one.",
+    "startupFailed": "Lodestar started in error mode: see the start page."
   },
   "inbox": {
     "loading": "Loading…",
@@ -1276,5 +1277,13 @@
     "system": "System",
     "light": "Light",
     "dark": "Dark"
+  },
+  "startup": {
+    "title": "Lodestar didn't start",
+    "intro": "A configuration file is invalid, or the database update failed. The pages stay closed until it's fixed: Telegram and scheduled jobs are stopped.",
+    "problems": "Problems",
+    "unknownFile": "No file named",
+    "fix": "Fix the file named and restart Lodestar (make dev). If the database update failed, the copy from before it is in the backups folder: restore it with make restore.",
+    "badge": "Startup error"
   }
 }
