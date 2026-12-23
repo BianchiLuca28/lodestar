@@ -15,6 +15,20 @@ export function formatDate(isoDate: string): string {
   return `${day}/${month}/${year}`;
 }
 
+const dateTime = new Intl.DateTimeFormat("it-IT", {
+  timeZone: "Europe/Rome",
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+/** Formats an ISO date-time (UTC from the API) as dd/MM/yyyy, HH:mm in Rome's time. */
+export function formatDateTime(iso: string): string {
+  return dateTime.format(new Date(/[zZ]|[+-]\d\d:\d\d$/.test(iso) ? iso : `${iso}Z`));
+}
+
 export type Direction = "expense" | "income" | "transfer";
 
 /** Money with a sign from the direction: −expense, +income, unsigned transfer. */

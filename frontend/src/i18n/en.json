@@ -1179,7 +1179,9 @@
       "unreadPages_other": "{{count}} scanned pages not read: an OCR model is needed (models.vision)",
       "noText": "No readable text, even with OCR",
       "noTextNeedsOcr": "No text: an OCR model is needed (models.vision)",
-      "unreadable": "Unreadable file: damaged or not a valid PDF"
+      "unreadable": "Unreadable file: damaged or not a valid PDF",
+      "failed": "Couldn't be read: the other files were read",
+      "retryAt": "Next try after {{time}}"
     },
     "new": "New conversation",
     "label": "Your question",

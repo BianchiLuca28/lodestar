@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Alert } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 
-import { formatDate } from "@/lib/format";
+import { formatDate, formatDateTime } from "@/lib/format";
 
 import { type KnowledgeFileOut, useKnowledge } from "./useKnowledge";
 
@@ -18,6 +18,12 @@ export function KnowledgeList() {
 
   function status(f: KnowledgeFileOut, ocr: boolean): string[] {
     if (f.indexed_at === null) return [t("chat.knowledge.pending")];
+    if (f.error === "failed") {
+      const lines = [t("chat.knowledge.failed")];
+      if (f.failure) lines.push(f.failure);
+      if (f.retry_at) lines.push(t("chat.knowledge.retryAt", { time: formatDateTime(f.retry_at) }));
+      return lines;
+    }
     if (f.error === "unreadable") return [t("chat.knowledge.unreadable")];
     if (f.error === "no_text") {
       return [ocr ? t("chat.knowledge.noText") : t("chat.knowledge.noTextNeedsOcr")];

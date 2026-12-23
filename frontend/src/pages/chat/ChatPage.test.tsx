@@ -11,6 +11,8 @@ const FILE = {
   error: null,
   indexed_at: null,
   pending: false,
+  failure: null,
+  retry_at: null,
 };
 
 test("an empty knowledge folder says where to put the course material", async () => {
@@ -59,6 +61,31 @@ test("each file shows its pages and passages, what waits and what has no text", 
   expect(items[2]).toHaveTextContent("In attesa: verrà letto entro un'ora");
   expect(items[3]).toHaveTextContent("Nessun testo: serve un modello OCR");
   expect(items[4]).toHaveTextContent("File illeggibile");
+});
+
+test("a file that failed shows why and when it is tried again (#260)", async () => {
+  mockApi({
+    "/api/knowledge": {
+      folder_found: true,
+      ocr_available: true,
+      files: [
+        {
+          ...FILE,
+          path: "scansione.pdf",
+          error: "failed",
+          failure: "TimeoutError: the OCR model took too long",
+          indexed_at: "2026-12-09T10:00:00Z",
+          retry_at: "2026-12-09T11:00:00Z",
+        },
+      ],
+    },
+  });
+  renderPage(<ChatPage />, "/chat");
+
+  const list = await screen.findByRole("list", { name: "Materiale del corso" });
+  expect(list).toHaveTextContent("Lettura non riuscita: gli altri file sono stati letti");
+  expect(list).toHaveTextContent("TimeoutError: the OCR model took too long");
+  expect(list).toHaveTextContent("Nuovo tentativo dopo il 09/12/2026, 12:00");
 });
 
 test("a knowledge list that does not load says so", async () => {
