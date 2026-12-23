@@ -170,6 +170,37 @@ describe("changing the ledger", () => {
     expect(screen.queryByRole("form")).toBeNull();
   });
 
+  it("a save retried after a lost answer sends the same idempotency key (#261)", async () => {
+    let answers = 0;
+    const fetchMock = mockApi({
+      "GET /api/transactions": { items: [], total: 0 },
+      "POST /api/transactions": () => {
+        answers += 1;
+        // The first answer is lost (the backend restarted mid-save); the retry gets one.
+        return answers === 1 ? new Reply(502) : new Reply(201, tx(7));
+      },
+    });
+    renderPage(<MovimentiPage />, "/movimenti");
+
+    fireEvent.click(await screen.findByRole("button", { name: "Aggiungi movimento" }));
+    const form = within(await screen.findByRole("form"));
+    await form.findByRole("option", { name: "🍝 Ristoranti" });
+    fireEvent.change(form.getByLabelText("Importo"), { target: { value: "12,50" } });
+    fireEvent.change(form.getByLabelText("Categoria"), { target: { value: "🍝 Ristoranti" } });
+    fireEvent.click(form.getByRole("button", { name: "Salva" }));
+    await waitFor(() => expect(sent(fetchMock, "POST", "/api/transactions")).toHaveLength(1));
+    await waitFor(() => expect(form.getByRole("button", { name: "Salva" })).toBeEnabled());
+    fireEvent.click(form.getByRole("button", { name: "Salva" }));
+    await waitFor(() => expect(sent(fetchMock, "POST", "/api/transactions")).toHaveLength(2));
+
+    const keys = fetchMock.mock.calls
+      .filter(([, init]) => init?.method === "POST")
+      .map(([, init]) => new Headers(init?.headers).get("Idempotency-Key"));
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).toBeTruthy();
+    expect(keys[1]).toBe(keys[0]);
+  });
+
   it("edits a row inline with a PATCH", async () => {
     const fetchMock = mockApi({
       "GET /api/transactions": PAGE,
