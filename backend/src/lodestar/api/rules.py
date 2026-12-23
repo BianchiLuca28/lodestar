@@ -16,6 +16,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 
+from lodestar.adapters.config_store import CONFIG_LOCK
 from lodestar.adapters.db.transactions_repo import Filters, TransactionRepository, to_line
 from lodestar.adapters.rules_file import write_rules
 from lodestar.api.buckets import bucket_worth
@@ -294,8 +295,14 @@ def read_rules(config: Annotated[AppConfig, Depends(get_config)]) -> RulesFile:
 
 @router.put("")
 def write_rules_file(body: dict[str, Any], request: Request) -> RulesFile:
-    """Check the new rules as at startup, write rules.yaml back (comments kept, the old one as
-    rules.yaml.bak) and use them at once. Kinds, order and plan sections can't change here."""
+    """Check the new rules as at startup, write rules.yaml back (comments kept, the old one in
+    config/.backups/) and use them at once. Kinds, order and plan sections can't change here.
+    One save at a time (#258): each starts from the config the one before it left."""
+    with CONFIG_LOCK:
+        return _write_rules_file(body, request)
+
+
+def _write_rules_file(body: dict[str, Any], request: Request) -> RulesFile:
     config: AppConfig = request.app.state.config
     new = body.get("rules")
     if not isinstance(new, list) or len(new) != len(config.rules):

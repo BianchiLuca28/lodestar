@@ -15,6 +15,7 @@ from langchain_core.language_models import BaseChatModel
 
 from lodestar.adapters.agent_log import AgentLog
 from lodestar.adapters.backup_folder import backup_folder, backup_if_due
+from lodestar.adapters.config_store import recover_config
 from lodestar.adapters.db.drafts_repo import DraftRepository
 from lodestar.adapters.db.engine import db_path, make_engine, migrate
 from lodestar.adapters.db.examples_index import ExampleIndex
@@ -114,6 +115,8 @@ def create_app(
     config_dir: Path | None = None,  # where rules.yaml is written back (#169)
 ) -> FastAPI:
     if app_config is None:
+        # A change to config/ the app was stopped in the middle of is undone first (#258).
+        recover_config(config_dir or Settings.config_dir())
         # A first start without config/ copies the example and marks it (#196).
         if ensure_config(config_dir or Settings.config_dir(), Settings.example_config_dir()):
             log.warning("no config/ found: copied config.example/; build your plan on Piano")

@@ -2,8 +2,8 @@
 
 GET shows the pending proposal with the files it would write, each as a diff against the current
 one, and the problems that keep it from applying. POST /apply checks the files exactly as at
-startup, writes the ones that change (keeping .bak copies), switches the running app to them and
-adds the planned expenses Piano doesn't have yet. No model is involved.
+startup, writes the ones that change (all or none, with a dated backup, #258), switches the
+running app to them and adds the planned expenses Piano doesn't have yet. No model is involved.
 """
 
 import datetime as dt
@@ -14,6 +14,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 
+from lodestar.adapters.config_store import CONFIG_LOCK
 from lodestar.adapters.db.plan_proposals_repo import PlanProposalRepository, StoredProposal
 from lodestar.adapters.db.planned_expenses_repo import PlannedExpenseRepository
 from lodestar.adapters.db.transactions_repo import Filters, TransactionRepository, to_line
@@ -56,7 +57,7 @@ class PlanProposalOut(BaseModel):
 
 
 class AppliedOut(BaseModel):
-    written: list[str]  # the files changed, each with its .bak
+    written: list[str]  # the files changed, their previous versions in config/.backups/
     planned_added: list[str]  # planned expenses added to Piano
 
 
@@ -101,7 +102,13 @@ def submit_proposal(
 
 @router.post("/apply")
 def apply_proposal(request: Request, repo: Repo, today: Today) -> AppliedOut:
-    """Check, write and use the pending proposal's files; add its new planned expenses."""
+    """Check, write and use the pending proposal's files; add its new planned expenses. The files
+    are written all or none (#258); the proposal is marked applied only after."""
+    with CONFIG_LOCK:
+        return _apply(request, repo, today)
+
+
+def _apply(request: Request, repo: PlanProposalRepository, today: dt.date) -> AppliedOut:
     stored = repo.pending()
     if stored is None:
         raise NotFound("no pending plan proposal")

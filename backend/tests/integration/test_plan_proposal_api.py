@@ -61,7 +61,8 @@ def test_apply_writes_backs_up_switches_the_app_and_adds_planned_expenses(
     applied = client.post("/api/plan/proposal/apply")
     assert applied.status_code == 200, applied.text
     assert "rules.yaml" in applied.json()["written"]
-    assert (folder / "rules.yaml.bak").read_bytes() == before
+    (backup,) = (folder / ".backups").iterdir()  # one dated backup per apply (#258)
+    assert (backup / "rules.yaml").read_bytes() == before
     assert app.state.config.rules[0].limit == D(600)  # no restart
     assert D(client.get("/api/rules").json()["rules"][0]["limit"]) == D(600)
     added = applied.json()["planned_added"]
@@ -101,3 +102,43 @@ def test_answers_out_of_range_are_refused_before_anything_is_stored(client: Test
     bad["house"]["pair"][1]["country"] = "IT"  # the pair must alternate two countries
     assert client.post("/api/plan/proposal", json=bad).status_code == 422
     assert client.get("/api/plan/proposal").json() is None
+
+
+def test_an_apply_stopped_halfway_is_undone_at_the_next_start_and_stays_pending(
+    app: FastAPI, client: TestClient, folder: Path, settings: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """#258: the app stops after the third file; the next start puts the old files back."""
+    from lodestar.adapters import config_store
+    from lodestar.adapters.embeddings import HashingEmbedder
+    from lodestar.main import create_app
+
+    before = {p.name: p.read_bytes() for p in folder.iterdir() if p.is_file()}
+    sent = client.post("/api/plan/proposal", json=body(spending__cap="600"))
+    shown = client.get("/api/plan/proposal").json()
+    changing = [f["name"] for f in shown["files"] if f["changed"]]
+    assert sent.status_code == 200 and len(changing) >= 4, changing
+    real = config_store.os.replace
+    done: list[str] = []
+
+    class Killed(BaseException):
+        pass
+
+    def killed(src: Any, dst: Any) -> None:
+        if len(done) == 3:
+            raise Killed
+        real(src, dst)
+        done.append(str(dst))
+
+    monkeypatch.setattr(config_store.os, "replace", killed)
+    with pytest.raises(Killed):
+        client.post("/api/plan/proposal/apply")
+    monkeypatch.setattr(config_store.os, "replace", real)
+    assert len(done) == 3
+
+    restarted = create_app(None, settings, HashingEmbedder(), {}, config_dir=folder)
+
+    after = {p.name: p.read_bytes() for p in folder.iterdir() if p.is_file()}
+    assert after == before
+    assert restarted.state.config.rules[0].limit == load_config(folder).rules[0].limit
+    with TestClient(restarted) as again:
+        assert again.get("/api/plan/proposal").json() is not None  # still pending
