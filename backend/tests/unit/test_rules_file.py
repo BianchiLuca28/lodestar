@@ -1,5 +1,5 @@
 """rules.yaml written back from the Regole form (issue #169): values change in place, comments,
-key order, flow style and line endings stay; the old file is kept as rules.yaml.bak."""
+key order, flow style and line endings stay; the old file is kept in a dated backup (#258)."""
 
 from datetime import date
 from decimal import Decimal
@@ -84,7 +84,9 @@ def test_values_change_in_place_and_everything_else_stays(tmp_path: Path) -> Non
         "      - { date: 2026-12-31, value: 2500 }\n",
         "      - { date: 2026-12-31, value: 2500 }\n      - { date: 2027-12-31, value: 6500 }\n",
     )
-    assert (tmp_path / "rules.yaml.bak").read_bytes().decode() == ORIGINAL.replace("\n", "\r\n")
+    assert (
+        next((tmp_path / ".backups").iterdir()) / "rules.yaml"
+    ).read_bytes().decode() == ORIGINAL.replace("\n", "\r\n")
     assert not list(tmp_path.glob("*.tmp"))
 
 

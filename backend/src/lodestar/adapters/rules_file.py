@@ -11,7 +11,8 @@ from typing import Any
 from pydantic import BaseModel
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
 
-from lodestar.adapters.yaml_file import dump, like, load, replace_file, same
+from lodestar.adapters.config_store import write_config
+from lodestar.adapters.yaml_file import dump, like, load, same
 from lodestar.config.models import Rule
 
 FIXED = ("kind", "plan_section")  # never written from the form
@@ -63,4 +64,4 @@ def write_rules(path: Path, rules: Sequence[Rule]) -> None:
             if key in item or not same(defaults.get(key), value)
         }
         _merge(item, fields)
-    replace_file(path, dump(doc, raw))
+    write_config(path.parent, {path.name: dump(doc, raw)})  # backed up, flushed (#258)

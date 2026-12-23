@@ -17,7 +17,8 @@ from typing import Any
 
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
 
-from lodestar.adapters.yaml_file import dump, like, load, replace_file, same
+from lodestar.adapters.config_store import write_config
+from lodestar.adapters.yaml_file import dump, like, load, same
 from lodestar.config.loader import PLAN_FILE, ConfigError, load_config
 from lodestar.config.models import AppConfig
 from lodestar.config.plan_files import BuiltPlan
@@ -164,10 +165,6 @@ def check(config_dir: Path, texts: Mapping[str, str]) -> tuple[AppConfig | None,
 
 
 def apply(config_dir: Path, texts: Mapping[str, str]) -> list[str]:
-    """Write the files that change (each previous one kept as .bak); the names written."""
-    written = []
-    for name in FILES:
-        if texts[name] != _read(config_dir / name):
-            replace_file(config_dir / name, texts[name])
-            written.append(name)
-    return written
+    """Write the files that change, all or none, the previous ones kept in a dated backup
+    (#258); the names written."""
+    return write_config(config_dir, {name: texts[name] for name in FILES})

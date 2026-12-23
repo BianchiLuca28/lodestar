@@ -1,16 +1,13 @@
 """YAML config files written back in place (ADR 0030, ADR 0032).
 
 ruamel.yaml round trip: the user's comments, key order and inline `{ … }` / `[ … ]` style
-survive. Decimals are written exactly, never as floats. The previous file is kept as `.bak` and
-the new one replaces it atomically (a temporary file in the same folder, then os.replace).
+survive. Decimals are written exactly, never as floats. Writing goes through
+adapters/config_store.py (#258): all files of a save or none, with a dated backup.
 """
 
-import os
 import re
-import shutil
 from decimal import Decimal
 from io import StringIO
-from pathlib import Path
 from typing import Any
 
 from ruamel.yaml import YAML
@@ -90,12 +87,3 @@ def dump(doc: Any, raw: str) -> str:
     if "\r\n" in raw:
         text = text.replace("\r\n", "\n").replace("\n", "\r\n")
     return text
-
-
-def replace_file(path: Path, text: str) -> None:
-    """Write `text` over `path` atomically, keeping the previous file as `<name>.bak`."""
-    if path.exists():
-        shutil.copy2(path, path.with_name(path.name + ".bak"))
-    temporary = path.with_name(path.name + ".tmp")
-    temporary.write_bytes(text.encode("utf-8"))
-    os.replace(temporary, path)

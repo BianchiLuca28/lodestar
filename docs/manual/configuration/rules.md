@@ -22,7 +22,7 @@ Each kind normally appears once. The order of the file is the order of the cards
 
 ## Editing rules
 
-You can edit the file, then restart; or edit thresholds on Piano with the **Regole** form, which checks them as at startup and saves at once (keeping `rules.yaml.bak`). The form can't add or remove a rule, change its kind or its `plan_section`.
+You can edit the file, then restart; or edit thresholds on Piano with the **Regole** form, which checks them as at startup and saves at once (keeping the previous file in `config/.backups/`). The form can't add or remove a rule, change its kind or its `plan_section`.
 
 ## Errors
 

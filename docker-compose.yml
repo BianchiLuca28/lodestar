@@ -24,7 +24,7 @@ services:
     volumes:
       # `make dev-demo` points these at config.example/ and data-demo/.
       # Writable: the Regole form writes rules.yaml (ADR 0030), "Applica" the plan files (ADR 0032),
-      # always keeping a .bak; a first start fills an empty folder from config.example (#196).
+      # keeping the previous files in config/.backups/; a first start fills an empty folder from config.example (#196).
       - ${LODESTAR_CONFIG:-./config}:/app/config
       - ${LODESTAR_DATA:-./data}:/app/data
       # The course material for the chat (#185): read only, the app never writes there.

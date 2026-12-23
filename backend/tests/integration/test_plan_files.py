@@ -69,7 +69,7 @@ def test_a_changed_answer_shows_in_the_preview_and_apply_keeps_backups(config_di
     before = (config_dir / "rules.yaml").read_bytes()
     written = apply(config_dir, texts)
     assert "rules.yaml" in written and "settings.yaml" not in written
-    assert (config_dir / "rules.yaml.bak").read_bytes() == before
+    assert (next((config_dir / ".backups").iterdir()) / "rules.yaml").read_bytes() == before
     assert load_config(config_dir).rules[0].limit == D(600)  # type: ignore[union-attr]
 
 

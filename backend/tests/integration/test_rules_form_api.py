@@ -1,9 +1,10 @@
 """The Regole form's API (issue #169, ADR 0030): rules.yaml read, checked as at startup,
-written back with its comments, kept as rules.yaml.bak, and used at once. Always on a copy of
-config.example, never the real folder."""
+written back with its comments, the old file kept in a dated backup (#258), and used at once.
+Always on a copy of config.example, never the real folder."""
 
 import datetime as dt
 import shutil
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -60,7 +61,8 @@ def test_a_change_is_written_with_its_comments_and_used_at_once(
     assert "# Fake rule thresholds (design §6.2)." in text  # comments kept
     assert "    limit: 500\n" in text.replace("\r\n", "\n")
     assert "{ date: 2031-06-30, value: 22000 }" in text
-    assert (folder / "rules.yaml.bak").read_bytes() == before
+    (backup,) = (folder / ".backups").iterdir()
+    assert (backup / "rules.yaml").read_bytes() == before
     assert load_config(folder).rules[0].limit == 500  # type: ignore[union-attr]
 
     status = {r["kind"]: r for r in client.get("/api/rules/status").json()["rules"]}
@@ -92,5 +94,49 @@ def test_an_invalid_change_names_the_field_and_changes_nothing(
     assert response.status_code == 422, response.text
     assert (response.json()["key"], response.json()["field"]) == (key, field)
     assert (folder / "rules.yaml").read_bytes() == before
-    assert not (folder / "rules.yaml.bak").exists()
+    assert not (folder / ".backups").exists()
     assert kind(rules(client), "discretionary_cap")["limit"] == "550"
+
+
+def test_two_saves_at_once_are_applied_one_after_the_other(
+    client: TestClient, folder: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """#258: the second save waits for the first, then wins in the file and in the app."""
+    from lodestar.adapters import config_store
+
+    inside, release = threading.Event(), threading.Event()
+    real = config_store._write_one
+    order: list[str] = []
+
+    def slow(path: Path, text: str) -> None:
+        held = "limit: 500" in text.replace("\r\n", "\n")
+        order.append("start 500" if held else "start 450")
+        if held:
+            inside.set()
+            release.wait(5)
+        real(path, text)
+        order.append("end 500" if held else "end 450")
+
+    monkeypatch.setattr(config_store, "_write_one", slow)
+    first, second = rules(client), rules(client)
+    kind(first, "discretionary_cap")["limit"] = "500.00"
+    kind(second, "discretionary_cap")["limit"] = "450.00"
+    answers: dict[str, int] = {}
+    one = threading.Thread(target=lambda: answers.update(
+        a=client.put("/api/rules", json={"rules": first}).status_code))  # fmt: skip
+    one.start()
+    assert inside.wait(5)
+    two = threading.Thread(target=lambda: answers.update(
+        b=client.put("/api/rules", json={"rules": second}).status_code))  # fmt: skip
+    two.start()
+    two.join(0.3)
+    assert order == ["start 500"]  # the second waits
+    release.set()
+    one.join(5)
+    two.join(5)
+
+    assert answers == {"a": 200, "b": 200}
+    assert order == ["start 500", "end 500", "start 450", "end 450"]
+    assert load_config(folder).rules[0].limit == 450  # type: ignore[union-attr]
+    assert kind(rules(client), "discretionary_cap")["limit"] == "450.00"
+    assert len(list((folder / ".backups").iterdir())) == 2
