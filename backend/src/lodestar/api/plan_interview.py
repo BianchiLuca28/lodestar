@@ -19,7 +19,7 @@ from lodestar.adapters.db.plan_proposals_repo import PlanProposalRepository
 from lodestar.adapters.db.prices_repo import PriceRepository
 from lodestar.adapters.db.trades_repo import TradeRepository
 from lodestar.adapters.db.transactions_repo import Filters, TransactionRepository, to_line
-from lodestar.ai.graphs.plan_interview import Action, InterviewState, PlanInterview, Turn
+from lodestar.ai.graphs.plan_interview import Action, InterviewState, Moved, PlanInterview, Turn
 from lodestar.api.buckets import bucket_worth
 from lodestar.api.instruments import Today
 from lodestar.api.overview import uncounted_categories
@@ -28,7 +28,7 @@ from lodestar.config.interview import BY_ID, Figures, KnownBond, progress
 from lodestar.config.models import AppConfig
 from lodestar.config.proposal import PlanProposal
 from lodestar.domain.buckets import average_monthly_income, average_monthly_spending
-from lodestar.domain.errors import Unavailable
+from lodestar.domain.errors import Conflict, Unavailable
 from lodestar.domain.instruments import BOND
 
 router = APIRouter(prefix="/api/plan/interview", tags=["plan"])
@@ -94,7 +94,13 @@ class InterviewOut(BaseModel):
     example_plan: bool  # config/ is still the example copied at the first start
 
 
-class AnswerIn(BaseModel):
+class StepIn(BaseModel):
+    """A step on the question the page shows (#257): refused if another one is current now."""
+
+    question_id: str | None
+
+
+class AnswerIn(StepIn):
     text: str = Field(min_length=1, max_length=2000)
 
 
@@ -211,9 +217,12 @@ def _turn(request: Request, today: dt.date, with_model: bool) -> Turn:
 
 
 def _reply(interview: PlanInterview, action: Action, text: str | None, request: Request,
-           today: dt.date) -> InterviewOut:  # fmt: skip
+           today: dt.date, question_id: object = ...) -> InterviewOut:  # fmt: skip
     try:
-        state = interview.reply(action, text, _turn(request, today, action == "answer"))
+        turn = _turn(request, today, action == "answer")
+        state = interview.reply(action, text, turn, question_id)
+    except Moved as exc:
+        raise Conflict("error.interviewMoved", str(exc)) from exc
     except (ConnectionError, TimeoutError, OSError) as exc:
         raise Unavailable("error.modelUnavailable", f"the model did not answer: {exc}") from exc
     except Exception as exc:
@@ -240,25 +249,29 @@ def answer_question(
     body: AnswerIn, request: Request, interview: Interview, today: Today
 ) -> InterviewOut:
     """The user's answer in words: the model reads it, code checks every value against them."""
-    return _reply(interview, "answer", body.text, request, today)
+    return _reply(interview, "answer", body.text, request, today, body.question_id)
 
 
 @router.post("/accept")
-def accept_suggestion(request: Request, interview: Interview, today: Today) -> InterviewOut:
+def accept_suggestion(
+    body: StepIn, request: Request, interview: Interview, today: Today
+) -> InterviewOut:
     """Take the suggestion as it is (no model call)."""
-    return _reply(interview, "accept", None, request, today)
+    return _reply(interview, "accept", None, request, today, body.question_id)
 
 
 @router.post("/skip")
-def skip_question(request: Request, interview: Interview, today: Today) -> InterviewOut:
+def skip_question(
+    body: StepIn, request: Request, interview: Interview, today: Today
+) -> InterviewOut:
     """Leave an optional question out (no model call)."""
-    return _reply(interview, "skip", None, request, today)
+    return _reply(interview, "skip", None, request, today, body.question_id)
 
 
 @router.post("/back")
-def go_back(request: Request, interview: Interview, today: Today) -> InterviewOut:
+def go_back(body: StepIn, request: Request, interview: Interview, today: Today) -> InterviewOut:
     """Reopen the last answered question."""
-    return _reply(interview, "back", None, request, today)
+    return _reply(interview, "back", None, request, today, body.question_id)
 
 
 @router.delete("")
