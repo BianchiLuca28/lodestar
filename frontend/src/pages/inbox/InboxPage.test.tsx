@@ -70,6 +70,9 @@ it("approves and rejects a draft", async () => {
   await waitFor(() => expect(cards()).toHaveLength(2));
   const [first, second] = cards() as [HTMLElement, HTMLElement];
   fireEvent.click(within(first).getByRole("button", { name: "Approva" }));
+  await waitFor(() => expect(sent(api, "POST", "/api/drafts")).toHaveLength(1));
+  // The buttons wait while a decision is saving.
+  await waitFor(() => expect(within(second).getByRole("button", { name: "Rifiuta" })).toBeEnabled());
   fireEvent.click(within(second).getByRole("button", { name: "Rifiuta" }));
   await waitFor(() => expect(sent(api, "POST", "/api/drafts")).toHaveLength(2));
   const paths = sent(api, "POST", "/api/drafts").map(([url]) => url.pathname);
@@ -99,12 +102,15 @@ it("approve all skips what the import's approve all skips, and says why per reas
     draft(3, [line()], { review_notes: [{ code: "coupon_not_in_calendar", params: {} }] }),
     draft(4, [line({ category: "" })]),
   ];
-  const api = mockApi({ "/api/drafts": drafts, "POST /api/drafts": draft(1, [line()], { status: "approved" }) });
+  const api = mockApi({ "/api/drafts": drafts, "POST /api/drafts": { approved: [1], failed: [] } });
   renderPage(<InboxPage />, "/inbox");
 
   fireEvent.click(await screen.findByRole("button", { name: "Approva tutte (1)" }));
   await waitFor(() => expect(sent(api, "POST", "/api/drafts")).toHaveLength(1));
-  expect(sent(api, "POST", "/api/drafts")[0]?.[0].pathname).toBe("/api/drafts/1/approve");
+  // One request: the server approves them all, even if the page is closed (#261).
+  const [url, body] = sent(api, "POST", "/api/drafts")[0] ?? [];
+  expect(url?.pathname).toBe("/api/drafts/approve");
+  expect(body).toEqual({ ids: [1] });
   const result = await screen.findByRole("status", { name: "Esito approvazione" });
   expect(result.textContent).toBe(
     "1 approvata · 3 restano: 1 senza categoria, 1 possibile duplicato, 1 da controllare",
@@ -697,4 +703,38 @@ it("shows no unread-messages section when nothing failed", async () => {
   renderPage(<InboxPage />, "/inbox");
   await screen.findByText("Nessuna bozza da controllare.");
   expect(screen.queryByRole("region", { name: "Messaggi non letti" })).not.toBeInTheDocument();
+});
+
+it("a draft the server refused in approve all is counted with the ones that stayed (#261)", async () => {
+  mockApi({
+    "/api/drafts": TWO.slice(0, 1).concat([draft(5, [line()])]),
+    "POST /api/drafts": { approved: [1], failed: [{ draft_id: 5, key: "error.unknownCategory" }] },
+  });
+  renderPage(<InboxPage />, "/inbox");
+
+  fireEvent.click(await screen.findByRole("button", { name: /Approva tutte/ }));
+  const result = await screen.findByRole("status", { name: "Esito approvazione" });
+  expect(result.textContent).toContain("1 approvata · 1 resta");
+});
+
+it("an approval that fails says why and Riprova sends it again (#261)", async () => {
+  let fail = true;
+  const api = mockApi({
+    "/api/drafts": TWO,
+    "POST /api/drafts": () =>
+      fail
+        ? new Response(JSON.stringify({ key: "error.restarting" }), { status: 503 })
+        : new Response(JSON.stringify(draft(1, [line()], { status: "approved" }))),
+  });
+  renderPage(<InboxPage />, "/inbox");
+
+  await waitFor(() => expect(cards()).toHaveLength(2));
+  fireEvent.click(within(cards()[0] as HTMLElement).getByRole("button", { name: "Approva" }));
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent("Decisione non salvata: Il backend si sta riavviando");
+
+  fail = false;
+  fireEvent.click(within(alert).getByRole("button", { name: "Riprova" }));
+  await waitFor(() => expect(sent(api, "POST", "/api/drafts/1/approve")).toHaveLength(2));
+  await waitFor(() => expect(screen.queryByText(/Decisione non salvata/)).not.toBeInTheDocument());
 });

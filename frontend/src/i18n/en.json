@@ -378,7 +378,9 @@
       "retry": "Retry",
       "dismiss": "Dismiss",
       "error": "That didn't work: try again."
-    }
+    },
+    "decisionFailed": "Decision not saved: {{reason}}",
+    "retry": "Try again"
   },
   "panoramica": {
     "month": "Month",

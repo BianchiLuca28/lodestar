@@ -378,7 +378,9 @@
       "retry": "Riprova",
       "dismiss": "Ignora",
       "error": "Operazione non riuscita: riprova."
-    }
+    },
+    "decisionFailed": "Decisione non salvata: {{reason}}",
+    "retry": "Riprova"
   },
   "panoramica": {
     "month": "Mese",
