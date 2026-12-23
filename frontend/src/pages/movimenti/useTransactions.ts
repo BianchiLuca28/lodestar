@@ -35,9 +35,17 @@ export class ApiError extends Error {
 
 // Errors that come without the backend's JSON, from the web server in front of it.
 const FALLBACK: Record<number, string> = { 413: "error.tooLarge", 504: "error.timeout" };
+// The web server answering for a backend that is restarting (#261).
+const RESTARTING = new Set([502, 503]);
 
 export async function request<T>(url: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(url, init);
+  let response: Response;
+  try {
+    response = await fetch(url, init);
+  } catch {
+    // No connection at all: the backend (or the whole app) is restarting (#261).
+    throw new ApiError(0, "error.restarting", null, `${url}: no connection`);
+  }
   if (!response.ok) {
     const body = (await response.json().catch(() => null)) as {
       key?: string;
@@ -46,7 +54,9 @@ export async function request<T>(url: string, init?: RequestInit): Promise<T> {
     } | null;
     throw new ApiError(
       response.status,
-      body?.key ?? FALLBACK[response.status] ?? "error.domain",
+      body?.key ??
+        (RESTARTING.has(response.status) ? "error.restarting" : FALLBACK[response.status]) ??
+        "error.domain",
       body?.field ?? null,
       body?.message ?? `${url}: ${response.status}`,
     );

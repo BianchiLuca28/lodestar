@@ -275,7 +275,7 @@ def create_app(
                 # One job, so parsing never races the poll; a down LLM leaves messages pending.
                 if relay is None:
                     safe_poll(client, inbound, user, datetime.now(UTC), photos,
-                              outage=app.state.outages["telegram"])  # fmt: skip
+                              outage=app.state.outages["telegram_api"])  # fmt: skip
                 else:  # the relay keeps what arrived while the PC was off (ADR 0035, #243)
                     safe_relay(relay, client, inbound, user, datetime.now(UTC), photos,
                                outage=app.state.outages["relay"])  # fmt: skip
@@ -407,7 +407,7 @@ def create_app(
     # Each job's last run and error, and the dependencies that are down (#261).
     app.state.job_status = JobStatus()
     app.state.outages = {
-        name: Outage(name, app.state.job_status) for name in ("telegram", "relay", "ollama")
+        name: Outage(name, app.state.job_status) for name in ("telegram_api", "relay", "ollama")
     }
     app.state.knowledge = knowledge_index
     app.state.manual = manual_index

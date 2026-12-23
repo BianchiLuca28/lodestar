@@ -26,7 +26,23 @@
     "llmOffline": "LLM unreachable",
     "telegramPolling": "Telegram on",
     "relayOnline": "Relay connected",
-    "relayOffline": "Relay unreachable"
+    "relayOffline": "Relay unreachable",
+    "failing": "⚠ {{job}}: failing",
+    "backupPaused": "⚠ Backups paused: drive not found",
+    "jobs": {
+      "backup": "Backups",
+      "prices": "Prices",
+      "examples": "Parser examples",
+      "suggestions": "Suggested categories",
+      "telegram": "Telegram reading",
+      "telegram_api": "Telegram",
+      "relay": "Relay",
+      "ollama": "Local model",
+      "alerts": "Alerts",
+      "digest": "Monthly digest",
+      "knowledge": "Course material",
+      "manual": "Manual"
+    }
   },
   "movimenti": {
     "filters": {
@@ -174,7 +190,8 @@
     "receiptInInbox": "This receipt is already in the Inbox.",
     "receiptRecorded": "This receipt is already recorded in Movimenti.",
     "interviewMoved": "The question has changed: here is the current one.",
-    "startupFailed": "Lodestar started in error mode: see the start page."
+    "startupFailed": "Lodestar started in error mode: see the start page.",
+    "restarting": "The backend is restarting: try again in a few seconds."
   },
   "inbox": {
     "loading": "Loading…",
@@ -1287,5 +1304,8 @@
     "unknownFile": "No file named",
     "fix": "Fix the file named and restart Lodestar (make dev). If the database update failed, the copy from before it is in the backups folder: restore it with make restore.",
     "badge": "Startup error"
+  },
+  "restarting": {
+    "banner": "The backend is restarting… The page refreshes by itself once it's back."
   }
 }

@@ -43,6 +43,18 @@ export function StatusBadge() {
         />
       )}
       <TelegramPill telegram={data.telegram ?? undefined} />
+      {(data.jobs ?? [])
+        .filter((job) => job.failing_since)
+        .map((job) => (
+          <StatusPill key={job.name} tone="breach" title={job.last_error ?? undefined}>
+            {t("status.failing", { job: t(`status.jobs.${job.name}`, { defaultValue: job.name }) })}
+          </StatusPill>
+        ))}
+      {data.backup?.error && (
+        <StatusPill tone="breach" title={data.backup.error}>
+          {t("status.backupPaused")}
+        </StatusPill>
+      )}
     </div>
   );
 }

@@ -141,7 +141,7 @@ def safe_poll(
 ) -> None:
     """The scheduled job: an error is logged once and retried with a growing wait (#261);
     a 429 waits as long as Telegram asks."""
-    outage = outage or Outage("telegram")
+    outage = outage or Outage("telegram_api")
     if not outage.due(now):
         return
     try:
