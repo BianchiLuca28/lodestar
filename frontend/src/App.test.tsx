@@ -174,3 +174,40 @@ describe("the shell (#217)", () => {
     });
   });
 });
+
+it("in error mode shows what is wrong instead of the pages (#259)", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((input: RequestInfo | URL) =>
+      Promise.resolve(
+        String(input) === "/api/health"
+          ? new Response(
+              JSON.stringify({
+                status: "error",
+                version: "0.0.1",
+                problems: [
+                  {
+                    file: "rules.yaml",
+                    field: "rules[0].limit",
+                    message: "Input should be greater than 0",
+                  },
+                ],
+              }),
+            )
+          : new Response(JSON.stringify({ key: "error.startupFailed" }), { status: 503 }),
+      ),
+    ),
+  );
+  render(<App initialPath="/movimenti" />);
+
+  expect(
+    await screen.findByRole("heading", { level: 1, name: "Lodestar non è partito" }),
+  ).toBeInTheDocument();
+  const list = screen.getByRole("list", { name: "Problemi" });
+  expect(list).toHaveTextContent("rules.yaml");
+  expect(list).toHaveTextContent("rules[0].limit");
+  expect(list).toHaveTextContent("Input should be greater than 0");
+  expect(screen.getByText(/riavvia Lodestar/)).toBeInTheDocument();
+  expect(screen.queryByRole("heading", { level: 1, name: "Movimenti" })).not.toBeInTheDocument();
+  expect(screen.getByText("Errore all'avvio")).toBeInTheDocument();
+});

@@ -173,7 +173,8 @@
     "receiptReading": "Questo scontrino è già in lettura: attendi il risultato.",
     "receiptInInbox": "Questo scontrino è già nell'Inbox.",
     "receiptRecorded": "Questo scontrino è già registrato in Movimenti.",
-    "interviewMoved": "La domanda è cambiata: ecco quella attuale."
+    "interviewMoved": "La domanda è cambiata: ecco quella attuale.",
+    "startupFailed": "Lodestar è partito in modalità errore: vedi la pagina iniziale."
   },
   "inbox": {
     "loading": "Caricamento…",
@@ -1276,5 +1277,13 @@
     "system": "Sistema",
     "light": "Chiaro",
     "dark": "Scuro"
+  },
+  "startup": {
+    "title": "Lodestar non è partito",
+    "intro": "Un file di configurazione non è valido, o l'aggiornamento del database non è riuscito. Le pagine restano chiuse finché non è risolto: Telegram e le attività pianificate sono ferme.",
+    "problems": "Problemi",
+    "unknownFile": "File non indicato",
+    "fix": "Correggi il file indicato e riavvia Lodestar (make dev). Se l'aggiornamento del database non è riuscito, la copia di prima è nella cartella dei backup: ripristinala con make restore.",
+    "badge": "Errore all'avvio"
   }
 }
