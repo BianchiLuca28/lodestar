@@ -2,6 +2,7 @@
 
 import json
 import re
+import threading
 from collections.abc import Iterator
 from datetime import date
 from typing import Any
@@ -13,7 +14,7 @@ from langchain_core.messages import AIMessage, AIMessageChunk, BaseMessage, Tool
 from lodestar.ai.agent_tools import LedgerQuery
 from lodestar.ai.chat_citations import GENERAL_LABEL
 from lodestar.ai.graphs.chat import ChatAgent
-from lodestar.ai.graphs.react import AgentLimits, ModelUnavailable
+from lodestar.ai.graphs.react import AgentLimits, Cancelled, ModelUnavailable
 from lodestar.domain.knowledge import Passage
 
 TODAY = date(2026, 12, 10)
@@ -345,3 +346,52 @@ def test_an_empty_search_next_to_a_tool_that_read_data_leaves_the_answer_unlabel
     agent = ChatAgent(model, AgentLimits(), DISCLAIMER)
     answer = agent.ask("Il fondo va bene?", Sources(), nothing, TODAY, ["2"])
     assert not answer.general and answer.text.endswith(DISCLAIMER)
+
+
+# Stopping an answer (#256)
+
+
+def test_a_cancel_mid_stream_stops_the_answer_and_keeps_nothing() -> None:
+    cancel = threading.Event()
+    stream = Stream()
+
+    def token(piece: str) -> None:
+        stream.token(piece)
+        if len(stream.events) == 2:
+            cancel.set()  # Stop pressed while the answer is being written
+
+    model = scripted(AIMessage("Da tre a sei mensilità di spese essenziali, come dice il corso."))
+    agent = ChatAgent(model, AgentLimits(), DISCLAIMER, lambda s: None)
+    with pytest.raises(Cancelled):
+        agent.ask("Quanto?", Sources(), search, TODAY, ["2"], on_token=token, cancel=cancel)
+    assert len([e for e in stream.events if e[0] == "token"]) == 2  # no chunk after the stop
+
+
+def test_a_cancel_before_the_tools_run_runs_none() -> None:
+    cancel = threading.Event()
+    ran: list[str] = []
+
+    def progress(tool: str) -> None:
+        ran.append(tool)
+
+    def token(piece: str) -> None:
+        cancel.set()  # pressed while the model is asking for tools
+
+    model = scripted(calls("search_knowledge", args={"query": "x"}, text="Cerco "),
+                     AIMessage("Mai."))  # fmt: skip
+    agent = ChatAgent(model, AgentLimits(), DISCLAIMER, lambda s: None)
+    with pytest.raises(Cancelled):
+        agent.ask("Quanto?", Sources(), search, TODAY, ["2"], progress=progress,
+                  on_token=token, cancel=cancel)  # fmt: skip
+    assert ran == []
+    assert len(model.seen) == 1  # the model is not called again
+
+
+def test_a_cancel_set_before_the_start_calls_no_model() -> None:
+    cancel = threading.Event()
+    cancel.set()
+    model = scripted(AIMessage("Mai."))
+    agent = ChatAgent(model, AgentLimits(), DISCLAIMER, lambda s: None)
+    with pytest.raises(Cancelled):
+        agent.ask("Quanto?", Sources(), search, TODAY, ["2"], cancel=cancel)
+    assert model.seen == []

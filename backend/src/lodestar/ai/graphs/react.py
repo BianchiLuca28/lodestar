@@ -15,6 +15,7 @@ What was streamed is only a draft: `on_reset` says to drop it when the turn turn
 calls, or when the answer failed a check and is rewritten. The caller shows the final text only.
 """
 
+import threading
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
@@ -77,6 +78,10 @@ def text_of(message: BaseMessage) -> str:
     return "".join(p.get("text", "") if isinstance(p, dict) else str(p) for p in content)
 
 
+class Cancelled(Exception):
+    """The user stopped the answer, or closed the page (#256): nothing is kept."""
+
+
 def run_loop(
     model: BaseChatModel,
     tools: Sequence[BaseTool],
@@ -86,8 +91,16 @@ def run_loop(
     log: StepLog,
     on_token: Callable[[str], None] | None = None,
     on_reset: Callable[[], None] = lambda: None,
+    cancel: threading.Event | None = None,
 ) -> LoopResult:
     deadline = time.monotonic() + limits.answer_timeout_s
+
+    def stop_if_cancelled() -> None:
+        if cancel is not None and cancel.is_set():
+            log({"step": "cancelled"})
+            raise Cancelled
+
+    stop_if_cancelled()
     try:
         bound = model.bind_tools(tools)
     except Exception as exc:  # a model without tool calling cannot run the agent
@@ -97,7 +110,8 @@ def run_loop(
         assert on_token is not None
         total: AIMessageChunk | None = None
         sent = False
-        for chunk in chat.stream(history):
+        for chunk in chat.stream(history):  # leaving the loop closes the model's stream too
+            stop_if_cancelled()
             piece = text_of(chunk)
             if piece:
                 on_token(piece)
@@ -119,11 +133,13 @@ def run_loop(
             else:
                 try:
                     reply = streamed(chat, history)
+                except Cancelled:
+                    raise
                 except Exception as exc:  # no streaming with tools here: one plain call instead
                     log({"step": "stream", "error": type(exc).__name__})
                     on_reset()
                     reply = chat.invoke(history)
-        except ModelUnavailable:
+        except (ModelUnavailable, Cancelled):
             raise
         except Exception as exc:
             log({"step": "model", "error": type(exc).__name__,
@@ -141,7 +157,10 @@ def run_loop(
     def agent(state: State) -> dict[str, Any]:
         # After a budget is hit the model gets no tools: it can only answer.
         chat = model if state.get("limit") else bound
-        return {"messages": [call(chat, state["messages"])]}
+        stop_if_cancelled()
+        reply = call(chat, state["messages"])
+        stop_if_cancelled()  # pressed while the model answered: no tool runs, nothing is kept
+        return {"messages": [reply]}
 
     def tools_done(state: State) -> int:
         return sum(isinstance(m, ToolMessage) for m in state["messages"])
