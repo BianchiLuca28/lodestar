@@ -190,6 +190,22 @@ class DraftRepository:
             ).first()
             return self._stored(session, draft) if draft else None
 
+    def by_photo(self, names: Sequence[str]) -> list[StoredDraft]:
+        """The drafts that show one of these photo files, newest first (#257)."""
+        query = (
+            select(Draft)
+            .where(col(Draft.photo_file).in_(list(names)))
+            .order_by(col(Draft.id).desc())
+        )
+        with Session(self._engine) as session:
+            return [self._stored(session, d) for d in session.exec(query).all()]
+
+    def photo_files(self) -> set[str]:
+        """Every photo file a draft points to."""
+        with Session(self._engine) as session:
+            query = select(Draft.photo_file).where(col(Draft.photo_file).is_not(None))
+            return {name for name in session.exec(query).all() if name}
+
     def by_status(self, status: str | None) -> list[StoredDraft]:
         query = select(Draft).order_by(col(Draft.created_at).desc(), col(Draft.id).desc())
         if status:

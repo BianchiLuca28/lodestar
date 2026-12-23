@@ -62,6 +62,7 @@ from lodestar.api import (
 )
 from lodestar.api import chat as chat_api
 from lodestar.api import inbound as inbound_api
+from lodestar.api.receipts import Reading
 from lodestar.api.streaming import AgentRuns
 from lodestar.config.catalog import catalog_of
 from lodestar.config.first_start import ensure_config
@@ -142,7 +143,11 @@ def create_app(
     photos = ReceiptStore(settings.data_dir / RECEIPTS)
 
     @asynccontextmanager
-    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    async def lifespan(started: FastAPI) -> AsyncIterator[None]:
+        # Photos of uploads the app stopped reading in the middle (#257).
+        swept = photos.sweep_uploads(DraftRepository(started.state.engine).photo_files())
+        if swept:
+            log.info("removed %d receipt photos no draft uses", len(swept))
         # Catch-up instead of a fixed time: the PC may be on once a week. Runs at startup,
         # then hourly; a backup is made only when the newest one is over a day old.
         scheduler = BackgroundScheduler(timezone=UTC)
@@ -341,6 +346,7 @@ def create_app(
     app.state.manual = manual_index
     app.state.engine = make_engine(db)
     app.state.photos = photos
+    app.state.receipts_reading = Reading()  # uploads being read now (#257)
     app.state.vision = vision  # the OCR model; None: receipts can't be read
     app.state.parser = parser
     # The plan agent's model (#170): models.chat, timed out per answer.
