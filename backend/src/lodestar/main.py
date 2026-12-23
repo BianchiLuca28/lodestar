@@ -99,6 +99,7 @@ from lodestar.jobs.telegram_drafts import (
 )
 from lodestar.jobs.telegram_edits import apply_edits
 from lodestar.jobs.telegram_poll import safe_poll
+from lodestar.logging_setup import configure_logging
 
 log = logging.getLogger(__name__)
 # httpx logs every request's address at INFO, and a Telegram address holds the bot token (#244).
@@ -136,6 +137,7 @@ def create_app(
     vision: BaseChatModel | None = None,
     config_dir: Path | None = None,  # where rules.yaml is written back (#169)
 ) -> FastAPI:
+    configure_logging()  # timestamps and levels, one line per failure (#261)
     if app_config is None:
         # A change to config/ the app was stopped in the middle of is undone first (#258).
         recover_config(config_dir or Settings.config_dir())
