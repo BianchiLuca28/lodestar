@@ -9,6 +9,7 @@ import logging
 from datetime import datetime
 
 from lodestar.adapters.db.inbound_repo import InboundRepository
+from lodestar.adapters.outage import Outage
 from lodestar.adapters.receipt_store import ReceiptStore
 from lodestar.adapters.relay import RelayClient
 from lodestar.adapters.telegram import TelegramClient
@@ -52,10 +53,17 @@ def safe_relay(
     user_id: int,
     now: datetime,
     photos: ReceiptStore | None = None,
+    outage: Outage | None = None,
 ) -> None:
-    """The scheduled job: errors are recorded for the status and retried on the next tick."""
+    """The scheduled job: errors are recorded for the status, logged once and retried with a
+    growing wait (#261)."""
+    outage = outage or Outage("relay")
+    if not outage.due(now):
+        return
     try:
         relay_once(relay, telegram, repo, user_id, now, photos)
     except Exception as error:
-        log.exception("Relay read failed; retrying on the next tick")
+        outage.failed(error, now, retry_after=getattr(error, "retry_after", None))
         repo.relay_failed(f"{type(error).__name__}: {error}")
+        return
+    outage.ok(now)

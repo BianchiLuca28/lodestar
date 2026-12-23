@@ -201,7 +201,9 @@ def edit_draft(draft_id: int, data: DraftLinesIn, repo: Repo, catalog: Cat) -> D
 @router.post("/{draft_id}/approve")
 def approve_draft(draft_id: int, request: Request, repo: Repo, catalog: Cat) -> DraftDetail:
     approved = _detail(repo.approve(draft_id, catalog), repo)
-    safe_sync(request.app.state.examples)  # the parser learns from what the user approved
+    safe_sync(
+        request.app.state.examples, request.app.state.outages["ollama"]
+    )  # the parser learns from what the user approved
     return approved
 
 

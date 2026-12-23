@@ -11,6 +11,7 @@ from typing import Any
 import httpx
 
 from lodestar.adapters.db.inbound_repo import InboundRepository
+from lodestar.adapters.outage import Outage
 from lodestar.adapters.receipt_store import ReceiptStore
 from lodestar.adapters.telegram import (
     FileGone,
@@ -136,9 +137,16 @@ def safe_poll(
     user_id: int,
     now: datetime,
     photos: ReceiptStore | None = None,
+    outage: Outage | None = None,
 ) -> None:
-    """The scheduled job: network errors are logged and retried on the next tick."""
+    """The scheduled job: an error is logged once and retried with a growing wait (#261);
+    a 429 waits as long as Telegram asks."""
+    outage = outage or Outage("telegram")
+    if not outage.due(now):
+        return
     try:
         poll_once(client, repo, user_id, now, timeout=LONG_POLL_SECONDS, photos=photos)
-    except Exception:
-        log.exception("Telegram poll failed; retrying on the next tick")
+    except Exception as error:
+        outage.failed(error, now, retry_after=getattr(error, "retry_after", None))
+        return
+    outage.ok(now)

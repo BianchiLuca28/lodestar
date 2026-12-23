@@ -185,7 +185,9 @@ def update_transaction(
     line = _line(merged)
     validate_line(line, catalog)
     updated = to_out(repo.update(transaction_id, line))
-    safe_sync(request.app.state.examples)  # an edited note re-teaches the parser
+    safe_sync(
+        request.app.state.examples, request.app.state.outages["ollama"]
+    )  # an edited note re-teaches the parser
     return updated
 
 

@@ -42,6 +42,7 @@ def test_health_reports_ok_version_llm_and_database(client: TestClient) -> None:
             "relay_reachable": None,
         },  # fmt: skip
         "problems": [],  # started normally (#259)
+        "jobs": [],  # nothing has run yet: no lifespan in this test (#261)
     }
 
 

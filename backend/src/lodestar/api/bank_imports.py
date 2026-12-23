@@ -237,5 +237,7 @@ def approve_import(import_id: int, request: Request, repo: Repo, catalog: Cat) -
             continue
         approved.append(draft_id)
     if approved:
-        safe_sync(request.app.state.examples)  # the parser learns from what was approved
+        safe_sync(
+            request.app.state.examples, request.app.state.outages["ollama"]
+        )  # the parser learns from what was approved
     return ApprovedOut(approved=approved, left=left)
