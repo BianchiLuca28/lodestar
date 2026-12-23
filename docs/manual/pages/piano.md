@@ -55,6 +55,7 @@ The plan interview builds your plan without editing any file. Press "Costruisci 
 - **New accounts:** name a bank, broker or deposit account that `accounts.yaml` doesn't have and the proposal adds it on "Applica" (the liquidity account as P1 and the default for messages, the broker as P3, the deposit account as P2).
 - **"Salta"** leaves out an optional question (salary day, about you, goals, planned expenses); **"Indietro"** reopens the last answer; **"Ricomincia da capo"** deletes every answer, after you confirm in a dialog.
 - **It resumes:** the answers are kept in `data/lodestar.db`; close Piano or restart the app and "Costruisci il piano" continues where you were.
+- **One question at a time:** each answer names the question it answers. If another one is current by then (a slow answer, or Piano open in a second tab), it's not applied: "La domanda è cambiata: ecco quella attuale." and the current question appears.
 - **It ends in the proposal** below ("Proposta di piano"): nothing is written until "Applica".
 - If the model is off, "Invia" says "Il modello non risponde"; "Usa il suggerimento", "Salta" and "Indietro" still work.
 - **Example plan:** on a first start without `config/`, Lodestar copies `config.example/` so it can start, says "Stai usando il piano di esempio" on Piano and opens the interview at once. Applying a proposal removes the notice. The example's other accounts and categories stay until you change them.
