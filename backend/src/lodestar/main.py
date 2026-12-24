@@ -99,6 +99,7 @@ from lodestar.jobs.telegram_drafts import (
 )
 from lodestar.jobs.telegram_edits import apply_edits
 from lodestar.jobs.telegram_poll import safe_poll
+from lodestar.jobs.warmup import WARMUP_DELAY_S, warm_up
 from lodestar.logging_setup import configure_logging
 
 log = logging.getLogger(__name__)
@@ -391,6 +392,18 @@ def create_app(
             max_instances=1,
             id="manual",
         )
+        # The chat and parse models loaded once, a few seconds after startup (#262), so a first
+        # question isn't cut by its timeout while the model loads. Not with injected models.
+        if chat is None:
+            models = app_config.settings.models
+            add_job(
+                scheduler,
+                status,
+                lambda: warm_up(settings.llm_base_url, models.chat, models.parse),
+                "date",
+                run_date=datetime.now(UTC) + timedelta(seconds=WARMUP_DELAY_S),
+                id="warmup",
+            )
         scheduler.start()
         app.state.scheduler = scheduler
         try:
