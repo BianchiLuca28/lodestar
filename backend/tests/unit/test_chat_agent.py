@@ -395,3 +395,49 @@ def test_a_cancel_set_before_the_start_calls_no_model() -> None:
     with pytest.raises(Cancelled):
         agent.ask("Quanto?", Sources(), search, TODAY, ["2"], cancel=cancel)
     assert model.seen == []
+
+
+# Deadline and fallback (#262)
+
+
+def test_the_deadline_is_checked_inside_the_stream(monkeypatch: pytest.MonkeyPatch) -> None:
+    import time
+
+    from lodestar.ai.graphs import react
+
+    monkeypatch.setattr(react, "WRAP_UP_GRACE_S", 0.0)
+
+    class Slow(Scripted):
+        def stream(self, input: Any, *args: Any, **kwargs: Any) -> Iterator[Any]:  # noqa: A002
+            for i in range(200):
+                time.sleep(0.01)
+                yield AIMessageChunk(content=f"parola{i} ")
+
+    stream = Stream()
+    steps: list[Any] = []
+    started = time.monotonic()
+    with pytest.raises(ModelUnavailable, match="time"):
+        ask(Slow(messages=iter([])), stream, steps, answer_timeout_s=0.1)
+    assert time.monotonic() - started < 1.0  # not the 2 s the whole stream would take
+    assert len([e for e in stream.events if e[0] == "token"]) < 50
+    assert {"step": "limit", "limit": "time", "unrun": ""} in steps
+
+
+def test_no_plain_call_after_the_stream_could_not_connect() -> None:
+    import httpx
+    import openai
+
+    class Unreachable(Scripted):
+        invoked: int = 0
+
+        def stream(self, input: Any, *args: Any, **kwargs: Any) -> Iterator[Any]:  # noqa: A002
+            raise openai.APIConnectionError(request=httpx.Request("POST", "http://ollama.test"))
+
+        def invoke(self, input: Any, *args: Any, **kwargs: Any) -> Any:  # noqa: A002
+            self.invoked += 1
+            return AIMessage("Mai.")
+
+    model = Unreachable(messages=iter([]))
+    with pytest.raises(ModelUnavailable):
+        ask(model)
+    assert model.invoked == 0
