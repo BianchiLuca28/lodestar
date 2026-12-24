@@ -19,7 +19,7 @@ from sqlmodel import Session, select
 
 from lodestar.adapters.db.alerts_repo import SentAlertRepository
 from lodestar.adapters.db.digests_repo import DigestRepository
-from lodestar.adapters.db.drafts_repo import DraftRepository
+from lodestar.adapters.db.drafts_repo import DraftRepository, MessageAlreadyHandled
 from lodestar.adapters.db.inbound_repo import InboundRepository
 from lodestar.adapters.db.tables import Transaction
 from lodestar.adapters.db.trips_repo import TripRepository
@@ -120,7 +120,9 @@ def test_a_second_draft_for_the_same_message_is_refused(app: FastAPI) -> None:
     [msg] = inbound.pending()
     drafts = DraftRepository(app.state.engine)
     drafts.create([line()], "telegram", "pizza 12", inbound_message_id=msg.id)
-    with pytest.raises(IntegrityError):
+    # The message is handled with its draft, so the second is refused before the insert (#262);
+    # the unique index on drafts.inbound_message_id stays as the backstop.
+    with pytest.raises((MessageAlreadyHandled, IntegrityError)):
         drafts.create([line()], "telegram", "pizza 12", inbound_message_id=msg.id)
 
 

@@ -90,14 +90,7 @@ from lodestar.jobs.parse_inbound import Receipts, parse_pending, safe_sync
 from lodestar.jobs.prices import refresh_prices
 from lodestar.jobs.relay_poll import safe_relay
 from lodestar.jobs.suggest_categories import CategorySuggester
-from lodestar.jobs.telegram_commands import announce_expired, handle_commands
-from lodestar.jobs.telegram_drafts import (
-    answer_replies_to_decided,
-    close_decided,
-    handle_callbacks,
-    notify_drafts,
-)
-from lodestar.jobs.telegram_edits import apply_edits
+from lodestar.jobs.telegram_jobs import TelegramJobs
 from lodestar.jobs.telegram_poll import safe_poll
 from lodestar.jobs.warmup import WARMUP_DELAY_S, warm_up
 from lodestar.logging_setup import configure_logging
@@ -270,39 +263,22 @@ def create_app(
                 else None
             )
 
-            def poll_and_parse(
-                client: HttpTelegramClient, inbound: InboundRepository, user: int
-            ) -> None:
-                # One job, so parsing never races the poll; a down LLM leaves messages pending.
+            def poll() -> None:
                 if relay is None:
-                    safe_poll(client, inbound, user, datetime.now(UTC), photos,
+                    safe_poll(client, inbound, user_id, datetime.now(UTC), photos,
                               outage=app.state.outages["telegram_api"])  # fmt: skip
                 else:  # the relay keeps what arrived while the PC was off (ADR 0035, #243)
-                    safe_relay(relay, client, inbound, user, datetime.now(UTC), photos,
+                    safe_relay(relay, client, inbound, user_id, datetime.now(UTC), photos,
                                outage=app.state.outages["relay"])  # fmt: skip
-                # Button presses first: they need no LLM, so ✅/❌ work while Ollama is off.
-                handle_callbacks(
-                    client,
-                    inbound,
-                    drafts,
-                    catalog_of(app.state.config),
-                    on_approved=lambda: safe_sync(app.state.examples, ollama),
-                )
-                apply_edits(client, inbound, drafts)  # edited messages (#254); no LLM either
-                handle_commands(  # also needs no LLM: /stato's plan comes from code
-                    client, inbound, drafts, trips, plan=lambda: plan_status(app)
-                )
-                announce_expired(client, trips, user)  # a trip ran out by itself
-                answer_replies_to_decided(client, inbound, drafts)
-                close_decided(client, drafts, user)  # Inbox decisions show in the chat
+
+            def parse() -> None:
                 safe_sync(app.state.examples, ollama)
                 # The user's subcategory names as of now, so new ones are picked up at once.
                 used = TransactionRepository(app.state.engine).used_subcategories()
-                current = ctx.with_subcategories(used)
                 # New messages become drafts; replies to a pending draft correct it.
                 parse_pending(
                     parser,
-                    current,
+                    ctx.with_subcategories(used),
                     inbound,
                     drafts,
                     app.state.examples.nearest,
@@ -310,18 +286,31 @@ def create_app(
                     receipts=receipts,  # photos: read, then parsed like a message
                     outage=ollama,  # a down model: logged once, retried with a growing wait
                 )
-                notify_drafts(client, drafts, user)  # new drafts and versions back with ✅/❌
 
-            add_job(
-                scheduler,
-                status,
-                lambda: poll_and_parse(client, inbound, user_id),
-                "interval",
-                seconds=30,
-                next_run_time=datetime.now(UTC),
-                max_instances=1,
-                id="telegram",
+            # Two jobs (#262): presses and commands never wait for a slow message or receipt.
+            telegram = TelegramJobs(
+                client=client,
+                inbound=inbound,
+                drafts=drafts,
+                trips=trips,
+                user=user_id,
+                poll=poll,
+                catalog=lambda: catalog_of(app.state.config),
+                on_approved=lambda: safe_sync(app.state.examples, ollama),
+                plan=lambda: plan_status(app),  # /stato's plan comes from code
+                parse=parse,
             )
+            for job, name in ((telegram.telegram_tick, "telegram"), (telegram.parse_tick, "parse")):
+                add_job(
+                    scheduler,
+                    status,
+                    job,
+                    "interval",
+                    seconds=30,
+                    next_run_time=datetime.now(UTC),
+                    max_instances=1,
+                    id=name,
+                )
 
             def send_digest(text: str) -> None:
                 client.send_message(user_id, text)

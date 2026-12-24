@@ -15,7 +15,7 @@ from datetime import UTC, datetime
 
 from langchain_core.language_models import BaseChatModel
 
-from lodestar.adapters.db.drafts_repo import DraftRepository, StoredDraft
+from lodestar.adapters.db.drafts_repo import DraftRepository, MessageAlreadyHandled, StoredDraft
 from lodestar.adapters.db.examples_index import ExampleIndex
 from lodestar.adapters.db.inbound_repo import InboundRepository
 from lodestar.adapters.db.tables import InboundMessage
@@ -109,6 +109,9 @@ def parse_pending(
             )
             if outage is not None:
                 outage.ok(datetime.now(UTC))
+        except MessageAlreadyHandled:  # /annulla while the model read it: nothing saved (#262)
+            log.info("message %s was cancelled while it was read", message.id)
+            continue
         except Exception as error:
             if model_unreachable(error):
                 if outage is None:
