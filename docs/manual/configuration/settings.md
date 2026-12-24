@@ -49,7 +49,7 @@ The plan agent answers "Chiedi al piano" on Piano and writes the digest's short 
 | `plan_agent.disclaimer` | text, default "Queste indicazioni applicano il tuo piano: non sono una consulenza finanziaria personalizzata." | Added by code under every answer of the plan agent, the digest and the Chat page. Write it as your plan says. |
 | `plan_agent.max_tool_calls` | whole number 1–20, default 8 | How many tools the agent may call for one question. Past it, the agent answers with what it has read and says what it couldn't read. |
 | `plan_agent.tool_timeout_s` | seconds above 0, default 15 | How long one tool may take before it's stopped and reported to the agent as failed. |
-| `plan_agent.answer_timeout_s` | seconds above 0, default 180 | The time for a whole answer, all model and tool calls included. Past it the answer stops with a message. |
+| `plan_agent.answer_timeout_s` | seconds above 0, default 180 | The time for a whole answer, all model and tool calls included. Past it the agent is told to answer with what it has; an answer still being written a minute later stops with a message. |
 
 Example (the fake persona's disclaimer): `disclaimer: "Queste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."`
 
