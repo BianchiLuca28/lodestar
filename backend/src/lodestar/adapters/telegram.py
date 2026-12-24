@@ -163,9 +163,12 @@ class TelegramError(Exception):
     """A Bot API call that failed, said without its address: the address holds the bot token,
     so the original error (and its traceback) is never shown (#244)."""
 
-    def __init__(self, method: str, status: int | None, description: str) -> None:
+    def __init__(
+        self, method: str, status: int | None, description: str, retry_after: float | None = None
+    ) -> None:
         super().__init__(f"Telegram {method} failed ({status or 'no answer'}): {description}")
         self.method, self.status, self.description = method, status, description
+        self.retry_after = retry_after  # a 429's wait in seconds, as Telegram asks (#261)
 
 
 # Refusals that mean "nothing to do" (#244): a second press shows the same outcome again, and
@@ -190,7 +193,9 @@ class HttpTelegramClient:
         except httpx.HTTPError as error:
             raise TelegramError(method, None, type(error).__name__) from None
         if response.is_error:
-            raise TelegramError(method, response.status_code, _description(response)) from None
+            raise TelegramError(
+                method, response.status_code, _description(response), _retry_after(response)
+            ) from None
         return response.json()["result"]
 
     def _quiet(self, method: str, payload: dict[str, Any]) -> None:
@@ -245,6 +250,15 @@ class HttpTelegramClient:
         if response.is_error:
             raise TelegramError("file download", response.status_code, "refused") from None
         return response.content
+
+
+def _retry_after(response: httpx.Response) -> float | None:
+    """A 429's `parameters.retry_after`: how long Telegram asks to wait (#261)."""
+    try:
+        value = (response.json().get("parameters") or {}).get("retry_after")
+    except (ValueError, AttributeError):
+        return None
+    return float(value) if isinstance(value, int | float) else None
 
 
 def _description(response: httpx.Response) -> str:

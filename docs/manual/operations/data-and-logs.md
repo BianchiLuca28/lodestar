@@ -28,7 +28,7 @@ To copy your data by hand, stop the app first, or use `make backup`, which is sa
 
 Each line records one step: the question received, each model call (time taken, tokens in and out, how it ended), each tool (its name, arguments, how much it returned, time taken, any error), the checks on the answer, any limit reached, and the final answer's outcome. **Tool results are never written**: the log says the ledger was read for October, not what's in it.
 
-On the Chat page, "Dettagli" under an answer shows its steps in order. Deleting a conversation also removes its lines from `chat_agent.jsonl`. The files aren't trimmed otherwise: they grow by a few kilobytes per question.
+On the Chat page, "Dettagli" under an answer shows its steps in order. Deleting a conversation also removes its lines from `chat_agent.jsonl`. A file that reaches 10 MB is renamed `chat_agent.1.jsonl` (the older ones shift to `.2`, `.3`, `.4`) and a new one is started; five files are kept in all, so the oldest steps are dropped after about 50 MB. "Dettagli" reads all five.
 
 Nothing is sent to a cloud tracing service: Lodestar turns LangChain/LangSmith tracing off at startup, whatever the environment says.
 
@@ -41,6 +41,12 @@ docker compose logs backend          # everything since start
 docker compose logs -f backend       # follow live
 docker compose logs --tail 100 backend
 ```
+
+Each line has the time, the level and where it comes from, for example `2026-12-23 10:00:01 WARNING lodestar.adapters.outage: telegram_api is unreachable: …`. A failure is one line, with no traceback; set `LODESTAR_LOG_LEVEL=DEBUG` in `.env` to see tracebacks too.
+
+When something Lodestar depends on stops answering (the model, Telegram, the relay, the network), it's written **once** when it fails and **once** when it's back ("… is back after 12 min"), not every 30 seconds. Meanwhile it's tried again after 30 seconds, then 1, 2, 4, 8 minutes, then every 10. When Telegram asks to slow down (too many requests), Lodestar waits exactly as long as Telegram says.
+
+Docker keeps at most three log files of 10 MB per service (`docker-compose.yml → logging`), so the logs never fill the disk.
 
 Start here when something doesn't work: see [troubleshooting.md](troubleshooting.md).
 

@@ -19,7 +19,7 @@ from lodestar.adapters.documents import pdf_preview
 from lodestar.adapters.receipt_store import ReceiptStore
 from lodestar.api.transactions import ERRORS, Cat, TransactionIn
 from lodestar.domain.drafts import possible_duplicates
-from lodestar.domain.errors import NotFound
+from lodestar.domain.errors import DomainError, NotFound
 from lodestar.domain.ledger import Catalog, LineInput, validate_line
 from lodestar.domain.review_notes import decode
 from lodestar.jobs.parse_inbound import safe_sync
@@ -198,10 +198,45 @@ def edit_draft(draft_id: int, data: DraftLinesIn, repo: Repo, catalog: Cat) -> D
     return _detail(repo.add_version(draft_id, lines, author="user", resend=resend), repo)
 
 
+class ApproveManyIn(BaseModel):
+    ids: list[int]
+
+
+class NotApproved(BaseModel):
+    draft_id: int
+    key: str  # an i18n error key: why it stayed in the Inbox
+
+
+class ApproveManyOut(BaseModel):
+    approved: list[int]
+    failed: list[NotApproved]
+
+
+@router.post("/approve")
+def approve_many(data: ApproveManyIn, request: Request, repo: Repo, catalog: Cat) -> ApproveManyOut:
+    """ "Approva tutte" in one request (#261): run to the end on the server even if the page
+    is closed; a draft that can't be approved stays, with why, and the others go on."""
+    approved: list[int] = []
+    failed: list[NotApproved] = []
+    for draft_id in data.ids:
+        try:
+            repo.approve(draft_id, catalog)
+        except DomainError as exc:
+            failed.append(NotApproved(draft_id=draft_id, key=exc.key))
+            continue
+        approved.append(draft_id)
+    if approved:
+        # the parser learns from what the user approved
+        safe_sync(request.app.state.examples, request.app.state.outages["ollama"])
+    return ApproveManyOut(approved=approved, failed=failed)
+
+
 @router.post("/{draft_id}/approve")
 def approve_draft(draft_id: int, request: Request, repo: Repo, catalog: Cat) -> DraftDetail:
     approved = _detail(repo.approve(draft_id, catalog), repo)
-    safe_sync(request.app.state.examples)  # the parser learns from what the user approved
+    safe_sync(
+        request.app.state.examples, request.app.state.outages["ollama"]
+    )  # the parser learns from what the user approved
     return approved
 
 

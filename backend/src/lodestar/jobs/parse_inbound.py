@@ -19,7 +19,9 @@ from lodestar.adapters.db.drafts_repo import DraftRepository, StoredDraft
 from lodestar.adapters.db.examples_index import ExampleIndex
 from lodestar.adapters.db.inbound_repo import InboundRepository
 from lodestar.adapters.db.tables import InboundMessage
+from lodestar.adapters.job_status import describe
 from lodestar.adapters.llm import model_unreachable
+from lodestar.adapters.outage import Outage
 from lodestar.adapters.receipt_store import ReceiptStore
 from lodestar.adapters.telegram import command_of
 from lodestar.ai.graphs.parse_message import (
@@ -71,6 +73,7 @@ def parse_pending(
     trip_tag_at: Callable[[datetime], str | None] | None = None,
     receipts: Receipts | None = None,
     say: Callable[[int, str], object] | None = None,
+    outage: Outage | None = None,
 ) -> int:
     """Draft or correct every pending message; returns how many were handled.
 
@@ -81,6 +84,8 @@ def parse_pending(
     """
     tell = say or (receipts.say if receipts else None)
     handled = 0
+    if outage is not None and not outage.due(datetime.now(UTC)):
+        return 0  # the model is down: tried again after the wait (#261)
     for message in inbound.pending():
         assert message.id is not None
         if message.edited and message.kind != "text":
@@ -102,9 +107,14 @@ def parse_pending(
             done = _handle(
                 model, ctx, message, inbound, drafts, retriever, trip_tag_at, receipts, tell
             )
+            if outage is not None:
+                outage.ok(datetime.now(UTC))
         except Exception as error:
             if model_unreachable(error):
-                log.warning("the model is unreachable; messages stay pending (%s)", error)
+                if outage is None:
+                    log.warning("the model is unreachable; messages stay pending (%s)", error)
+                else:  # logged once, retried with a growing wait (#261)
+                    outage.failed(error, datetime.now(UTC))
                 break
             log.warning("reading message %s failed: %r", message.id, error)
             if inbound.attempt_failed(
@@ -254,10 +264,20 @@ def _draft_receipt(
         receipts.say(message.chat_id, UNREADABLE)
 
 
-def safe_sync(index: ExampleIndex) -> int:
-    """Embed new transactions into the example index; a down embedder only delays it."""
-    try:
-        return index.sync()
-    except Exception:
-        log.warning("example index sync failed; retrying later", exc_info=True)
+def safe_sync(index: ExampleIndex, outage: Outage | None = None) -> int:
+    """Embed new transactions into the example index; a down embedder only delays it, logged
+    once and retried with a growing wait (#261)."""
+    now = datetime.now(UTC)
+    if outage is not None and not outage.due(now):
         return 0
+    try:
+        added = index.sync()
+    except Exception as error:
+        if outage is None:
+            log.warning("example index sync failed; retrying later: %s", describe(error))
+        else:
+            outage.failed(error, now)
+        return 0
+    if outage is not None:
+        outage.ok(now)
+    return added

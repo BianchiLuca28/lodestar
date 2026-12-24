@@ -54,6 +54,17 @@ class StartupProblem(BaseModel):
     message: str
 
 
+class JobOut(BaseModel):
+    """A background job or a dependency (telegram, relay, ollama) as last seen (#261)."""
+
+    name: str
+    last_run: datetime | None
+    last_ok: datetime | None
+    last_error: str | None
+    last_error_at: datetime | None
+    failing_since: datetime | None  # None: fine now
+
+
 class HealthResponse(BaseModel):
     status: Literal["ok", "error"]  # error: started in error mode, see `problems`
     version: str
@@ -63,6 +74,7 @@ class HealthResponse(BaseModel):
     backup: BackupStatus | None = None
     telegram: TelegramStatus | None = None
     problems: list[StartupProblem] = []
+    jobs: list[JobOut] = []  # what ran in the background and what's failing (#261)
 
 
 def get_settings(request: Request) -> Settings:
@@ -141,5 +153,16 @@ async def health(
         ),
         database=_database_status(db),
         backup=_backup_status(request, db),
+        jobs=[
+            JobOut(
+                name=s.name,
+                last_run=s.last_run,
+                last_ok=s.last_ok,
+                last_error=s.last_error,
+                last_error_at=s.last_error_at,
+                failing_since=s.failing_since,
+            )
+            for s in request.app.state.job_status.snapshot()
+        ],
         telegram=_telegram_status(request, settings),
     )

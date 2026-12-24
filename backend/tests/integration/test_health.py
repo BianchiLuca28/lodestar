@@ -30,7 +30,7 @@ def test_health_reports_ok_version_llm_and_database(client: TestClient) -> None:
         "status": "ok",
         "version": version("lodestar"),
         "llm": {"reachable": True, "base_url": TEST_LLM_URL},
-        "database": {"reachable": True, "revision": "0037"},
+        "database": {"reachable": True, "revision": "0038"},
         "backup": {"enabled": True, "last_backup": None, "folder": "backups", "error": None},
         "telegram": {
             "enabled": False,
@@ -42,6 +42,7 @@ def test_health_reports_ok_version_llm_and_database(client: TestClient) -> None:
             "relay_reachable": None,
         },  # fmt: skip
         "problems": [],  # started normally (#259)
+        "jobs": [],  # nothing has run yet: no lifespan in this test (#261)
     }
 
 

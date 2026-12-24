@@ -184,5 +184,5 @@ What a backup contains, how many are kept and how to restore one: [backups.md](.
 | --- | --- | --- |
 | `notifications` | section, optional | |
 | `notifications.telegram` | `true`/`false`, default `false` | *Reserved.* Telegram is on when `.env` has the bot token and your user ID, whatever this says. |
-| `notifications.digest_day` | whole number 1–28, default 1 | *Reserved.* The monthly digest is built on the 1st (or the first start after it). |
-| `notifications.quiet_hours` | list of two times, default none | *Reserved.* Alerts are sent at the hourly check whatever the time. |
+| `notifications.digest_day` | whole number 1–28, default 1 | The day the monthly digest (about the month just closed) is built and sent: on that day, or the first start after it. `5` waits until the 5th, for example to include a salary paid on the 3rd. |
+| `notifications.quiet_hours` | two times `"HH:MM"`, default none | Telegram alerts and the digest wait while it's quiet: `["22:00", "08:00"]` holds them from 22:00 to 08:00, and the first hourly check after 08:00 sends them. Replies to what you send (drafts, "Ricevuto", commands) are never held. An empty list, or the same two times, means never quiet; anything else stops the app with an error naming the field. |

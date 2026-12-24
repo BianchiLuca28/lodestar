@@ -92,3 +92,39 @@ it("shows the relay's error when it can't be read", async () => {
   const pill = await screen.findByText("Relay non raggiungibile");
   expect(pill).toHaveAttribute("title", "ConnectError: relay unreachable");
 });
+
+it("shows a pill for each failing job and for paused backups (#261)", async () => {
+  const body = {
+    status: "ok",
+    version: "0.0.1",
+    llm: { reachable: true, base_url: "x" },
+    backup: { enabled: true, last_backup: null, folder: "E:/Lodestar", error: "E: is missing" },
+    jobs: [
+      {
+        name: "telegram_api",
+        last_run: null,
+        last_ok: null,
+        last_error: "ConnectError",
+        last_error_at: "2026-12-23T10:00:00Z",
+        failing_since: "2026-12-23T10:00:00Z",
+      },
+      {
+        name: "prices",
+        last_run: null,
+        last_ok: "2026-12-23T10:00:00Z",
+        last_error: null,
+        last_error_at: null,
+        failing_since: null,
+      },
+    ],
+  };
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(body))));
+
+  renderBadge();
+
+  const pill = await screen.findByText("⚠ Telegram: errore");
+  expect(pill.closest("[title]")).toHaveAttribute("title", "ConnectError");
+  expect(screen.queryByText(/Prezzi: errore/)).not.toBeInTheDocument();
+  const paused = screen.getByText("⚠ Backup in pausa: unità non trovata");
+  expect(paused.closest("[title]")).toHaveAttribute("title", "E: is missing");
+});

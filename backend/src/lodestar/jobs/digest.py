@@ -36,6 +36,7 @@ from lodestar.domain.digest import (
     due_this_month,
     last_day_of_previous_month,
 )
+from lodestar.domain.notifications import digest_due, in_quiet_hours
 from lodestar.domain.rules import RuleStatus
 from lodestar.jobs.rule_text import rule_details
 from lodestar.jobs.telegram_drafts import euro
@@ -335,7 +336,14 @@ def run_monthly_digest(
     from lodestar.ai.graphs.plan_agent import AgentLimits, PlanAgent
     from lodestar.api.ask import ApiSources, ordered_sections
 
-    today = now.astimezone(ZoneInfo(config.settings.timezone)).date()
+    local = now.astimezone(ZoneInfo(config.settings.timezone))
+    today = local.date()
+    notifications = config.settings.notifications
+    digests = DigestRepository(engine)
+    if not digest_due(today.day, notifications.digest_day):  # its day not reached yet (#261)
+        return digests.get(f"{today:%Y-%m}")
+    if in_quiet_hours(local.time(), notifications.quiet_hours):
+        send = None  # built now, sent at the first hourly run after the quiet hours (#261)
     settings = config.settings.plan_agent
     limits = AgentLimits(
         settings.max_tool_calls, settings.tool_timeout_s, settings.answer_timeout_s
@@ -353,7 +361,7 @@ def run_monthly_digest(
     return digest_if_due(
         today,
         now,
-        DigestRepository(engine),
+        digests,
         lambda day: build_from_db(config, engine, day),
         explain,
         settings.disclaimer,

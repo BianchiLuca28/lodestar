@@ -19,6 +19,14 @@ If the problem is in `lodestar.db` ("the database update failed"), the message n
 
 **Docker says the port is in use.** Something else listens on 8080. Stop it, or change `127.0.0.1:8080:80` in `docker-compose.yml` to another port such as `127.0.0.1:8081:80`.
 
+## The page says "Il backend si sta riavviando…"
+
+The backend isn't answering: it's starting up after `make dev`, an update or a crash. Wait: the page asks again every few seconds, and when the backend is back it reloads its data on its own. If it stays for more than a minute, `docker compose logs backend` says why.
+
+## A badge says "⚠ …: errore"
+
+A background job or something Lodestar depends on is failing: "⚠ Telegram: errore", "⚠ Modello locale: errore", "⚠ Backup: errore" and so on. Hover over the badge for the error. It goes away on its own at the first run that works. "⚠ Backup in pausa: unità non trovata" means the backup folder's drive isn't connected (see [backups.md](backups.md)).
+
 ## The model doesn't answer
 
 **The badge at the bottom of the sidebar says "LLM non raggiungibile", or an answer says "Il modello non risponde: riprova più tardi."**

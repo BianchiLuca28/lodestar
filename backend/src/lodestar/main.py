@@ -3,10 +3,11 @@
 import logging
 import os
 import threading
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncIterator, Callable, Mapping
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Any
 from zoneinfo import ZoneInfo
 
 from apscheduler.schedulers.background import BackgroundScheduler
@@ -15,7 +16,6 @@ from langchain_core.language_models import BaseChatModel
 
 from lodestar.adapters.agent_log import AgentLog
 from lodestar.adapters.backup_folder import (
-    TargetMissing,
     backup_folder,
     backup_if_due,
     target_problem,
@@ -31,7 +31,9 @@ from lodestar.adapters.db.prices_repo import PriceRepository
 from lodestar.adapters.db.transactions_repo import TransactionRepository
 from lodestar.adapters.db.trips_repo import TripRepository
 from lodestar.adapters.embeddings import Embedder, OpenAICompatEmbedder
+from lodestar.adapters.job_status import JobStatus
 from lodestar.adapters.llm import chat_model
+from lodestar.adapters.outage import Outage
 from lodestar.adapters.prices.borsa_italiana import BorsaItalianaProvider
 from lodestar.adapters.prices.yfinance import YFinanceProvider
 from lodestar.adapters.receipt_store import FOLDER as RECEIPTS
@@ -97,6 +99,7 @@ from lodestar.jobs.telegram_drafts import (
 )
 from lodestar.jobs.telegram_edits import apply_edits
 from lodestar.jobs.telegram_poll import safe_poll
+from lodestar.logging_setup import configure_logging
 
 log = logging.getLogger(__name__)
 # httpx logs every request's address at INFO, and a Telegram address holds the bot token (#244).
@@ -112,11 +115,17 @@ def plan_status(app: FastAPI) -> tuple[list[RuleStatus], OrderDue | None]:
 
 
 def scheduled_backup(db: Path, folder: Path) -> None:
-    """The hourly backup; an unplugged drive is a warning (and on /api/health), not a crash."""
-    try:
-        backup_if_due(db, folder, datetime.now(UTC))
-    except TargetMissing as exc:
-        log.warning("backup skipped: %s", exc)
+    """The hourly backup. An unplugged drive raises TargetMissing: the job status logs it once
+    and shows it on /api/health and in the sidebar (#260, #261)."""
+    backup_if_due(db, folder, datetime.now(UTC))
+
+
+def add_job(
+    scheduler: BackgroundScheduler, status: JobStatus, job: Callable[[], object], *args: Any,
+    id: str, **kwargs: Any,
+) -> None:  # fmt: skip
+    """A scheduled job that records its last run and error, logged once per outage (#261)."""
+    scheduler.add_job(lambda: status.run(id, job), *args, id=id, **kwargs)
 
 
 def create_app(
@@ -128,6 +137,7 @@ def create_app(
     vision: BaseChatModel | None = None,
     config_dir: Path | None = None,  # where rules.yaml is written back (#169)
 ) -> FastAPI:
+    configure_logging()  # timestamps and levels, one line per failure (#261)
     if app_config is None:
         # A change to config/ the app was stopped in the middle of is undone first (#258).
         recover_config(config_dir or Settings.config_dir())
@@ -180,8 +190,12 @@ def create_app(
         # Catch-up instead of a fixed time: the PC may be on once a week. Runs at startup,
         # then hourly; a backup is made only when the newest one is over a day old.
         scheduler = BackgroundScheduler(timezone=UTC)
+        status: JobStatus = app.state.job_status
+        ollama: Outage = app.state.outages["ollama"]
         if folder is not None:
-            scheduler.add_job(
+            add_job(
+                scheduler,
+                status,
                 lambda: scheduled_backup(db, folder),
                 "interval",
                 hours=1,
@@ -190,7 +204,9 @@ def create_app(
             )
         # Prices catch up the same way: an instrument is fetched when its price is over a day
         # old, once a day at most; Borsa Italiana once more after the close (jobs/prices.py).
-        scheduler.add_job(
+        add_job(
+            scheduler,
+            status,
             lambda: refresh_prices(
                 InstrumentRepository(app.state.engine),
                 PriceRepository(app.state.engine),
@@ -205,8 +221,10 @@ def create_app(
             id="prices",
         )
         # Backfill the few-shot index from existing transactions; retried while Ollama is off.
-        scheduler.add_job(
-            lambda: safe_sync(app.state.examples),
+        add_job(
+            scheduler,
+            status,
+            lambda: safe_sync(app.state.examples, ollama),
             "interval",
             hours=1,
             next_run_time=datetime.now(UTC),
@@ -215,7 +233,9 @@ def create_app(
         )
         # Imported bank lines still waiting for a category: after a restart, or once the model
         # is back (#137). An upload also starts a run at once.
-        scheduler.add_job(
+        add_job(
+            scheduler,
+            status,
             app.state.suggester.run,
             "interval",
             minutes=10,
@@ -254,16 +274,18 @@ def create_app(
             ) -> None:
                 # One job, so parsing never races the poll; a down LLM leaves messages pending.
                 if relay is None:
-                    safe_poll(client, inbound, user, datetime.now(UTC), photos)
+                    safe_poll(client, inbound, user, datetime.now(UTC), photos,
+                              outage=app.state.outages["telegram_api"])  # fmt: skip
                 else:  # the relay keeps what arrived while the PC was off (ADR 0035, #243)
-                    safe_relay(relay, client, inbound, user, datetime.now(UTC), photos)
+                    safe_relay(relay, client, inbound, user, datetime.now(UTC), photos,
+                               outage=app.state.outages["relay"])  # fmt: skip
                 # Button presses first: they need no LLM, so ✅/❌ work while Ollama is off.
                 handle_callbacks(
                     client,
                     inbound,
                     drafts,
                     catalog_of(app.state.config),
-                    on_approved=lambda: safe_sync(app.state.examples),
+                    on_approved=lambda: safe_sync(app.state.examples, ollama),
                 )
                 apply_edits(client, inbound, drafts)  # edited messages (#254); no LLM either
                 handle_commands(  # also needs no LLM: /stato's plan comes from code
@@ -272,7 +294,7 @@ def create_app(
                 announce_expired(client, trips, user)  # a trip ran out by itself
                 answer_replies_to_decided(client, inbound, drafts)
                 close_decided(client, drafts, user)  # Inbox decisions show in the chat
-                safe_sync(app.state.examples)
+                safe_sync(app.state.examples, ollama)
                 # The user's subcategory names as of now, so new ones are picked up at once.
                 used = TransactionRepository(app.state.engine).used_subcategories()
                 current = ctx.with_subcategories(used)
@@ -285,10 +307,13 @@ def create_app(
                     app.state.examples.nearest,
                     trip_tag_at=trips.tag_at,  # the trip active when each message was sent
                     receipts=receipts,  # photos: read, then parsed like a message
+                    outage=ollama,  # a down model: logged once, retried with a growing wait
                 )
                 notify_drafts(client, drafts, user)  # new drafts and versions back with ✅/❌
 
-            scheduler.add_job(
+            add_job(
+                scheduler,
+                status,
                 lambda: poll_and_parse(client, inbound, user_id),
                 "interval",
                 seconds=30,
@@ -301,7 +326,9 @@ def create_app(
                 client.send_message(user_id, text)
 
             # Event alerts (#173): no model needed, so at startup, then hourly; each once.
-            scheduler.add_job(
+            add_job(
+                scheduler,
+                status,
                 lambda: run_alerts(
                     app.state.config, app.state.engine, datetime.now(UTC), send_digest
                 ),
@@ -314,7 +341,9 @@ def create_app(
 
         # The monthly digest (#172): built once a month at startup or the first hourly run after
         # the 1st, sent once; with Telegram off it is only kept for Piano.
-        scheduler.add_job(
+        add_job(
+            scheduler,
+            status,
             lambda: run_monthly_digest(
                 app.state.config,
                 app.state.engine,
@@ -335,7 +364,9 @@ def create_app(
         # The knowledge index (#185): a file is read only when new or changed, so the hourly run
         # is cheap; a minute after startup, after the startup jobs' first model calls, since a
         # scan may keep the OCR model busy.
-        scheduler.add_job(
+        add_job(
+            scheduler,
+            status,
             lambda: sync_knowledge(
                 app.state.knowledge,
                 settings.knowledge_dir,
@@ -350,7 +381,9 @@ def create_app(
         # The manual (#194) at once (#212): a few short pages, embedded in seconds the first
         # time and never again while unchanged, so a question about the app right after
         # startup finds it.
-        scheduler.add_job(
+        add_job(
+            scheduler,
+            status,
             lambda: sync_knowledge(app.state.manual, settings.manual_dir, None),
             "interval",
             hours=1,
@@ -371,6 +404,11 @@ def create_app(
     app.state.settings = settings
     app.state.db_path = db
     app.state.examples = examples
+    # Each job's last run and error, and the dependencies that are down (#261).
+    app.state.job_status = JobStatus()
+    app.state.outages = {
+        name: Outage(name, app.state.job_status) for name in ("telegram_api", "relay", "ollama")
+    }
     app.state.knowledge = knowledge_index
     app.state.manual = manual_index
     app.state.engine = make_engine(db)

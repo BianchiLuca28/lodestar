@@ -93,3 +93,21 @@ def test_reject_writes_nothing_and_freezes_the_draft(client: TestClient) -> None
 
 def test_unknown_draft_is_404(client: TestClient) -> None:
     assert client.get(f"{URL}/999").status_code == 404
+
+
+def test_approve_all_runs_on_the_server_and_reports_what_stayed(client: TestClient) -> None:
+    first, second = create(client), create(client)
+    decided = create(client)
+    client.post(f"{URL}/{decided['id']}/reject")
+
+    response = client.post(f"{URL}/approve", json={"ids": [first["id"], decided["id"],
+                                                           second["id"]]})  # fmt: skip
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["approved"] == [first["id"], second["id"]]  # one failing stops nothing
+    (failed,) = body["failed"]
+    assert failed["draft_id"] == decided["id"] and failed["key"].startswith("error.")
+    statuses = {d["id"]: d["status"] for d in client.get(URL).json()}
+    assert statuses[first["id"]] == statuses[second["id"]] == "approved"
+    assert statuses[decided["id"]] == "rejected"

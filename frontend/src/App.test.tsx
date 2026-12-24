@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
+import { mockApi } from "@/test-utils";
+
 import { App } from "./App";
 
 const PAGES = [
@@ -211,3 +213,33 @@ it("in error mode shows what is wrong instead of the pages (#259)", async () => 
   expect(screen.queryByRole("heading", { level: 1, name: "Movimenti" })).not.toBeInTheDocument();
   expect(screen.getByText("Errore all'avvio")).toBeInTheDocument();
 });
+
+it("says the backend is restarting and refetches everything when it is back (#261)", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  let down = true;
+  const backend = mockApi({});
+  const asked: string[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      asked.push(String(input));
+      if (down) return Promise.reject(new TypeError("Failed to fetch"));
+      return backend(input, init);
+    }),
+  );
+  render(<App initialPath="/" />);
+
+  expect(await screen.findByText(/Il backend si sta riavviando/)).toBeInTheDocument();
+  const before = asked.filter((u) => u !== "/api/health").length;
+
+  down = false;
+  await vi.advanceTimersByTimeAsync(3_100); // the quick poll while it's down
+  await vi.waitFor(() => {
+    expect(screen.queryByText(/Il backend si sta riavviando/)).not.toBeInTheDocument();
+  });
+  await vi.waitFor(() => {
+    expect(asked.filter((u) => u !== "/api/health").length).toBeGreaterThan(before);
+  });
+  vi.useRealTimers();
+});
+

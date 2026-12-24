@@ -69,3 +69,20 @@ def test_httpx_never_logs_request_addresses() -> None:
 
     for name in ("httpx", "httpcore"):
         assert logging.getLogger(name).getEffectiveLevel() >= logging.WARNING
+
+
+@respx.mock
+def test_a_429_carries_telegrams_retry_after() -> None:
+    respx.post(f"{BOT}/getUpdates").mock(
+        return_value=httpx.Response(
+            429,
+            json={
+                "ok": False,
+                "description": "Too Many Requests: retry after 42",
+                "parameters": {"retry_after": 42},
+            },
+        )
+    )
+    with pytest.raises(TelegramError) as raised:
+        HttpTelegramClient(TOKEN).get_updates(None, 0)
+    assert (raised.value.status, raised.value.retry_after) == (429, 42)

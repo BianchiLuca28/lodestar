@@ -8,6 +8,12 @@ services:
         # The fake persona (#196), copied into an empty config/ at the first start.
         example: ./config.example
     restart: unless-stopped
+    # Capped logs (#261): 3 files of 10 MB each, then the oldest is dropped.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     env_file:
       - path: .env
         required: false
@@ -33,6 +39,12 @@ services:
   frontend:
     build: ./frontend
     restart: unless-stopped
+    # Capped logs (#261): 3 files of 10 MB each, then the oldest is dropped.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     depends_on:
       - backend
     ports:

@@ -27,6 +27,7 @@ from lodestar.domain.alerts import (
     PlannedSoon,
     alerts,
 )
+from lodestar.domain.notifications import in_quiet_hours
 from lodestar.jobs.digest import _title, order_due, rule_statuses
 from lodestar.jobs.rule_text import NOTES, note_values, rule_details
 from lodestar.jobs.telegram_drafts import euro
@@ -157,7 +158,10 @@ def run_alerts(
     """The scheduler's job: today in the app's timezone."""
     from zoneinfo import ZoneInfo
 
-    today = now.astimezone(ZoneInfo(config.settings.timezone)).date()
+    local = now.astimezone(ZoneInfo(config.settings.timezone))
+    if in_quiet_hours(local.time(), config.settings.notifications.quiet_hours):
+        return []  # nothing recorded: the first hourly run after the quiet hours sends (#261)
+    today = local.date()
     try:
         found = alerts_from_db(config, engine, today)
     except Exception:

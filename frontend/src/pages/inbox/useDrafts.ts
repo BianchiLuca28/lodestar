@@ -9,6 +9,7 @@ export type DraftLine = components["schemas"]["DraftLineOut"];
 export type BankImport = components["schemas"]["BankImportOut"];
 export type PendingImport = components["schemas"]["PendingImportOut"];
 export type ImportApproval = components["schemas"]["ApprovedOut"];
+export type ApproveMany = components["schemas"]["ApproveManyOut"];
 export type BankFormat = components["schemas"]["BankFormatOut"];
 export type FormatColumns = components["schemas"]["ColumnsIO"];
 export type DetectedTable = components["schemas"]["DetectOut"];
@@ -66,11 +67,10 @@ export function useDraftMutations() {
     }),
     approve: useMutation({ mutationFn: (id: number) => decide(id, "approve"), onSuccess: reloadAll }),
     reject: useMutation({ mutationFn: (id: number) => decide(id, "reject"), onSuccess: reload }),
-    /** Approve one after another, so a failure stops at a known draft. */
+    /** "Approva tutte" in one request (#261): the server runs to the end even if the page is
+     * closed, and says what it approved and why the rest stayed. */
     approveMany: useMutation({
-      mutationFn: async (ids: number[]) => {
-        for (const id of ids) await decide(id, "approve");
-      },
+      mutationFn: (ids: number[]) => send<ApproveMany>("POST", "/api/drafts/approve", { ids }),
       onSettled: reloadAll,
     }),
     /** Reject one after another, the possible duplicates (the mirror of approveMany). */

@@ -26,7 +26,23 @@
     "llmOffline": "LLM non raggiungibile",
     "telegramPolling": "Telegram attivo",
     "relayOnline": "Relay collegato",
-    "relayOffline": "Relay non raggiungibile"
+    "relayOffline": "Relay non raggiungibile",
+    "failing": "⚠ {{job}}: errore",
+    "backupPaused": "⚠ Backup in pausa: unità non trovata",
+    "jobs": {
+      "backup": "Backup",
+      "prices": "Prezzi",
+      "examples": "Esempi del parser",
+      "suggestions": "Categorie suggerite",
+      "telegram": "Lettura Telegram",
+      "telegram_api": "Telegram",
+      "relay": "Relay",
+      "ollama": "Modello locale",
+      "alerts": "Avvisi",
+      "digest": "Riepilogo mensile",
+      "knowledge": "Materiale del corso",
+      "manual": "Manuale"
+    }
   },
   "movimenti": {
     "filters": {
@@ -174,7 +190,8 @@
     "receiptInInbox": "Questo scontrino è già nell'Inbox.",
     "receiptRecorded": "Questo scontrino è già registrato in Movimenti.",
     "interviewMoved": "La domanda è cambiata: ecco quella attuale.",
-    "startupFailed": "Lodestar è partito in modalità errore: vedi la pagina iniziale."
+    "startupFailed": "Lodestar è partito in modalità errore: vedi la pagina iniziale.",
+    "restarting": "Il backend si sta riavviando: riprova tra qualche secondo."
   },
   "inbox": {
     "loading": "Caricamento…",
@@ -361,7 +378,9 @@
       "retry": "Riprova",
       "dismiss": "Ignora",
       "error": "Operazione non riuscita: riprova."
-    }
+    },
+    "decisionFailed": "Decisione non salvata: {{reason}}",
+    "retry": "Riprova"
   },
   "panoramica": {
     "month": "Mese",
@@ -1287,5 +1306,8 @@
     "unknownFile": "File non indicato",
     "fix": "Correggi il file indicato e riavvia Lodestar (make dev). Se l'aggiornamento del database non è riuscito, la copia di prima è nella cartella dei backup: ripristinala con make restore.",
     "badge": "Errore all'avvio"
+  },
+  "restarting": {
+    "banner": "Il backend si sta riavviando… La pagina si aggiorna da sola appena torna."
   }
 }

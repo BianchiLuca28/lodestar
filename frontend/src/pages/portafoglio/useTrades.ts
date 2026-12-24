@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { components } from "@/api/schema";
-import { request, send } from "@/pages/movimenti/useTransactions";
+import { request, send, useSaveKey } from "@/pages/movimenti/useTransactions";
 
 export type Trade = components["schemas"]["TradeOut"];
 export type TradeInput = components["schemas"]["TradeIn"];
@@ -16,6 +16,7 @@ export function useTrades() {
  * positions and buckets, so all of them reload. */
 export function useTradeMutations() {
   const client = useQueryClient();
+  const saveKey = useSaveKey();
   const onSuccess = () =>
     Promise.all(
       ["trades", "positions", "buckets", "bonds", "transactions", "overview", "drafts", "bank-imports"].map((key) =>
@@ -40,8 +41,12 @@ export function useTradeMutations() {
           "POST",
           draftId === undefined ? "/api/trades" : `/api/trades?draft_id=${String(draftId)}`,
           input,
+          saveKey.headerFor({ input, draftId }),
         ),
-      onSuccess,
+      onSuccess: () => {
+        saveKey.done();
+        return onSuccess();
+      },
     }),
     update: useMutation({
       mutationFn: ({ id, input }: { id: number; input: TradeInput }) =>

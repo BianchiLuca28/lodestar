@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate, formatMoney, todayRome } from "@/lib/format";
-import { useConfig } from "@/pages/movimenti/useTransactions";
+import { ApiError, useConfig } from "@/pages/movimenti/useTransactions";
 import { TradeForm } from "@/pages/portafoglio/TradeForm";
 import { useInstruments } from "@/pages/portafoglio/useInstruments";
 import { useTradeMutations } from "@/pages/portafoglio/useTrades";
@@ -51,6 +51,14 @@ export function InboxPage() {
   const [mapping, setMapping] = useState<{ account: string; file: File } | null>(null);
   // The trade proposal being recorded with the trade form (#139).
   const [recording, setRecording] = useState<Draft | null>(null);
+  // The last approve or reject, so a failure can be tried again with "Riprova" (#261).
+  const [lastDecision, setLastDecision] = useState<(() => void) | null>(null);
+  const decisions = [approve, reject, approveMany, rejectMany];
+  const failedDecision = decisions.find((m) => m.isError)?.error ?? null;
+  const decide = (run: () => void) => {
+    setLastDecision(() => run);
+    run();
+  };
   const instruments = useInstruments();
   const trade = useTradeMutations();
 
@@ -96,8 +104,8 @@ export function InboxPage() {
         today={todayRome()}
         busy={busy}
         onEdit={(lines) => edit.mutateAsync({ id: draft.id, lines })}
-        onApprove={() => approve.mutate(draft.id)}
-        onReject={() => reject.mutate(draft.id)}
+        onApprove={() => decide(() => approve.mutate(draft.id))}
+        onReject={() => decide(() => reject.mutate(draft.id))}
         onRecordTrade={() => setRecording(draft)}
       />
     );
@@ -108,8 +116,17 @@ export function InboxPage() {
       const reason = heldBack(d);
       return reason === null ? [] : [{ draft_id: d.id, reason }];
     });
-    // The same result as an import's "Approva tutte": what was approved, and why the rest stayed.
-    approveMany.mutate(ids, { onSuccess: () => setApproval({ approved: ids, left }) });
+    // The same result as an import's "Approva tutte": what was approved, and why the rest stayed
+    // (held back on the page, or refused by the server with its reason).
+    decide(() =>
+      approveMany.mutate(ids, {
+        onSuccess: (result) =>
+          setApproval({
+            approved: result.approved,
+            left: [...left, ...result.failed.map((f) => ({ draft_id: f.draft_id, reason: f.key }))],
+          }),
+      }),
+    );
   }
 
   return (
@@ -120,7 +137,7 @@ export function InboxPage() {
           <RejectDuplicates
             count={duplicates.length}
             busy={busy}
-            onReject={() => rejectMany.mutate(duplicates)}
+            onReject={() => decide(() => rejectMany.mutate(duplicates))}
           />
           <ReceiptUpload />
           <Button variant="secondary" onClick={() => setImporting(true)}>
@@ -247,6 +264,20 @@ export function InboxPage() {
       )}
       <FailedMessages />
       {drafts.isError && <Alert tone="danger" className="mb-3">{t("inbox.error")}</Alert>}
+      {failedDecision && (
+        <Alert tone="danger" className="mb-3">
+          <span className="flex flex-wrap items-center gap-3">
+            {t("inbox.decisionFailed", {
+              reason: failedDecision instanceof ApiError ? t(failedDecision.key) : t("error.domain"),
+            })}
+            {lastDecision && (
+              <Button size="sm" variant="secondary" disabled={busy} onClick={lastDecision}>
+                {t("inbox.retry")}
+              </Button>
+            )}
+          </span>
+        </Alert>
+      )}
       {drafts.isSuccess && items.length === 0 && (
         <EmptyState title={t("inbox.empty")} className="mb-4" />
       )}

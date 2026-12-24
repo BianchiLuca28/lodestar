@@ -15,6 +15,7 @@ import "@/i18n";
 import { Logo } from "@/components/Logo";
 import { Nav } from "@/components/Nav";
 import { SidebarContext, useDesktop, useSidebarOpen, useSidebarWidth, WIDTH } from "@/components/sidebar";
+import { RestartingBanner } from "@/components/RestartingBanner";
 import { StartupError } from "@/components/StartupError";
 import { StatusBadge } from "@/components/StatusBadge";
 import { useHealth } from "@/components/useHealth";
@@ -158,6 +159,7 @@ function Layout() {
         )}
         <main className={cn("min-w-0 flex-1 px-4 py-5 md:px-8 md:py-7", !shown && "md:pl-20")}>
           <div className="mx-auto max-w-6xl">
+            <RestartingBanner />
             {health?.status === "error" ? (
               <StartupError problems={health.problems} />
             ) : (

@@ -1,4 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMemo, useRef } from "react";
 
 import type { components, operations } from "@/api/schema";
 
@@ -35,9 +36,17 @@ export class ApiError extends Error {
 
 // Errors that come without the backend's JSON, from the web server in front of it.
 const FALLBACK: Record<number, string> = { 413: "error.tooLarge", 504: "error.timeout" };
+// The web server answering for a backend that is restarting (#261).
+const RESTARTING = new Set([502, 503]);
 
 export async function request<T>(url: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(url, init);
+  let response: Response;
+  try {
+    response = await fetch(url, init);
+  } catch {
+    // No connection at all: the backend (or the whole app) is restarting (#261).
+    throw new ApiError(0, "error.restarting", null, `${url}: no connection`);
+  }
   if (!response.ok) {
     const body = (await response.json().catch(() => null)) as {
       key?: string;
@@ -46,7 +55,9 @@ export async function request<T>(url: string, init?: RequestInit): Promise<T> {
     } | null;
     throw new ApiError(
       response.status,
-      body?.key ?? FALLBACK[response.status] ?? "error.domain",
+      body?.key ??
+        (RESTARTING.has(response.status) ? "error.restarting" : FALLBACK[response.status]) ??
+        "error.domain",
       body?.field ?? null,
       body?.message ?? `${url}: ${response.status}`,
     );
@@ -54,12 +65,47 @@ export async function request<T>(url: string, init?: RequestInit): Promise<T> {
   return (response.status === 204 ? undefined : await response.json()) as T;
 }
 
-export function send<T>(method: string, url: string, body?: unknown): Promise<T> {
+export function send<T>(
+  method: string,
+  url: string,
+  body?: unknown,
+  headers?: Record<string, string>,
+): Promise<T> {
+  const json: Record<string, string> =
+    body === undefined ? {} : { "Content-Type": "application/json" };
   return request<T>(url, {
     method,
-    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+    headers: body === undefined && headers === undefined ? undefined : { ...json, ...headers },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
+}
+
+function newKey(): string {
+  // randomUUID needs a secure context: 127.0.0.1 is one, a LAN address may not be.
+  if (typeof crypto !== "undefined" && "randomUUID" in crypto) return crypto.randomUUID();
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+}
+
+/**
+ * The idempotency key of a save (#261): sent again with the same values (a lost answer, then
+ * "Salva" once more), it is the same key, so the server saves one row and answers the same.
+ * A success, or different values, starts a new one.
+ */
+export function useSaveKey() {
+  const last = useRef<{ body: string; key: string } | null>(null);
+  return useMemo(
+    () => ({
+      headerFor(body: unknown): Record<string, string> {
+        const text = JSON.stringify(body);
+        if (last.current?.body !== text) last.current = { body: text, key: newKey() };
+        return { "Idempotency-Key": last.current.key };
+      },
+      done() {
+        last.current = null;
+      },
+    }),
+    [],
+  );
 }
 
 export function useConfig() {
@@ -86,6 +132,7 @@ export function useTransactions(query: TransactionQuery) {
 export function useTransactionMutations() {
   const client = useQueryClient();
   // A line moves balances too: the Saldi cards and their checks reload with the list (#209).
+  const saveKey = useSaveKey();
   const onSuccess = () =>
     Promise.all(
       ["transactions", "balances", "balance-checks"].map((key) =>
@@ -95,8 +142,11 @@ export function useTransactionMutations() {
   return {
     create: useMutation({
       mutationFn: (input: TransactionInput) =>
-        send<Transaction>("POST", "/api/transactions", input),
-      onSuccess,
+        send<Transaction>("POST", "/api/transactions", input, saveKey.headerFor(input)),
+      onSuccess: () => {
+        saveKey.done();
+        return onSuccess();
+      },
     }),
     update: useMutation({
       mutationFn: ({ id, input }: { id: number; input: TransactionInput }) =>

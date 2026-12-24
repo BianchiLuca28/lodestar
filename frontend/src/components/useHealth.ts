@@ -10,7 +10,17 @@ async function fetchHealth(): Promise<HealthResponse> {
   return (await response.json()) as HealthResponse;
 }
 
-/** The backend's state, shared by the status badge and the error-mode page (#259). */
+export const HEALTH_EVERY_MS = 30_000;
+export const RESTARTING_EVERY_MS = 3_000; // while the backend restarts (#261)
+
+/** The backend's state, shared by the status badge, the error-mode page (#259) and the
+ * restarting banner (#261): asked every 30 s, every 3 s while it doesn't answer. */
 export function useHealth() {
-  return useQuery({ queryKey: ["health"], queryFn: fetchHealth, refetchInterval: 30_000 });
+  return useQuery({
+    queryKey: ["health"],
+    queryFn: fetchHealth,
+    retry: false, // a failure is shown at once: the banner, then a quick poll
+    refetchInterval: (query) =>
+      query.state.status === "error" ? RESTARTING_EVERY_MS : HEALTH_EVERY_MS,
+  });
 }

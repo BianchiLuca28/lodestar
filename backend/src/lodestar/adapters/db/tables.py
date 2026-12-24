@@ -376,3 +376,14 @@ class ChatThreadRow(SQLModel, table=True):
     updated_at: dt.datetime  # UTC: the last question asked
     pending_question: str | None = None  # asked, not answered yet (#256)
     pending_at: dt.datetime | None = None  # UTC: when it was asked
+
+
+class IdempotencyKey(SQLModel, table=True):
+    """The first answer to a save sent with this key (#261); kept 24 hours."""
+
+    __tablename__: ClassVar[str] = "idempotency_keys"
+
+    route: str = Field(primary_key=True)  # "transactions", "trades"
+    key: str = Field(primary_key=True)  # made by the form, one per opening
+    response: str  # the answer as JSON
+    created_at: dt.datetime  # UTC

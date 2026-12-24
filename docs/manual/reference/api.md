@@ -11,7 +11,7 @@ The interface talks to the backend through this API. You don't need it to use Lo
 
 | Route | What it does |
 | --- | --- |
-| `GET /api/health` | The version, whether the model endpoint answers, the database, the latest backup and Telegram's state (the badges at the bottom of the sidebar). |
+| `GET /api/health` | The version, whether the model endpoint answers, the database, the latest backup (and why backups are paused, if they are) and Telegram's state; `jobs` lists each background job and dependency with its last run, last error and since when it's failing (the badges at the bottom of the sidebar). |
 | `GET /api/config` | The configuration the interface needs: accounts, categories, buckets, and whether `config/` is still the example copied at the first start (`example_plan`). |
 
 ## Movimenti: the ledger
@@ -19,7 +19,7 @@ The interface talks to the backend through this API. You don't need it to use Lo
 | Route | What it does |
 | --- | --- |
 | `GET /api/transactions` | Ledger lines, filtered (dates, account, category, tag, text) and paged. |
-| `POST /api/transactions` | Adds a line, checked as on Movimenti. |
+| `POST /api/transactions` | Adds a line, checked as on Movimenti. An `Idempotency-Key` header makes a repeat with the same key (within 24 hours) return the first answer instead of adding a second line. |
 | `GET /api/transactions/export` | The filtered ledger as a CSV download ("Esporta"). |
 | `PATCH /api/transactions/{transaction_id}` | Edits a line. Lines owned by a trade or a balance check can't be edited here. |
 | `DELETE /api/transactions/{transaction_id}` | Deletes a line. |
@@ -38,6 +38,7 @@ The interface talks to the backend through this API. You don't need it to use Lo
 | `GET /api/drafts/{draft_id}/photo` | The receipt photo a draft was read from. |
 | `PUT /api/drafts/{draft_id}/lines` | Replaces a draft's lines (a new version). |
 | `POST /api/drafts/{draft_id}/approve` | Approves it: the lines are checked and written to the ledger. |
+| `POST /api/drafts/approve` | "Approva tutte": approves the drafts listed in `ids`, in order, to the end; answers which were approved and, for the others, why not. |
 | `POST /api/drafts/{draft_id}/reject` | Rejects it. |
 | `GET /api/inbound/failed` | Telegram messages Lodestar gave up reading after 3 tries ("Messaggi non letti"), newest first. |
 | `POST /api/inbound/{message_id}/retry` | "Riprova": puts the message back in the queue with 3 fresh tries. |
@@ -76,7 +77,7 @@ The interface talks to the backend through this API. You don't need it to use Lo
 | `GET /api/buckets` | Each bucket's value against its target. |
 | `GET /api/bonds/calendar` | Held bonds' maturities and coupons over the next 12 months. |
 | `GET /api/trades` | Every trade, newest first. |
-| `POST /api/trades` | Records a trade and writes its lines. |
+| `POST /api/trades` | Records a trade and writes its lines. Takes an `Idempotency-Key` header, as `POST /api/transactions` does. |
 | `POST /api/trades/preview` | The lines a trade would write, nothing stored. |
 | `PUT /api/trades/{trade_id}` | Edits a trade and rewrites its lines. |
 | `DELETE /api/trades/{trade_id}` | Deletes a trade and its lines. |
