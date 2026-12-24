@@ -86,15 +86,24 @@ def claim(session: Session, draft: Draft) -> None:
     session.refresh(draft)  # another caller may have added a version meanwhile
 
 
+class MessageAlreadyHandled(Exception):
+    """The Telegram message a change came from was handled meanwhile: /annulla pressed while the
+    model was reading it, now that the two run in separate jobs (#262). Nothing is saved."""
+
+
 def _handled(session: Session, message_id: int | None, when: datetime) -> None:
     """Mark the Telegram message a change came from as handled, in the change's transaction: an
-    app stopped right after the change never makes it again (#253)."""
+    app stopped right after the change never makes it again (#253), and a message cancelled
+    while it was read makes nothing (#262)."""
     if message_id is None:
         return
     message = session.get(InboundMessage, message_id)
-    if message is not None and message.processed_at is None:
-        message.processed_at = when
-        session.add(message)
+    if message is None:
+        return
+    if message.processed_at is not None:
+        raise MessageAlreadyHandled(f"message {message_id} was handled meanwhile")
+    message.processed_at = when
+    session.add(message)
 
 
 class DraftRepository:
@@ -150,6 +159,7 @@ class DraftRepository:
     ) -> StoredDraft:
         now = datetime.now(UTC)
         with Session(self._engine) as session:
+            _handled(session, inbound_message_id, now)  # first: a cancelled message makes nothing
             draft = Draft(
                 source=source,
                 origin_text=origin_text,
@@ -172,7 +182,6 @@ class DraftRepository:
                     created_at=now,
                 )
             )
-            _handled(session, inbound_message_id, now)
             return self._save(session, draft)
 
     def get(self, draft_id: int) -> StoredDraft:

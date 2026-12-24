@@ -37,6 +37,10 @@ A background job or something Lodestar depends on is failing: "⚠ Telegram: err
 
 What keeps working meanwhile: the whole interface, Telegram buttons and commands, backups and prices. Telegram messages wait and become drafts once the model is back; bank lines get their category suggestions then too.
 
+A call that can't reach the model, or gets a server error, is tried once more after a second before giving up, which covers Ollama restarting. A few seconds after Lodestar starts, it loads the chat and parse models (the log says "model … loaded"), so the first question doesn't wait for the load. If the first answer after a restart is still slow, the model was evicted by another one: Ollama keeps as many as fit on the GPU.
+
+**An answer stops with "Il modello non risponde" after a few minutes.** It went past `chat_agent.answer_timeout_s` (Chat) or `plan_agent.answer_timeout_s` ("Chiedi al piano"), plus a minute for the final answer. Raise it in `settings.yaml` if your model is slow, or ask a narrower question.
+
 ## The answer is cut off ("context full")
 
 **An answer on Piano or Chat says "La risposta non entra nella memoria del modello. Aumenta il contesto di Ollama (OLLAMA_CONTEXT_LENGTH=16384) e riprova."**
@@ -61,7 +65,7 @@ Ollama's runner can crash while it loads a large model onto the GPU, especially 
 
 **"⚠️ Lodestar è rimasto spento più di 24 ore: alcuni messaggi potrebbero essere andati persi."** Telegram keeps unread messages for 24 hours only. Find the messages after your last "📥 Ricevuto" and send them again: see [telegram.md](telegram.md#the-24-hour-limit).
 
-**The bot says "📥 Ricevuto" but no draft arrives.** The model is down or slow: the draft comes when it's back. See "The model doesn't answer" above.
+**The bot says "📥 Ricevuto" but no draft arrives.** The model is down or slow: the draft comes when it's back. See "The model doesn't answer" above. ✅/❌ and commands keep answering meanwhile, even while a receipt is being read: they run in their own job. `/annulla` on a message that's being read cancels it, and no draft arrives for it.
 
 ## Numbers look wrong
 

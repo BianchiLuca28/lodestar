@@ -37,11 +37,16 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode
 
+from lodestar.adapters.llm import model_unreachable
 from lodestar.ai.agent_checks import market_timing, ungrounded
 from lodestar.ai.agent_tools import StepLog, ToolRun
 
 Limit = Literal["tool_calls", "time"]
 Problem = Literal["ungrounded", "market_timing", "context"]
+
+# Past the deadline, the final "answer with what you have" call still gets this long before
+# its stream is cut (#262): a hard stop at the deadline would cut it every time.
+WRAP_UP_GRACE_S = 60.0
 
 
 class ModelUnavailable(Exception):
@@ -112,6 +117,9 @@ def run_loop(
         sent = False
         for chunk in chat.stream(history):  # leaving the loop closes the model's stream too
             stop_if_cancelled()
+            if time.monotonic() >= deadline + WRAP_UP_GRACE_S:  # checked per piece (#262)
+                log({"step": "limit", "limit": "time", "unrun": ""})
+                raise ModelUnavailable("the answer went past the time limit (answer_timeout_s)")
             piece = text_of(chunk)
             if piece:
                 on_token(piece)
@@ -133,9 +141,11 @@ def run_loop(
             else:
                 try:
                     reply = streamed(chat, history)
-                except Cancelled:
+                except (Cancelled, ModelUnavailable):
                     raise
                 except Exception as exc:  # no streaming with tools here: one plain call instead
+                    if model_unreachable(exc):  # nobody to make the plain call to (#262)
+                        raise
                     log({"step": "stream", "error": type(exc).__name__})
                     on_reset()
                     reply = chat.invoke(history)

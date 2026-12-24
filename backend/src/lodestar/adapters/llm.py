@@ -5,6 +5,8 @@ import openai
 from langchain_core.language_models import BaseChatModel
 from langchain_openai import ChatOpenAI
 
+from lodestar.adapters.retry_once import retrying_client
+
 
 def chat_model(base_url: str, model: str, timeout: float = 120) -> BaseChatModel:
     # Ollama serves the OpenAI API under /v1 and ignores the key; temperature 0 for extraction.
@@ -14,7 +16,8 @@ def chat_model(base_url: str, model: str, timeout: float = 120) -> BaseChatModel
         api_key="ollama",  # type: ignore[arg-type]
         temperature=0,
         timeout=timeout,
-        max_retries=0,
+        max_retries=0,  # one retry of our own, for connection errors and 5xx only (#262)
+        http_client=retrying_client(),
         stream_usage=True,  # tokens in a streamed answer too, for the chat's step log (#190)
     )
 

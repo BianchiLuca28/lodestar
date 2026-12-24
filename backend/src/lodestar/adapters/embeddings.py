@@ -8,6 +8,8 @@ from typing import Protocol
 
 from langchain_openai import OpenAIEmbeddings
 
+from lodestar.adapters.retry_once import retrying_client
+
 
 class Embedder(Protocol):
     def embed(self, texts: Sequence[str]) -> list[list[float]]: ...
@@ -23,7 +25,8 @@ class OpenAICompatEmbedder:
             api_key="ollama",  # type: ignore[arg-type]
             check_embedding_ctx_length=False,  # Ollama takes raw strings, not OpenAI token ids
             timeout=timeout,
-            max_retries=0,
+            max_retries=0,  # one retry of our own, for connection errors and 5xx only (#262)
+            http_client=retrying_client(),
         )
 
     def embed(self, texts: Sequence[str]) -> list[list[float]]:
