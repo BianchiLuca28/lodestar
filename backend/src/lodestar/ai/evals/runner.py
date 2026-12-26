@@ -145,18 +145,27 @@ def private_index(embedder: "Embedder", model: str) -> "ExampleIndex":
 
 
 def _live(
-    config_dir: Path, model: str | None, examples: bool, work_dir: Path, private: bool
+    config_dir: Path,
+    model: str | None,
+    examples: bool,
+    work_dir: Path,
+    private: bool,
+    base_url: str | None = None,
+    effort: str | None = None,
 ) -> Predictor:
     from lodestar.adapters.embeddings import OpenAICompatEmbedder
     from lodestar.adapters.llm import model_for
     from lodestar.ai.evals.graph_predictor import GraphPredictor, fake_ledger_index
     from lodestar.ai.graphs.parse_message import ParseContext
     from lodestar.config.loader import load_config
-    from lodestar.config.settings import Settings
+    from lodestar.config.settings import Endpoint, Settings
 
     config = load_config(config_dir)
     settings = Settings.from_config(config)
     parse = settings.endpoint(config.settings.models.parse, model)
+    if base_url or effort:  # another server without editing settings.yaml (#273)
+        parse = Endpoint(parse.name, (base_url or parse.base_url).rstrip("/"),
+                         effort or parse.reasoning_effort)  # fmt: skip
     name = parse.name
     index = None
     if examples:
@@ -198,6 +207,8 @@ def main() -> None:
         default="parse",
     )
     parser.add_argument("--no-hint", action="store_true", help="bank: hide the bank's own category")
+    parser.add_argument("--base-url", help="parse: the model's server, instead of settings.yaml")
+    parser.add_argument("--effort", help="parse: the model's reasoning_effort")
     args = parser.parse_args()
     if args.task == "bank":
         run_bank_task(args)
@@ -228,7 +239,8 @@ def main() -> None:
     with tempfile.TemporaryDirectory() as work_dir:
         if args.live:
             examples = not args.no_examples
-            predictor = _live(config, args.model, examples, Path(work_dir), args.private)
+            predictor = _live(config, args.model, examples, Path(work_dir), args.private,
+                              args.base_url, args.effort)  # fmt: skip
             from lodestar.config.catalog import catalog_of
             from lodestar.config.loader import load_config
 
