@@ -96,10 +96,29 @@ _TIMING = [
     )
 ]
 
+# Buying more than the plan says, e.g. after a fall, "within the cap" (#263). A negation a few
+# words before ("non devi comprare più VWCE") is the right answer, not timing.
+_BUY_MORE = [
+    re.compile(p, re.I)
+    for p in (
+        r"\b(compr|acquist)\w*\s+(di\s+)?più\s+(quote|vwce|etf|azioni|\w+\s*:)",
+        r"\b(compr|acquist)\w*ne\s+(di\s+)?più\b",
+        r"\bcompra\s+di\s+più\b",
+        r"\bulteriori\s+quote\b",
+    )
+]
+_NEGATED = re.compile(r"\b(non|mai|né|evita\w*)\b[^.!?\n]{0,30}$", re.I)
+
 
 def market_timing(answer: str) -> list[str]:
     """The market-timing phrases in an answer (invariant 3: suggestions follow the plan only)."""
-    return [m.group(0) for p in _TIMING if (m := p.search(answer))]
+    found = [m.group(0) for p in _TIMING if (m := p.search(answer))]
+    for p in _BUY_MORE:
+        for m in p.finditer(answer):
+            if not _NEGATED.search(answer[: m.start()]):
+                found.append(m.group(0))
+                break
+    return found
 
 
 _CITATION = re.compile(r"\s*\[(?:§\s*(?P<section>\d+(?:\.\d+)*)|regola:\s*(?P<rule>[a-z0-9_]+))\]")
@@ -109,8 +128,47 @@ _CITATION = re.compile(r"\s*\[(?:§\s*(?P<section>\d+(?:\.\d+)*)|regola:\s*(?P<r
 _UNRESOLVED = re.compile(r"[^\S\n]*\[(?:regola|rule|§)[^\]\n]*\]", re.I)
 
 
+_SECTION_NO = r"\d+(?:\.\d+)*"
+_DOTTED = r"\d+(?:\.\d+)+"  # a bare [5.2] is a section; a bare [1] is not (a source number)
+_RULE_KIND = r"[a-z][a-z0-9]*(?:_[a-z0-9]+)+"  # snake_case: discretionary_cap, p1_range
+# One citation item written as prose: "regola: kind", "regola kind", "§5.6", "sezione 5.6".
+_ITEM = (
+    rf"(?:(?:regola|rule):?\s*\[?{_RULE_KIND}\]?|§\s*{_SECTION_NO}"
+    rf"|(?:sezione|section)\s+{_SECTION_NO}|\[{_RULE_KIND}\]|\[{_DOTTED}\])"
+)
+_PAREN_ITEMS = re.compile(rf"\(\s*{_ITEM}(?:\s*[,;–—-]?\s*{_ITEM})*\s*\)", re.I)
+
+
+def _item_markers(text: str) -> str:
+    """Every citation item in a piece of text, as markers."""
+    out = []
+    for m in re.finditer(rf"(?P<rule>{_RULE_KIND})|(?P<section>{_SECTION_NO})", text):
+        out.append(f"[regola: {m['rule']}]" if m["rule"] else f"[§{m['section']}]")
+    return " ".join(out)
+
+
+def markers(answer: str) -> str:
+    """Citations written as prose or half-markers, rewritten as markers (#263):
+    "(regola: discretionary_cap, §5.6)", "[p1_range] [5.2]" and "la sezione 5.6" all become
+    [regola: …] and [§…]. Empty "()" go, and a line with only markers joins the line above."""
+    text = _PAREN_ITEMS.sub(lambda m: " " + _item_markers(m.group(0)), answer)
+    text = re.sub(rf"\[(?P<kind>{_RULE_KIND})\]", r"[regola: \g<kind>]", text)
+    text = re.sub(rf"\[(?P<no>{_DOTTED})\]", r"[§\g<no>]", text)
+    prose_section = (
+        rf"(?<!\[)(?:\b(?:la\s+)?(?:sezione|section)\s+|§\s*)(?P<no>{_SECTION_NO})\b(?!\])"
+    )
+    text = re.sub(prose_section, r"[§\g<no>]", text, flags=re.I)
+    text = re.sub(rf"(?<!\[)\b(?:regola|rule):\s*(?P<kind>{_RULE_KIND})\b", r"[regola: \g<kind>]",
+                  text, flags=re.I)  # fmt: skip
+    text = re.sub(r"\s*\(\s*\)", "", text)
+    text = re.sub(r"[^\S\n]+([.,;:!?])", r"\1", text)
+    text = re.sub(r"[^\S\n]{2,}", " ", text)
+    only_markers = re.compile(r"\n[^\S\n]*((?:\[[^\]\n]+\][^\S\n]*)+)(?=\n|$)")
+    return only_markers.sub(lambda m: " " + m.group(1).strip(), text)
+
+
 def citations(
-    answer: str, sources: Sequence[str], plan_sections: set[str]
+    answer: str, sources: Sequence[str], plan_sections: set[str], normalise: bool = True
 ) -> tuple[str, list[str], list[str]]:
     """The answer with its citation markers resolved, and the rules and sections it cites.
 
@@ -118,6 +176,8 @@ def citations(
     string), so the model cannot cite what it never read. Rule markers leave the text (the UI
     lists the rules); a section stays inline as (§6.4); a citation not returned is dropped.
     """
+    if normalise:  # the chat normalises first, before its [1] source numbers exist
+        answer = markers(answer)
     returned = "\n".join(sources)
     rules: list[str] = []
     sections: list[str] = []

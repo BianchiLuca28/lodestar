@@ -343,13 +343,14 @@ In code (#170): `ai/graphs/plan_agent.py`, prompt `ai/prompts/plan_agent.md`, to
   1. **Loop.** Hand-written LangGraph ReAct graph: `agent` node (chat model with `bind_tools`) → `tools` node (`ToolNode`) → back to `agent` until it answers. It uses native tool calling over the OpenAI-compatible endpoint; the model in `models.chat` must support it, and the eval checks that.
   2. **Tools.**
      - Read-only, narrow, with typed Pydantic arguments, for example `query_ledger(filters)` and never raw SQL.
-     - Each has a description written for the model: what it returns, when to use it, and limits.
+     - Each has a description written for the model: what it returns, when to use it, and limits. Keep it short: a longer description moved tool choice in the evals (#203), so explanations go in the tool's result instead (#263).
+     - `query_ledger` resolves the names the model writes to the stored ones (#263, `domain/name_match.py`): case, accents and emoji are ignored and words compare by stem, so "ristorante" is "🍝 Ristoranti", "contanti" is "Contanti" and "Lisbon" is the tag "vacanza-lisbona-2026"; two names as close are left unresolved. A text with no category also matches category names (the agents only; Movimenti's search is unchanged). The result says which names were read as what, and when nothing matches it lists the categories, accounts and tags there are, so the model can call again. It also says that rule figures (savings rate, emergency fund, cap, contributions) come from `get_rule_status`.
      - Results are compact, structured and carry ids or dates for citations, with paging and a row cap.
      - Tool errors come back to the model as tool messages it can recover from, not as crashes.
   3. **Budgets.** At most 8 tool calls per question, a timeout per tool call and per answer. On hitting a limit, the agent answers with what it has and says what is missing. The answer's deadline is checked on every streamed piece too (#262): past it plus a 60 s grace (room for the final "answer with what you have" call) the stream is cut and the answer ends as "time". A stream that fails because the model can't be reached goes straight to "model unavailable", without the plain-call fallback.
-  4. **Grounding.** Numbers come from tools, never from the model (invariant 2). A code post-check rejects an answer whose figures do not appear in the tool results, and asks the model to fix it once.
+  4. **Grounding.** Citations the model writes as prose ("(regola: discretionary_cap, §5.6)", "[p1_range] [5.2]", "la sezione 5.6") are rewritten as markers before they are resolved, and a line holding only markers joins the line above (`agent_checks.markers`, #263). Numbers come from tools, never from the model (invariant 2). A code post-check rejects an answer whose figures do not appear in the tool results, and asks the model to fix it once.
   5. **Guardrails.**
-     - The passive principle (invariant 3): system prompt, plus an output post-check for market-timing language, plus the dedicated eval set.
+     - The passive principle (invariant 3): system prompt, plus an output post-check for market-timing language (including buying more than the plan says, e.g. "compra di più", "ulteriori quote", #263), plus the dedicated eval set.
      - Financial answers end with the plan's disclaimer.
      - General knowledge is labelled as such.
   6. **Untrusted content.** Tool output (notes, course pages, any web text) is data, not instructions. It is delimited in the prompt, and nothing in it can trigger an action.

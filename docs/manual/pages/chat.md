@@ -12,7 +12,7 @@ The agent picks its own tools, as many as the question needs, up to `chat_agent.
 
 | Tool | What it reads | Progress line shown while it runs |
 |---|---|---|
-| `query_ledger` | your [transactions](../../../CONTEXT.md#ledger): totals and rows for a period, category, account or tag, counted as Panoramica counts them | "Sto leggendo il registro…" |
+| `query_ledger` | your [transactions](../../../CONTEXT.md#ledger): totals and rows for a period, category, account or tag, counted as Panoramica counts them. A name close to yours is understood ("ristorante" for "🍝 Ristoranti", "contanti" for "Contanti", "Lisbona" for a trip tag), and a word also finds the category with that name | "Sto leggendo il registro…" |
 | `get_rule_status` | each rule's status and numbers, as on Piano | "Sto leggendo lo stato delle regole…" |
 | `get_next_p3_order` | the next quarterly P3 order: date, amount, the bond to buy | "Sto calcolando il prossimo ordine P3…" |
 | `get_portfolio` | buckets, positions, values and P/L | "Sto leggendo il portafoglio…" |

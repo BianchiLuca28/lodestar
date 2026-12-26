@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-from lodestar.ai.agent_checks import citations, figures
+from lodestar.ai.agent_checks import citations, figures, markers
 
 GENERAL_LABEL = (
     "ℹ️ Risposta di conoscenza generale: non viene dal tuo piano, dal registro, dal materiale "
@@ -125,9 +125,9 @@ def chat_citations(
             transactions.append(found)
         return ""
 
-    text = _SOURCE.sub(source, answer)
+    text = _SOURCE.sub(source, markers(answer))  # prose citations as markers first (#263)
     text = _ROW.sub(row, text)
-    text, rules, sections = citations(text, outputs, plan_sections)
+    text, rules, sections = citations(text, outputs, plan_sections, normalise=False)
     text = _INVENTED.sub("", text)
     text = re.sub(r"[^\S\n]+([.,;:!?])", r"\1", text)
     ledger = _ledger_queries(text, outputs)

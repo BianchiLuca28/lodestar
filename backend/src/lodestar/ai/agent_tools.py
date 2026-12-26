@@ -39,7 +39,9 @@ class LedgerQuery(BaseModel):
     account: str | None = Field(None, description="An account name, as in the accounts list.")
     category: str | None = Field(None, description="A category name, exactly as configured.")
     tag: str | None = Field(None, description="A tag, e.g. a trip.")
-    text: str | None = Field(None, description="Words to find in the line's note.")
+    text: str | None = Field(
+        None, description="Words to find in the note, subcategory or category."
+    )
     limit: int = Field(20, ge=1, le=50, description="Rows to return, newest first (max 50).")
 
 
@@ -180,9 +182,7 @@ def plan_tools(sources: PlanSources, run: ToolRun) -> list[BaseTool]:
              "The next quarterly P3 bond order, computed by the plan's rule: due date, P3 cash, "
              "the bond with its ISIN, nominal, estimated cost and the remainder that waits."),
         tool(query_ledger,
-             "Ledger lines matching the filters, newest first (at most 50), with the count and "
-             "the totals of every matching line by direction, computed in code. Use the totals; "
-             "never add amounts yourself.", LedgerQuery),
+             "Ledger lines matching the filters, newest first, with their totals.", LedgerQuery),
         tool(get_portfolio,
              "Each bucket's value today against its target, and the open positions with cost, "
              "value and gain."),

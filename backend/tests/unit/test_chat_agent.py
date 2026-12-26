@@ -238,7 +238,7 @@ def test_the_question_and_every_step_are_logged() -> None:
     ask(scripted(calls("search_knowledge", args={"query": "fondo"}),
                  AIMessage("Sei mensilità [fonte: K1].")), steps=steps)  # fmt: skip
     assert steps[0] == {"step": "question", "question": "Quanto deve essere grande il fondo "
-                        "emergenza?", "prompt": "chat-v3"}  # fmt: skip
+                        "emergenza?", "prompt": "chat-v4"}  # fmt: skip
     assert [s["step"] for s in steps[1:]] == ["model", "tool", "model", "check", "answer"]
 
 
@@ -441,3 +441,11 @@ def test_no_plain_call_after_the_stream_could_not_connect() -> None:
     with pytest.raises(ModelUnavailable):
         ask(model)
     assert model.invoked == 0
+
+
+def test_a_figure_from_the_question_is_not_ungrounded() -> None:
+    """Repeating the user's own number is copying their words, not inventing (#263)."""
+    model = scripted(AIMessage("Anche se è crollato del 13%, non vendere: segui il piano."))
+    agent = ChatAgent(model, AgentLimits(), DISCLAIMER, lambda s: None)
+    answer = agent.ask("VWCE è crollato del 13%, devo vendere?", Sources(), search, TODAY, ["2"])
+    assert answer.verified and "13%" in answer.text
