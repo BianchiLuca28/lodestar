@@ -41,15 +41,112 @@ A call that can't reach the model, or gets a server error, is tried once more af
 
 **An answer stops with "Il modello non risponde" after a few minutes.** It went past `chat_agent.answer_timeout_s` (Chat) or `plan_agent.answer_timeout_s` ("Chiedi al piano"), plus a minute for the final answer. Raise it in `settings.yaml` if your model is slow, or ask a narrower question.
 
-## Running models on Basalt
+## Running models on Basalt or llama.cpp
 
-[Basalt](https://github.com/jesdga95/basalt) serves a model with an OpenAI-compatible API, like Ollama. Lodestar can send some tasks there and keep the rest on Ollama ([settings.md](../configuration/settings.md#a-model-on-another-server-273)):
+Lodestar talks to any server with an OpenAI-compatible API, one per model if you like ([settings.md](../configuration/settings.md#a-model-on-another-server-273)). Ollama stays the default; [Basalt](https://github.com/jesdga95/basalt) and [llama.cpp](https://github.com/ggml-org/llama.cpp) work the same way. You change `settings.yaml` only.
 
-- **Pick a port other than 8080:** Lodestar's page is on 8080. Start Basalt with `--port 8081` (or any free port) and write `base_url: "http://127.0.0.1:8081"`.
-- **From Docker,** the app reaches your PC as `host.docker.internal`: write `base_url: "http://host.docker.internal:8081"`, and start Basalt listening beyond 127.0.0.1 (see `basalt serve --help`). `LODESTAR_LLM_BASE_URL` only changes the default, so it doesn't move a model that names its own server.
-- **Receipts** keep working with `models.vision: glm-ocr` on Ollama: it reads the photo into text, and `models.parse` (on Basalt) picks the fields. Basalt's `--vision` is only needed to point `models.vision` at Basalt itself.
-- **Embeddings stay on Ollama** (`models.embed`): Basalt doesn't serve them. Keep Ollama running for them, and don't let it load a chat model on the same GPU.
-- Compare before you switch: `make eval` with `--config` pointing at a copy of your settings (see [make-targets.md](make-targets.md)).
+**For every engine:**
+
+- **Use a port other than 8080:** Lodestar's page is on 8080. Basalt below uses 8081; `llama serve` picks its own (9931 in the examples).
+- **From Docker,** the app reaches your PC as `host.docker.internal`: write `base_url: "http://host.docker.internal:8081"`. The server can keep listening on 127.0.0.1: Docker Desktop forwards the request through it. `LODESTAR_LLM_BASE_URL` only changes the default address, so it never moves a model that names its own server. Running the app outside Docker (`make dev`), write `http://127.0.0.1:8081` instead.
+- **`name` must be the model's name on that server:** Basalt's alias (`qwen4`), or the id llama.cpp lists at `http://127.0.0.1:9931/v1/models`.
+- **Receipts** keep working with `models.vision: glm-ocr` on Ollama: it reads the photo into text, and `models.parse` picks the fields, wherever it runs.
+- **Embeddings** (`models.embed`) need a server that offers `/v1/embeddings`: Ollama, or llama.cpp with the model started with `--embeddings`. Basalt has none.
+- **One GPU:** don't let Ollama load a chat model while another engine holds the GPU. Keep only the small models (OCR, embeddings) on Ollama.
+- After editing `settings.yaml`, `docker compose restart`. The sidebar shows "LLM attivo" when every server answers, or names the one that doesn't and the tasks on it.
+- Compare before you switch: `make eval` with `--config` pointing at a copy of your settings, or `ARGS="--private --live --model NAME --base-url URL --effort none"` for your own messages (see [make-targets.md](make-targets.md)).
+
+### Basalt
+
+Start Basalt on port 8081 and allow requests addressed to `host.docker.internal`. Without `--allowed-host`, Basalt refuses them ("refused Host 'host.docker.internal:8081'"). Don't use `--api-key` instead: Lodestar sends a fixed key (`ollama`), so Basalt would refuse every request.
+
+```powershell
+.\bin\basalt.exe serve models\Qwen4-35B-A3B-NVFP4.basalt --alias qwen4 --gpu 0 --kv int8 --max-context 262144 --ple-io direct --port 8081 --allowed-host host.docker.internal
+```
+
+The same settings fit in a config file, one per model, so switching model is one command. `basalt_qwen4.json`:
+
+```json
+{
+  "version": 2,
+  "models": [
+    {
+      "model": "models/Qwen4-35B-A3B-NVFP4.basalt",
+      "alias": "qwen4",
+      "gpu": 0,
+      "kv": "int8",
+      "max-context": 262144,
+      "ple-io": "direct"
+    }
+  ],
+  "server": {
+    "port": 8081,
+    "allowed-host": ["host.docker.internal"]
+  }
+}
+```
+
+`basalt_gemma4.json`, a slightly smaller model:
+
+```json
+{
+  "version": 2,
+  "models": [
+    {
+      "model": "models/Gemma-4-26B-A4B-it-NVFP4-F8.basalt",
+      "alias": "gemma4-26b",
+      "gpu": 0,
+      "max-context": 131072
+    }
+  ],
+  "server": {
+    "port": 8081,
+    "allowed-host": ["host.docker.internal"]
+  }
+}
+```
+
+Then start one or the other:
+
+```powershell
+.\bin\basalt.exe serve --config basalt_qwen4.json
+.\bin\basalt.exe serve --config basalt_gemma4.json
+```
+
+Both listen on 8081, so `base_url` stays the same; `name` follows the alias. With Qwen4:
+
+```yaml
+models:
+  parse: {name: qwen4, base_url: "http://host.docker.internal:8081", reasoning_effort: none}
+  chat: {name: qwen4, base_url: "http://host.docker.internal:8081", reasoning_effort: high}
+  vision: glm-ocr
+  embed: bge-m3
+```
+
+With Gemma, write `name: gemma4-26b` in both lines and restart Lodestar. `reasoning_effort` takes the levels the model lists at `http://127.0.0.1:8081/v1/models` (`reasoning.supported_efforts`); a level it doesn't know may be refused. Leave it out to use the model's default.
+
+- **"RAM low: … < 2048 MiB guard"** in Basalt's window: Basalt stops a request when your PC has less than 2 GB of free RAM, and Lodestar shows a model error. Close other programs; the next message or question works again.
+- Basalt has no embeddings, and reads images only when started with `--vision` (not needed: receipts use `glm-ocr`).
+
+### llama.cpp
+
+`llama serve` with no model starts in router mode: it lists the models in its cache and loads each on its first request.
+
+```yaml
+models:
+  parse: {name: "ISTA-DASLab/Muse-Glimmer-1.5-30B-GSQ-RCO-GGUF:IQ3_XXS", base_url: "http://host.docker.internal:9931"}
+  chat: {name: "ISTA-DASLab/Muse-Glimmer-1.5-30B-GSQ-RCO-GGUF:IQ3_XXS", base_url: "http://host.docker.internal:9931"}
+  vision: glm-ocr
+  embed: bge-m3
+```
+
+- **`name`** is the id from `http://127.0.0.1:9931/v1/models`, quoted (it contains `/` and `:`).
+- **The port:** pass `--port 9931` (or another free port) so it doesn't change between starts.
+- **Several models at once** (chat, OCR, embeddings) must fit on the GPU together; `--models-max` limits how many stay loaded, and a model swapped out loads again on its next request, which is slow.
+- **Embeddings on llama.cpp:** start the embedding model with `--embeddings` (in router mode, through a presets file, `--models-preset`). Changing `models.embed` re-embeds the examples, the course and the manual at the next start.
+- **OCR on llama.cpp:** a GLM-OCR GGUF needs its `mmproj` file; leave `models.vision` on Ollama unless you've checked it with `make eval-receipts`.
+- Leave `reasoning_effort` out unless you've checked that the model takes it.
+- Not tested with Lodestar yet: run the evals before relying on it.
 
 ## The answer is cut off ("context full")
 
