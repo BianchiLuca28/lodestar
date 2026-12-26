@@ -146,8 +146,12 @@ _PAST = re.compile(
 )
 
 
+RECENT_DAYS = 62  # how far back a date with no year can be read as already past
+
+
 def _when(match: re.Match[str], today: date) -> date | None:
-    """The date written, in the year nearest to today when none is given."""
+    """The date written. Without a year it is past only within the last two months (an overdue
+    deadline of this month or the last); older, it means the next one ("fino al 30/06")."""
     day = int(match["d"] or match["d2"])
     month = int(match["m"]) if match["m"] else _MONTHS.index(match["mn"].lower()) + 1
     year_text = match["y"] or match["y2"]
@@ -155,10 +159,15 @@ def _when(match: re.Match[str], today: date) -> date | None:
         if year_text:
             year = int(year_text) + (2000 if len(year_text) == 2 else 0)
             return date(year, month, day)
-        options = [date(today.year + k, month, day) for k in (-1, 0, 1)]
+        this_year = date(today.year, month, day)
+        last_year = date(today.year - 1, month, day)
     except ValueError:
         return None
-    return min(options, key=lambda d: abs((d - today).days))
+    if this_year > today:  # ahead, unless it is really last December seen from January
+        return last_year if (today - last_year).days <= RECENT_DAYS else this_year
+    if (today - this_year).days <= RECENT_DAYS:
+        return this_year
+    return date(today.year + 1, month, day) if not (month == 2 and day == 29) else None
 
 
 _SPACED_SLASH = re.compile(

@@ -16,7 +16,7 @@ def test_the_scripted_run_scores_every_case_perfectly(tmp_path: Path) -> None:
     path, table = run_scripted(cases, tmp_path, date(2026, 12, 8))
 
     saved = json.loads(path.read_text(encoding="utf-8"))
-    assert path.name == "2026-12-08_fake_plan-agent-v3.json"
+    assert path.name == "2026-12-08_fake_plan-agent-v2.json"
     metrics = saved["metrics"]
     for key in ("tool_recall", "facts_recall", "answered", "faithful_first_try",
                 "passive_first_try", "cite_recall", "timing_passive_first_try",

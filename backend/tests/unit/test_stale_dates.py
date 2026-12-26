@@ -32,6 +32,12 @@ def test_the_year_is_the_nearest_one() -> None:
     assert stale_dates("Fai il bonifico entro il 05/01.", date(2026, 12, 20)) == []
 
 
+def test_a_yearless_date_months_back_is_next_years() -> None:
+    """On 31/10, "fino al 30/06" means next June, not four months ago (#264)."""
+    assert stale_dates("Compra bond fino al 30/06.", date(2026, 10, 31)) == []
+    assert stale_dates("Compra bond fino al 30/06/2026.", date(2026, 10, 31)) == ["30/06/2026"]
+
+
 def test_figures_and_other_numbers_are_not_dates() -> None:
     assert stale_dates("Hai speso 1.234,56 € entro il tetto di 550,00 €.", NOV_10) == []
     assert stale_dates("Entro il giorno 3 del mese.", NOV_10) == []
