@@ -45,6 +45,7 @@ from lodestar.api.streaming import Put, agent_stream
 from lodestar.api.transactions import to_out
 from lodestar.config.loader import plan_sections
 from lodestar.config.models import AppConfig
+from lodestar.domain.name_match import best_match, mentions
 from lodestar.domain.stats import ledger_totals
 
 log = logging.getLogger(__name__)
@@ -52,11 +53,6 @@ router = APIRouter(prefix="/api/plan", tags=["plan"])
 
 _ROW_FIELDS = ("id", "date", "amount", "from_account", "to_account", "category", "subcategory",
                "note", "tag", "exclude_from_stats")  # fmt: skip
-
-
-def _bare(name: str) -> str:
-    """A category name without its emoji, spaces or case."""
-    return "".join(ch for ch in name if ch.isalnum()).casefold()
 
 
 class AskIn(BaseModel):
@@ -88,17 +84,28 @@ class ApiSources:
         c, t = self.config, self.today
         return next_p3_order(c, self.ledger_repo, self.trades, self.repo, self.prices, t)
 
-    def _category(self, name: str | None) -> str | None:
-        """The configured category the model meant: "ristoranti" finds "🍝 Ristoranti"."""
-        if name is None:
-            return None
-        bare = _bare(name)
-        found = [c.name for c in self.config.categories if c.name == name or _bare(c.name) == bare]
-        return found[0] if found else name
-
     def ledger(self, query: LedgerQuery) -> Any:
-        filters = Filters(query.date_from, query.date_to, query.account,
-                          self._category(query.category), query.tag, query.text)  # fmt: skip
+        # The names the model wrote, resolved to the stored ones (#263): "ristorante" is
+        # "🍝 Ristoranti", "contanti" is "Contanti", "Lisbon" is "vacanza-lisbona-2026".
+        categories = [c.name for c in self.config.categories]
+        accounts = [a.name for a in self.config.accounts]
+        tags = self.ledger_repo.tags()
+        resolved: dict[str, str] = {}
+
+        def resolve(field: str, wanted: str | None, names: list[str]) -> str | None:
+            if wanted is None:
+                return None
+            found = best_match(wanted, names)
+            if found is None:
+                return wanted  # matches nothing: the note below lists what there is
+            if found != wanted:
+                resolved[field] = f"{wanted!r} read as {found!r}"
+            return found
+
+        category = resolve("category", query.category, categories)
+        also = tuple(mentions(query.text, categories)) if query.text and not category else ()
+        filters = Filters(query.date_from, query.date_to, resolve("account", query.account, accounts),
+                          category, resolve("tag", query.tag, tags), query.text, also)  # fmt: skip
         rows, count = self.ledger_repo.list(filters, query.limit, 0, NEWEST_FIRST)
         lines = [to_line(row) for row in self.ledger_repo.all_matching(filters)]
         # Spending and income as Panoramica counts them (#203): investments and lines excluded
@@ -107,15 +114,30 @@ class ApiSources:
         applied = {"date_from": filters.date_from, "date_to": filters.date_to,
                    "account": filters.account, "category": filters.category,
                    "tag": filters.tag, "text": filters.q}  # fmt: skip
-        return {
+        out: dict[str, Any] = {
             "filters": {k: str(v) for k, v in applied.items() if v is not None},
             "count": count,
             "totals": {k: f"{v:.2f}" for k, v in asdict(totals).items()},
-            "totals_note": "expense is what the user spent and income what came in, as the app "
-            "counts them; uncounted_expense and uncounted_income (investments, lines left out "
-            "of the stats) are neither; transfer is money moved between the user's accounts.",
+            "totals_note": "Use these totals; never add amounts yourself. expense is what the user "
+            "spent and income what came in, as the app counts them; uncounted_expense and "
+            "uncounted_income (investments, lines left out of the stats) are neither; transfer is "
+            "money moved between the user's accounts. The savings rate, the emergency fund, the "
+            "cap, the monthly contributions and every other rule figure are not computed from "
+            "these: get_rule_status has them.",
             "rows": [to_out(r).model_dump(mode="json", include=set(_ROW_FIELDS)) for r in rows],
         }
+        if resolved:
+            out["resolved"] = resolved
+        if also:
+            out["text_also_matched_categories"] = list(also)
+        if count == 0:  # say what exists, so the next call can use the right name
+            out["note"] = (
+                "No line matched these filters. Filter names must be one of these. "
+                f"Categories: {', '.join(categories)}. Accounts: {', '.join(accounts)}. "
+                f"Tags: {', '.join(tags) or 'none'}. text searches notes, subcategories and "
+                "category names."
+            )
+        return out
 
     def portfolio(self) -> Any:
         c, t = self.config, self.today

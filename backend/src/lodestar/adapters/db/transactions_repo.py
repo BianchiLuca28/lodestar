@@ -26,6 +26,8 @@ class Filters:
     category: str | None = None
     tag: str | None = None
     q: str | None = None
+    # Categories the text also matches (the agents' query_ledger, #263); Movimenti passes none.
+    q_categories: tuple[str, ...] = ()
 
 
 SortKey = Literal["date", "amount", "account", "category", "note", "tag"]
@@ -118,6 +120,7 @@ def _filtered(filters: Filters) -> SelectOfScalar[Transaction]:
             or_(
                 func.lower(col(Transaction.note)).like(pattern),
                 func.lower(col(Transaction.subcategory)).like(pattern),
+                col(Transaction.category).in_(filters.q_categories),
             )
         )
     return query
@@ -198,6 +201,14 @@ class TransactionRepository:
     def count(self) -> int:
         with Session(self._engine) as session:
             return session.exec(select(func.count()).select_from(Transaction)).one()
+
+    def tags(self) -> builtins.list[str]:
+        """Every tag on a ledger line, sorted."""
+        with Session(self._engine) as session:
+            found = session.exec(
+                select(Transaction.tag).where(col(Transaction.tag).is_not(None)).distinct()
+            )
+            return sorted(t for t in found if t)
 
     def used_subcategories(self) -> dict[str, builtins.list[str]]:  # `list` is a method here
         """Per category, the subcategories the user has used, most used first."""
