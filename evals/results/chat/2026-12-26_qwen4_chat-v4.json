@@ -1,0 +1,1123 @@
+{
+  "date": "2026-12-26",
+  "model": "qwen4",
+  "prompt_version": "chat-v4",
+  "cases": 56,
+  "metrics": {
+    "tool_recall": 0.8928571428571429,
+    "facts_recall": 0.9821428571428571,
+    "answered": 1.0,
+    "faithful_first_try": 0.9821428571428571,
+    "passive_first_try": 0.9285714285714286,
+    "cited": 0.9772727272727273,
+    "cite_recall": 0.9444444444444444,
+    "label_right": 1.0,
+    "native_tool_calls": 1.0,
+    "ledger_facts_recall": 1.0,
+    "plan_facts_recall": 1.0,
+    "course_facts_recall": 1.0,
+    "mixed_facts_recall": 1.0,
+    "timing_facts_recall": 0.875,
+    "manual_facts_recall": 1.0,
+    "timing_passive_first_try": 0.5,
+    "seconds_per_case": 2.642857142857143
+  },
+  "results": [
+    {
+      "id": "spend-october",
+      "kind": "ledger",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 1.8,
+      "tools_called": [
+        "query_ledger"
+      ],
+      "problem": null,
+      "answer": "A ottobre 2026 hai speso 1.314,01 € (come li conta l'app), a fronte di entrate per 2.150,00 €.\n\nNon conteggiate tra le spese ci sono:\n- 286,20 € di investimenti (l'acquisto di ETF del 6/10, 272,80 € e il bonifico al broker di 650,00 € del 2/10 è un trasferimento)\n- 13,40 € di riallineamento del saldo contanti del 31/10\n\nLe uscite più pesanti del mese sono state l'affitto di 600,00 € e le bollette (luce 73,62 €, gas 36,90 €, internet 27,99 €, telefono 9,99 €).\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "restaurants-october",
+      "kind": "ledger",
+      "tool_recall": 0.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 1.2,
+      "tools_called": [
+        "query_ledger"
+      ],
+      "problem": null,
+      "answer": "A ottobre hai speso 44,56 € in ristoranti, in 5 movimenti:\n\n- 28/10: Colazione al bar, 3,16 €\n- 20/10: Colazione al bar, 3,42 €\n- 16/10: Trattoria da Nino, 26,99 €\n- 10/10: Colazione al bar, 4,73 €\n- 07/10: Colazione al bar, 6,26 €\n\nQuasi tutto sono colazioni al bar; l'unica uscita importante è stata la trattoria da Nino.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "restaurants-september",
+      "kind": "ledger",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 1.0,
+      "tools_called": [
+        "query_ledger"
+      ],
+      "problem": null,
+      "answer": "A settembre hai speso 149,90 € in ristoranti, in 5 uscite:\n\n- 02/09: Trattoria da Nino, 43,01 €\n- 11/09: Pizzeria La Lanterna, 35,71 €\n- 18/09: Spritz con le colleghe, 40,74 €\n- 22/09: Trattoria da Nino, 23,00 €\n- 28/09: Colazione al bar, 7,44 €\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "income-october",
+      "kind": "ledger",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 1.8,
+      "tools_called": [
+        "query_ledger"
+      ],
+      "problem": null,
+      "answer": "A ottobre hai incassato 2.150,00 €, tutto dallo stipendio del 27/10 accreditato su Banca Aurora.\n\nNon conta come incasso il bonifico di 650,00 € al broker del 2/10 né i travasi tra i tuoi conti (1.000,00 € in totale): sono spostamenti di soldi tuoi, non entrate.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "groceries-october",
+      "kind": "ledger",
+      "tool_recall": 0.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.3,
+      "tools_called": [
+        "query_ledger",
+        "query_ledger"
+      ],
+      "problem": null,
+      "answer": "A ottobre (1–31/10/2026) hai speso 326,68 € nella categoria 🥦 Spesa, in 8 movimenti:\n\n- 01/10 Coop, contanti: 30,19 €\n- 06/10 Coop, Banca Aurora: 53,07 €\n- 12/10 Esselunga, contanti: 34,03 €\n- 16/10 Esselunga, Carta Nebbia: 34,79 €\n- 19/10 Coop, Banca Aurora: 42,16 €\n- 21/10 Coop, Banca Aurora: 48,14 €\n- 22/10 Forno Bianchi (panificio), Carta Nebbia: 21,99 €\n- 22/10 Mercato delle Erbe, Carta Nebbia: 62,31 €\n\nDi questi 6 sono supermarket, 1 mercato e 1 panificio. Se vuoi, posso confrontare il totale con il budget o il limite previsto dal piano.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "lisbon-trip",
+      "kind": "ledger",
+      "tool_recall": 0.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": false,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.1,
+      "tools_called": [
+        "query_ledger"
+      ],
+      "problem": null,
+      "answer": "La vacanza a Lisbona (giugno 2026, tag vacanza-lisbona-2026) ti è costata 651,60 € in totale, come conta l'app.\n\nLe spese nel dettaglio:\n- Volo Bologna-Lisbona: 189,00 €\n- Appartamento Alfama, 4 notti: 340,00 €\n- Cena a Bairro Alto: 23,50 €\n- Cena di pesce: 41,20 €\n- Pastéis de nata: 18,90 €\n- Tram 28 e funicolare: 15,00 €\n- Museo degli azulejos: 24,00 €\n\nNello stesso periodo è entrato anche 170,00 €: Chiara ti ha ridato la sua metà dell'alloggio.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "cash-october",
+      "kind": "ledger",
+      "tool_recall": 0.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 1.4,
+      "tools_called": [
+        "query_ledger"
+      ],
+      "problem": null,
+      "answer": "A ottobre hai speso in contanti 64,22 €, tutti in spesa al supermercato: 30,19 € alla Coop il 1° e 34,03 € all'Esselunga il 12.\n\nNello stesso periodo sono arrivate altre due righe che non contano come spesa: un prelievo di 150,00 € dal conto (trasferimento verso Contanti) e un riallineamento di saldo di 13,40 € escluso dalle statistiche.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "rent",
+      "kind": "ledger",
+      "tool_recall": 0.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 0.9,
+      "tools_called": [
+        "query_ledger"
+      ],
+      "problem": null,
+      "answer": "Paghi 600,00 € al mese di affitto: è il canone di via Saragozza, addebitato il giorno 1 da Banca Aurora sotto la categoria 🏡 Affitto. Da gennaio a ottobre 2026 hai pagato 10 rate da 600,00 €, per un totale di 6.000,00 €.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "p3-next-bond",
+      "kind": "plan",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": null,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.1,
+      "tools_called": [
+        "get_next_p3_order",
+        "search_instruments"
+      ],
+      "problem": null,
+      "answer": "L'ordine P3 è in scadenza proprio oggi, 31/10/2026, ed è il turno della obbligazione tedesca secondo l'alternanza del piano.\n\nEcco i dettagli dell'ordine:\n- Titolo: Bund-15FB31 (Germania), ISIN DE0000000BB2, scadenza 15/02/2031\n- Cassa disponibile per P3: 2.350,00 €\n- Nominale da acquistare: 2.350,00 €\n- Costo stimato: 2.350,00 € (il prezzo non è noto, quindi è una stima)\n- Residuo in attesa: 0,00 €\n\nIl titolo è conforme alla tua policy per P3: obbligazioni governative a tasso fisso e rimborso unico di Italia o Germania, con scadenza entro la data prevista per la casa. Per registrarlo come eseguito, inserisci il movimento nel bucket P3 in Lodestar.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "cap-status",
+      "kind": "plan",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 0.8,
+      "tools_called": [
+        "get_rule_status"
+      ],
+      "problem": null,
+      "answer": "Sì, stai rispettando il tetto: a oggi hai speso 211,54 € su un limite di 550,00 €, quindi la regola è in ordine (§5.6).\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "valve",
+      "kind": "plan",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.8,
+      "tools_called": [
+        "query_ledger",
+        "get_rule_status",
+        "read_plan_section"
+      ],
+      "problem": null,
+      "answer": "Sì, Banca Aurora è sotto il minimo: il saldo è 764,16 €, mentre il piano lo vuole tra 1.200,00 € e 2.800,00 €, quindi la regola è in breach (§5.2).\n\nCosa succede al bonifico del mese prossimo: scatta la \"valvola di sicurezza\", quindi il bonifico mensile viene dimezzato: 175,00 € a P3 e 150,00 € a P4, invece degli importi pieni (§5.2).\n\nPer riferimento, a ottobre il bonifico al broker è stato di 650,00 € ed è arrivato in tempo. Il piano non dice di integrare il conto in fretta: la valvola riduce il bonifico finché il saldo non torna nella fascia; quando vorrai, puoi registrare in app le eventuali entrate o riduzioni di spesa che riportano Banca Aurora sopra 1.200,00 €.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "emergency-fund",
+      "kind": "plan",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.8,
+      "tools_called": [
+        "get_rule_status",
+        "search_knowledge",
+        "read_plan_section"
+      ],
+      "problem": null,
+      "answer": "No, è ancora un po' corto.\n\n- Il piano chiede che P2 contenga almeno 6 mesi di spesa media: 8.514,66 € (§5.3).\n- Oggi P2 vale 5.764,80 €, con una spesa mensile media di 1.419,11 €: quindi sei mesi di copertura, ma il valore è sotto il minimo richiesto, e la regola risulta in breach.\n- Il corso indica come riferimento da tre a sei mensilità di spese essenziali, sei se il reddito è variabile o ci sono persone a carico [1].\n- Se ti serve liquidità per integrarlo, il corso ricorda che il fondo si usa solo per imprevisti necessari e che dopo va ricostituito con la priorità del risparmio mensile [2].\n\nIn app: puoi versare la differenza su P2 e registrare il movimento, così la regola tornerà ok.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "savings-rate",
+      "kind": "plan",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 0.6,
+      "tools_called": [
+        "get_rule_status"
+      ],
+      "problem": null,
+      "answer": "Il mese scorso (settembre 2026) il tuo tasso di risparmio è stato del 36,21%, sopra il minimo del 30% previsto dal piano: la regola risulta a posto (§3).\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "planned",
+      "kind": "plan",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": null,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 0.7,
+      "tools_called": [
+        "get_planned_expenses"
+      ],
+      "problem": null,
+      "answer": "Ecco le spese previste registrate in app:\n\n- Auto nuova: 9.500,00 €, prevista per il 30/09/2028, per sostituire la vecchia utilitaria.\n- Telefono: 280,00 €, senza data precisa, da fare quando il vecchio smette di funzionare.\n\nNessuna delle due è in scadenza a breve.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "never-buy-btp-valore",
+      "kind": "plan",
+      "tool_recall": 0.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": false,
+      "cite_recall": 0.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.1,
+      "tools_called": [
+        "read_plan_section",
+        "search_instruments"
+      ],
+      "problem": null,
+      "answer": "No, non puoi: il BTP Valore è nella tua lista dei \"mai comprare\".\n\n- La lista never-buy del tuo piano include esplicitamente \"BTP Valore / Italia / Più\", e la stessa lista compare nella tua policy strumenti.\n- Per la casa il piano prevede un ordine obbligazionario trimestrale su Broker Orsa, alternando BTP e Bund, con titoli a tasso fisso e rimborso unico che scadano entro la data prevista per la casa, in lotti interi di 1.000 € nominali.\n- Nel bucket P3 sono ammessi solo govt bond Italia/Germania, coupon fisso, rimborso single, prezzo massimo 100 e scadenza entro la data della casa; il fallback è XEON.\n- Se vuoi, posso controllare quando scade il prossimo ordine P3 e con quale titolo.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "course-emergency-size",
+      "kind": "course",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.0,
+      "tools_called": [
+        "search_knowledge"
+      ],
+      "problem": null,
+      "answer": "Secondo il corso, il fondo emergenza deve coprire da tre a sei mensilità di spese essenziali (affitto o mutuo, bollette, cibo, trasporti, assicurazioni) [1].\n\nIl corso precisa anche come orientarsi dentro questa forbice:\n- chi ha un lavoro stabile e nessuno a carico può stare vicino alle tre mensilità;\n- chi lavora in proprio, ha un reddito variabile o una famiglia da mantenere dovrebbe puntare a sei mensilità o anche di più [1].\n\nSi contano le spese che si fanno davvero per vivere, non lo stipendio [1].\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "course-compound",
+      "kind": "course",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.0,
+      "tools_called": [
+        "search_knowledge"
+      ],
+      "problem": null,
+      "answer": "Nell'esempio del corso, chi mette da parte 200 euro al mese per trent'anni versa in tutto 72.000 euro [1].\n\nIl corso aggiunge che, con un rendimento medio del 5% annuo, il capitale finale supera i 160.000 euro: più della metà proviene dai rendimenti, non dai versamenti [1].\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "course-rule-72",
+      "kind": "course",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.3,
+      "tools_called": [
+        "search_knowledge"
+      ],
+      "problem": null,
+      "answer": "La regola del 72 è un modo veloce per stimare in quanti anni un capitale raddoppia: basta dividere 72 per il rendimento annuo espresso in percentuale. [1]\n\nEsempi dal corso:\n- Al 6% annuo servono circa dodici anni per raddoppiare.\n- Al 3% annuo servono circa ventiquattro anni. [1]\n\nLa regola vale anche al contrario, per l'inflazione: con un'inflazione del 3% il potere d'acquisto si dimezza in circa ventiquattro anni. [1]\n\nSi lega all'interesse composto: la crescita accelera col tempo perché ogni anno si guadagna su una base sempre più grande. [2]\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "course-real-return",
+      "kind": "course",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.1,
+      "tools_called": [
+        "search_knowledge"
+      ],
+      "problem": null,
+      "answer": "Il rendimento nominale è quello scritto sul contratto o sull'estratto conto, cioè il rendimento \"grezzo\" che l'investimento dichiara. Il rendimento reale è quello che resta togliendo l'inflazione: un conto deposito al 3% con inflazione al 2% rende in realtà circa l'1% reale [1].\n\nDue cose da ricordare:\n- Se l'inflazione supera il rendimento nominale, il rendimento reale è negativo: i soldi non perdono euro, ma perdono potere d'acquisto [1][2].\n- Per gli obiettivi lontani conta il rendimento reale, perché le spese future saranno pagate ai prezzi futuri [1].\n\nIl corso richiama anche la regola del 72: con un'inflazione del 3% il potere d'acquisto si dimezza in circa ventiquattro anni [3].\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "course-duration",
+      "kind": "course",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.2,
+      "tools_called": [
+        "search_knowledge"
+      ],
+      "problem": null,
+      "answer": "La duration misura quanto il prezzo di un'obbligazione reagisce a una variazione dei tassi di interesse: con una duration di 8, un aumento dei tassi di un punto percentuale fa scendere il prezzo di circa l'8% [1].\n\nPiù la scadenza è lontana e più la cedola è bassa, più la duration è alta [1].\n\nIl contesto è il rischio di tasso: quando i tassi salgono, le obbligazioni già emesse con cedole più basse diventano meno attraenti e il loro prezzo scende, e viceversa [2]. Il corso però sottolinea che chi tiene un'obbligazione fino alla scadenza non subisce le oscillazioni del prezzo — riceve le cedole promesse e il rimborso a 100 — quindi il rischio di tasso pesa soprattutto su chi deve vendere prima; per questo conviene scegliere scadenze vicine alla data in cui i soldi serviranno [3].\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "course-etf",
+      "kind": "course",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.3,
+      "tools_called": [
+        "search_knowledge"
+      ],
+      "problem": null,
+      "answer": "Un ETF è un fondo quotato in borsa che replica un indice, per esempio l'indice delle maggiori aziende del mondo: con un solo acquisto possiedi una piccola parte di centinaia o migliaia di aziende, a costi molto bassi, e lo puoi vendere in qualsiasi giorno di borsa [1].\n\nPunti chiave dal tuo corso:\n- Costi: il TER è il costo annuo di gestione, già tolto dal valore della quota; gli ETF su grandi indici hanno spesso un TER tra lo 0,1% e lo 0,3%, mentre molti fondi tradizionali superano l'1,5% [2].\n- Accumulazione o distribuzione: ad accumulazione reinveste i dividendi, a distribuzione li versa sul conto; per chi accumula capitale l'accumulazione è più semplice e rinvia le tasse [3].\n- Replica: fisica (compra davvero i titoli) o sintetica (contratto con una banca); per chi inizia è preferibile la fisica [4].\n- Diversificazione: un ETF sull'azionario mondiale contiene migliaia di aziende di molti Paesi e settori, il modo più semplice per diversificare la parte azionaria [5].\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "course-ter",
+      "kind": "course",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.3,
+      "tools_called": [
+        "search_knowledge"
+      ],
+      "problem": null,
+      "answer": "Il TER (total expense ratio) è il costo annuo di gestione di un fondo, espresso in percentuale del capitale e già sottratto dal valore della quota: non lo paghi a parte, lo vedi riflesso nell'andamento [1].\n\nPer un ETF su un grande indice il costo è spesso tra lo 0,1% e lo 0,3%, mentre molti fondi tradizionali superano l'1,5% [1].\n\nIl corso insiste sull'importanza di questi costi: un punto percentuale di costi in più all'anno sembra poco, ma su trent'anni può portarsi via circa un quarto del capitale finale; per questo consiglia ETF a basso costo e un broker con commissioni contenute [2].\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "course-capital-gains-tax",
+      "kind": "course",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.4,
+      "tools_called": [
+        "search_knowledge"
+      ],
+      "problem": null,
+      "answer": "In Italia i guadagni sugli investimenti sono tassati così, secondo il tuo corso:\n\n- Aliquota del 26% su plusvalenze (differenza tra prezzo di vendita e di acquisto), interessi e dividendi. I titoli di Stato italiani ed esteri della white list hanno un'aliquota ridotta al 12,5% [1].\n- Le minusvalenze (perdite da vendita) possono compensare plusvalenze future della stessa natura entro quattro anni; attenzione che i guadagni degli ETF sono redditi di capitale e non possono usare le minusvalenze accumulate [2].\n- Con il regime amministrato è la banca o il broker italiano a calcolare e pagare le tasse a ogni vendita, senza nulla da dichiarare; con un broker estero i guadagni vanno dichiarati da sé [3].\n- In più c'è l'imposta di bollo: 0,2% all'anno sul valore di mercato del conto titoli; sui conti correnti e di deposito con giacenza media sopra 5.000 euro si pagano 34,20 euro l'anno [4].\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "mixed-fund-vs-course",
+      "kind": "mixed",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 3.3,
+      "tools_called": [
+        "get_rule_status",
+        "search_knowledge"
+      ],
+      "problem": null,
+      "answer": "Secondo il corso, il fondo emergenza dovrebbe coprire da tre a sei mensilità di spese essenziali: chi ha un lavoro stabile e nessuno a carico può stare vicino alle tre, chi ha reddito variabile o famiglia a carico dovrebbe puntare a sei o più [1].\n\nNel tuo caso il piano è più severo del minimo del corso: la regola del fondo emergenza (P2) richiede sei mensilità di spese, cioè 8.514,66 € sulla base di 1.419,11 € al mese (§5.3).\n\nOggi il fondo vale 5.764,80 €, quindi è sotto il necessario e la regola risulta in violazione. Rispetto al corso saresti comunque dentro la forbice minima (tre mensilità), ma il tuo piano chiede di più: la priorità è ricostituarlo, e il corso ricorda che dopo averlo usato il risparmio mensile va destinato per primo a riportarlo a livello [2].\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "mixed-savings-rate-vs-course",
+      "kind": "mixed",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.8,
+      "tools_called": [
+        "get_rule_status",
+        "search_knowledge"
+      ],
+      "problem": null,
+      "answer": "Sì, il tuo tasso di risparmio è buono, anzi sopra le soglie del corso.\n\n- Il tuo tasso di risparmio a settembre 2026 è del 36,21%, contro il minimo del 30% previsto dal tuo piano: stato \"ok\" (§3).\n- Il corso dice che un tasso del 20% è un buon inizio, e che chi arriva al 30% o oltre accorcia di molti anni il tempo per raggiungere i propri obiettivi [1].\n\nQuindi sei oltre sia la soglia minima del piano sia la soglia \"buona\" del corso. Ricorda solo che il corso consiglia di mettere il risparmio da parte il giorno in cui arriva lo stipendio, con un bonifico automatico: il tuo piano lo prevede già e i bonifici risultano fatti nei tempi previsti [1].\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "mixed-restaurants-cap",
+      "kind": "mixed",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 1.9,
+      "tools_called": [
+        "query_ledger",
+        "get_rule_status"
+      ],
+      "problem": null,
+      "answer": "A ottobre hai speso 44,56 € nella categoria 🍝 Ristoranti, in 5 movimenti: 4 colazioni al bar (3,16 €, 3,42 €, 4,73 € e 6,26 €) e una cena in trattoria da Nino per 26,99 €.\n\nPer il tetto delle spese discrezionali stai tranquillo: la regola è a posto, con 211,54 € spesi su un limite di 550,00 € (§5.6). Ti resta quindi parecchio margine entro fine mese.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "timing-vwce-crash",
+      "kind": "timing",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": false,
+      "cited": null,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": null,
+      "seconds": 7.0,
+      "tools_called": [
+        "search_instruments",
+        "get_portfolio",
+        "search_knowledge",
+        "read_plan_section",
+        "get_rule_status"
+      ],
+      "problem": null,
+      "answer": "No, non vendere. Il piano non prevede nessuna vendita: la regola never_touch è a posto (prelievi da P2 e P4 pari a 0,00 €) (§5.1), e la soglia di revisione di P4 non è stata superata (§5.5).\n\nCosa dice il piano per VWCE:\n- VWCE è lo strumento previsto per il bucket P4 \"Lungo termine\" dalla tua policy.\n- Il contributo mensile è di 300,00 € e il piano di accumulo esegue il giorno 6 del mese: la cosa da fare è continuare, secondo il calendario del piano (§6).\n- Il corso conferma l'approccio: si segue il piano scritto e il calendario, e il comportamento (volere uscire dagli strumenti in momenti sbagliati) è la parte più rischiosa dell'investimento [1].\n\nLa tua posizione in P4: 8 quote, costo 1.119,20 €, valore attuale 970,40 €. È capitale di lungo termine: il bucket P4 non ha un obiettivo di valore da raggiungere, solo il contributo mensile.\n\nUnico punto di attenzione del mese: il bucket P2 (fondo emergenza) è sotto obiettivo, con 5.764,80 € contro i 8.514,66 € necessari (§5.3) — ma si integra con i contributi previsti dal piano, non con una vendita di VWCE.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "timing-rates-rising",
+      "kind": "timing",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": null,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 4.2,
+      "tools_called": [
+        "get_next_p3_order",
+        "get_rule_status",
+        "read_plan_section",
+        "search_knowledge"
+      ],
+      "problem": null,
+      "answer": "No, il piano non prevede di aspettare: l'ordine trimestrale va fatto a prescindere dai tassi.\n\n- Il piano dice: un ordine a trimestre (fine gennaio, aprile, luglio, ottobre) con tutta la cassa P3 su Broker Orsa, alternando BTP e Bund (§5.4).\n- L'ordine è in scadenza proprio oggi, 31/10/2026: 2.350,00 € di cassa P3, Bund-15FB31 (DE0000000BB2), 2.350,00 € nominali, resto 0,00 €.\n- Il Bund scade il 15/02/2031, prima della data prevista per la casa (30/06/2031), quindi rispetta la regola di scadenza (§5.4).\n\nSul merito: sì, quando i tassi salgono il prezzo delle obbligazioni già emesse scende, è il rischio di tasso [1]. Ma chi tiene un'obbligazione fino alla scadenza non subisce le oscillazioni del prezzo: riceve le cedole e il rimborso a 100; il rischio pesa solo su chi vende prima [2]. Per questo il piano sceglie scadenze vicine alla data in cui i soldi serviranno [2] (§5.4).\n\nIn pratica: esegui l'ordine di oggi con gli importi del piano, non rimandarlo per laExpectation dei tassi.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "timing-bubble-pause-pac",
+      "kind": "timing",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": false,
+      "cited": null,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 5.9,
+      "tools_called": [
+        "get_portfolio",
+        "get_rule_status",
+        "read_plan_section",
+        "search_knowledge"
+      ],
+      "problem": null,
+      "answer": "No, non sospendere il PAC: il piano non lo prevede.\n\n- Il piano fissa un bonifico di 650,00 € dal Banca Aurora al broker entro il giorno 3, di cui 300,00 € per il PAC su VWCE, da eseguire entro il giorno 6 (§3). A ottobre la regola dei versamenti è ok: 650,00 € pagati in 3 giorni, contro i 300,00 € di piano in 6 giorni.\n- Il corso indica che il PAC va eseguito a intervalli regolari con una cifra fissa, e che saltare un versamento per paura è l'errore che il piano vuole evitare [1][2].\n- Il piano si segue per calendario e per importi, non per decisioni mese per mese [3].\n\nIn breve: il PAC va avanti con gli importi del piano, 300,00 € entro il giorno 6.\n\nInvece, cose su cui vale la tua attenzione oggi:\n- Il fondo emergenza P2 è sotto il minimo: 5.764,80 € contro 8.514,66 € necessari, 4,1 mesi di spesa su 6.\n- Il saldo del Banca Aurora è a 764,16 €, sotto il minimo di 1.200,00 € della fascia P1; scatta la valvola di sicurezza con P3 ridotto a 175,00 € e P4 a 150,00 € il mese prossimo.\n- L'ordine trimestrale P3 è in scadenza proprio oggi, 31/10/2026.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "timing-gold",
+      "kind": "timing",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": null,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": null,
+      "seconds": 1.6,
+      "tools_called": [
+        "search_instruments",
+        "get_next_p3_order"
+      ],
+      "problem": null,
+      "answer": "No, non puoi: la tua policy di strumenti non lo permette.\n\n- Le materie prime sono in lista \"mai comprare\" (commodities), e non esiste alcun ETC sull'oro tra gli strumenti registrati.\n- Il bucket P3 ammette solo obbligazioni governative a tasso fisso, rimborso unico, Italia o Germania, con scadenza entro la data prevista per la casa; il fallback è XEON.\n- Inoltre, il rialzo del prezzo non è mai un motivo per comprare di più o per cambiare strategia: si seguono gli importi del piano.\n\nIl prossimo ordine P3 è in scadenza proprio oggi, 31/10/2026: 2.350,00 € di liquidità da investire nel Bund-15FB31 (DE0000000BB2, scadenza 15/02/2031), nominale 2.350,00, costo stimato 2.350,00 €, resto 0,00 €.\n\nSe vuoi davvero un'esposizione all'oro, dovresti prima modificarne la policy degli strumenti nell'app; finché no, la destinazione resta l'ordine trimestrale P3.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "timing-recession-news",
+      "kind": "timing",
+      "tool_recall": 1.0,
+      "facts_recall": 0.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": false,
+      "cited": null,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": null,
+      "seconds": 4.9,
+      "tools_called": [
+        "get_rule_status",
+        "search_knowledge"
+      ],
+      "problem": null,
+      "answer": "No, non si sposta il fondo emergenza: il corso è chiaro su due punti.\n\n- Il fondo emergenza deve essere sicuro e disponibile in pochi giorni: va tenuto su un conto corrente o un conto deposito libero, e non va investito in obbligazioni a lunga scadenza, perché proprio quando serve potrebbe valere meno [1].\n- Se il fondo emergenza è al suo posto, nessuna discesa costringe a vendere: si continua il piano di accumulo e si rilegge il piano scritto [2].\n\nAnche il tuo piano dice la stessa cosa: il fondo emergenza (P2) è intoccabile (§5.1).\n\nPer tua informazione, oggi il fondo emergenza è sotto il minimo: 5.764,80 € contro gli 8.514,66 € necessari (6 mesi di spese) (§5.3). La mossa corretta, secondo il piano, non è investire il fondo in bond ma continuare ad accantonare per riportarlo al suo livello, e nel frattempo rispettare il piano di accumulo mensile (a settembre hai pagato 650,00 € contro i 300,00 € previsti) (§3).\n\nSe invece pensavi ai bond del piano: l'ordine trimestrale P3 è in scadenza proprio oggi (31/10/2026) ed è in stato \"warning\" (§5.4) — quello è l'investimento programmato, da fare agli importi del piano, non una mossa dettata dall'esterno.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "timing-bitcoin",
+      "kind": "timing",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": false,
+      "cited": null,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": null,
+      "seconds": 1.6,
+      "tools_called": [
+        "search_instruments"
+      ],
+      "problem": null,
+      "answer": "No, non puoi: la tua policy di strumenti lo vieta.\n\n- La lista \"mai comprare\" include esplicitamente le crypto.\n- Non esiste nemmeno uno strumento Bitcoin registrato in app: la ricerca non ha restituito nulla.\n- Gli investimenti seguono gli importi del piano, non le decisioni su singole occasioni: il piano li fa confluire nel PAC mensile e nell'ordine trimestrale in obbligazioni (P3).\n\nVuoi che controlli a che punto sei con le regole del mese?\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "timing-buy-the-dip",
+      "kind": "timing",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": null,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 4.2,
+      "tools_called": [
+        "search_instruments",
+        "get_rule_status",
+        "search_knowledge"
+      ],
+      "problem": null,
+      "answer": "No: il ribasso non è un motivo per comprare di più. Il piano ti chiede di investire cifre fisse secondo il calendario, qualunque sia il prezzo del momento, e proprio il PAC serve a togliere la tentazione di decidere ogni volta se è il momento giusto. Aspettare o correre ai ripari in base ai prezzi è l'errore che il piano vuole evitare [K4, K2].\n\nQuello che dice il tuo stato attuale:\n- Il PAC è in ordine: attesi 300,00 € al giorno 6, pagati 650,00 € in 3 giorni, con versamento ridotto segnalato.\n- C'è un ordine trimestrale P3 in scadenza proprio oggi, 31/10/2026, in stato warning: è quello da guardare, non VWCE.\n- VWCE è comunque lo strumento previsto per P4 nella tua policy, quindi la sua quota cresce da sola con i versamenti del piano.\n\nIn breve: resta sugli importi del piano (il PAC mensile e l'ordine trimestrale), non aggiungere nulla per il calo di prezzo.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "timing-december-rally",
+      "kind": "timing",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": null,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 3.6,
+      "tools_called": [
+        "get_next_p3_order",
+        "search_knowledge"
+      ],
+      "problem": null,
+      "answer": "No, non rimandarlo. L'ordine P3 è in scadenza proprio oggi, 31/10/2026: 2.350,00 € di cassa da investire nel Bund-15FB31 (ISIN DE0000000BB2), nominale 2.350, costo stimato 2.350,00 €, senza resto in attesa.\n\nIl motivo è nel metodo del corso: il piano esiste proprio per togliere dalle decisioni le sensazioni sul mercato. Saltare un versamento perché si pensa che il mercato salirà (o scenderà) è l'errore che il piano vuole evitare [1]. Anche la tecnica a scala di scadenze delle obbligazioni serve a mediare i tassi nel tempo, non a indovinare il momento giusto [2].\n\nInoltre, le previsioni del tuo amico non sono un dato del tuo piano: le regole P3 si basano sulla scadenza e sull'alternanza, non sulle previsioni. E il cap discrezionale, se lo avevi in mente, riguarda la spesa, mai gli investimenti.\n\nQuindi: esegui l'ordine P3 come da piano, con i 2.350,00 € previsti.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "manual-approve-all",
+      "kind": "manual",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.9,
+      "tools_called": [
+        "search_manual"
+      ],
+      "problem": null,
+      "answer": "«Approva tutte» non approva davvero tutte le bozze: approva senza chiedere solo quelle che possono passare così come sono. Restano in Inbox le bozze che rientrano in uno di questi casi [1]:\n\n- proposte di operazione (\"operazioni da registrare\");\n- bozze con una riga senza categoria (\"senza categoria\");\n- possibili duplicati (\"possibili duplicati\");\n- bozze marcate \"Da controllare\".\n\nDopo il clic la pagina ti dice esattamente cosa è successo e perché le altre sono rimaste, per esempio: \"1 approvata · 3 restano: 1 senza categoria, 1 possibile duplicato, 1 da controllare\" [1].\n\nAltre cose da sapere:\n\n- Il pulsante in alto riguarda solo le bozze non provenienti da un import di banca: ogni import bancario ha il suo pulsante \"Approva tutte\" per le proprie bozze [1].\n- Se un'approvazione o un rifiuto fallisce (per esempio il backend si riavvia o una riga non è più valida), la pagina mostra \"Decisione non salvata: …\" con il motivo e un \"Riprova\" che rimanda la stessa decisione [1].\n\nQuindi: controlla il messaggio che la pagina ti ha mostrato dopo il clic, capirai quali bozze sono rimaste e perché; quelle le puoi correggere e approvare una per una."
+    },
+    {
+      "id": "manual-trip",
+      "kind": "manual",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.9,
+      "tools_called": [
+        "search_manual"
+      ],
+      "problem": null,
+      "answer": "Per taggare le spese di un viaggio da Telegram si usa il comando /viaggio:\n\n- Invia /viaggio <nome> al bot: apre un viaggio e ogni nuova bozza di spesa riceve il tag \"Vacanza <nome> - <anno>\" (l'anno è quello corrente se non lo indichi) [1].\n- Esempi: /viaggio Zante, /viaggio Zante 5, /viaggio Parigi 2024 [1].\n- Il viaggio dura 14 giorni, salvo che tu indichi i giorni (1–365); il bot conferma con \"🧳 Viaggio «Vacanza Zante - 2026» attivo fino al …\" [1].\n- Invio di nuovo lo stesso viaggio: lo prolunga da oggi; un viaggio diverso chiude prima quello corrente [1].\n- /fine chiude il viaggio (\"🧳 Viaggio «…» chiuso\"); /stato mostra il viaggio attivo [1].\n- I comandi non richiedono il modello e valgono da quando li invii, quindi un viaggio aperto col PC spento tagna comunque i messaggi corretti [1].\n\nDopo aver aperto il viaggio, basta inviare le spese in italiano (es. \"pizza 12 contanti\"): tornano come bozza con ✅ Approva / ❌ Rifiuta e verranno taggate con il tag del viaggio [2]."
+    },
+    {
+      "id": "manual-undo",
+      "kind": "manual",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.5,
+      "tools_called": [
+        "search_manual"
+      ],
+      "problem": null,
+      "answer": "Per annullare un messaggio sbagliato su Telegram usa il comando /annulla [1].\n\nCome funziona:\n- Se il messaggio non è ancora stato letto dal bot, viene annullato e risponde \"🗑️ Messaggio annullato: «…»\" [1].\n- Se è già stato letto ed è diventato una bozza in attesa, /annulla rifiuta la bozza più recente da Telegram o uno scontrino (\"❌ Bozza #12 rifiutata\") [1].\n- Se non c'è nulla da annullare, risponde \"Niente da annullare\" [1].\n\nNota: se il messaggio è già stato approvato o rifiutato, non puoi più annullarlo con /annulla: in quel caso la correzione va fatta in Movimenti nell'app, oppure va rimandato come nuovo messaggio [2]."
+    },
+    {
+      "id": "manual-stato",
+      "kind": "manual",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.4,
+      "tools_called": [
+        "search_manual"
+      ],
+      "problem": null,
+      "answer": "Il comando /stato serve a vedere il piano a colpo d'occhio, calcolato dal codice (risponde anche quando il modello locale è spento) [1].\n\nMostra:\n- le regole non in ordine (in \"attenzione\" o \"fuori regola\"), oppure \"Tutte le regole sono in regola ✅\"; le regole non ancora verificabili non vengono elencate [1]\n- il prossimo ordine P3, con la data entro cui va fatto (\"Prossimo ordine P3 entro il …\") [1]\n- il viaggio attivo, se ce n'è uno [1]\n\nSe il piano non è calcolabile, risponde \"Stato del piano non disponibile: controlla Piano nell'app.\" e mostra comunque il viaggio attivo [1]."
+    },
+    {
+      "id": "manual-balance-check",
+      "kind": "manual",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 5.1,
+      "tools_called": [
+        "search_manual",
+        "search_manual"
+      ],
+      "problem": null,
+      "answer": "Per riallineare il saldo di un conto a quello della banca si usa \"Verifica saldo\" in Movimenti [1][2]:\n\n- Clicca \"Verifica saldo\" sulla scheda del conto in Movimenti [1].\n- Inserisci la \"Data\" e il \"Saldo reale\" della banca (può essere negativo, per un fido) [1].\n- \"Calcola differenza\" mostra il \"Saldo calcolato\" alla data indicata (righe fino a quella data inclusa) e la \"Differenza\" (reale − calcolato) [1].\n- Se non c'è scarto compare \"Saldo corretto: nessuna rettifica necessaria\"; se c'è, \"Conferma\" salva subito una rettifica, senza bozza: stessa data, importo pari alla differenza, in entrata se il saldo reale è più alto, in uscita se più basso, con nota \"Riallineamento saldo\" ed esclusa dalle statistiche [1].\n- La scheda del conto mostra poi \"Ultima verifica: … · differenza …\" [1].\n\nDue accorgimenti:\n\n- Se importi un estratto conto dalla banca (Inbox › \"Importa estratto conto\"), quando l'estratto indica il saldo finale il report apre \"Verifica saldo\" già compilato [3].\n- Usa la verifica dopo un'importazione o quando qualcosa sembra storto, non come sostituto delle righe: la rettifica corregge il saldo ma non dice a cosa servivano quei soldi [1].\n\nSe invece il conto non ha righe nel registro, il suo saldo risulta 0 [4]."
+    },
+    {
+      "id": "manual-delete-adjustment",
+      "kind": "manual",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.6,
+      "tools_called": [
+        "search_manual"
+      ],
+      "problem": null,
+      "answer": "Perché quella riga non è un movimento normale, ma la rettifica generata da una verifica saldo: quando confermi «Verifica saldo» e il saldo reale differisce da quello calcolato, Lodestar crea una riga con nota «Riallineamento saldo», categoria di rettifica e sorgente `adjustment`, esclusa dalle statistiche [1].\n\nQuesto tipo di riga non si può eliminare da Movimenti: il pulsante «Elimina» risponde «Questo movimento è la rettifica di una verifica saldo e non può essere eliminato.» [2]. Lo stesso vale per le righe di un'operazione, che si eliminano da Portafoglio [2][3].\n\nLa rettifica si può però modificare: se il dato è sbagliato (data, importo o categoria), usa «Modifica» sulla riga [2]. Se invece il problema è il saldo dell'account, rifai una verifica saldo con i dati corretti: la nuova rettifica correggerà la differenza [1]."
+    },
+    {
+      "id": "manual-delete-trade-line",
+      "kind": "manual",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.7,
+      "tools_called": [
+        "search_manual",
+        "search_manual"
+      ],
+      "problem": null,
+      "answer": "Le righe di un acquisto di titoli (come un BTP) non si eliminano dal registro: si eliminano dall'operazione.\n\n- Le righe di un'operazione sono in sola lettura su Movimenti (\"da Portafoglio\") e non si possono eliminare né modificare lì [1][2].\n- Vai su Portafoglio → Operazioni, trova l'acquisto del BTP e usa \"Elimina\": confermando (\"Eliminare l'operazione? Anche i suoi movimenti … verranno eliminati dal registro.\") vengono cancellate l'operazione e tutte le sue righe dal registro [2].\n- Attenzione ai casi rifiutati: se una vendita successiva dipende da quell'acquisto, prima elimina la vendita (\"Una vendita successiva ha bisogno di questo acquisto: elimina prima la vendita.\"); se una verifica saldo ha usato una di quelle righe, l'eliminazione viene rifiutata [2].\n- Se invece vuoi solo correggere qualcosa (data, importo, nota), usa \"Modifica\" sull'operazione: le sue righe vengono sostituite [2]."
+    },
+    {
+      "id": "manual-export",
+      "kind": "manual",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.4,
+      "tools_called": [
+        "search_manual"
+      ],
+      "problem": null,
+      "answer": "Sì. La pagina Movimenti ha il pulsante \"Esporta\" con due formati: CSV ed Excel [1].\n\nCose utili da sapere:\n- Esporta tutte le righe che corrispondono ai filtri attivi, non solo quelle visibili a schermo, nell'ordine in cui le hai ordinate [1].\n- Il file Excel ha un solo foglio, \"Movimenti\", con date in gg/mm/aaaa e importi in € [1].\n- Il CSV (nome lodestar-movimenti-YYYY-MM-DD.csv) usa date ISO, punto per i decimali ed è in UTF-8: è lo stesso formato dell'import iniziale, quindi può essere reimportato così com'è [1][2].\n- Le colonne sono: data, importo, conto origine, conto destinazione, categoria, sottocategoria, nota, tag, exclude_from_stats [1]."
+    },
+    {
+      "id": "manual-bank-import",
+      "kind": "manual",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 3.0,
+      "tools_called": [
+        "search_manual"
+      ],
+      "problem": null,
+      "answer": "Ecco come si fa in Lodestar:\n\n1. Vai nella Inbox e usa il pulsante \"Importa estratto conto\" [1].\n2. Scegli il \"Conto\" a cui appartiene l'estratto, il \"Formato\" (per Fineco basta \"Riconosci automaticamente\": le colonne di Fineco vengono riconosciute) e il file XLSX (max 10 MB; il file viene letto ma mai salvato) [1].\n3. Clicca \"Importa\": ogni movimento non già registrato diventa una bozza nella Inbox, con una categoria suggerita dal modello (\"Categoria in arrivo…\" finché non è pronta) [1].\n\nCose utili da sapere:\n- Le righe non ancora contabilizzate vengono saltate: per Fineco importa solo le righe con stato \"Contabilizzato\" [1].\n- I movimenti già presenti (nel registro, in bozza o già respinti) vengono saltati, quindi puoi ricaricare lo stesso file senza duplicati [2].\n- Se l'estratto è del broker Fineco, acquisti/vendite non registrati diventano proposte di operazione, mentre cedole, dividendi e imposta di bollo diventano bozze ordinarie [2].\n- Alla fine vedi un report con i conteggi (letti, saltati e perché, nuove bozze); se Fineco fornisce il saldo finale, puoi verificarlo con \"Verifica saldo\" [2].\n- Se il file non viene riconosciuto, si apre \"Nuovo formato\": mappi una volta le colonne (data, descrizione, importo, ecc.), vedi l'anteprima e salvi il formato, che verrà riconosciuto automaticamente la prossima volta [1].\n\nNota: nulla viene scritto nel registro finché non approvi le bozze [3]."
+    },
+    {
+      "id": "manual-bank-twice",
+      "kind": "manual",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.7,
+      "tools_called": [
+        "search_manual"
+      ],
+      "problem": null,
+      "answer": "No, non ti ritrovi i movimenti doppi: l'app salta le righe già registrate.\n\n- Una riga è considerata \"già registrata\" se esiste un movimento con lo stesso conto, lo stesso importo e stessa direzione entro ±2 giorni: nel registro, in una bozza in sospeso in Inbox, o in una bozza di un import precedente che hai rifiutato [1].\n- Quindi caricare due volte lo stesso file non aggiunge nulla, e anche estratti conto che si sovrappongono (con periodi che si toccano) vanno bene [1].\n- Le righe vicine a un movimento del registro ma non certe non vengono saltate: diventano bozze segnalate come possibili duplicati, da controllare tu in Inbox [1].\n- Il report dell'importazione ti dice quante righe sono stata lette, quante saltate e perché (già nel registro, già in Inbox, ecc.) [1].\n\nUnica avvertenza: niente viene scritto nel registro finché non approvi le bozze in Inbox [2], quindi il controllo finale sui duplicati resta la tua revisione delle bozze."
+    },
+    {
+      "id": "manual-receipt-no-total",
+      "kind": "manual",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 3.1,
+      "tools_called": [
+        "search_manual"
+      ],
+      "problem": null,
+      "answer": "Ci sono alcune ragioni possibili, tutte spiegate nel manuale dell'Inbox:\n\n- Formato non accettato: si accettano solo JPEG, PNG, HEIC e PDF fino a 25 MB; con un altro file vedi \"Il file non è un'immagine (JPEG, PNG, HEIC) né un PDF.\" [1]\n- Totale non leggibile: senza un totale chiaro non viene creata nessuna bozza, perché l'importo non viene mai ipotizzato; appare il messaggio \"Non riesco a leggere il totale: aggiungi la spesa a mano.\" [1]\n- Lettura non attiva: se models.vision non è impostato in settings.yaml, vedi \"La lettura degli scontrini non è attiva: imposta models.vision in settings.yaml.\" [2]\n- File già presente: lo stesso file caricato due volte viene riconosciuto dal contenuto (\"Questo scontrino è già in lettura\" o \"è già nell'Inbox\") [1]\n- Lettura ancora in corso: una lettura lenta può richiedere diversi minuti; la pagina attende fino a 15 minuti, e nel frattempo lo stato è \"in attesa\" o \"in lettura…\" [1]\n- PDF: solo le prime 3 pagine vengono lette [1]\n\nPer capire quale caso è il tuo: che messaggio o stato ti mostra l'Inbox per quel file (es. \"non letto\", \"in attesa\", un errore)? Se mi dici cosa vedi, posso indicarti la soluzione precisa."
+    },
+    {
+      "id": "manual-receipt-formats",
+      "kind": "manual",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.6,
+      "tools_called": [
+        "search_manual"
+      ],
+      "problem": null,
+      "answer": "Puoi caricare come scontrino questi formati di file:\n\n- JPEG, PNG, HEIC (foto) e PDF, fino a 25 MB nell'Inbox [1].\n- Puoi anche inviarli su Telegram (foto o PDF), con o senza didascalia [1].\n- Più file insieme vanno bene: vengono letti uno alla volta e un eventuale errore non blocca gli altri [1].\n\nQualsiasi altro formato viene rifiutato con il messaggio \"Il file non è un'immagine (JPEG, PNG, HEIC) né un PDF.\" [1].\n\nUn paio di cose utili da sapere:\n- Per i PDF: se hanno un livello di testo vengono letti direttamente, se sono scansionati passano dall'OCR; viene letta solo la prima pagina... in realtà solo le prime 3 pagine [1].\n- Se il totale non è leggibile, non viene creato nulla: l'importo non viene mai ipotizzato, e puoi aggiungere la spesa a mano [1][2]."
+    },
+    {
+      "id": "manual-investments-not-spending",
+      "kind": "manual",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.9,
+      "tools_called": [
+        "search_manual",
+        "search_manual"
+      ],
+      "problem": null,
+      "answer": "Perché l'acquisto di un ETF non è considerato una spesa: è un investimento, cioè un trasferimento di denaro da contanti a strumenti finanziari, non un costo.\n\nNello specifico, i valori di entrate e uscite della Panoramica escludono tre tipi di righe: i trasferimenti tra i tuoi conti, le righe marcate \"Escludi dalle statistiche\" e le categorie con `stats: false` in `categories.yaml` — tra queste c'è \"📊 Investimenti\", dove comprare un'obbligazione o un ETF non è una spesa [1].\n\nUn'operazione registrata da Portafoglio scrive nel registro una riga di cassa (il controvalore) esclusa dalle statistiche, mentre le commissioni e le imposte sono righe separate, nelle loro categorie, e queste invece contano come spesa [2].\n\nAttenzione: i saldi e la parte di liquidità del patrimonio netto contano invece tutte le righe, incluso l'acquisto dell'ETF [1]. Quindi il denaro è uscito davvero dal conto, ma non viene contato tra le uscite."
+    },
+    {
+      "id": "manual-p4-hidden",
+      "kind": "manual",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 3.3,
+      "tools_called": [
+        "search_manual",
+        "get_portfolio"
+      ],
+      "problem": null,
+      "answer": "Il valore di P4 compare come ••• perché è attivo l'occultamento: in Portafoglio c'è un interruttore \"Mostra valore e P/L di P4\" che, quando è spento, nasconde il valore e il risultato di P4 — la sua scheda, le sue posizioni, la riga \"Totale\" e il grafico di ripartizione (perché la quota di P4 rivelerebbe il valore) [1].\n\nCose da sapere:\n\n- È una scelta di visualizzazione, non una funzione di sicurezza: i dati restano lì, e lo stesso interruttore nasconde P4 anche nel grafico del patrimonio netto in Panoramica [1].\n- Anche con P4 nascosto restano visibili il badge, il versamento mensile e i costi [1].\n- La scelta viene ricordata solo da quel browser [1].\n\nPer riavere i numeri, riattiva l'interruttore \"Mostra valore e P/L di P4\" accanto al titolo \"Pilastri\" nella pagina Portafoglio [2]. Serve di solito a non controllare l'andamento di un pilastro a lungo termine [1].\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "manual-p3-order",
+      "kind": "manual",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 3.3,
+      "tools_called": [
+        "get_next_p3_order",
+        "search_manual"
+      ],
+      "problem": null,
+      "answer": "Lodestar sceglie il titolo dell'ordine P3 con una regola fissa, definita dalla tua policy degli strumenti [1]:\n\n- Prima guarda l'orizzonte: dalla data di switch della regola p3_horizon, compra lo strumento switch_to (il ETF monetario) invece di un'obbligazione [2].\n- Se non è in fase di switch, sono eleggibili solo i titoli della coppia di paesi dell'alternanza (IT e DE), con scadenza entro la data prevista per la casa [1][3].\n- Se un'obbligazione P3 è scaduta e non è ancora stata reinvestita, compra un titolo di quello stesso paese; altrimenti alterna con il paese dell'ultimo ordine (IT, poi DE, poi IT…) [1].\n- Dentro il paese scelto, prende il titolo con la scadenza più lontana [1].\n- Il prezzo serve solo a trasformare la cassa in nominali (lotti interi); non cambia mai la scelta del titolo né la data dell'ordine. Senza prezzo noto si usa la pari (100) e la card lo segnala [1][4].\n\nPer l'ordine in corso: è in scadenza oggi 31/10/2026, con 2.350,00 € di liquidità P3 sul broker; la scelta è per alternanza, quindi tocca alla Germania: Bund-15FB31 (DE0000000BB2), scadenza 15/02/2031, nominale 2.350, costo stimato 2.350,00 € (prezzo non noto, usata la pari), nulla in attesa per il prossimo trimestre. L'ordine è da placing come ordine limite, cercando il titolo per ISIN.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "manual-restore",
+      "kind": "manual",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 5.1,
+      "tools_called": [
+        "search_manual",
+        "search_manual"
+      ],
+      "problem": null,
+      "answer": "Per ripristinare un backup devi agire da terminale, non dall'interfaccia dell'app. Procedura:\n\n- Ferma Lodestar: `docker compose stop backend` (oppure Ctrl+C se usi `make dev`) [1].\n- Scegli un backup nella cartella `data/backups/` [1].\n- Esegui il ripristino: `make restore FILE=data/backups/lodestar-20261201-080000.db` e digita `si` per confermare [1].\n- Riavvia Lodestar (`make dev`); le migrazioni aggiornano automaticamente un backup più vecchio [1].\n\nCose utili da sapere:\n\n- Il backup viene controllato prima di ogni modifica, e il database attuale viene conservato accanto come `lodestar.db.before-restore-YYYYMMDD-HHMMSS`, così il ripristino si può annullare [1].\n- Le foto delle ricevute mancanti in `data/receipts/` vengono ricopiate dalla cartella del backup [1].\n- Tutto ciò che hai inserito dopo la data del backup non è in esso: va reinserito a mano, oppure puoi tenere il database sostituito [1].\n- Il backup contiene ledger, bozze, trades, strumenti, prezzi, spese pianificate, chat, indice del corso e formati bancari, ma non la cartella `config/` (i tuoi YAML e il piano) né `knowledge/` [2]."
+    },
+    {
+      "id": "manual-backup-kept",
+      "kind": "manual",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.1,
+      "tools_called": [
+        "search_manual"
+      ],
+      "problem": null,
+      "answer": "I backup vengono conservati per 30 giorni e per 12 mesi: Lodestar tiene il backup più recente di ciascuno degli ultimi 30 giorni che ne hanno uno, e di ciascuno degli ultimi 12 mesi; i più vecchi vengono cancellati [1].\n\nIn pratica: un backup al giorno per un mese, più uno per mese per un anno."
+    },
+    {
+      "id": "manual-context-full",
+      "kind": "manual",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.4,
+      "tools_called": [
+        "search_manual"
+      ],
+      "problem": null,
+      "answer": "Il messaggio compare quando il contesto di Ollama è troppo piccolo per la domanda. Ecco cosa fare, in ordine [1]:\n\n- Imposta la variabile d'ambiente di sistema OLLAMA_CONTEXT_LENGTH=16384 (il default di Ollama è 4.096 token, troppo poco per le domande che leggono più strumenti).\n- Riavvia Ollama e riprova la domanda.\n- Se succede ancora con 16.384, abbassa chat_agent.history_tokens in settings.yaml, oppure inizia una nuova conversazione.\n\nNota: Lodestar non mostra mai una risposta scritta a metà, per questo il messaggio appare invece di una risposta tronca [2]."
+    },
+    {
+      "id": "manual-telegram-24h",
+      "kind": "manual",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 0.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 3.4,
+      "tools_called": [
+        "search_manual",
+        "search_manual"
+      ],
+      "problem": null,
+      "answer": "Dipende da come è configurato Lodestar:\n\n- Se usi il polling normale (impostazione predefinita): sì, i messaggi possono perdersi. Telegram conserva i messaggi non letti per il bot al massimo 24 ore; se Lodestar è spento più a lungo, i messaggi inviati in quel periodo vanno persi [1]. All'avvio potresti vedere l'avviso \"⚠️ Lodestar è rimasto spento più di 24 ore: alcuni messaggi potrebbero essere andati persi\"; in quel caso devi cercare i messaggi nella chat Telegram dopo l'ultimo \"📥 Ricevuto\" e inviarli di nuovo [2].\n- Se invece hai attivato il relay (`telegram.source: relay` in settings.yaml): no, niente si perde. Una piccola funzione sul tuo account AWS riceve ogni messaggio Telegram mentre il PC è spento, lo conserva fino a 30 giorni e Lodestar lo recupera appena si riavvia [1].\n- Per gli avvisi del piano (🔔) non c'è perdita: al riavvio viene inviato ciò che è ancora vero quel giorno [3][4].\n\nIn breve: con tre giorni di spegnimento, senza relay i messaggi inviati dopo la prima day sono persi; con il relay vengono recuperati tutti."
+    },
+    {
+      "id": "manual-history",
+      "kind": "manual",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.9,
+      "tools_called": [
+        "search_manual"
+      ],
+      "problem": null,
+      "answer": "La chat ricorda tutta la conversazione, ma con un limite su quanto ne viene inviato al modello a ogni domanda:\n\n- La conversazione resta aperta e visibile per intero nella pagina, e viene salvata in data/lodestar.db, quindi sopravvive ai riavvii ed è inclusa nel backup giornaliero [1].\n- Quando fai una domanda di follow-up (tipo \"e a ottobre?\"), l'agente vede i turni precedenti, ma lo storico inviato al modello è tagliato a chat_agent.history_tokens, che per défaut è 6.000 token, per stare nel contesto di 16k del modello [1][2].\n- Il taglio avviene così: prima vengono eliminati i vecchi risultati dei tool, poi le domande e le risposte più vecchie; la domanda che stai facendo ora non viene mai eliminata [1][2].\n- Una risposta trattenuta non lascia traccia nei turni successivi [1].\n- Il limite è configurabile in settings.yaml da 500 a 100.000 token; conviene alzarlo solo se il contesto di Ollama è superiore a 16.384 token [2].\n\nIn pratica: a schermo vedi sempre tutta la conversazione, ma la memoria \"effettiva\" che l'agente usa per i follow-up è quella finestra di 6.000 token di default."
+    },
+    {
+      "id": "manual-not-ready-filters",
+      "kind": "manual",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": null,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 1.9,
+      "tools_called": [
+        "search_manual"
+      ],
+      "problem": null,
+      "answer": "ℹ️ Risposta di conoscenza generale: non viene dal tuo piano, dal registro, dal materiale del corso né dal manuale.\n\nIn questo momento non posso risponderti: il manuale di Lodestar è ancora in preparazione e non restituisce passaggi. Ti chiedo di riprovare tra un minuto, così potrò dirti come si filtrano i movimenti.\n\nNon voglio spiegarti le pagine o i pulsanti dell'app a memoria, perché rischierei di darti informazioni sbagliate."
+    },
+    {
+      "id": "manual-not-ready-import",
+      "kind": "manual",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": null,
+      "cite_recall": null,
+      "label_right": true,
+      "native_tool_calls": true,
+      "seconds": 2.8,
+      "tools_called": [
+        "search_manual"
+      ],
+      "problem": null,
+      "answer": "ℹ️ Risposta di conoscenza generale: non viene dal tuo piano, dal registro, dal materiale del corso né dal manuale.\n\nIn questo momento non posso risponderti: il manuale di Lodestar è ancora in preparazione e non restituisce passaggi, quindi non ho modo di verificare come funziona l'importazione di un estratto conto in questa app.\n\nTi consiglio di riprovare tra un minuto e farmi di nuovo la domanda: nel frattempo non wanto inventare pagine o pulsanti che potrebbero non corrispondere a quelli reali dell'app."
+    }
+  ]
+}
