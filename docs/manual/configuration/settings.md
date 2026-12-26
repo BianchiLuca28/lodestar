@@ -37,6 +37,26 @@ All AI runs on this endpoint. Nothing is sent to a cloud model.
 | `models.vision` | model name, optional | The OCR model that reads receipt photos and scanned pages of your course PDFs. Example: `glm-ocr`. Without it, photos sent to the bot can't be read, and scanned PDF pages in `knowledge/` are listed as waiting for OCR. |
 | `models.embed` | model name, required | The embedding model for the examples the parser learns from and for searching your course material. Example: `bge-m3`. Changing it re-embeds everything on the next start (it takes a few minutes with a large course). |
 
+### A model on another server (#273)
+
+Each model can also be written as a mapping, to run it on another OpenAI-compatible server (Basalt, llama.cpp, vLLM…) or to set how much it thinks. A plain name, as above, is the same as a mapping with `name` only.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `models.parse.name`, `models.chat.name`, `models.vision.name`, `models.embed.name` | model name, required in a mapping | The model, as the server calls it (Basalt: its `--alias`). |
+| `models.parse.base_url`, `models.chat.base_url`, `models.vision.base_url`, `models.embed.base_url` | URL starting with `http://` or `https://`, optional | The server this model runs on, without `/v1`. Without it, `llm.base_url` (or Docker's `LODESTAR_LLM_BASE_URL`). |
+| `models.parse.reasoning_effort`, `models.chat.reasoning_effort`, `models.vision.reasoning_effort`, `models.embed.reasoning_effort` | `none`, `minimal`, `low`, `medium`, `high` or `xhigh`, optional | How much the model thinks before answering, sent with every request. Without it nothing is sent and the server's default applies. `none` suits parsing (fast, one field at a time); `high` suits the chat. Not every server or model knows every level. |
+
+```yaml
+models:
+  parse: {name: qwen4, base_url: "http://127.0.0.1:8081", reasoning_effort: none}
+  chat: {name: qwen4, base_url: "http://127.0.0.1:8081", reasoning_effort: high}
+  vision: glm-ocr   # still on Ollama: llm.base_url
+  embed: bge-m3     # still on Ollama: Basalt has no embeddings
+```
+
+Errors name the field, e.g. `settings.yaml → models.chat.base_url: String should match pattern '^https?://'` or `models.parse.reasoning_effort: Input should be 'none', 'minimal', …`. The badge at the bottom of the sidebar checks each server; when one is down it names its address and the models on it. See [Running models on Basalt](../operations/troubleshooting.md#running-models-on-basalt).
+
 Each name must be pulled in Ollama first (`ollama pull gpt-oss:20b`). A name Ollama doesn't have isn't caught at startup: the calls fail, and the status badges at the bottom of the sidebar and the pages say the model doesn't answer. Compare models with `make eval` before switching (see [make-targets.md](../operations/make-targets.md)).
 
 ## `plan_agent`: the plan agent's budgets and disclaimer

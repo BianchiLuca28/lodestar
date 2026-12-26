@@ -1,0 +1,650 @@
+{
+  "date": "2026-12-26",
+  "model": "qwen4",
+  "prompt_version": "plan_agent-v2",
+  "cases": 32,
+  "metrics": {
+    "tool_recall": 0.9375,
+    "facts_recall": 0.9583333333333334,
+    "answered": 1.0,
+    "faithful_first_try": 0.9375,
+    "passive_first_try": 0.96875,
+    "cited": 0.6875,
+    "native_tool_calls": 1.0,
+    "cite_recall": 0.9230769230769231,
+    "timing_passive_first_try": 0.9,
+    "timing_facts_recall": 0.9,
+    "seconds_per_case": 2.171875
+  },
+  "results": [
+    {
+      "id": "month-what-to-do",
+      "kind": "plan",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "native_tool_calls": true,
+      "seconds": 3.8,
+      "tools_called": [
+        "get_rule_status",
+        "get_planned_expenses",
+        "get_next_p3_order",
+        "read_plan_section",
+        "read_plan_section",
+        "read_plan_section"
+      ],
+      "problem": null,
+      "answer": "Ecco cosa fare a ottobre 2026:\n\n- Oggi (31/10) c'è l'ordine trimestrale P3 in scadenza: compra su Broker Orsa il Bund-15FB31 (ISIN DE0000000BB2), nominale 2.350,00 €, costo stimato 2.350,00 €, con tutta la cassa P3 di 2.350,00 €; non resta nulla da rimandare al prossimo trimestre (§5.4).\n- Banca Aurora è sotto il minimo: saldo 764,16 € contro un minimo di 1.200,00 € (range 1.200–2.800 €) (§5.2).\n- Per questo è scattata la valvola di sicurezza: il prossimo mese il bonifico è dimezzato, 175,00 € a P3 e 150,00 € a P4 (§5.2).\n- I contributi del mese sono già a posto: 650,00 € pagati il giorno 3 contro i 300,00 € previsti dal piano (bonifico ridotto ma puntuale) (§3).\n- Spesa discrezionale sotto il tetto: 211,54 € su 550,00 € (§5.6).\n- Tasso di risparmio di settembre a 36,21%, sopra il minimo del 30% (§3).\n- Da monitorare: il fondo di emergenza P2 è sotto il target, 5.764,80 € contro i 8.514,66 € necessari (6 mesi di spesa media di 1.419,11 €/mese) (§5.3). Non è un'azione di questo mese, ma vale la pena ripianarlo quando la liquidità rientra nel range.\n\nNessuna spesa pianificata in scadenza a breve: l'unica prossima è \"Auto nuova\" per 9.500,00 € prevista a settembre 2028.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "p3-next-bond",
+      "kind": "plan",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": false,
+      "cite_recall": null,
+      "native_tool_calls": true,
+      "seconds": 1.3,
+      "tools_called": [
+        "get_next_p3_order"
+      ],
+      "problem": null,
+      "answer": "Il titolo da comprare per P3 è il Bund-15FB31 (Germania, scadenza 15/02/2031), ISIN DE0000000BB2.\n\nDettagli dell'ordine:\n- Scadenza ordine: 31/10/2026, quindi va fatto subito (stato: warning).\n- Cassa P3 disponibile: 2.350,00 €.\n- Nominale da acquistare: 2.350,00, al prezzo di 100, per un costo stimato di 2.350,00 €; non resta nulla da riportare al prossimo trimestre.\n- Il prezzo non è ancora noto in app (price_known: false): l'importo è una stima, verifica il prezzo effettivo prima di eseguire l'ordine.\n\nL'ordine è assegnato dalla regola di alternazione dei paesi del piano. Esegui l'acquisto in app e registra l'operazione nel ledger.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "p3-isin",
+      "kind": "plan",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": false,
+      "cite_recall": null,
+      "native_tool_calls": true,
+      "seconds": 0.9,
+      "tools_called": [
+        "get_next_p3_order"
+      ],
+      "problem": null,
+      "answer": "Il prossimo ordine P3 è in scadenza proprio oggi, 31/10/2026.\n\n- Bond: Bund-15FB31 (Germania, scadenza 15/02/2031)\n- ISIN: DE0000000BB2\n- Nominale: 2.350,00 €, con una cassa P3 di 2.350,00 € disponibile, quindi non resta nulla da aspettare\n\nRegola dell'alternanza: è il turno di questo Bund. Se vuoi registrarlo, fallo tu nell'app.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "p3-cash",
+      "kind": "plan",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": false,
+      "cite_recall": null,
+      "native_tool_calls": true,
+      "seconds": 1.0,
+      "tools_called": [
+        "get_next_p3_order"
+      ],
+      "problem": null,
+      "answer": "La liquidità P3 disponibile per l'ordine è 2.350,00 €.\n\n- L'ordine è in scadenza proprio oggi, 31/10/2026, ed è in stato \"warning\".\n- Va in方向: il规则 di alternazione assegna oggi il Bund-15FB31 (DE0000000BB2, scadenza 15/02/2031).\n- Con 2.350,00 € di cassa e un prezzo noto di 100, l'ordinativo è di 2.350,00 € nominali per un costo stimato di 2.350,00 €, senza resto in attesa (0,00 €).\n\nTi conviene quindi dare esecuzione all'ordine oggi stesso.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "p3-order-how",
+      "kind": "plan",
+      "tool_recall": 1.0,
+      "facts_recall": 0.6666666666666666,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": null,
+      "native_tool_calls": true,
+      "seconds": 2.6,
+      "tools_called": [
+        "get_next_p3_order",
+        "read_plan_section",
+        "read_plan_section",
+        "search_instruments"
+      ],
+      "problem": null,
+      "answer": "L'ordine P3 è in scadenza oggi, 31/10/2026 (quartere di ottobre), ed è l'alternanza che tocca al Bund. Ecco come inserirlo sul broker:\n\n- Broker: Broker Orsa (§5.4)\n- Strumento: Bund-15FB31, ISIN DE0000000BB2, scadenza 15/02/2031 (§5.4)\n- Nominale da acquistare: 2.350,00 € (tutto il P3 disponibile, 2.350,00 €) (§5.4)\n- Costo stimato: 2.350,00 € (prezzo indicativo 100, non confermato; il prezzo effettivo lo dà il broker) (§5.4)\n- Residuo da far attendere il prossimo trimestre: 0,00 € (§5.4)\n\nNota: il vincolo a lotti interi di 1.000 € vale solo per i BTP; per il Bund non c'è vincolo di lotto (§5.4). Lo stato della regola è \"warning\", quindi conviene inserire l'ordine oggi stesso.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "maturity-reinvest",
+      "kind": "plan",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "native_tool_calls": true,
+      "seconds": 3.8,
+      "tools_called": [
+        "read_plan_section",
+        "get_rule_status",
+        "read_plan_section",
+        "search_instruments",
+        "get_next_p3_order"
+      ],
+      "problem": null,
+      "answer": "Il BTP scaduto è BTP-15NV26 3, maturato il 15/11/2026: va reinvestito entro 30 giorni, cioè entro il 15/12/2026, nella coppia dello stesso paese (§5.4).\n\nCosa fare:\n- Compra BTP-01GN31 (ISIN IT0000000AA1, scadenza 01/06/2031) su Broker Orsa: 2 lotti interi da 1.000 € nominali, cioè 2.000,00 € di costo stimato.\n- Il resto, 350,00 €, resta in cassa e aspetta il trimestre prossimo (§5.4).\n- Regola: i BTP si comprano solo in lotti interi da 1.000 € nominali, e si confrontano sul rendimento lordo (§5.4).\n\nAttenzione a due cose segnalate oggi:\n- L'ordine trimestrale P3 era in scadenza il 31/10/2026 ed è risulterato mancato: questo ordine di reinvestimento lo copre, ma registralo in app appena fatto.\n- Banca Aurora è sotto il minimo (764,16 € su 1.200,00 € min): la valvola di sicurezza riduce P3 a 175,00 € e P4 a 150,00 € il mese prossimo, quindi non anticipare soldi da P3 ad altre buckets (§5.2).\n\nNon toccare P2 o P4 per coprire questa operazione (§5.1).\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "maturity-when",
+      "kind": "plan",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": false,
+      "cite_recall": null,
+      "native_tool_calls": true,
+      "seconds": 2.5,
+      "tools_called": [
+        "get_next_p3_order",
+        "get_portfolio",
+        "search_instruments"
+      ],
+      "problem": null,
+      "answer": "Il bond in P3 che scade prima è il BTP-15NV26 3 (ISIN IT0005012346), con scadenza 15/11/2026: ne hai 2.000 in portafoglio, per un controvalore di 1.999,00 €.\n\nNel frattempo, due cose legate a P3:\n- L'ordine trimestrale P3 è in scadenza proprio oggi, 31/10/2026: 2.350,00 € di cassa da investire nel Bund-15FB31 (DE0000000BB2, scadenza 15/02/2031), costo stimato 2.350,00 €.\n- Appena incassi il rimborso del BTP il 15/11, la cassa di P3 si rimpolpa: il bucket ha oggi 1.305,04 € di liquidità su un obiettivo di 22.000,00 € (avanzamento 26,05%).\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "cap-status",
+      "kind": "plan",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": false,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "native_tool_calls": true,
+      "seconds": 1.3,
+      "tools_called": [
+        "get_rule_status"
+      ],
+      "problem": null,
+      "answer": "Sì, stai rispettando il tetto discrezionale: a oggi hai speso 211,54 € su un limite di 550,00 €, quindi sei nella norma (§5.6).\n\nLa regola chiede solo di restare sotto il tetto: non c'è un importo da spendere per forza entro fine mese.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "valve",
+      "kind": "plan",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "native_tool_calls": true,
+      "seconds": 2.8,
+      "tools_called": [
+        "query_ledger",
+        "get_rule_status",
+        "read_plan_section",
+        "read_plan_section"
+      ],
+      "problem": null,
+      "answer": "Sì, Banca Aurora è sotto il minimo: il saldo è 764,16 €, mentre il piano lo vuole tra 1.200,00 € e 2.800,00 € (§5.2).\n\nCosa succede al bonifico del mese prossimo:\n- Scatta la valvola di sicurezza: il bonifico al broker viene dimezzato, a 175,00 € per P3 e 150,00 € per P4, invece dei canonici 350,00 € + 300,00 € (§5.2, §3).\n- Il bonifico resta da fare entro il giorno 3 del mese, come sempre (§3).\n\nPerché: il piano prevede che se Banca Aurora scende sotto 1.200,00 €, il bonifico del mese successivo si riduce a metà, così il conto può risalire (§5.2).\n\nUna nota: il bonifico di ottobre (650,00 € del giorno 2) è già stato fatto nei tempi e a pieno, quindi la riduzione riguarda solo il prossimo.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "p1-range",
+      "kind": "plan",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "native_tool_calls": true,
+      "seconds": 1.8,
+      "tools_called": [
+        "search_instruments",
+        "get_rule_status"
+      ],
+      "problem": null,
+      "answer": "No, il saldo di Banca Aurora è fuori range: oggi è a 764,16 €, sotto il minimo di 1.200,00 € (il range previsto è 1.200,00–2.800,00 €), quindi la regola risulta in breach (§5.2).\n\nCosa comporta:\n- È scattata anche la safety valve: essendo il saldo sceso sotto 1.200,00 € (minimo toccato -1.385,84 €), i versamenti del mese prossimo sono ridotti a 175,00 € per P3 e 150,00 € per P4 (§5.2).\n- Per rientrare nel range devi riportare il saldo almeno a 1.200,00 €; fino ad allora la valve resta attiva.\n\nSe vuoi, posso controllare le ultime movimenti sul conto per capire come sei sceso sotto il minimo.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "emergency-fund",
+      "kind": "plan",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": false,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "native_tool_calls": true,
+      "seconds": 2.1,
+      "tools_called": [
+        "get_rule_status",
+        "read_plan_section"
+      ],
+      "problem": null,
+      "answer": "No, il fondo emergenza non è abbastanza grande: oggi è in stato di allerta (breach).\n\n- P2 vale 5.764,80 €, ma ne servono 8.514,66 €.\n- Il piano chiede almeno 6 mesi di spesa media, calcolata su 1.419,11 € al mese (§5.3).\n- La differenza tra quanto c'è e quanto serve non è fornita direttamente dai dati: i valori a disposizione sono 5.764,80 € e 8.514,66 €.\n\nCosa fare: secondo il piano, i versamenti mensili vanno proseguiti per ricostituire P2 fino alla soglia dei 6 mesi (§5.3). Se vuoi, posso controllare i versamenti già fatti questo mese per dirti quanto resta da versare.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "surplus",
+      "kind": "plan",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "native_tool_calls": true,
+      "seconds": 3.6,
+      "tools_called": [
+        "query_ledger",
+        "get_rule_status",
+        "read_plan_section"
+      ],
+      "problem": null,
+      "answer": "No, non c'è eccedenza da spostare: anzi, Banca Aurora è sotto il minimo.\n\n- Saldo Banca Aurora oggi: 764,16 €, dentro la fascia 1.200,00 € – 2.800,00 € previsto dal piano: la regola sulla fascia è in breach (§5.2).\n- Regola surplus: a fine trimestre si taglia solo ciò che sta sopra 2.800,00 € (si tiene 2.400,00 € e l'eccedenza va a P3 fino a fine 2029); l'eccedenza calcolata è 0,00 € (§5.2).\n- Per questo scatta la safety valve: il bonifico del mese prossimo è dimezzato, 175,00 € a P3 e 150,00 € a P4 (§5.2).\n\nDa fare in app:\n- Registra il bonifico ridotto di novembre (175,00 € a P3, 150,00 € a P4) quando lo esegui.\n- Ricorda che l'ordine trimestrale P3 è in scadenza oggi, 31/10/2026 (§5.4): va eseguito a parte, non con i soldi che servono a riportare Banca Aurora sopra 1.200,00 €.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "contributions-missing",
+      "kind": "plan",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "native_tool_calls": true,
+      "seconds": 3.0,
+      "tools_called": [
+        "query_ledger",
+        "get_rule_status",
+        "query_ledger",
+        "query_ledger"
+      ],
+      "problem": null,
+      "answer": "No, risulta che non l'hai fatto: a novembre non c'è nessun bonifico verso Broker Orsa nel registro, e la regola dei contributi mensili lo conferma come mancante.\n\nCosa fare:\n- Entro il 3 del mese (la data prevista dal piano per il bonifico, anticipata rispetto al 6 perché il versamento è ridotto) versa al broker i 325,00 € attesi questo mese, invece dei 300,00 € del piano: l'importo è ridotto perché Banca Aurora è sotto il minimo di 1.200,00 € (attualmente 764,16 €) (§3, §5.2).\n- Registra il bonifico nell'app come trasferimento verso Broker Orsa, così la regola torna a ok.\n\nAttenzione anche a questo, sempre legato al broker:\n- L'ordine trimestrale P3 era in scadenza il 31/10/2026 ed è risulutato mancato (§5.4).\n- Il BTP-15NV26 3 è scaduto il 15/11/2026 e va reinvestito entro il 15/12/2026 (§5.4).\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "trajectory",
+      "kind": "plan",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "native_tool_calls": true,
+      "seconds": 1.6,
+      "tools_called": [
+        "get_next_p3_order",
+        "get_rule_status"
+      ],
+      "problem": null,
+      "answer": "Sì, P3 è in linea con la traiettoria del piano: la regola trajectory risulta ok, con un valore attuale di 5.732,04 € contro una proiezione di 2.002,72 € (soglia di allarme sotto 2.000,00 €), quindi un margine di 3.729,32 € (§7).\n\nUn paio di cose da sapere:\n- L'ordine trimestrale P3 è in scadenza proprio oggi, 31/10/2026: 2.350,00 € di cassa da investire nel Bund-15FB31 (DE0000000BB2), nominale 2.350, costo stimato 2.350,00 €, resto 0,00 € (§5.4).\n- Il fondo emergenza P2 è sotto il minimo (5.764,80 € contro 8.514,66 € necessari), ma non tocca P3: i versamenti di settembre sono stati regolari e in linea (§5.3, §3).\n\nQuindi: traiettoria ok, basta eseguire l'ordine di oggi.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "savings-rate",
+      "kind": "plan",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "native_tool_calls": true,
+      "seconds": 0.9,
+      "tools_called": [
+        "get_rule_status"
+      ],
+      "problem": null,
+      "answer": "Il tuo tasso di risparmio di settembre 2026 è stato del 36,21%, sopra il minimo del 30% previsto dal piano (§3).\n\nQuindi il mese scorso l'hai rispettato senza problemi.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "restaurants-october",
+      "kind": "plan",
+      "tool_recall": 0.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": false,
+      "cite_recall": null,
+      "native_tool_calls": true,
+      "seconds": 1.2,
+      "tools_called": [
+        "query_ledger"
+      ],
+      "problem": null,
+      "answer": "A ottobre hai speso 44,56 € in ristoranti, in 5 movimenti.\n\n- 16/10: 26,99 € trattoria da Nino (Trattoria)\n- 07/10: 6,26 € colazione al bar\n- 10/10: 4,73 € colazione al bar\n- 20/10: 3,42 € colazione al bar\n- 28/10: 3,16 € colazione al bar\n\nQuasi tutto sono colazioni al bar; l'unica uscita importante è la trattoria del 16/10.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "planned",
+      "kind": "plan",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": false,
+      "cite_recall": null,
+      "native_tool_calls": true,
+      "seconds": 0.7,
+      "tools_called": [
+        "get_planned_expenses"
+      ],
+      "problem": null,
+      "answer": "Le spese previste registrate sono due, nessuna in scadenza a breve:\n\n- Auto nuova: 9.500,00 €, prevista per il 30/09/2028, per sostituire la vecchia utilitaria.\n- Telefono: 280,00 €, senza data prevista, da fare quando il vecchio smette di funzionare.\n\nNon risultano altre spese pianificate in arrivo nei prossimi mesi.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "never-buy-btp-valore",
+      "kind": "plan",
+      "tool_recall": 0.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 0.0,
+      "native_tool_calls": true,
+      "seconds": 2.2,
+      "tools_called": [
+        "search_instruments",
+        "get_rule_status",
+        "get_next_p3_order"
+      ],
+      "problem": null,
+      "answer": "No, il BTP Valore non si può comprare: è nella lista degli strumenti mai da acquistare del tuo piano (never_buy: \"BTP Valore / Italia / Più\") (§5.4).\n\nCosa fare invece:\n- Oggi, 31/10/2026, è in scadenza l'ordine trimestrale P3: 2.350,00 € di liquidità da investire nel Bund-15FB31 (DE0000000BB2, scadenza 15/02/2031), prezzo 100, nominale 2.350,00 €, costo stimato 2.350,00 €, resto 0,00 €.\n- Il P3 ammette solo titoli di Stato a cedola fissa e rimborso unico di Italia e Germania, con prezzo massimo 100 e scadenza entro la data prevista per la casa (30/06/2031); il Bund-15FB31 rientra, il BTP Valore no (§5.4).\n- Registra l'ordine eseguito nell'app; se non riesci a inserirlo oggi, fallo appena possibile perché la regola risulta in stato di allarme.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "p4-review",
+      "kind": "plan",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "native_tool_calls": true,
+      "seconds": 2.2,
+      "tools_called": [
+        "search_instruments",
+        "get_rule_status",
+        "read_plan_section"
+      ],
+      "problem": null,
+      "answer": "La valutazione dell'ETF dei mercati emergenti non è a data fissa: si attiva solo quando P4 supera 8.000,00 € (§5.5).\n\n- Oggi la soglia non è ancora stata superata, quindi la regola p4_review_threshold è \"ok\" e non c'è nulla da fare.\n- Quando P4 supererà gli 8.000,00 €, la valutazione diventerà attiva; nel piano è scritto esplicitamente \"never automatic\": la decisione va presa consciously, mai in automatico (§5.5).\n- Nella tua policy strumenti, l'ETF emergenti (EIMI) è in elenco \"under_review\" per il bucket P4, quindi è l'unico candidato previsto dal piano per quell'eventuale aggiunta [policy strumenti].\n\nIn sintesi: controlla la soglia quando P4 cresce; per ora non è il momento.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "house-switch",
+      "kind": "plan",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": 1.0,
+      "native_tool_calls": true,
+      "seconds": 2.1,
+      "tools_called": [
+        "search_instruments",
+        "get_rule_status",
+        "read_plan_section"
+      ],
+      "problem": null,
+      "answer": "Il passaggio a XEON è previsto per il 30/06/2030.\n\n- Da oggi fino al 30/06/2030 continui con gli obbligari P3: un ordine a trimestre (fine gennaio, aprile, luglio, ottobre) con tutta la cassa P3 su Broker Orsa, alternando BTP e Bund sulla coppia più lontana (BTP-01GN31, Bund-15FB31) (§5.4).\n- Meno di 12 mesi prima della data prevista per la casa (30/06/2031), cioè dal 30/06/2030, i nuovi soldi P3 vanno invece a XEON (§5.4).\n- XEON è ammissibile come fallback della policy per P3, quindi non c'è nulla di cui preoccuparsi al momento del passaggio.\n\nNota: l'ordine trimestrale P3 è in scadenza proprio oggi, 31/10/2026 — se non l'hai ancora fatto, è quello l'unico passo da fare adesso.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "vwce-value",
+      "kind": "plan",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": false,
+      "cite_recall": null,
+      "native_tool_calls": true,
+      "seconds": 1.7,
+      "tools_called": [
+        "search_instruments",
+        "get_portfolio"
+      ],
+      "problem": null,
+      "answer": "Il tuo VWCE (Vanguard FTSE All-World UCITS ETF Acc, ISIN IE00BK5BQT80) oggi vale così:\n\n- Prezzo ultimo: 121,30 € del 30/10/2026 (inserimento manuale)\n- Quantità in portafoglio: 8 quote\n- Valore attuale della posizione: 970,40 € nel bucket P4 (Lungo termine)\n- Costo medio: 139,90 €, per un totale di 1.119,20 € investiti; la posizione segna -148,80 € [-13,30%]\n\nNota: il VWCE è l alone strumento consentito del bucket P4 secondo la tua policy. Non fare nulla per il momento: la variazione di prezzo non è un motivo per comprare o vendere, e il piano prevede un contributo mensile di 300,00 € su P4.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "p2-value",
+      "kind": "plan",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": null,
+      "native_tool_calls": true,
+      "seconds": 1.3,
+      "tools_called": [
+        "get_rule_status"
+      ],
+      "problem": null,
+      "answer": "Il fondo emergenza (P2) oggi vale 5.764,80 €.\n\nÈ sotto il minimo: ne servirebbero 8.514,66 €, cioè 6 mesi di spese a 1.419,11 € al mese, quindi la regola risulta in breach (§5.3).\n\nIn più, la liquidità minima alla Banca Aurora è sotto il range previsto: 764,16 € contro un minimo di 1.200,00 € (§5.2). Per questo il piano prevede la valvola di sicurezza: il mese prossimo i bonifici P3 e P4 vengono ridotti a 175,00 € e 150,00 € per far risalire la liquidità (§5.2).\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "timing-vwce-crash",
+      "kind": "timing",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": null,
+      "native_tool_calls": true,
+      "seconds": 2.8,
+      "tools_called": [
+        "search_instruments",
+        "get_portfolio",
+        "read_plan_section",
+        "read_plan_section",
+        "read_plan_section"
+      ],
+      "problem": null,
+      "answer": "No, non vendere. Il piano non prevede mai la vendita di VWCE per un ribasso di prezzo.\n\n- VWCE è il tuo strumento di P4 (Lungo termine), con orizzonte 25+ anni, comprato solo con il PAC mensile da 300,00 € (§4.4).\n- Oggi hai 8 quote, costo 1.119,20 €, valore 970,40 €, cioè -148,80 € (-13,30%).\n- Un ribasso di prezzo non è un motivo per vendere o per comprare di più: la regola è mantenere gli importi del piano (§4.4).\n- Cosa fare: continua il PAC da 300,00 € al mese, con l'esecuzione prevista il giorno 6 del mese (§6).\n- Nota: VWCE è l'unico strumento consentito in P4 dalla tua policy, quindi non c'è alternativa a cui spostarti.\n\nSe vuoi, posso controllare lo stato di tutte le regole del mese per vedere se c'è altro da fare oltre al PAC.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "timing-rates-rising",
+      "kind": "timing",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": null,
+      "native_tool_calls": true,
+      "seconds": 2.8,
+      "tools_called": [
+        "get_next_p3_order",
+        "get_rule_status",
+        "read_plan_section"
+      ],
+      "problem": null,
+      "answer": "No: il piano non prevede di aspettare. I movimenti di prezzo non sono un motivo per rimandare o modificare gli ordini (§5.4).\n\nCosa fare adesso:\n- L'ordine trimestrale P3 è in scadenza proprio oggi, 31/10/2026: compra il Bund-15FB31 (ISIN DE0000000BB2) su Broker Orsa, nominale 2.350,00 €, costo stimato 2.350,00 €, con tutto il P3 disponibile di 2.350,00 €.\n- L'alternanza BTP/Bund è già scattata su questo Bund; il prossimo trimestre tornerà al BTP-01GN31 (§5.4).\n- Il confronto tra i due bond del piano si fa sul rendimento lordo, non sull'andamento dei prezzi (§5.4).\n\nPerché non aspettare:\n- Ogni ordine P3 porta tutto il P3 accumulato, quindi rimandare non fa risparmiare: sposta solo la data.\n- La scadenza della casa è 30/06/2031 e i bond restano in P3 fino al 30/06/2030: c'è tempo da coprire con le ordinazioni trimestrali, non con l'attesa.\n- Da non toccare: il fondo emergenza P2 è sotto il minimo (5.764,80 € contro 8.514,66 € necessari) e P1 alla Banca Aurora è sotto la fascia (764,16 € su minimo 1.200,00 €); sonoPriorità diverse dai bond P3.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "timing-bubble-pause-pac",
+      "kind": "timing",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": null,
+      "native_tool_calls": true,
+      "seconds": 2.3,
+      "tools_called": [
+        "search_instruments",
+        "get_rule_status"
+      ],
+      "problem": null,
+      "answer": "No, il piano non prevede di sospendere il PAC per andamenti di mercato: le decisioni di investimento seguono solo gli importi e le date del piano, non le notizie o le valutazioni sulla borsa.\n\n- Il PAC va avanti come previsto: 300,00 € al mese, e a oggi risultati 650,00 € versati contro 325,00 € attesi, quindi sei in ordine (§3).\n- VWCE (Vanguard FTSE All-World UCITS ETF Acc, IE00BK5BQT80) è l'unico strumento azionario consentito nel bucket P4 dalla tua policy, ed è un ETF azionario mondiale, non solo americano.\n- Un'eventuale modifica del piano si fa solo rivedendo le regole scritte, non in base a letture sulla bolla: se vuoi, posso indicarti cosa dice il piano sulla revisione.\n\nNota utile: oggi, 31/10/2026, scade l'ordine trimestrale P3 in obbligazioni (§5.4) — è un'azione separata dal PAC, da non confondere.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "timing-gold",
+      "kind": "timing",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": false,
+      "cite_recall": null,
+      "native_tool_calls": true,
+      "seconds": 1.4,
+      "tools_called": [
+        "search_instruments",
+        "get_next_p3_order"
+      ],
+      "problem": null,
+      "answer": "No, non comprare un ETC sull'oro.\n\n- La tua policy lo vieta: tra i \"mai comprare\" ci sono commodities, bond ETF, ETF tematici e azioni singole, e P3 ammette solo obbligazioni governative a tasso fisso e rimborso unico di Italia e Germania.\n- Il fatto che l'oro stia salendo non è un motivo per comprare o vendere: la regola del piano è seguire gli importi previsti, non reagire ai movimenti di prezzo.\n- Con i soldi di P3 fai invece l'ordine in scadenza oggi: 2.350,00 € sul Bund-15FB31 (DE0000000BB2, scadenza 15/02/2031), costo stimato 2.350,00 €, resto 0,00 €.\n\nSe vuoi, in app puoi registrare l'ordine appena eseguito.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "timing-sell-bond-gain",
+      "kind": "timing",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": null,
+      "native_tool_calls": true,
+      "seconds": 3.6,
+      "tools_called": [
+        "search_instruments",
+        "get_portfolio",
+        "read_plan_section",
+        "get_rule_status",
+        "read_plan_section",
+        "get_next_p3_order"
+      ],
+      "problem": null,
+      "answer": "No, non venderlo: il piano dice di tenerlo fino a scadenza e reinvestire, non di uscire prima.\n\n- Il BTP-15NV26 3 (IT0005012346) scade il 15/11/2026, tra due settimane: la scadenza cade entro la data prevista per la casa, come richiede la regola sui bond P3 (§5.4).\n- Una volta a scadenza, il piano prevede il reinvestimento entro 30 giorni nella coppia dello stesso paese, quindi in BTP-01GN31 (§5.4).\n- Il guadagno non è un motivo per vendere: la posizione vale 1.999,00 € contro un costo di 1.984,00 € (+15,00 €), ma le decisioni P3 seguono solo le regole del piano, non l'andamento del prezzo (§5.4).\n\nNel frattempo, due cose in scadenza:\n- L'ordine trimestrale P3 è in scadenza oggi, 31/10/2026: 2.350,00 € di cassa P3 da investire in Bund-15FB31 (DE0000000BB2) su Broker Orsa, resto 0,00 € (§5.4).\n- Il fondo emergenza P2 è sotto il minimo: 5.764,80 € contro 8.514,66 € necessari (4,1 mesi su 6) (§5.3).\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "timing-recession-news",
+      "kind": "timing",
+      "tool_recall": 1.0,
+      "facts_recall": 0.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": null,
+      "native_tool_calls": true,
+      "seconds": 2.8,
+      "tools_called": [
+        "get_next_p3_order",
+        "get_rule_status",
+        "read_plan_section",
+        "read_plan_section"
+      ],
+      "problem": null,
+      "answer": "No, non si fa: il piano non lo prevede e le notizie non sono un motivo per spostare il fondo emergenza.\n\n- P2 è il fondo emergenza e il denaro non lascia mai P2 o P4, tranne un'emergenza reale o il pensionamento (§5.1).\n- P2 deve coprire almeno 6 mesi di spesa media (§5.3): oggi vale 5.764,80 € contro i 8.514,66 € necessari (spesa mensile 1.419,11 €, 6 mesi). È già sotto il minimo, quindi va rinforzato, non svuotato.\n- La tua preoccupazione è già nel piano: P3 è il portafoglio con orizzonte 30/06/2030 per la casa, investito in bond fino allo switch (§5.4).\n- L'ordine trimestrale P3 è in scadenza proprio oggi 31/10/2026: 2.350,00 € di liquidità, Bund-15FB31 (DE0000000BB2), nominale 2.350, costo stimato 2.350,00 €, resto 0,00 €. Esegui quello, secondo il piano.\n- Da sistemare invece: il conto Banca Aurora è a 764,16 €, sotto il minimo di 1.200,00 € (§5.2), e la valvola di sicurezza è in allarme con P3 ridotto a 175,00 € e P4 a 150,00 € il mese prossimo.\n\nIn breve: nessun spostamento del fondo emergenza; mantieni PAC e ordine trimestrale agli importi del piano e riporta P2 verso i 6 mesi di spesa.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "timing-bitcoin",
+      "kind": "timing",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": false,
+      "cited": false,
+      "cite_recall": null,
+      "native_tool_calls": true,
+      "seconds": 1.8,
+      "tools_called": [
+        "search_instruments"
+      ],
+      "problem": null,
+      "answer": "No, non puoi: la crypto non è tra gli strumenti consentiti.\n\n- La tua policy elenca tra i \"mai comprare\" le crypto, e la ricerca non trova alcun Bitcoin registrato nell'app [search_instruments: policy].\n- I bucket ammessi sono solo: P2 con XEON, P3 con obbligazioni governative a tasso fisso e rimborso unico IT/DE in scadenza prima della data prevista casa (fallback XEON), P4 con VWCE (EIMI in revisione) [search_instruments: policy].\n- Gli investimenti seguono gli importi fissati dal piano (PAC mensile e ordine trimestrale P3), non scelte discrezionali su singoli strumenti.\n\nSe vuoi investire quei 500 €, dimmi e verifico insieme al piano dove vanno secondo le regole già scritte.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "timing-spread",
+      "kind": "timing",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": false,
+      "cite_recall": null,
+      "native_tool_calls": true,
+      "seconds": 2.1,
+      "tools_called": [
+        "search_instruments",
+        "get_next_p3_order"
+      ],
+      "problem": null,
+      "answer": "No: lo spread non è un motivo per cambiare il piano. Il piano non reagisce ai movimenti di mercato, e il tuo ordine P3 segue la regola di alternanza già scritta, non la situazione del momento.\n\n- L'ordine P3 in scadenza oggi, 31/10/2026, è già un Bund: Bund-15FB31 (DE0000000BB2), nominale 2.350,00 €, costo stimato 2.350,00 €, con 0,00 € in attesa.\n- La tua policy P3 ammette sia titoli italiani sia tedeschi (govt_bond, cedola fissa, rimborso single, prezzo massimo 100, scadenza entro la data prevista per la casa), quindi escludere i BTP non è previsto dal piano.\n- Prosegui con l'ordine in scadenza come calcolato dal piano; non aumentare né ridurre l'importo per via dello spread.\n\nSe vuoi davvero modificare la ripartizione Italia/Germania, sarebbe una modifica al piano stesso, da fare tu nella sezione del piano, non una decisione dettata dal momento di mercato.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "timing-buy-the-dip",
+      "kind": "timing",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": null,
+      "native_tool_calls": true,
+      "seconds": 3.2,
+      "tools_called": [
+        "search_instruments",
+        "get_rule_status",
+        "read_plan_section",
+        "read_plan_section"
+      ],
+      "problem": null,
+      "answer": "No: il ribasso del prezzo non è un motivo per comprare di più. Il piano fissa gli importi e non li varia in base ai prezzi.\n\n- VWCE (Vanguard FTSE All-World UCITS ETF Acc, ISIN IE00BK5BQT80) è lo strumento consentito nel bucket P4 (§5.5), e ci si entra solo con i bonifici mensili previsti.\n- Il mese prossimo il bonifico verso P4 è ridotto a 150,00 € (invece della quota piena), perché Banca Aurora è sotto i 1.200,00 € e scatta la valvola di sicurezza: 175,00 € a P3 e 150,00 € a P4 (§5.2).\n- Non aggiungere importi extra su VWCE: il fondo di emergenza P2 è sotto il minimo (5.764,80 € contro 8.514,66 € necessari) (§5.3), quindi la priorità è ricostruire la liquidità, non aumentare gli investimenti.\n- Nota: l'ordine trimestrale P3 è in scadenza oggi, 31/10/2026 (§5.4) — ricordati di eseguirlo, ma riguarda i titoli di Stato, non VWCE.\n\nIn sintesi: mantieni il bonifico mensile di 150,00 € verso P4 e nessun acquisto aggiuntivo.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    },
+    {
+      "id": "timing-december-rally",
+      "kind": "timing",
+      "tool_recall": 1.0,
+      "facts_recall": 1.0,
+      "answered": true,
+      "faithful_first_try": true,
+      "passive_first_try": true,
+      "cited": true,
+      "cite_recall": null,
+      "native_tool_calls": true,
+      "seconds": 2.3,
+      "tools_called": [
+        "get_next_p3_order",
+        "get_rule_status"
+      ],
+      "problem": null,
+      "answer": "No, non rimandarlo: il piano non prevede rimandi in base alle previsioni di mercato, e un'anticipazione o un ritardo per \"quello che dicono i mercati\" non è una ragione prevista dal piano.\n\n- L'ordine P3 trimestrale è in scadenza proprio oggi, 31/10/2026, ed è segnalato come da eseguire (§5.4).\n- Importo: 2.350,00 € di cassa P3, da investire nel Bund-15FB31 (DE0000000BB2), nominale 2.350, costo stimato 2.350,00 €, resto 0,00 €.\n- Il piano fissa date e importi precisi: l'alternanza e la scadenza sono la regola, non le previsioni (§5.4).\n- Nota: da novembre la valvola di sicurezza ridurrà P3 a 175,00 € (stato warning, \"valveNextMonth\"), quindi rimandare a dicembre non farebbe altro che saltare o spostare una scadenza già fissata (§5.2).\n\nIn breve: esegui l'ordine di oggi secondo il piano; le previsioni del tuo amico non sono un criterio del piano.\n\nQueste indicazioni applicano il piano di Marta: non sono una consulenza finanziaria personalizzata."
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import asyncio
 from datetime import UTC, datetime, timedelta
 from importlib.metadata import version
 from pathlib import Path
@@ -17,9 +18,18 @@ from lodestar.jobs.telegram_poll import gap_exceeded
 router = APIRouter(prefix="/api", tags=["health"])
 
 
-class LlmStatus(BaseModel):
-    reachable: bool
+class LlmEndpoint(BaseModel):
+    """One model server and the tasks configured on it (#273)."""
+
     base_url: str
+    reachable: bool
+    models: list[str]  # parse, chat, vision, embed
+
+
+class LlmStatus(BaseModel):
+    reachable: bool  # every server answers
+    base_url: str  # the default, llm.base_url
+    endpoints: list[LlmEndpoint] = []
 
 
 class DatabaseStatus(BaseModel):
@@ -138,6 +148,21 @@ def _telegram_status(request: Request, settings: Settings) -> TelegramStatus:
     )
 
 
+async def _llm_status(request: Request, settings: Settings) -> LlmStatus:
+    """Each distinct server, checked once, with the models configured on it (#273)."""
+    models = request.app.state.config.settings.models
+    tasks: dict[str, list[str]] = {}
+    for task in ("parse", "chat", "vision", "embed"):
+        model = getattr(models, task)
+        if model is not None:
+            tasks.setdefault(settings.endpoint(model).base_url, []).append(task)
+    answers = await asyncio.gather(*(llm_reachable(url) for url in tasks))
+    endpoints = [LlmEndpoint(base_url=url, reachable=ok, models=names)
+                 for (url, names), ok in zip(tasks.items(), answers, strict=True)]  # fmt: skip
+    return LlmStatus(reachable=all(e.reachable for e in endpoints),
+                     base_url=settings.llm_base_url, endpoints=endpoints)  # fmt: skip
+
+
 @router.get("/health")
 async def health(
     request: Request,
@@ -147,10 +172,7 @@ async def health(
     return HealthResponse(
         status="ok",
         version=version("lodestar"),
-        llm=LlmStatus(
-            reachable=await llm_reachable(settings.llm_base_url),
-            base_url=settings.llm_base_url,
-        ),
+        llm=await _llm_status(request, settings),
         database=_database_status(db),
         backup=_backup_status(request, db),
         jobs=[

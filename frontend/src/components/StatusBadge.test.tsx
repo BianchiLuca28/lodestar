@@ -43,6 +43,29 @@ it("shows the LLM as unreachable while the backend is up", async () => {
   expect(screen.getByText("LLM non raggiungibile")).toBeInTheDocument();
 });
 
+it("names the model server that is down and the models on it (#273)", async () => {
+  const body = {
+    status: "ok",
+    version: "0.0.1",
+    llm: {
+      reachable: false,
+      base_url: "http://127.0.0.1:11434",
+      endpoints: [
+        { base_url: "http://127.0.0.1:8081", reachable: false, models: ["parse", "chat"] },
+        { base_url: "http://127.0.0.1:11434", reachable: true, models: ["vision", "embed"] },
+      ],
+    },
+  };
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(body))));
+
+  renderBadge();
+
+  expect(
+    await screen.findByText("LLM non raggiungibile: http://127.0.0.1:8081 (parse, chat)"),
+  ).toBeInTheDocument();
+  expect(screen.queryByText(/11434/)).not.toBeInTheDocument();
+});
+
 it("shows the backend as offline when /api/health fails", async () => {
   vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
 

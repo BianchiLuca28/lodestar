@@ -251,7 +251,7 @@ def generate(
 
 
 def main() -> None:
-    from lodestar.adapters.llm import chat_model
+    from lodestar.adapters.llm import model_for
     from lodestar.config.loader import load_config
     from lodestar.config.settings import Settings
 
@@ -266,8 +266,8 @@ def main() -> None:
     parser.add_argument("--model", help="override models.parse")
     args = parser.parse_args()
     config = load_config(args.config)
-    name = args.model or config.settings.models.parse
-    model = chat_model(Settings.from_config(config).llm_base_url, name)
+    model = model_for(Settings.from_config(config).endpoint(config.settings.models.parse,
+                                                             args.model))  # fmt: skip
     cases = generate(model, config, args.db, args.n, args.seed)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(

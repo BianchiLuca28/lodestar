@@ -13,6 +13,10 @@ models:
   chat: gpt-oss:20b
   vision: glm-ocr # receipts: OCR text, then models.parse picks the fields (ADR 0027)
   embed: bge-m3
+  # A model can run on another OpenAI-compatible server and set how much it thinks (#273):
+  # parse: {name: qwen4, base_url: "http://127.0.0.1:8081", reasoning_effort: none}
+  # chat: {name: qwen4, base_url: "http://127.0.0.1:8081", reasoning_effort: high}
+  # Without base_url, llm.base_url above. Basalt has no embeddings: keep embed on Ollama.
 
 # The plan agent on Piano (#170): the disclaimer added to every answer, and its budgets.
 plan_agent:

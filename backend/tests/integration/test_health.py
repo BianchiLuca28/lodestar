@@ -29,7 +29,17 @@ def test_health_reports_ok_version_llm_and_database(client: TestClient) -> None:
     assert response.json() == {
         "status": "ok",
         "version": version("lodestar"),
-        "llm": {"reachable": True, "base_url": TEST_LLM_URL},
+        "llm": {
+            "reachable": True,
+            "base_url": TEST_LLM_URL,
+            "endpoints": [
+                {
+                    "base_url": TEST_LLM_URL,
+                    "reachable": True,
+                    "models": ["parse", "chat", "vision", "embed"],
+                },
+            ],
+        },  # fmt: skip
         "database": {"reachable": True, "revision": "0038"},
         "backup": {"enabled": True, "last_backup": None, "folder": "backups", "error": None},
         "telegram": {
@@ -53,7 +63,7 @@ def test_health_reports_llm_unreachable_when_connection_refused(client: TestClie
     body = client.get("/api/health").json()
 
     assert body["status"] == "ok"
-    assert body["llm"] == {"reachable": False, "base_url": TEST_LLM_URL}
+    assert body["llm"]["reachable"] is False and body["llm"]["base_url"] == TEST_LLM_URL
 
 
 @respx.mock
@@ -137,3 +147,36 @@ def test_health_reports_the_relay_and_no_gap_warning_in_relay_mode(
     missing = create_app(config, replace(relay, relay_key=None), HashingEmbedder())
     status = TestClient(missing).get("/api/health").json()["telegram"]
     assert status["relay_reachable"] is False and "LODESTAR_RELAY_KEY" in status["relay_error"]
+
+
+BASALT_URL = "http://basalt.test:8081"
+
+
+@respx.mock
+def test_each_server_is_checked_for_the_models_on_it(example_config: Any, settings: Any) -> None:
+    """Basalt down, Ollama up (#273): the badge names Basalt and the models it serves."""
+    from lodestar.main import create_app
+
+    class NoPrices:
+        def daily_closes(self, *_: Any) -> list[Any]:
+            return []
+
+    models = example_config.settings.models.model_copy(update={
+        "parse": example_config.settings.models.parse.model_copy(update={"base_url": BASALT_URL}),
+        "chat": example_config.settings.models.chat.model_copy(update={"base_url": BASALT_URL}),
+    })  # fmt: skip
+    config = example_config.model_copy(update={"settings": example_config.settings.model_copy(
+        update={"models": models})})  # fmt: skip
+    app = create_app(
+        config, settings, HashingEmbedder(), {"yfinance": NoPrices(), "borsa_italiana": NoPrices()}
+    )  # type: ignore[dict-item]
+    respx.get(MODELS_URL).mock(return_value=httpx.Response(200, json={"data": []}))
+    respx.get(f"{BASALT_URL}/v1/models").mock(side_effect=httpx.ConnectError("refused"))
+
+    llm = TestClient(app).get("/api/health").json()["llm"]
+
+    assert llm["reachable"] is False
+    assert llm["endpoints"] == [
+        {"base_url": BASALT_URL, "reachable": False, "models": ["parse", "chat"]},
+        {"base_url": TEST_LLM_URL, "reachable": True, "models": ["vision", "embed"]},
+    ]

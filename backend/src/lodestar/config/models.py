@@ -8,7 +8,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 Money = Annotated[Decimal, Field(ge=0, decimal_places=2)]
 
@@ -24,11 +24,28 @@ class LlmConfig(Strict):
     base_url: str = Field(pattern=r"^https?://")
 
 
+Effort = Literal["none", "minimal", "low", "medium", "high", "xhigh"]
+
+
+class ModelConfig(Strict):
+    """One task's model (#273): a plain name (`parse: gpt-oss:20b`) uses `llm.base_url`; a
+    mapping may name its own OpenAI-compatible server and how much the model thinks."""
+
+    name: str = Field(min_length=1)
+    base_url: str | None = Field(default=None, pattern=r"^https?://")
+    reasoning_effort: Effort | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _plain_name(cls, value: Any) -> Any:
+        return {"name": value} if isinstance(value, str) else value
+
+
 class ModelsConfig(Strict):
-    parse: str
-    chat: str
-    vision: str | None = None
-    embed: str
+    parse: ModelConfig
+    chat: ModelConfig
+    vision: ModelConfig | None = None
+    embed: ModelConfig
 
 
 class BackupTarget(Strict):

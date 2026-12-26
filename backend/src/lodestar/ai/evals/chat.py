@@ -346,14 +346,16 @@ def run_live(
 ) -> tuple[Path, str]:
     """The configured models.chat answers; models.embed indexes the course, as in the app."""
     from lodestar.adapters.embeddings import OpenAICompatEmbedder
-    from lodestar.adapters.llm import chat_model
+    from lodestar.adapters.llm import model_for
     from lodestar.config.loader import load_config
     from lodestar.config.settings import Settings
 
     config = load_config(config_dir)
-    name = model or config.settings.models.chat
-    base_url = Settings.from_config(config).llm_base_url
-    chat = chat_model(base_url, name, config.settings.chat_agent.answer_timeout_s)
-    embedder = OpenAICompatEmbedder(base_url, config.settings.models.embed)
+    settings = Settings.from_config(config)
+    at = settings.endpoint(config.settings.models.chat, model)
+    name = at.name
+    chat = model_for(at, config.settings.chat_agent.answer_timeout_s)
+    embed = settings.endpoint(config.settings.models.embed)
+    embedder = OpenAICompatEmbedder(embed.base_url, embed.name)
     return run_chat(cases, chat, name, results_dir, today, compare, embedder=embedder,
                     config_dir=config_dir)  # fmt: skip

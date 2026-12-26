@@ -145,22 +145,33 @@ def private_index(embedder: "Embedder", model: str) -> "ExampleIndex":
 
 
 def _live(
-    config_dir: Path, model: str | None, examples: bool, work_dir: Path, private: bool
+    config_dir: Path,
+    model: str | None,
+    examples: bool,
+    work_dir: Path,
+    private: bool,
+    base_url: str | None = None,
+    effort: str | None = None,
 ) -> Predictor:
     from lodestar.adapters.embeddings import OpenAICompatEmbedder
-    from lodestar.adapters.llm import chat_model
+    from lodestar.adapters.llm import model_for
     from lodestar.ai.evals.graph_predictor import GraphPredictor, fake_ledger_index
     from lodestar.ai.graphs.parse_message import ParseContext
     from lodestar.config.loader import load_config
-    from lodestar.config.settings import Settings
+    from lodestar.config.settings import Endpoint, Settings
 
     config = load_config(config_dir)
-    name = model or config.settings.models.parse
-    base_url = Settings.from_config(config).llm_base_url
+    settings = Settings.from_config(config)
+    parse = settings.endpoint(config.settings.models.parse, model)
+    if base_url or effort:  # another server without editing settings.yaml (#273)
+        parse = Endpoint(parse.name, (base_url or parse.base_url).rstrip("/"),
+                         effort or parse.reasoning_effort)  # fmt: skip
+    name = parse.name
     index = None
     if examples:
-        embed = config.settings.models.embed
-        embedder = OpenAICompatEmbedder(base_url, embed)
+        embed_at = settings.endpoint(config.settings.models.embed)
+        embed = embed_at.name
+        embedder = OpenAICompatEmbedder(embed_at.base_url, embed)
         if private:  # the real ledger; each case leaves its own row out of its examples
             index = private_index(embedder, embed)
         else:
@@ -173,7 +184,7 @@ def _live(
         engine = make_engine(index.db)
         ctx = ctx.with_subcategories(TransactionRepository(engine).used_subcategories())
         engine.dispose()
-    return GraphPredictor(chat_model(base_url, name), name, ctx, index)
+    return GraphPredictor(model_for(parse), name, ctx, index)
 
 
 def main() -> None:
@@ -196,6 +207,8 @@ def main() -> None:
         default="parse",
     )
     parser.add_argument("--no-hint", action="store_true", help="bank: hide the bank's own category")
+    parser.add_argument("--base-url", help="parse: the model's server, instead of settings.yaml")
+    parser.add_argument("--effort", help="parse: the model's reasoning_effort")
     args = parser.parse_args()
     if args.task == "bank":
         run_bank_task(args)
@@ -226,7 +239,8 @@ def main() -> None:
     with tempfile.TemporaryDirectory() as work_dir:
         if args.live:
             examples = not args.no_examples
-            predictor = _live(config, args.model, examples, Path(work_dir), args.private)
+            predictor = _live(config, args.model, examples, Path(work_dir), args.private,
+                              args.base_url, args.effort)  # fmt: skip
             from lodestar.config.catalog import catalog_of
             from lodestar.config.loader import load_config
 
@@ -348,15 +362,13 @@ def run_knowledge_task(args: argparse.Namespace) -> None:
     embedder: Embedder = HashingEmbedder()
     model = "fake"
     if args.live:
-        import os
-
         from lodestar.config.loader import load_config
-        from lodestar.config.settings import LLM_URL_ENV
+        from lodestar.config.settings import Settings
 
-        settings = load_config(args.config or DEFAULT_CONFIG).settings
-        base_url = (os.environ.get(LLM_URL_ENV) or settings.llm.base_url).rstrip("/")
-        model = args.model or settings.models.embed
-        embedder = OpenAICompatEmbedder(base_url, model)
+        config = load_config(args.config or DEFAULT_CONFIG)
+        embed_at = Settings.from_config(config).endpoint(config.settings.models.embed, args.model)
+        model = embed_at.name
+        embedder = OpenAICompatEmbedder(embed_at.base_url, model)
     path, table = knowledge.run_knowledge(
         cases, knowledge.DEFAULT_COURSE, embedder, model,
         args.results or knowledge.DEFAULT_RESULTS, date.today(), args.compare,

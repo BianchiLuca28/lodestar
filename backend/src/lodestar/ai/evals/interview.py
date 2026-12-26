@@ -364,12 +364,12 @@ def run_live(
     compare: bool = False,
     config_dir: Path = DEFAULT_CONFIG,
 ) -> tuple[Path, str]:
-    from lodestar.adapters.llm import chat_model
+    from lodestar.adapters.llm import model_for
     from lodestar.config.loader import load_config
     from lodestar.config.settings import Settings
 
     config = load_config(config_dir)
-    name = model or config.settings.models.chat
-    base_url = Settings.from_config(config).llm_base_url
-    chat = chat_model(base_url, name, config.settings.plan_agent.answer_timeout_s)
+    at = Settings.from_config(config).endpoint(config.settings.models.chat, model)
+    name = at.name
+    chat = model_for(at, config.settings.plan_agent.answer_timeout_s)
     return run_interview(personas, chat, name, results_dir, today, compare, config_dir)

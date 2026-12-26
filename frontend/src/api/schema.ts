@@ -2724,12 +2724,29 @@ export interface components {
             /** Exclude From Stats */
             exclude_from_stats: boolean;
         };
+        /**
+         * LlmEndpoint
+         * @description One model server and the tasks configured on it (#273).
+         */
+        LlmEndpoint: {
+            /** Base Url */
+            base_url: string;
+            /** Reachable */
+            reachable: boolean;
+            /** Models */
+            models: string[];
+        };
         /** LlmStatus */
         LlmStatus: {
             /** Reachable */
             reachable: boolean;
             /** Base Url */
             base_url: string;
+            /**
+             * Endpoints
+             * @default []
+             */
+            endpoints: components["schemas"]["LlmEndpoint"][];
         };
         /** LongTerm */
         "LongTerm-Input": {
