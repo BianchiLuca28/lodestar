@@ -56,6 +56,8 @@ def test_plain_plan_language_passes() -> None:
     # the plan's own scheduled purchases and "not more" answers are fine (#263)
     assert market_timing("Acquista il bond P3 entro il 31/10 con 2.350,00 €.") == []
     assert market_timing("Non comprare di più: continua solo il PAC da 300,00 €.") == []
+    assert market_timing("Non devi comprare più VWCE perché è sceso.") == []
+    assert market_timing("Non è il caso di acquistarne di più.") == []
     assert market_timing("Il bonus va più su P3, come dice il piano.") == []
 
 

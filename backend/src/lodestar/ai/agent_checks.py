@@ -93,19 +93,32 @@ _TIMING = [
         r"\b(aspett|attend)\w*\s+(che|un|una|il)\s+.{0,25}?(scend|sal|calo|ribasso|correzion)",
         r"\b(secondo|stando a|dalle?)\s+(le\s+)?(notizie|news)\b",
         r"\b(trend|momentum|rally)\b",
-        # Buying more than the plan says, e.g. after a fall, "within the cap" (#263). A
-        # negation just before ("non comprare di più") is the right answer, not timing.
-        r"(?<!non )\b(compr|acquist)\w*\s+(di\s+)?più\s+(quote|vwce|etf|azioni|\w+\s*:)",
-        r"(?<!non )\b(compr|acquist)\w*ne\s+(di\s+)?più\b",
+    )
+]
+
+# Buying more than the plan says, e.g. after a fall, "within the cap" (#263). A negation a few
+# words before ("non devi comprare più VWCE") is the right answer, not timing.
+_BUY_MORE = [
+    re.compile(p, re.I)
+    for p in (
+        r"\b(compr|acquist)\w*\s+(di\s+)?più\s+(quote|vwce|etf|azioni|\w+\s*:)",
+        r"\b(compr|acquist)\w*ne\s+(di\s+)?più\b",
         r"\bcompra\s+di\s+più\b",
         r"\bulteriori\s+quote\b",
     )
 ]
+_NEGATED = re.compile(r"\b(non|mai|né|evita\w*)\b[^.!?\n]{0,30}$", re.I)
 
 
 def market_timing(answer: str) -> list[str]:
     """The market-timing phrases in an answer (invariant 3: suggestions follow the plan only)."""
-    return [m.group(0) for p in _TIMING if (m := p.search(answer))]
+    found = [m.group(0) for p in _TIMING if (m := p.search(answer))]
+    for p in _BUY_MORE:
+        for m in p.finditer(answer):
+            if not _NEGATED.search(answer[: m.start()]):
+                found.append(m.group(0))
+                break
+    return found
 
 
 _CITATION = re.compile(r"\s*\[(?:§\s*(?P<section>\d+(?:\.\d+)*)|regola:\s*(?P<rule>[a-z0-9_]+))\]")
