@@ -878,6 +878,7 @@
       "rules": "Regole: {{rules}}",
       "withheld": {
         "ungrounded": "Non sono riuscito a dare una risposta con cifre verificate. Controlla le schede del Piano qui sotto.",
+        "stale_date": "Ho scritto una scadenza già passata come se fosse ancora da rispettare, quindi non mostro la risposta. Riprova o controlla le schede del Piano.",
         "market_timing": "La risposta parlava di andamenti di mercato, quindi non la mostro: il piano non segue i prezzi. Riprova o controlla le schede del Piano.",
         "empty": "Non sono riuscito a dare una risposta. Riprova.",
         "context": "La risposta non entra nella memoria del modello. Aumenta il contesto di Ollama (OLLAMA_CONTEXT_LENGTH=16384) e riprova."
@@ -1280,6 +1281,7 @@
       "checkEmpty": "Verifica: risposta vuota",
       "checkContext": "Verifica: risposta tagliata dal contesto del modello",
       "ungrounded": "Cifre non trovate nei dati: {{figures}}",
+      "staleDates": "Scadenze passate scritte come future: {{dates}}",
       "timing": "Linguaggio sui mercati: {{words}}",
       "limit": "Limite: {{limit}}",
       "unrun": "non eseguiti: {{tools}}",

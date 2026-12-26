@@ -19,6 +19,7 @@ import threading
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
+from datetime import date
 from typing import Annotated, Any, Literal, TypedDict
 
 from langchain_core.language_models import BaseChatModel
@@ -38,11 +39,11 @@ from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode
 
 from lodestar.adapters.llm import model_unreachable
-from lodestar.ai.agent_checks import market_timing, ungrounded
+from lodestar.ai.agent_checks import market_timing, stale_dates, ungrounded
 from lodestar.ai.agent_tools import StepLog, ToolRun
 
 Limit = Literal["tool_calls", "time"]
-Problem = Literal["ungrounded", "market_timing", "context"]
+Problem = Literal["ungrounded", "stale_date", "market_timing", "context"]
 
 # Past the deadline, the final "answer with what you have" call still gets this long before
 # its stream is cut (#262): a hard stop at the deadline would cut it every time.
@@ -97,6 +98,7 @@ def run_loop(
     on_token: Callable[[str], None] | None = None,
     on_reset: Callable[[], None] = lambda: None,
     cancel: threading.Event | None = None,
+    today: date | None = None,  # for the date check: a past deadline written as one ahead
 ) -> LoopResult:
     deadline = time.monotonic() + limits.answer_timeout_s
 
@@ -212,9 +214,14 @@ def run_loop(
             log({"step": "check", "empty": True, "context_full": cut})
             return {"final": None, "problem": "context" if cut else None}
         invented = ungrounded(text, [*run.outputs, *said])
+        stale = stale_dates(text, today) if today is not None else []
         timing = market_timing(text)
-        problem: Problem | None = "ungrounded" if invented else "market_timing" if timing else None
-        log({"step": "check", "ungrounded": invented, "market_timing": timing})
+        problem: Problem | None = (
+            "ungrounded" if invented else "stale_date" if stale
+            else "market_timing" if timing else None
+        )  # fmt: skip
+        log({"step": "check", "ungrounded": invented, "stale_dates": stale,
+             "market_timing": timing})  # fmt: skip
         if problem is None:
             return {"final": text, "problem": None}
         if on_token is not None:
@@ -226,6 +233,12 @@ def run_loop(
             fix.append(
                 "These figures are not in any tool result: " + ", ".join(invented)
                 + ". Use only figures copied from the tool results, or say they are missing."
+            )  # fmt: skip
+        if stale:
+            fix.append(
+                "These dates have already passed: " + ", ".join(stale) + f" (today is "
+                f"{today:%d/%m/%Y}). Never write them as a deadline still to meet: say what was "
+                "due then and that it is overdue (\"era dovuto il …\", \"è in ritardo\")."
             )  # fmt: skip
         if timing:
             fix.append(

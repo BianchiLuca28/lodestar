@@ -449,3 +449,18 @@ def test_a_figure_from_the_question_is_not_ungrounded() -> None:
     agent = ChatAgent(model, AgentLimits(), DISCLAIMER, lambda s: None)
     answer = agent.ask("VWCE è crollato del 13%, devo vendere?", Sources(), search, TODAY, ["2"])
     assert answer.verified and "13%" in answer.text
+
+
+def test_a_past_deadline_written_as_ahead_is_rewritten() -> None:
+    """On 10/12, "entro il 03/12" contradicts the facts: rewritten once (#264)."""
+    model = scripted(
+        AIMessage("Fai il bonifico entro il 03/12."),
+        AIMessage("Il bonifico era dovuto il 03/12 ed è in ritardo: fallo ora."),
+    )
+    steps: list[Any] = []
+    agent = ChatAgent(model, AgentLimits(), DISCLAIMER, steps.append)
+    answer = agent.ask("Cosa devo fare?", Sources(), search, TODAY, ["2"])
+    assert answer.verified and "era dovuto il 03/12" in answer.text
+    checks = [s for s in steps if s.get("step") == "check"]
+    assert checks[0]["stale_dates"] == ["03/12"] and checks[1]["stale_dates"] == []
+    assert "already passed: 03/12" in str(model.seen[-1][-1].content)

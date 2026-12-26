@@ -91,10 +91,14 @@ function describe(step: Step, t: (key: string, o?: Record<string, unknown>) => s
       }
       const ungrounded = list(step.ungrounded);
       const timing = list(step.market_timing);
-      if (!ungrounded.length && !timing.length) return { what: t("chat.steps.checkOk"), meta: [] };
+      const stale = list(step.stale_dates);
+      if (!ungrounded.length && !timing.length && !stale.length) {
+        return { what: t("chat.steps.checkOk"), meta: [] };
+      }
       return {
         what: [
           ungrounded.length ? t("chat.steps.ungrounded", { figures: ungrounded.join(", ") }) : "",
+          stale.length ? t("chat.steps.staleDates", { dates: stale.join(", ") }) : "",
           timing.length ? t("chat.steps.timing", { words: timing.join(", ") }) : "",
         ]
           .filter(Boolean)
@@ -139,7 +143,9 @@ const ICONS: Record<string, LucideIcon> = {
 function failed(step: Step): boolean {
   if (typeof step.error === "string") return true;
   if (step.step === "limit" || step.step === "stream") return true;
-  if (step.step === "check") return list(step.ungrounded).length > 0 || list(step.market_timing).length > 0;
+  if (step.step === "check") {
+    return [step.ungrounded, step.stale_dates, step.market_timing].some((v) => list(v).length > 0);
+  }
   if (step.step === "answer") return !step.verified;
   return false;
 }

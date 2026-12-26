@@ -8,6 +8,7 @@
 
 import re
 from collections.abc import Iterable, Sequence
+from datetime import date
 from decimal import Decimal, InvalidOperation
 
 # Text that holds numbers which are not figures: dates, citations, plan section references.
@@ -126,6 +127,53 @@ _CITATION = re.compile(r"\s*\[(?:§\s*(?P<section>\d+(?:\.\d+)*)|regola:\s*(?P<r
 
 # Any other bracketed citation the model writes ([regola: Versamenti del mese], [§ Calendario]).
 _UNRESOLVED = re.compile(r"[^\S\n]*\[(?:regola|rule|§)[^\]\n]*\]", re.I)
+
+
+_MONTHS = ("gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto",
+           "settembre", "ottobre", "novembre", "dicembre")  # fmt: skip
+_DATE = re.compile(
+    r"(?<![\d.,])(?P<d>\d{1,2})/(?P<m>\d{1,2})(?:/(?P<y>\d{2,4}))?(?![\d,])"
+    rf"|\b(?P<d2>\d{{1,2}})\s+(?P<mn>{'|'.join(_MONTHS)})(?:\s+(?P<y2>\d{{4}}))?\b",
+    re.I,
+)
+# A deadline still to meet: "entro il", "scade il", "prima del", "fino al", "da fare il".
+_AHEAD = re.compile(r"\b(entro|scade|scadrà|prima|fino|da fare|da eseguire)\b[^.;\n]{0,12}$", re.I)
+# Words that put it in the past, anywhere in the same clause.
+_PAST = re.compile(
+    r"\b(era|erano|andava|andavano|doveva|dovevano|scadeva|scadut\w*|in ritardo|non ancora|"
+    r"non (è|sono) stat\w*|non risult\w*|mancat\w*|già passat\w*|superat\w*|chius\w*)\b",
+    re.I,
+)
+
+
+def _when(match: re.Match[str], today: date) -> date | None:
+    """The date written, in the year nearest to today when none is given."""
+    day = int(match["d"] or match["d2"])
+    month = int(match["m"]) if match["m"] else _MONTHS.index(match["mn"].lower()) + 1
+    year_text = match["y"] or match["y2"]
+    try:
+        if year_text:
+            year = int(year_text) + (2000 if len(year_text) == 2 else 0)
+            return date(year, month, day)
+        options = [date(today.year + k, month, day) for k in (-1, 0, 1)]
+    except ValueError:
+        return None
+    return min(options, key=lambda d: abs((d - today).days))
+
+
+def stale_dates(answer: str, today: date) -> list[str]:
+    """Dates before today that the answer introduces as a deadline still to meet ("entro il
+    03/11" on 10/11), as written (#264). Written as past ("era dovuto il 03/11", "andava fatto
+    entro il 03/11") they pass, as do today and later dates."""
+    found = []
+    for clause in re.split(r"[.;:\n]", answer):
+        if _PAST.search(clause):
+            continue
+        for match in _DATE.finditer(clause):
+            when = _when(match, today)
+            if when is not None and when < today and _AHEAD.search(clause[: match.start()]):
+                found.append(match.group(0))
+    return found
 
 
 _SECTION_NO = r"\d+(?:\.\d+)*"
