@@ -35,7 +35,7 @@ These hold in every change. A PR that breaks one is wrong even if tests pass.
 1. **Drafts first.** Every AI output, bank import or receipt becomes a draft; only an explicit user approval writes to `transactions`.
 2. **Code computes, LLM explains.** Balances, totals, rule status and rankings come from deterministic code in `backend/domain/`. LLMs extract fields, pick categories from the configured list and write explanations of numbers they were given.
 3. **Passive by design.** Suggestions act only on the plan's calendar, thresholds and the user's instrument policy. Price movements, trends and news never trigger a suggestion.
-4. **Local AI.** All model calls go to the configured OpenAI-compatible endpoint (Ollama by default). Network calls are limited to Telegram, the relay, price providers and backup targets.
+4. **Local AI.** All model calls go to the configured OpenAI-compatible endpoints (Ollama by default; one per model if set, ADR 0037). Network calls are limited to Telegram, the relay, price providers and backup targets.
 5. **Fake data in git.** Tests, fixtures and eval datasets in git use `config.example/` and synthetic rows. Real data stays under `config/`, `data/`, `evals/data/private/`.
 6. **Money is exact.** Amounts are `Decimal` with 2 places, always positive, in EUR; direction comes from `from_account` / `to_account` (see `CONTEXT.md` → Direction).
 7. **Six pages.** Inbox, Movimenti, Panoramica, Portafoglio, Piano, Chat. New features live inside one of them.
