@@ -25,6 +25,31 @@ function TelegramPill({ telegram }: { telegram?: HealthResponse["telegram"] }) {
   );
 }
 
+/** One pill when every model server answers; otherwise one per server down, naming its models
+ * when the models are spread over more than one server (#273). */
+function LlmPills({ llm }: { llm: NonNullable<HealthResponse["llm"]> }) {
+  const { t } = useTranslation();
+  const endpoints = llm.endpoints ?? [];
+  if (llm.reachable || endpoints.length < 2) {
+    return (
+      <Pill ok={llm.reachable} label={llm.reachable ? t("status.llmOnline") : t("status.llmOffline")} />
+    );
+  }
+  return (
+    <>
+      {endpoints
+        .filter((e) => !e.reachable)
+        .map((e) => (
+          <Pill
+            key={e.base_url}
+            ok={false}
+            label={t("status.llmOfflineAt", { url: e.base_url, models: e.models.join(", ") })}
+          />
+        ))}
+    </>
+  );
+}
+
 export function StatusBadge() {
   const { t } = useTranslation();
   const { data, isError } = useHealth();
@@ -36,12 +61,7 @@ export function StatusBadge() {
   return (
     <div className="flex flex-col items-start gap-1.5">
       <Pill ok label={t("status.online", { version: data.version })} />
-      {data.llm && (
-        <Pill
-          ok={data.llm.reachable}
-          label={data.llm.reachable ? t("status.llmOnline") : t("status.llmOffline")}
-        />
-      )}
+      {data.llm && <LlmPills llm={data.llm} />}
       <TelegramPill telegram={data.telegram ?? undefined} />
       {(data.jobs ?? [])
         .filter((job) => job.failing_since)

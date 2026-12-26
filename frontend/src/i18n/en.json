@@ -24,6 +24,7 @@
     "checking": "Checking backend…",
     "llmOnline": "LLM online",
     "llmOffline": "LLM unreachable",
+    "llmOfflineAt": "LLM unreachable: {{url}} ({{models}})",
     "telegramPolling": "Telegram on",
     "relayOnline": "Relay connected",
     "relayOffline": "Relay unreachable",
