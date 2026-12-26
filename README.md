@@ -6,87 +6,105 @@
 
 A lodestar is the star you navigate by. Here the star is your written financial plan, and Lodestar tells you whether you are still on course: not by chasing markets, but by checking every euro you spend and save against the rules you set for yourself.
 
-> Status: **pre-alpha, under construction.** See the [roadmap](#roadmap).
+> **The interface and the Telegram bot speak Italian**, and amounts are in euro. The code, the docs and the manual are in English.
+
+<!-- Screenshots (fake data from `make demo`): drop the PNGs into docs/images/ and remove this comment.
+![Panoramica](docs/images/panoramica.png)
+![Inbox](docs/images/inbox.png)
+![Piano](docs/images/piano.png)
+![Chat](docs/images/chat.png)
+-->
 
 ## What it does
 
-- **Log expenses in plain language.** Message a Telegram bot ("cena da Zi Nenè 50€, Marco me ne ha ridati 25") and get ready-made ledger lines back.
+- **Log expenses in plain language.** Message a Telegram bot ("cena da Zi Nenè 50€, Marco me ne ha ridati 25"), or send a photo of a receipt, and get ready-made ledger lines back.
 - **You approve everything.** AI output is always a draft; one tap to accept, reject or correct.
-- **Runs on your machine.** Data, LLMs and embeddings stay local (Ollama). The cloud will only relay raw messages, in a later phase.
-- **Checks your plan.** Rules like "discretionary spending ≤ €700/month" or "liquidity between €1,500 and €3,500" are evaluated by code every day; a local agent explains the results and tells you when a planned purchase is due.
-- **Tracks your buckets and portfolio.** Savings split into buckets (liquidity, emergency fund, house, long term) with targets, contributions and positions.
-- **Answers questions with sources.** Chat over your ledger, your plan and your own reference material, with citations.
+- **Runs on your machine.** Your data, the language models and the embeddings stay on your PC (Ollama). An optional AWS relay, free at this volume, only holds Telegram messages while the PC is off.
+- **Checks your plan.** Rules like "discretionary spending ≤ €700/month" or "liquidity between €1,500 and €3,500" are evaluated by code; a local agent explains the results, sends a monthly digest and tells you when a planned purchase is due.
+- **Tracks buckets and portfolio.** Savings split into buckets (liquidity, emergency fund, house, long term) with targets, contributions, positions and daily prices.
+- **Reconciles your bank.** Import a bank statement (XLSX) and match it line by line against the ledger.
+- **Answers questions with sources.** Chat over your ledger, your plan, your own course material and the manual, with citations.
 - **Never times the market.** Suggestions act only on your plan's calendar and thresholds, within an instrument policy you write yourself.
+
+## Install
+
+You need [Docker Desktop](https://www.docker.com/products/docker-desktop/), [Ollama](https://ollama.com/) and git. A GPU with about 16 GB of memory runs the default models well; smaller models work on less, more slowly.
+
+1. **Set up Ollama.** Set two environment variables (on Windows: user environment variables), then quit Ollama and start it again: `OLLAMA_HOST=0.0.0.0`, so Docker can reach it, and `OLLAMA_CONTEXT_LENGTH=16384`, since long questions need it. Then pull the models:
+   ```
+   ollama pull gpt-oss:20b
+   ollama pull glm-ocr
+   ollama pull bge-m3
+   ```
+2. **Get Lodestar and start it:**
+   ```
+   git clone https://github.com/BianchiLuca28/lodestar.git
+   cd lodestar
+   docker compose up -d --build
+   ```
+3. **Open <http://127.0.0.1:8080>.** Lodestar starts on an example plan (Marta, a fake persona). On the Piano page, press **"Costruisci il piano"** to build your own in a short interview, with no files to edit. Accounts and categories are in `config/`, explained in the [manual](docs/manual/configuration/overview.md).
+
+The first build takes a few minutes. Lodestar then runs in the background and comes back after a reboot whenever Docker Desktop starts.
+
+**Optional:**
+- **Telegram bot:** create a bot with [@BotFather](https://t.me/BotFather), copy `.env.example` to `.env`, fill in the token and your numeric user ID, then `docker compose restart backend`. See [Telegram setup](docs/manual/getting-started.md#7-set-up-telegram-optional).
+- **Your past movements:** import a CSV once; see [data files](docs/manual/configuration/data-files.md).
+- **Course material** for the chat: put PDFs or Markdown files in `knowledge/`.
+- **Other engines:** any OpenAI-compatible server works, one per model if you like (Basalt, llama.cpp, …). See [Running models on Basalt or llama.cpp](docs/manual/operations/troubleshooting.md#running-models-on-basalt-or-llamacpp).
+- **Try it on fake data first:** `make demo`, then `make dev-demo`.
+
+## Daily use
+
+| | |
+| --- | --- |
+| Start, or update after `git pull` | `docker compose up -d --build` (or `make start`) |
+| Stop | `docker compose down` (or `make stop`) |
+| Logs | `docker compose logs -f backend` (or `make logs`) |
+| Backups | automatic, into `data/backups/`; `make backup` makes one now |
+
+You can also start and stop it from Docker Desktop's Containers list. The `make` shortcuts need GNU make, and backups and imports also need [uv](https://docs.astral.sh/uv/).
+
+**Something wrong?** The badges at the bottom of the sidebar say whether the backend and each model server are reachable, and a broken config file opens a page naming the file and the field. See [troubleshooting](docs/manual/operations/troubleshooting.md).
+
+## Documentation
+
+- **[The manual](docs/manual/README.md):** installation, every page, every configuration field, operations and troubleshooting.
+- [`docs/design.md`](docs/design.md): the full design. [`docs/adr/`](docs/adr/): why things are the way they are. [`CONTEXT.md`](CONTEXT.md): the domain language.
 
 ## How it works
 
 ```
-Phone (Telegram) ──▶ Telegram Bot API (v0.2) · AWS relay (later phase)
-                                │  polled by
+Phone (Telegram) ──▶ Telegram Bot API ──▶ optional AWS relay (holds messages while the PC is off)
+                                │  read by
                                 ▼
-Your PC (Docker Compose, localhost only)
+Your PC (Docker Compose, bound to 127.0.0.1)
   FastAPI · SQLite · LangGraph agents · rules engine · React UI
                                 │
                                 ▼
-                        Ollama on your GPU
+          Ollama (or any OpenAI-compatible server) on your GPU
 ```
 
-**Using it:** the [manual](docs/manual/README.md) covers installation, every configuration field, operations and troubleshooting.
+**Stack:** Python 3.12 · FastAPI · SQLite + sqlite-vec · LangGraph · Ollama · React + TypeScript + Vite · Tailwind + shadcn/ui · AWS SAM (Lambda, API Gateway, DynamoDB, S3) · Docker Compose
 
-Full design: [`docs/design.md`](docs/design.md). Decisions: [`docs/adr/`](docs/adr/). Domain language: [`CONTEXT.md`](CONTEXT.md).
-
-## Stack
-
-Python 3.12 · FastAPI · SQLite + sqlite-vec · LangGraph · Ollama · React + TypeScript + Vite · Tailwind + shadcn/ui · AWS SAM (Lambda, API Gateway, DynamoDB, S3) · Docker Compose
+Developed and used daily on Windows 11. macOS and Linux should work, but aren't tested.
 
 ## Roadmap
 
-| Phase | Scope | Gate |
-| --- | --- | --- |
-| v0.0 | Repo, agent context, CI, config skeleton, eval harness | CI green on an empty app |
-| v0.1 | Ledger, spreadsheet import, balance checks, export, backups | Spreadsheet retired |
-| v0.2 | Telegram bot (local polling), LangGraph parser, Inbox, evals | Telegram replaces manual entry |
-| v0.3 | Dashboards, portfolio, prices | Monthly review done in-app |
-| v0.4 | Bank XLSX reconciliation, receipt photos | Bank statement reconciled |
-| v0.5 | Rules engine, plan agent, digest and alerts | First monthly digest |
-| v0.6 | Knowledge base (RAG) and chat | Answers cite their sources |
-| Later | AWS relay so messages wait while the PC is off | Messages survive a week offline |
+Every phase below is done; v1.0.0 is the first public release.
 
-## Getting started
-
-1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) (WSL2 backend), [Ollama](https://ollama.com/), [uv](https://docs.astral.sh/uv/) and GNU make. Start Docker and Ollama.
-2. Create your config: `cp -r config.example config`, then edit the YAML files and `plan.md` (accounts, categories, buckets, rules, instrument policy). Every field is explained in [`docs/manual/configuration/`](docs/manual/configuration/overview.md).
-3. Bring your history in once:
-   - from the original Google Sheet: follow [`docs/cutover.md`](docs/cutover.md);
-   - from any other tool: write a flat CSV in the layout of `config.example/ledger.csv`, then `make import FILE=path.csv ARGS=--dry-run`, and without `ARGS` when the report is clean.
-4. `make dev` and open <http://127.0.0.1:8080>. Backups start on their own (see below).
-5. Coming from the Google Form: once Telegram works, follow [`docs/cutover-form.md`](docs/cutover-form.md) to switch to Telegram-only logging and retire the Sheet and the Form.
-
-## Run locally
-
-Lodestar runs in Docker; Ollama runs natively on the host so it can use the GPU.
-
-1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) with the WSL2 backend, and [Ollama](https://ollama.com/) for Windows. Start both.
-2. `make dev`, then open <http://127.0.0.1:8080>. The badge in the top right shows whether the backend and the LLM are reachable.
-
-The backend needs a `config/` folder: start from the fake persona with `cp -r config.example config`, then edit the YAML files. An invalid file stops the backend with a message naming the file and the field (`docker compose logs backend`).
-
-**Backups:** the app copies the database into `data/backups/` at startup and hourly whenever the newest copy is over a day old (30 daily and 12 monthly kept). `make backup` makes one now; `make restore FILE=data/backups/lodestar-….db` puts one back after you stop the app, keeping the replaced database aside.
-
-**Telegram bot:** create a bot with [@BotFather](https://t.me/BotFather) and get your numeric user ID (e.g. from [@userinfobot](https://t.me/userinfobot)). Copy `.env.example` to `.env` in the repo root (`cp .env.example .env`; `.env` is git-ignored), fill in both values, then restart with `make dev`:
-
-```
-LODESTAR_TELEGRAM_BOT_TOKEN=123456:ABC...
-LODESTAR_TELEGRAM_USER_ID=123456789
-```
-
-While Lodestar runs it reads the bot every 30 seconds, keeps only your messages and answers "📥 Ricevuto". Telegram keeps undelivered messages for 24 hours, so keep Lodestar running at least once a day; after a longer gap the bot warns you that some messages may be lost (ADR 0019). What to do then is in [`docs/cutover-form.md`](docs/cutover-form.md#the-24-hour-limit). Without a token the bot is simply off.
-
-**Try it on fake data:** `make demo` builds `data-demo/` from the fake persona in `config.example/`, then `make dev-demo` runs the stack on it. Your real `config/` and `data/` are not touched.
-
-The UI is bound to `127.0.0.1` only. The LLM endpoint comes from `config/settings.yaml`; in Docker, `LODESTAR_LLM_BASE_URL` overrides it with `http://host.docker.internal:11434` to reach Ollama on the host.
-
-**"LLM non raggiungibile" in Docker while Ollama is running?** Ollama listens only on `127.0.0.1` by default. Make it listen on all interfaces: set the user environment variable `OLLAMA_HOST=0.0.0.0`, quit Ollama from the tray and start it again.
+| Phase | Scope |
+| --- | --- |
+| v0.0 | Repo, agent context, CI, config skeleton, eval harness |
+| v0.1 | Ledger, spreadsheet import, balance checks, export, backups |
+| v0.2 | Telegram bot, LangGraph parser, Inbox, evals |
+| v0.3 | Dashboards, portfolio, prices |
+| v0.4 | Bank XLSX reconciliation, receipt photos |
+| v0.5 | Rules engine, plan agent, digest and alerts |
+| v0.6 | Knowledge base (RAG) and chat |
+| v0.7 | Visual refresh |
+| v0.8 | AWS relay: messages wait while the PC is off |
+| v0.9 | Robustness: no message, crash or bad file breaks the app or the ledger |
+| Tuning | Agents, digest and plan interview tuned against their evals; one server per model |
 
 ## Development
 
@@ -97,6 +115,7 @@ cd backend && uv sync && cd ..
 cd frontend && pnpm install && cd ..
 make help          # every target
 make lint test     # what CI runs
+make dev           # the stack in this terminal, with its logs
 ```
 
 Pre-commit runs Ruff on `backend/` and ESLint on `frontend/` before each commit:
@@ -108,7 +127,7 @@ pre-commit install
 
 ## Contributing
 
-The project is built issue by issue with an AI coding agent; `CLAUDE.md` describes the workflow and the invariants every change must respect. Issues and PRs are welcome.
+The project is built issue by issue with an AI coding agent; [`CLAUDE.md`](CLAUDE.md) describes the workflow and the invariants every change must respect. Issues and PRs are welcome.
 
 ## Disclaimer
 

@@ -48,7 +48,7 @@ Lodestar talks to any server with an OpenAI-compatible API, one per model if you
 **For every engine:**
 
 - **Use a port other than 8080:** Lodestar's page is on 8080. Basalt below uses 8081; `llama serve` picks its own (9931 in the examples).
-- **From Docker,** the app reaches your PC as `host.docker.internal`: write `base_url: "http://host.docker.internal:8081"`. The server can keep listening on 127.0.0.1: Docker Desktop forwards the request through it. `LODESTAR_LLM_BASE_URL` only changes the default address, so it never moves a model that names its own server. Running the app outside Docker (`make dev`), write `http://127.0.0.1:8081` instead.
+- **From Docker,** the app reaches your PC as `host.docker.internal`: write `base_url: "http://host.docker.internal:8081"`. The server can keep listening on 127.0.0.1: Docker Desktop forwards the request through it. `LODESTAR_LLM_BASE_URL` only changes the default address, so it never moves a model that names its own server. A backend run outside Docker (for development) writes `http://127.0.0.1:8081` instead.
 - **`name` must be the model's name on that server:** Basalt's alias (`qwen4`), or the id llama.cpp lists at `http://127.0.0.1:9931/v1/models`.
 - **Receipts** keep working with `models.vision: glm-ocr` on Ollama: it reads the photo into text, and `models.parse` picks the fields, wherever it runs.
 - **Embeddings** (`models.embed`) need a server that offers `/v1/embeddings`: Ollama, or llama.cpp with the model started with `--embeddings`. Basalt has none.

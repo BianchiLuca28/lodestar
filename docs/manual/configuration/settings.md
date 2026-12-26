@@ -53,7 +53,7 @@ models:
   chat: {name: qwen4, base_url: "http://host.docker.internal:8081", reasoning_effort: high}
   vision: glm-ocr   # still on Ollama: llm.base_url
   embed: bge-m3     # still on Ollama: Basalt has no embeddings
-# In Docker; running the app with `make dev`, write http://127.0.0.1:8081.
+# From Docker (make start, make dev); a backend run outside Docker writes http://127.0.0.1:8081.
 ```
 
 Errors name the field, e.g. `settings.yaml → models.chat.base_url: String should match pattern '^https?://'` or `models.parse.reasoning_effort: Input should be 'none', 'minimal', …`. The badge at the bottom of the sidebar checks each server; when one is down it names its address and the models on it. See [Running models on Basalt or llama.cpp](../operations/troubleshooting.md#running-models-on-basalt-or-llamacpp) for each engine's commands, Docker included.
