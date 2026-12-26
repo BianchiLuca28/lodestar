@@ -368,6 +368,27 @@ test("an answer's Dettagli lists its steps in order, with the times", async () =
   expect(within(answer).queryByRole("list", { name: "Passi della risposta" })).toBeNull();
 });
 
+test("Dettagli shows a past deadline the check caught (#264)", async () => {
+  mockApi({
+    "/api/chat/threads": [THREAD],
+    "/api/chat/threads/t1/steps/q1": [
+      { at: "2026-12-10T10:00:00.000Z", step: "question", question: "Cosa devo fare?" },
+      { at: "2026-12-10T10:00:01.000Z", step: "check", ungrounded: [], stale_dates: ["03/12"], market_timing: [] },
+      { at: "2026-12-10T10:00:02.000Z", step: "check", ungrounded: [], stale_dates: [], market_timing: [] },
+      { at: "2026-12-10T10:00:02.100Z", step: "answer", verified: true, ms: 2100 },
+    ],
+    "/api/chat/threads/t1": { ...THREAD, turns: [{ ...turn("Cosa devo fare?", ANSWER), question_id: "q1" }] },
+  });
+  renderPage(<ChatPage />, "/chat?thread=t1");
+
+  const answer = await screen.findByRole("article", { name: "Risposta" });
+  fireEvent.click(within(answer).getByRole("button", { name: "Dettagli" }));
+  const steps = await within(answer).findByRole("list", { name: "Passi della risposta" });
+  const items = within(steps).getAllByRole("listitem").map((li) => li.textContent);
+  expect(items[1]).toContain("Scadenze passate scritte come future: 03/12");
+  expect(items[2]).toContain("Verifica superata");
+});
+
 // Interruptions (#256)
 
 function heldStream(): { response: Response; cancelled: () => boolean } {

@@ -91,7 +91,8 @@ class PlanAgent:
             SystemMessage(system),
             HumanMessage(_with_facts(question, facts)),
         ]
-        result = run_loop(self.model, tools, run, messages, self.limits, self.log, cancel=cancel)
+        result = run_loop(self.model, tools, run, messages, self.limits, self.log, cancel=cancel,
+                          today=today)  # fmt: skip
         if result.final is None:
             return AgentAnswer("", False, result.problem, tools=run.called, limit=result.limit)
         text, rules, sections = citations(plain_text(result.final), run.outputs, set(plan_sections))

@@ -114,7 +114,16 @@ class ChatAgent:
         asked = HumanMessage(question)
         messages: list[AnyMessage] = [SystemMessage(system), *history, asked]
         result = run_loop(
-            self.model, tools, run, messages, self.limits, self.log, on_token, on_reset, cancel
+            self.model,
+            tools,
+            run,
+            messages,
+            self.limits,
+            self.log,
+            on_token,
+            on_reset,
+            cancel,
+            today=today,
         )
         if result.final is None:
             answered(False, result.problem)

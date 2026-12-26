@@ -52,8 +52,12 @@ log = logging.getLogger(__name__)
 QUESTION = (
     "This is this month's digest of my plan, computed by the app (in the tool result below). "
     "Explain it to me in at most three short sentences: what stands out and what to do first "
-    "this month. Do not repeat the whole list."
-)
+    "this month. Do not repeat the whole list. A deadline the digest marks as not done "
+    '("andava fatto entro il 03/11, non ancora registrato") has passed: say it was due then '
+    'and is overdue ("era dovuto il 03/11"), never "entro il 03/11". Say only what the '
+    'digest says: no judgements, warnings or encouragement of your own (no "è urgente", '
+    '"disciplina", "è fondamentale").'
+)  # #264: the tense of past deadlines, no filler
 
 RULE_TITLES = {
     "discretionary_cap": "Tetto spese discrezionali",

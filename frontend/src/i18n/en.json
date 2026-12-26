@@ -878,6 +878,7 @@
       "rules": "Rules: {{rules}}",
       "withheld": {
         "ungrounded": "I could not give an answer with verified figures. Check the Piano cards below.",
+        "stale_date": "The answer wrote a deadline that has passed as one still ahead, so it is not shown. Try again or check the Piano cards.",
         "market_timing": "The answer talked about market movements, so it is not shown: the plan does not follow prices. Try again or check the Piano cards.",
         "empty": "I could not give an answer. Try again.",
         "context": "The answer does not fit the model's context window. Raise Ollama's context (OLLAMA_CONTEXT_LENGTH=16384) and try again."
@@ -1280,6 +1281,7 @@
       "checkEmpty": "Check: empty answer",
       "checkContext": "Check: answer cut off by the model's context",
       "ungrounded": "Figures not found in the data: {{figures}}",
+      "staleDates": "Past deadlines written as ahead: {{dates}}",
       "timing": "Market language: {{words}}",
       "limit": "Limit: {{limit}}",
       "unrun": "not run: {{tools}}",

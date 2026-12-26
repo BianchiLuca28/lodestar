@@ -192,7 +192,7 @@ def main() -> None:
     )
     parser.add_argument(
         "--task",
-        choices=("parse", "bank", "plan", "knowledge", "chat", "interview"),
+        choices=("parse", "bank", "plan", "knowledge", "chat", "interview", "digest"),
         default="parse",
     )
     parser.add_argument("--no-hint", action="store_true", help="bank: hide the bank's own category")
@@ -211,6 +211,9 @@ def main() -> None:
         return
     if args.task == "interview":
         run_interview_task(args)
+        return
+    if args.task == "digest":
+        run_digest_task(args)
         return
     dataset, results, config = paths(args.private)
     dataset, results, config = (
@@ -314,6 +317,23 @@ def run_interview_task(args: argparse.Namespace) -> None:
         )
     else:
         path, table = interview.run_scripted(personas, results, date.today(), args.compare)
+    print(table)
+    print(f"\nSaved {path}")
+
+
+def run_digest_task(args: argparse.Namespace) -> None:
+    from lodestar.ai.evals import digest
+
+    if args.private:
+        raise SystemExit("--task digest has no private set: the fake persona only")
+    cases = digest.load_cases(args.dataset or digest.DEFAULT_DATASET)
+    results = args.results or digest.DEFAULT_RESULTS
+    if args.live:
+        config = args.config or digest.DEFAULT_CONFIG
+        path, table = digest.run_live(cases, results, date.today(), args.model, args.compare,
+                                      config)  # fmt: skip
+    else:
+        path, table = digest.run_scripted(cases, results, date.today(), args.compare)
     print(table)
     print(f"\nSaved {path}")
 
