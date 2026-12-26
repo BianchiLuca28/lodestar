@@ -10,7 +10,7 @@ KNOWLEDGE ?= knowledge
 .PHONY: help dev start stop logs test test-backend test-frontend test-relay lint lint-backend lint-frontend lint-relay gen-api fake-ledger bank-samples inspect-xlsx eval eval-receipts receipt-samples eval-gen-private migrate import import-planned demo dev-demo backup restore index-knowledge deploy-relay relay-webhook
 
 help: ## List every target
-	@uv run --no-project python -c "import re; [print(f'  {m[1]:<14} {m[2]}') for m in re.finditer(r'^([a-z-]+):.*?## (.*)$$', open('Makefile', encoding='utf-8').read(), re.M)]"
+	@PYTHONIOENCODING=utf-8 uv run --no-project python -c "import re; [print(f'  {m[1]:<14} {m[2]}') for m in re.finditer(r'^([a-z-]+):.*?## (.*)$$', open('Makefile', encoding='utf-8').read(), re.M)]"
 
 dev: ## Build and start the stack in Docker, in this terminal (UI on http://127.0.0.1:8080; Ctrl+C stops it)
 	docker compose up --build
