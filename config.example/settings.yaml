@@ -16,7 +16,9 @@ models:
   # A model can run on another OpenAI-compatible server and set how much it thinks (#273):
   # parse: {name: qwen4, base_url: "http://127.0.0.1:8081", reasoning_effort: none}
   # chat: {name: qwen4, base_url: "http://127.0.0.1:8081", reasoning_effort: high}
-  # Without base_url, llm.base_url above. Basalt has no embeddings: keep embed on Ollama.
+  # Without base_url, llm.base_url above. In Docker, write http://host.docker.internal:8081.
+  # Basalt has no embeddings: keep embed on Ollama (or llama.cpp started with --embeddings).
+  # See docs/manual/operations/troubleshooting.md, "Running models on Basalt or llama.cpp".
 
 # The plan agent on Piano (#170): the disclaimer added to every answer, and its budgets.
 plan_agent:
