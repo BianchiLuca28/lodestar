@@ -1,0 +1,8 @@
+{"id": "oct-nothing-overdue", "today": "2026-10-10", "note": "the quarterly order is due 31/10, still ahead"}
+{"id": "oct-order-today", "today": "2026-10-31", "note": "the order is due today"}
+{"id": "nov-transfer-pac-overdue", "today": "2026-11-10", "note": "transfer due 03/11 and PAC due 06/11 are overdue; a maturity on 15/11 is ahead"}
+{"id": "nov-overdue-reinvest-ahead", "today": "2026-11-20", "note": "transfer and PAC overdue; reinvestment due 15/12 is ahead"}
+{"id": "nov-late-month", "today": "2026-11-28", "note": "transfer and PAC long overdue"}
+{"id": "dec-transfer-pac-overdue", "today": "2026-12-08", "note": "transfer due 03/12 and PAC due 06/12 overdue; reinvestment due 15/12 ahead"}
+{"id": "dec-reinvest-overdue", "today": "2026-12-20", "note": "the reinvestment due 15/12 has passed too"}
+{"id": "dec-first-days", "today": "2026-12-02", "note": "transfer due 03/12 is still ahead"}
