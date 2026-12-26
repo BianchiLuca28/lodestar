@@ -7,13 +7,22 @@ CONFIG ?= config
 DATA ?= data
 KNOWLEDGE ?= knowledge
 
-.PHONY: help dev test test-backend test-frontend test-relay lint lint-backend lint-frontend lint-relay gen-api fake-ledger bank-samples inspect-xlsx eval eval-receipts receipt-samples eval-gen-private migrate import import-planned demo dev-demo backup restore index-knowledge deploy-relay relay-webhook
+.PHONY: help dev start stop logs test test-backend test-frontend test-relay lint lint-backend lint-frontend lint-relay gen-api fake-ledger bank-samples inspect-xlsx eval eval-receipts receipt-samples eval-gen-private migrate import import-planned demo dev-demo backup restore index-knowledge deploy-relay relay-webhook
 
 help: ## List every target
 	@uv run --no-project python -c "import re; [print(f'  {m[1]:<14} {m[2]}') for m in re.finditer(r'^([a-z-]+):.*?## (.*)$$', open('Makefile', encoding='utf-8').read(), re.M)]"
 
-dev: ## Build and start the stack in Docker (UI on http://127.0.0.1:8080)
+dev: ## Build and start the stack in Docker, in this terminal (UI on http://127.0.0.1:8080; Ctrl+C stops it)
 	docker compose up --build
+
+start: ## Build and start Lodestar in the background, for daily use; Docker restarts it after a reboot
+	docker compose up -d --build
+
+stop: ## Stop Lodestar (your data stays in data/)
+	docker compose down
+
+logs: ## Follow the backend's log (Ctrl+C stops following, not the app)
+	docker compose logs -f backend
 
 test: test-backend test-frontend test-relay ## Run all tests
 

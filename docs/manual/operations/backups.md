@@ -35,7 +35,7 @@ Do it before an update or before a big change such as an import.
 
 ## Restore a backup
 
-1. Stop Lodestar: `docker compose stop backend` (or Ctrl+C on `make dev`).
+1. Stop Lodestar: `make stop` (or Ctrl+C on `make dev`).
 2. Pick a backup in `data/backups/`.
 3. Run:
 
@@ -44,6 +44,6 @@ Do it before an update or before a big change such as an import.
    ```
 
    Type `si` to confirm. The backup is checked before anything changes; the current database is kept next to it as `lodestar.db.before-restore-YYYYMMDD-HHMMSS`, so a restore can be undone. Receipt photos missing from `data/receipts/` are copied back from the backup folder.
-4. Start Lodestar again (`make dev`). Migrations bring an older backup up to date.
+4. Start Lodestar again (`make start`). Migrations bring an older backup up to date.
 
 Anything entered after the backup was taken is not in it: re-enter it, or keep the replaced database.

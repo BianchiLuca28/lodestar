@@ -62,7 +62,7 @@ LODESTAR_RELAY_WEBHOOK_SECRET=<webhook secret>
 LODESTAR_RELAY_KEY=<app key>
 ```
 
-**5. Point Telegram at the relay:** `make relay-webhook MODE=relay`, then set `telegram.source: relay` in `settings.yaml` and restart (`make dev`). Updates still waiting on Telegram go to the relay too, so none is lost.
+**5. Point Telegram at the relay:** `make relay-webhook MODE=relay`, then set `telegram.source: relay` in `settings.yaml` and restart (`docker compose restart backend`). Updates still waiting on Telegram go to the relay too, so none is lost.
 
 ## If the bot stops answering
 

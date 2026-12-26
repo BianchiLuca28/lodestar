@@ -21,14 +21,14 @@ Everything personal about your finances lives in the `config/` folder at the roo
 1. Copy the example: `cp -r config.example config`.
 2. Edit each file. Start with `accounts.yaml`, `categories.yaml` and `buckets.yaml`, since the other files refer to them.
 3. Write your plan in `plan.md`, then point each rule's `plan_section` at the heading it comes from.
-4. Start the app (`make dev`). If anything is wrong it stops and tells you what (below).
+4. Start the app (`make start`). If anything is wrong, the page says what, naming the file and the field (below).
 
 `config/` is git-ignored: your files never reach GitHub.
 
 ## When changes take effect
 
 - **`rules.yaml`** can also be edited on Piano with the **Regole** form. Saving there checks the new rules exactly as at startup, writes `rules.yaml` back (your comments are kept, the previous file is kept in `config/.backups/`) and uses them at once. The form changes thresholds and amounts only; it can't add or remove rules, change a rule's kind or its `plan_section`.
-- **Every other change** needs a restart: stop the app and run `make dev` again (or `docker compose restart backend`).
+- **Every other change** needs a restart: `docker compose restart backend` (or `make start` after `make stop`).
 
 ## Validation: what happens when something is wrong
 
