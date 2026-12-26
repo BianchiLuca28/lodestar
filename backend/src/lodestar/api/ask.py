@@ -104,8 +104,9 @@ class ApiSources:
 
         category = resolve("category", query.category, categories)
         also = tuple(mentions(query.text, categories)) if query.text and not category else ()
-        filters = Filters(query.date_from, query.date_to, resolve("account", query.account, accounts),
-                          category, resolve("tag", query.tag, tags), query.text, also)  # fmt: skip
+        account = resolve("account", query.account, accounts)
+        tag = resolve("tag", query.tag, tags)
+        filters = Filters(query.date_from, query.date_to, account, category, tag, query.text, also)
         rows, count = self.ledger_repo.list(filters, query.limit, 0, NEWEST_FIRST)
         lines = [to_line(row) for row in self.ledger_repo.all_matching(filters)]
         # Spending and income as Panoramica counts them (#203): investments and lines excluded
