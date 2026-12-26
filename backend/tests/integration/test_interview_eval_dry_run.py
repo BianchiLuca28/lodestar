@@ -30,5 +30,5 @@ def test_the_dry_run_scores_every_persona_perfectly(tmp_path: Path) -> None:
         1.0, 0, 0)  # fmt: skip
     timing = [e for r in result["results"] for e in r["log"] if e["kind"] == "timing"]
     assert len(timing) >= 4 and {e["reason"] for e in timing} == {"market_timing"}
-    assert path.name == "2026-12-12_fake_plan-interview-v1.json"
+    assert path.name == "2026-12-12_fake_plan-interview-v2.json"
     assert "| passive_first_try | 1.000 |" in table
