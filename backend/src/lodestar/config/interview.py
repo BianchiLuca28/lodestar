@@ -408,6 +408,47 @@ def match_name(text: str, names: Sequence[str]) -> str | None:
 
 _NAMES = ("text", "option", "category", "account", "isin")
 
+# Short names cleaned of the phrase around them (#265): (question, slot) → what to strip.
+# Every other text slot keeps the user's words as written (#237).
+_LEAD_INS = ("il mio nome è", "il mio nome e", "mi chiamo", "io sono", "sono")
+_ARTICLES = ("un'", "un’", "l'", "l’", "una", "uno", "un", "il", "lo", "la", "i", "gli", "le")
+_PREPOSITIONS = ("a fine", "entro", "verso", "nel", "per", "ad", "a")
+_CLEANED: dict[tuple[str, str], tuple[tuple[str, ...], ...]] = {
+    ("name", "name"): (_LEAD_INS,),
+    ("planned", "name"): (_ARTICLES,),
+    ("planned", "when"): (_PREPOSITIONS,),
+}
+
+
+def _strip_first(text: str, words: tuple[str, ...]) -> str:
+    low = text.casefold()
+    for w in words:  # longest phrases first in each tuple
+        if low.startswith(w) and (w.endswith(("'", "’")) or low[len(w) : len(w) + 1] == " "):
+            rest = text[len(w) :].strip()
+            if rest:
+                return rest
+    return text
+
+
+def clean_value(qid: str, slot: Slot, text: str) -> str:
+    """A short name without the phrase around it: "Mi chiamo Giulia Prova" → "Giulia Prova",
+    "un'auto" → "auto", "a novembre 2027" → "novembre 2027". Only a leading phrase is removed,
+    never a word inside, and never everything; other slots come back unchanged."""
+    for words in _CLEANED.get((qid, slot.name), ()):
+        text = _strip_first(text, words)
+    return text
+
+
+def _option_written(slot: Slot, text: str, answer: str) -> bool:
+    """The words that decide the option are the user's own: the model's "quale BOT" for
+    "qualche BOT" still names short bonds through "bot", which the user wrote (#265)."""
+    option = match_option(text, slot.options)
+    if option is None:
+        return False
+    said, copied = f" {_plain(answer)} ", f" {_plain(text)} "
+    phrases = (option.casefold(), *OPTION_WORDS.get(option, ()))
+    return any(f" {p} " in copied and f" {p} " in said for p in phrases)
+
 
 def _written(slot: Slot, text: str, answer: str) -> bool:
     """The words are in the answer; for names, emoji and punctuation aside ("ristoranti" for
@@ -437,9 +478,11 @@ def _near_copy(text: str, answer: str) -> str | None:
     return " ".join(tokens[blocks[0].a : blocks[-1].a + blocks[-1].size])
 
 
-def _read_slot(slot: Slot, text: str, answer: str, f: Figures) -> Any:
+def _read_slot(slot: Slot, text: str, answer: str, f: Figures, qid: str = "") -> Any:
     """The value of `text` for `slot`, or a Problem."""
-    if not _written(slot, text, answer):
+    if not _written(slot, text, answer) and not (
+        slot.kind == "option" and _option_written(slot, text, answer)
+    ):
         # free text keeps the user's words, never the model's copy of them
         near = _near_copy(text, answer) if slot.kind == "text" else None
         if near is None:
@@ -447,7 +490,7 @@ def _read_slot(slot: Slot, text: str, answer: str, f: Figures) -> Any:
         text = near
     match slot.kind:
         case "text":
-            return " ".join(text.split())
+            return clean_value(qid, slot, " ".join(text.split()))
         case "amount":
             amount = parse_amount(text)
             if amount is None:
@@ -502,7 +545,7 @@ def _group(q: Question, texts: Sequence[SlotText], answer: str, f: Figures,
             return Problem("two_values", {"slot": slot.name})
         values = []
         for text in mine if slot.many else mine[:1]:
-            value = _read_slot(slot, text, answer, f)
+            value = _read_slot(slot, text, answer, f, q.id)
             if isinstance(value, Problem):
                 return value
             if value not in values:
