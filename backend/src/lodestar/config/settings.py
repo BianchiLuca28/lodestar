@@ -5,7 +5,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from lodestar.config.models import AppConfig
+from lodestar.config.models import AppConfig, ModelConfig
 
 CONFIG_DIR_ENV = "LODESTAR_CONFIG_DIR"
 DATA_DIR_ENV = "LODESTAR_DATA_DIR"
@@ -27,6 +27,15 @@ RELAY_KEY_ENV = "LODESTAR_RELAY_KEY"  # the app's key for GET /inbound and the a
 
 
 @dataclass(frozen=True)
+class Endpoint:
+    """Where one task's model runs (#273): its name, server and reasoning effort."""
+
+    name: str
+    base_url: str
+    reasoning_effort: str | None = None
+
+
+@dataclass(frozen=True)
 class Settings:
     llm_base_url: str
     data_dir: Path = field(default=Path("data"))
@@ -38,6 +47,12 @@ class Settings:
     relay_url: str | None = None
     relay_webhook_secret: str | None = None
     relay_key: str | None = None
+
+    def endpoint(self, model: ModelConfig, name: str | None = None) -> Endpoint:
+        """The model's own address, else the default (`llm.base_url`, or Docker's override).
+        `name` replaces the model on the same server (the evals' --model)."""
+        base_url = (model.base_url or self.llm_base_url).rstrip("/")
+        return Endpoint(name or model.name, base_url, model.reasoning_effort)
 
     @property
     def telegram_enabled(self) -> bool:

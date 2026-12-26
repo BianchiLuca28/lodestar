@@ -240,21 +240,23 @@ def label_private(folder: Path, predictor: ReceiptPredictor, sent_on: date | Non
 
 
 def live_predictor(config_dir: Path, vision: str | None, model: str | None) -> ReceiptPredictor:
-    from lodestar.adapters.llm import chat_model
+    from lodestar.adapters.llm import model_for
     from lodestar.ai.graphs.parse_message import ParseContext
     from lodestar.config.loader import load_config
-    from lodestar.config.settings import Settings
+    from lodestar.config.settings import Endpoint, Settings
 
     config = load_config(config_dir)
-    vision_name = vision or config.settings.models.vision
-    if vision_name is None:
+    settings = Settings.from_config(config)
+    models = config.settings.models
+    if models.vision is None and vision is None:
         raise SystemExit("no OCR model: set models.vision in settings.yaml or pass --vision")
-    parse_name = model or config.settings.models.parse
-    base_url = Settings.from_config(config).llm_base_url
+    ocr = (settings.endpoint(models.vision, vision) if models.vision
+           else Endpoint(vision or "", settings.llm_base_url))  # fmt: skip
+    parse = settings.endpoint(models.parse, model)
     return GraphReceiptPredictor(
-        chat_model(base_url, vision_name, timeout=300),
-        chat_model(base_url, parse_name, timeout=300),
-        f"{vision_name}+{parse_name}",
+        model_for(ocr, 300),
+        model_for(parse, 300),
+        f"{ocr.name}+{parse.name}",
         ParseContext.from_config(config),
     )
 

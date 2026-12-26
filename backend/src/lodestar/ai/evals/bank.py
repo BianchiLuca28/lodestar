@@ -207,23 +207,24 @@ def live_predictor(
     from lodestar.adapters.db.engine import make_engine
     from lodestar.adapters.db.transactions_repo import TransactionRepository
     from lodestar.adapters.embeddings import OpenAICompatEmbedder
-    from lodestar.adapters.llm import chat_model
+    from lodestar.adapters.llm import model_for
     from lodestar.ai.evals.graph_predictor import fake_ledger_index
     from lodestar.ai.graphs.parse_message import ParseContext
     from lodestar.config.loader import load_config
     from lodestar.config.settings import Settings
 
     config = load_config(config_dir)
-    name = model or config.settings.models.parse
-    base_url = Settings.from_config(config).llm_base_url
+    settings = Settings.from_config(config)
+    parse = settings.endpoint(config.settings.models.parse, model)
+    name = parse.name
     ctx = ParseContext.from_config(config)
     index = None
     if examples:
-        embed = config.settings.models.embed
+        embed = settings.endpoint(config.settings.models.embed)
         index = fake_ledger_index(
-            config_dir, work_dir, OpenAICompatEmbedder(base_url, embed), embed
+            config_dir, work_dir, OpenAICompatEmbedder(embed.base_url, embed.name), embed.name
         )
         engine = make_engine(index.db)
         ctx = ctx.with_subcategories(TransactionRepository(engine).used_subcategories())
         engine.dispose()
-    return LiveBankPredictor(chat_model(base_url, name), name, ctx, index, hints)
+    return LiveBankPredictor(model_for(parse), name, ctx, index, hints)

@@ -32,7 +32,7 @@ from lodestar.adapters.db.transactions_repo import TransactionRepository
 from lodestar.adapters.db.trips_repo import TripRepository
 from lodestar.adapters.embeddings import Embedder, OpenAICompatEmbedder
 from lodestar.adapters.job_status import JobStatus
-from lodestar.adapters.llm import chat_model
+from lodestar.adapters.llm import model_for
 from lodestar.adapters.outage import Outage
 from lodestar.adapters.prices.borsa_italiana import BorsaItalianaProvider
 from lodestar.adapters.prices.yfinance import YFinanceProvider
@@ -162,17 +162,18 @@ def create_app(
         "borsa_italiana": BorsaItalianaProvider(),
     }
     rome = ZoneInfo(app_config.settings.timezone)
-    embed_model = app_config.settings.models.embed
-    embedder = embedder or OpenAICompatEmbedder(settings.llm_base_url, embed_model)
+    models = app_config.settings.models  # each on its own server, if it names one (#273)
+    embed_at = settings.endpoint(models.embed)
+    embed_model = embed_at.name
+    embedder = embedder or OpenAICompatEmbedder(embed_at.base_url, embed_model)
     examples = ExampleIndex(db, embedder, embed_model)
     knowledge_index = KnowledgeIndex(db, embedder, embed_model)  # the course material (#185)
     manual_index = KnowledgeIndex(db, embedder, embed_model, source="manual")  # the manual (#194)
     # The parse model reads Telegram messages and suggests imported lines' categories.
-    parser = chat or chat_model(settings.llm_base_url, app_config.settings.models.parse)
+    parser = chat or model_for(settings.endpoint(models.parse))
     # The OCR model reads receipt photos (#140, #141); slow on a CPU, so a longer timeout.
-    vision_model = app_config.settings.models.vision
-    if vision is None and vision_model:
-        vision = chat_model(settings.llm_base_url, vision_model, 300)
+    if vision is None and models.vision:
+        vision = model_for(settings.endpoint(models.vision), 300)
     photos = ReceiptStore(settings.data_dir / RECEIPTS)
 
     @asynccontextmanager
@@ -384,11 +385,10 @@ def create_app(
         # The chat and parse models loaded once, a few seconds after startup (#262), so a first
         # question isn't cut by its timeout while the model loads. Not with injected models.
         if chat is None:
-            models = app_config.settings.models
             add_job(
                 scheduler,
                 status,
-                lambda: warm_up(settings.llm_base_url, models.chat, models.parse),
+                lambda: warm_up(settings.endpoint(models.chat), settings.endpoint(models.parse)),
                 "date",
                 run_date=datetime.now(UTC) + timedelta(seconds=WARMUP_DELAY_S),
                 id="warmup",
@@ -420,9 +420,7 @@ def create_app(
     app.state.parser = parser
     # The plan agent's model (#170): models.chat, timed out per answer.
     agent = app_config.settings.plan_agent
-    app.state.plan_chat = chat or chat_model(
-        settings.llm_base_url, app_config.settings.models.chat, agent.answer_timeout_s
-    )
+    app.state.plan_chat = chat or model_for(settings.endpoint(models.chat), agent.answer_timeout_s)
     app.state.agent_log = AgentLog(settings.data_dir / "logs" / "plan_agent.jsonl")
     # The chat agent (#187) runs on the same models.chat, with its own budgets and log.
     app.state.chat_model = app.state.plan_chat

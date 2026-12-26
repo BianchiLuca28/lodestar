@@ -41,6 +41,16 @@ A call that can't reach the model, or gets a server error, is tried once more af
 
 **An answer stops with "Il modello non risponde" after a few minutes.** It went past `chat_agent.answer_timeout_s` (Chat) or `plan_agent.answer_timeout_s` ("Chiedi al piano"), plus a minute for the final answer. Raise it in `settings.yaml` if your model is slow, or ask a narrower question.
 
+## Running models on Basalt
+
+[Basalt](https://github.com/jesdga95/basalt) serves a model with an OpenAI-compatible API, like Ollama. Lodestar can send some tasks there and keep the rest on Ollama ([settings.md](../configuration/settings.md#a-model-on-another-server-273)):
+
+- **Pick a port other than 8080:** Lodestar's page is on 8080. Start Basalt with `--port 8081` (or any free port) and write `base_url: "http://127.0.0.1:8081"`.
+- **From Docker,** the app reaches your PC as `host.docker.internal`: write `base_url: "http://host.docker.internal:8081"`, and start Basalt listening beyond 127.0.0.1 (see `basalt serve --help`). `LODESTAR_LLM_BASE_URL` only changes the default, so it doesn't move a model that names its own server.
+- **Receipts** keep working with `models.vision: glm-ocr` on Ollama: it reads the photo into text, and `models.parse` (on Basalt) picks the fields. Basalt's `--vision` is only needed to point `models.vision` at Basalt itself.
+- **Embeddings stay on Ollama** (`models.embed`): Basalt doesn't serve them. Keep Ollama running for them, and don't let it load a chat model on the same GPU.
+- Compare before you switch: `make eval` with `--config` pointing at a copy of your settings (see [make-targets.md](make-targets.md)).
+
 ## The answer is cut off ("context full")
 
 **An answer on Piano or Chat says "La risposta non entra nella memoria del modello. Aumenta il contesto di Ollama (OLLAMA_CONTEXT_LENGTH=16384) e riprova."**

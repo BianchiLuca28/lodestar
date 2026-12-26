@@ -37,6 +37,6 @@ class RetryOnce(httpx.BaseTransport):
         self._inner.close()
 
 
-def retrying_client() -> httpx.Client:
+def retrying_client(inner: httpx.BaseTransport | None = None) -> httpx.Client:
     """The HTTP client the model clients use; their own timeouts still apply per request."""
-    return httpx.Client(transport=RetryOnce())
+    return httpx.Client(transport=RetryOnce(inner))

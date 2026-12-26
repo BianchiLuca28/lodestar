@@ -8,7 +8,6 @@ long scan takes a while the first time, in the background.
 
 import argparse
 import logging
-import os
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -19,10 +18,10 @@ from lodestar.adapters.db.engine import db_path, migrate
 from lodestar.adapters.db.knowledge_index import KnowledgeIndex, SyncReport
 from lodestar.adapters.embeddings import Embedder, OpenAICompatEmbedder
 from lodestar.adapters.knowledge_files import Ocr
-from lodestar.adapters.llm import chat_model
+from lodestar.adapters.llm import model_for
 from lodestar.ai.graphs.read_receipt import ocr_message
 from lodestar.config.loader import ConfigError, load_config
-from lodestar.config.settings import DEFAULT_MANUAL_DIR, LLM_URL_ENV
+from lodestar.config.settings import DEFAULT_MANUAL_DIR, Settings
 from lodestar.domain.receipts import ReceiptImage
 
 log = logging.getLogger(__name__)
@@ -77,21 +76,23 @@ def main(argv: Sequence[str] | None = None, embedder: Embedder | None = None) ->
     except ConfigError as exc:
         print(exc, file=sys.stderr)
         return 1
-    base_url = (os.environ.get(LLM_URL_ENV) or config.settings.llm.base_url).rstrip("/")
+    settings = Settings.from_config(config)
     models = config.settings.models
+    embed_at = settings.endpoint(models.embed)
     db = db_path(args.data)
     migrate(db)
-    embed = embedder or OpenAICompatEmbedder(base_url, models.embed)
+    embed = embedder or OpenAICompatEmbedder(embed_at.base_url, embed_at.name)
     manual = sync_knowledge(
-        KnowledgeIndex(db, embed, models.embed, source="manual"), args.manual, None
+        KnowledgeIndex(db, embed, embed_at.name, source="manual"), args.manual, None
     )
     if manual is None:
         print("The model could not be reached: is Ollama running?", file=sys.stderr)
         return 1
     if manual.indexed or manual.removed:
         print(f"Manual: {len(manual.indexed)} pages indexed, {len(manual.removed)} removed.")
-    index = KnowledgeIndex(db, embed, models.embed)
-    ocr = ocr_with(chat_model(base_url, models.vision, OCR_TIMEOUT_S)) if models.vision else None
+    index = KnowledgeIndex(db, embed, embed_at.name)
+    vision = settings.endpoint(models.vision) if models.vision else None
+    ocr = ocr_with(model_for(vision, OCR_TIMEOUT_S)) if vision else None
     report = sync_knowledge(index, args.knowledge, ocr)
     if report is None:
         print("The model could not be reached: is Ollama running?", file=sys.stderr)

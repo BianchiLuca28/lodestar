@@ -344,11 +344,10 @@ def run_scripted(
 
 
 def live_chat(config_dir: Path, model: str | None) -> tuple[BaseChatModel, str]:
-    from lodestar.adapters.llm import chat_model
+    from lodestar.adapters.llm import model_for
     from lodestar.config.loader import load_config
     from lodestar.config.settings import Settings
 
     config = load_config(config_dir)
-    name = model or config.settings.models.chat
-    base_url = Settings.from_config(config).llm_base_url
-    return chat_model(base_url, name, config.settings.plan_agent.answer_timeout_s), name
+    at = Settings.from_config(config).endpoint(config.settings.models.chat, model)
+    return model_for(at, config.settings.plan_agent.answer_timeout_s), at.name

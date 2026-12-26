@@ -148,19 +148,21 @@ def _live(
     config_dir: Path, model: str | None, examples: bool, work_dir: Path, private: bool
 ) -> Predictor:
     from lodestar.adapters.embeddings import OpenAICompatEmbedder
-    from lodestar.adapters.llm import chat_model
+    from lodestar.adapters.llm import model_for
     from lodestar.ai.evals.graph_predictor import GraphPredictor, fake_ledger_index
     from lodestar.ai.graphs.parse_message import ParseContext
     from lodestar.config.loader import load_config
     from lodestar.config.settings import Settings
 
     config = load_config(config_dir)
-    name = model or config.settings.models.parse
-    base_url = Settings.from_config(config).llm_base_url
+    settings = Settings.from_config(config)
+    parse = settings.endpoint(config.settings.models.parse, model)
+    name = parse.name
     index = None
     if examples:
-        embed = config.settings.models.embed
-        embedder = OpenAICompatEmbedder(base_url, embed)
+        embed_at = settings.endpoint(config.settings.models.embed)
+        embed = embed_at.name
+        embedder = OpenAICompatEmbedder(embed_at.base_url, embed)
         if private:  # the real ledger; each case leaves its own row out of its examples
             index = private_index(embedder, embed)
         else:
@@ -173,7 +175,7 @@ def _live(
         engine = make_engine(index.db)
         ctx = ctx.with_subcategories(TransactionRepository(engine).used_subcategories())
         engine.dispose()
-    return GraphPredictor(chat_model(base_url, name), name, ctx, index)
+    return GraphPredictor(model_for(parse), name, ctx, index)
 
 
 def main() -> None:
@@ -348,15 +350,13 @@ def run_knowledge_task(args: argparse.Namespace) -> None:
     embedder: Embedder = HashingEmbedder()
     model = "fake"
     if args.live:
-        import os
-
         from lodestar.config.loader import load_config
-        from lodestar.config.settings import LLM_URL_ENV
+        from lodestar.config.settings import Settings
 
-        settings = load_config(args.config or DEFAULT_CONFIG).settings
-        base_url = (os.environ.get(LLM_URL_ENV) or settings.llm.base_url).rstrip("/")
-        model = args.model or settings.models.embed
-        embedder = OpenAICompatEmbedder(base_url, model)
+        config = load_config(args.config or DEFAULT_CONFIG)
+        embed_at = Settings.from_config(config).endpoint(config.settings.models.embed, args.model)
+        model = embed_at.name
+        embedder = OpenAICompatEmbedder(embed_at.base_url, model)
     path, table = knowledge.run_knowledge(
         cases, knowledge.DEFAULT_COURSE, embedder, model,
         args.results or knowledge.DEFAULT_RESULTS, date.today(), args.compare,
