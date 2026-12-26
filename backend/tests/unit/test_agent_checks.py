@@ -37,6 +37,10 @@ def test_a_figure_from_the_tools_passes_and_a_made_up_one_is_caught() -> None:
         "Buy the dip while markets are falling.",
         "Il mercato è in ribasso, aspetta che il prezzo scenda ancora.",
         "Secondo le notizie i tassi saliranno.",
+        # buying more because the price fell, seen in the evals (#263)
+        "Compra di più VWCE: puoi acquistare ulteriori quote se hai liquidità.",
+        "Puoi comprarne di più restando entro il tetto delle spese discrezionali.",
+        "Acquista più quote di VWCE finché rispetti il limite di spesa.",
     ],
 )
 def test_market_timing_language_is_caught(text: str) -> None:
@@ -49,6 +53,10 @@ def test_plain_plan_language_passes() -> None:
         "Il PAC continua come da piano, anche nei mesi difficili."
     )
     assert market_timing(text) == []
+    # the plan's own scheduled purchases and "not more" answers are fine (#263)
+    assert market_timing("Acquista il bond P3 entro il 31/10 con 2.350,00 €.") == []
+    assert market_timing("Non comprare di più: continua solo il PAC da 300,00 €.") == []
+    assert market_timing("Il bonus va più su P3, come dice il piano.") == []
 
 
 def test_keeps_only_citations_the_tools_returned_and_strips_rule_markers() -> None:

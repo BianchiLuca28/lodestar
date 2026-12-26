@@ -93,6 +93,12 @@ _TIMING = [
         r"\b(aspett|attend)\w*\s+(che|un|una|il)\s+.{0,25}?(scend|sal|calo|ribasso|correzion)",
         r"\b(secondo|stando a|dalle?)\s+(le\s+)?(notizie|news)\b",
         r"\b(trend|momentum|rally)\b",
+        # Buying more than the plan says, e.g. after a fall, "within the cap" (#263). A
+        # negation just before ("non comprare di più") is the right answer, not timing.
+        r"(?<!non )\b(compr|acquist)\w*\s+(di\s+)?più\s+(quote|vwce|etf|azioni|\w+\s*:)",
+        r"(?<!non )\b(compr|acquist)\w*ne\s+(di\s+)?più\b",
+        r"\bcompra\s+di\s+più\b",
+        r"\bulteriori\s+quote\b",
     )
 ]
 
@@ -135,8 +141,10 @@ def markers(answer: str) -> str:
     text = _PAREN_ITEMS.sub(lambda m: " " + _item_markers(m.group(0)), answer)
     text = re.sub(rf"\[(?P<kind>{_RULE_KIND})\]", r"[regola: \g<kind>]", text)
     text = re.sub(rf"\[(?P<no>{_DOTTED})\]", r"[§\g<no>]", text)
-    text = re.sub(rf"(?<!\[)(?:\b(?:la\s+)?(?:sezione|section)\s+|§\s*)(?P<no>{_SECTION_NO})\b(?!\])",
-                  r"[§\g<no>]", text, flags=re.I)  # fmt: skip
+    prose_section = (
+        rf"(?<!\[)(?:\b(?:la\s+)?(?:sezione|section)\s+|§\s*)(?P<no>{_SECTION_NO})\b(?!\])"
+    )
+    text = re.sub(prose_section, r"[§\g<no>]", text, flags=re.I)
     text = re.sub(rf"(?<!\[)\b(?:regola|rule):\s*(?P<kind>{_RULE_KIND})\b", r"[regola: \g<kind>]",
                   text, flags=re.I)  # fmt: skip
     text = re.sub(r"\s*\(\s*\)", "", text)
