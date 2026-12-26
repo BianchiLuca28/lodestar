@@ -39,7 +39,7 @@ from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode
 
 from lodestar.adapters.llm import model_unreachable
-from lodestar.ai.agent_checks import market_timing, stale_dates, ungrounded
+from lodestar.ai.agent_checks import market_timing, stale_dates, tidy_dates, ungrounded
 from lodestar.ai.agent_tools import StepLog, ToolRun
 
 Limit = Literal["tool_calls", "time"]
@@ -207,7 +207,7 @@ def run_loop(
 
     def check(state: State) -> dict[str, Any]:
         last = state["messages"][-1]
-        text = text_of(last).strip()
+        text = tidy_dates(text_of(last).strip())  # "15 / 12 / 2026" → 15/12/2026
         if not text:  # nothing to show (e.g. still asking for tools after the limit)
             # Cut off by the model's context window (Ollama's default is small).
             cut = last.response_metadata.get("finish_reason") == "length"

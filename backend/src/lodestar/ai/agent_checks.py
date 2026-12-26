@@ -161,12 +161,33 @@ def _when(match: re.Match[str], today: date) -> date | None:
     return min(options, key=lambda d: abs((d - today).days))
 
 
+_SPACED_SLASH = re.compile(
+    r"(?<!\d)(\d{1,2})[ \u00a0\u202f]*/[ \u00a0\u202f]*(\d{1,2})"
+    r"(?:[ \u00a0\u202f]*/[ \u00a0\u202f]*(\d{2,4}))?(?!\d)"
+)
+_SPACED_ONLY = re.compile(r"(?<!\d)(\d{1,2})[\u00a0\u202f](\d{2})[\u00a0\u202f](\d{4})(?!\d)")
+
+
+def tidy_dates(answer: str) -> str:
+    """Dates the model spaced out ("15 / 12 / 2026", "30 06 2030" with no-break spaces)
+    written as the app writes them, so the checks and the reader see 15/12/2026."""
+
+    def slashed(m: re.Match[str]) -> str:
+        return "/".join(g for g in m.groups() if g)
+
+    def spaced(m: re.Match[str]) -> str:
+        day, month, _ = (int(g) for g in m.groups())
+        return "/".join(m.groups()) if 1 <= day <= 31 and 1 <= month <= 12 else m.group(0)
+
+    return _SPACED_ONLY.sub(spaced, _SPACED_SLASH.sub(slashed, answer))
+
+
 def stale_dates(answer: str, today: date) -> list[str]:
     """Dates before today that the answer introduces as a deadline still to meet ("entro il
     03/11" on 10/11), as written (#264). Written as past ("era dovuto il 03/11", "andava fatto
     entro il 03/11") they pass, as do today and later dates."""
     found = []
-    for clause in re.split(r"[.;:\n]", answer):
+    for clause in re.split(r"[.;:\n]", tidy_dates(answer)):
         if _PAST.search(clause):
             continue
         for match in _DATE.finditer(clause):

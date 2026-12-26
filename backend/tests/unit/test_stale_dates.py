@@ -2,7 +2,7 @@
 
 from datetime import date
 
-from lodestar.ai.agent_checks import stale_dates
+from lodestar.ai.agent_checks import stale_dates, tidy_dates
 
 NOV_10 = date(2026, 11, 10)
 
@@ -35,3 +35,17 @@ def test_the_year_is_the_nearest_one() -> None:
 def test_figures_and_other_numbers_are_not_dates() -> None:
     assert stale_dates("Hai speso 1.234,56 € entro il tetto di 550,00 €.", NOV_10) == []
     assert stale_dates("Entro il giorno 3 del mese.", NOV_10) == []
+
+
+def test_spaced_dates_are_tidied_and_still_checked() -> None:
+    """The model sometimes writes dates with narrow no-break spaces ("15 / 12 / 2026")."""
+    assert tidy_dates("Reinvesti entro il 15\u202f/\u202f12\u202f/\u202f2026.") == (
+        "Reinvesti entro il 15/12/2026."
+    )
+    assert tidy_dates("Smetti il 30\u202f06\u202f2030.") == "Smetti il 30/06/2030."
+    assert (
+        tidy_dates("Saldo 5\u202f732,00 € e 1\u202f200,00 €.")
+        == "Saldo 5\u202f732,00 € e 1\u202f200,00 €."
+    )
+    assert tidy_dates("Il 45\u202f13\u202f2030 no.") == "Il 45\u202f13\u202f2030 no."  # not a date
+    assert stale_dates("Fai il bonifico entro il 03\u202f/\u202f11.", NOV_10) == ["03/11"]

@@ -464,3 +464,10 @@ def test_a_past_deadline_written_as_ahead_is_rewritten() -> None:
     checks = [s for s in steps if s.get("step") == "check"]
     assert checks[0]["stale_dates"] == ["03/12"] and checks[1]["stale_dates"] == []
     assert "already passed: 03/12" in str(model.seen[-1][-1].content)
+
+
+def test_spaced_dates_reach_the_reader_tidied() -> None:
+    model = scripted(AIMessage("Reinvesti entro il 15\u202f/\u202f12\u202f/\u202f2026."))
+    agent = ChatAgent(model, AgentLimits(), DISCLAIMER, lambda _s: None)
+    answer = agent.ask("Quando reinvesto?", Sources(), search, TODAY, ["2"])
+    assert answer.verified and "15/12/2026" in answer.text
