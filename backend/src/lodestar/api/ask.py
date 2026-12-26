@@ -14,6 +14,7 @@ import logging
 import threading
 import uuid
 from dataclasses import asdict
+from decimal import Decimal
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Request
@@ -78,7 +79,15 @@ class ApiSources:
 
     def rule_status(self) -> Any:
         c, t = self.config, self.today
-        return rules_status(c, self.ledger_repo, self.trades, self.repo, self.prices, t)
+        status = rules_status(c, self.ledger_repo, self.trades, self.repo, self.prices, t)
+        data: dict[str, Any] = status.model_dump(mode="json")
+        # The savings rate is a ratio (0.3621); the agent gets it as a percentage computed
+        # here, so it never converts it itself (#263). The rule and Piano are unchanged.
+        for rule in data["rules"]:
+            if rule["kind"] == "savings_rate" and rule.get("figures"):
+                rule["percent"] = {k: f"{Decimal(v) * 100:.2f}%" for k, v in
+                                   rule["figures"].items() if v is not None}  # fmt: skip
+        return data
 
     def next_p3_order(self) -> Any:
         c, t = self.config, self.today

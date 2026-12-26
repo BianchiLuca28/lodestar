@@ -105,6 +105,8 @@ def run_loop(
             log({"step": "cancelled"})
             raise Cancelled
 
+    # What the user wrote: repeating their own figures ("crollato del 13%") is not inventing.
+    said = [text_of(m) for m in messages if isinstance(m, HumanMessage)]
     stop_if_cancelled()
     try:
         bound = model.bind_tools(tools)
@@ -209,7 +211,7 @@ def run_loop(
             cut = last.response_metadata.get("finish_reason") == "length"
             log({"step": "check", "empty": True, "context_full": cut})
             return {"final": None, "problem": "context" if cut else None}
-        invented = ungrounded(text, run.outputs)
+        invented = ungrounded(text, [*run.outputs, *said])
         timing = market_timing(text)
         problem: Problem | None = "ungrounded" if invented else "market_timing" if timing else None
         log({"step": "check", "ungrounded": invented, "market_timing": timing})

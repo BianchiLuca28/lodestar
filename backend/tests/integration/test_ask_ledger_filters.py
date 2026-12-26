@@ -1,5 +1,6 @@
 """The agents' query_ledger resolves close names to the stored ones and says which (#263)."""
 
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 from typing import Any
@@ -71,3 +72,17 @@ def test_nothing_found_lists_what_there_is(sources: ApiSources) -> None:
 
 def test_the_result_says_where_rule_figures_come_from(sources: ApiSources) -> None:
     assert "get_rule_status" in ask(sources, category="Spesa")["totals_note"]
+
+
+def test_the_savings_rate_is_also_given_as_a_percentage(sources: ApiSources) -> None:
+    """The rule keeps its ratio; the agent gets the percentage computed in code (#263)."""
+    salary = LineInput(date=date(2026, 9, 27), amount=Decimal("2000.00"), from_account=None,
+                       to_account="Banca Aurora", category="💰 Stipendio", subcategory=None,
+                       note="Stipendio", tag=None, exclude_from_stats=False)  # fmt: skip
+    sources.ledger_repo.add(salary, "manual")
+    sources.ledger_repo.add(replace(line("500.00", "🥦 Spesa"), date=date(2026, 9, 12)), "manual")
+    rules = sources.rule_status()
+    data = rules if isinstance(rules, dict) else rules.model_dump(mode="json")
+    [rate] = [r for r in data["rules"] if r["kind"] == "savings_rate"]
+    assert rate["figures"]["rate"] == "0.7500"  # the rule itself is unchanged
+    assert rate["percent"] == {"rate": "75.00%", "min": "30.00%"}
