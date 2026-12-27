@@ -91,4 +91,4 @@ A few things come from the environment rather than from `config/`, because they 
 | `LODESTAR_CONFIG_DIR`, `LODESTAR_DATA_DIR`, `LODESTAR_KNOWLEDGE_DIR` | Where the backend looks for `config/`, `data/` and `knowledge/`. Docker sets them; you don't need to. |
 | `LODESTAR_EXAMPLE_CONFIG_DIR` | The example configuration copied into an empty `config/` at the first start. Default: `config.example` in the repository; Docker copies it into the image as `/app/config.example` and sets this. |
 | `LODESTAR_MANUAL_DIR` | Where the backend finds this manual, for the chat. Default: `docs/manual` in the repository; Docker copies it into the image as `/app/manual` and sets this. |
-| `LODESTAR_CONFIG`, `LODESTAR_DATA`, `LODESTAR_KNOWLEDGE` | Which folders on your PC Docker mounts as config, data and knowledge (default `./config`, `./data`, `./knowledge`). `make dev-demo` uses them to run on the fake persona. |
+| `LODESTAR_CONFIG`, `LODESTAR_DATA`, `LODESTAR_KNOWLEDGE` | Which folders on your PC Docker mounts as config, data and knowledge (default `./config`, `./data`, `./knowledge`). `make dev-demo` sets them in `demo.env` to run on the fake persona. |
