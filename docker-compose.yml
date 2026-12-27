@@ -25,6 +25,13 @@ services:
       LODESTAR_KNOWLEDGE_DIR: /app/knowledge
       LODESTAR_MANUAL_DIR: /app/manual
       LODESTAR_EXAMPLE_CONFIG_DIR: /app/config.example
+      # Telegram and the relay, from .env. `make dev-demo` reads demo.env instead, which has none
+      # of these, so the demo runs with the bot off and never reads your real messages.
+      LODESTAR_TELEGRAM_BOT_TOKEN: ${LODESTAR_TELEGRAM_BOT_TOKEN:-}
+      LODESTAR_TELEGRAM_USER_ID: ${LODESTAR_TELEGRAM_USER_ID:-}
+      LODESTAR_RELAY_URL: ${LODESTAR_RELAY_URL:-}
+      LODESTAR_RELAY_WEBHOOK_SECRET: ${LODESTAR_RELAY_WEBHOOK_SECRET:-}
+      LODESTAR_RELAY_KEY: ${LODESTAR_RELAY_KEY:-}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:

@@ -9,8 +9,11 @@ KNOWLEDGE ?= knowledge
 
 .PHONY: help dev start stop logs test test-backend test-frontend test-relay lint lint-backend lint-frontend lint-relay gen-api fake-ledger bank-samples inspect-xlsx eval eval-receipts receipt-samples eval-gen-private migrate import import-planned demo dev-demo backup restore index-knowledge deploy-relay relay-webhook
 
+# Recipes run under cmd.exe when make is started from PowerShell or cmd: keep them to
+# plain commands (no `VAR=value command`, no rm or cp); use Python for the rest.
+
 help: ## List every target
-	@PYTHONIOENCODING=utf-8 uv run --no-project python -c "import re; [print(f'  {m[1]:<14} {m[2]}') for m in re.finditer(r'^([a-z-]+):.*?## (.*)$$', open('Makefile', encoding='utf-8').read(), re.M)]"
+	@uv run --no-project python -X utf8 -c "import re; [print(f'  {m[1]:<14} {m[2]}') for m in re.finditer(r'^([a-z-]+):.*?## (.*)$$', open('Makefile', encoding='utf-8').read(), re.M)]"
 
 dev: ## Build and start the stack in Docker, in this terminal (UI on http://127.0.0.1:8080; Ctrl+C stops it)
 	docker compose up --build
@@ -71,7 +74,7 @@ eval-gen-private: ## Draft ~100 private eval cases from your real ledger (you re
 	cd $(BACKEND) && uv run python -m lodestar.ai.evals.gen_private $(ARGS)
 
 migrate: ## Apply database migrations to data/lodestar.db (also runs at startup)
-	cd $(BACKEND) && LODESTAR_DATA_DIR=../data uv run python -c "from pathlib import Path; from lodestar.adapters.db.engine import migrate; migrate(Path('../data/lodestar.db'))"
+	cd $(BACKEND) && uv run python -c "import os; os.environ['LODESTAR_DATA_DIR'] = '../data'; from pathlib import Path; from lodestar.adapters.db.engine import migrate; migrate(Path('../data/lodestar.db'))"
 
 import: ## One-time import: make import FILE=path.csv [ARGS=--dry-run] [CONFIG=config DATA=data]
 	cd $(BACKEND) && uv run python -m lodestar.jobs.initial_import "$(abspath $(FILE))" --config "$(abspath $(CONFIG))" --data "$(abspath $(DATA))" $(ARGS)
@@ -80,12 +83,12 @@ import-planned: ## One-time load of planned expenses: make import-planned FILE=p
 	cd $(BACKEND) && uv run python -m lodestar.jobs.planned_import "$(abspath $(FILE))" --data "$(abspath $(DATA))"
 
 demo: ## Rebuild data-demo/ from the fake persona (config.example + ledger.csv + planned_expenses.csv)
-	rm -rf data-demo
+	uv run --no-project python -c "import shutil; shutil.rmtree('data-demo', ignore_errors=True)"
 	$(MAKE) import FILE=config.example/ledger.csv CONFIG=config.example DATA=data-demo
 	$(MAKE) import-planned FILE=config.example/planned_expenses.csv DATA=data-demo
 
-dev-demo: ## Run the stack on the fake persona (run `make demo` first); UI on http://127.0.0.1:8080
-	LODESTAR_CONFIG=./config.example LODESTAR_DATA=./data-demo docker compose up --build
+dev-demo: ## Run the stack on the fake persona (run `make demo` first), Telegram off; UI on http://127.0.0.1:8080
+	docker compose --env-file demo.env up --build
 
 backup: ## Back up the database now into the folder from settings.yaml (the app also does it daily)
 	cd $(BACKEND) && uv run python -m lodestar.jobs.backup now --config "$(abspath $(CONFIG))" --data "$(abspath $(DATA))"
