@@ -26,6 +26,22 @@ A lodestar is the star you navigate by. Here the star is your written financial 
 - **Answers questions with sources.** Chat over your ledger, your plan, your own course material and the manual, with citations.
 - **Never times the market.** Suggestions act only on your plan's calendar and thresholds, within an instrument policy you write yourself.
 
+## Try it first
+
+See Lodestar working on a fake persona (Marta) before setting anything up. You need only [Docker Desktop](https://www.docker.com/products/docker-desktop/) and git:
+
+```
+git clone https://github.com/BianchiLuca28/lodestar.git
+cd lodestar
+docker compose --env-file demo.env run --rm --build backend python -m lodestar.jobs.initial_import /app/config/ledger.csv --config /app/config --data /app/data
+docker compose --env-file demo.env run --rm backend python -m lodestar.jobs.planned_import /app/config/planned_expenses.csv --data /app/data
+docker compose --env-file demo.env up -d
+```
+
+The first command builds Lodestar (a few minutes) and loads ten months of Marta's movements; the second her planned expenses. Open <http://127.0.0.1:8080>: Panoramica, Movimenti, Portafoglio and Piano work without any AI. With Ollama set up (step 1 below), Chat, "Chiedi al piano" and drafts from a bank statement (samples in `config.example/bank/`) work too. The demo keeps its data in `data-demo/` and has the Telegram bot off.
+
+When you're done, `docker compose down`. To use Lodestar for real, follow Install below; the demo stays in `data-demo/` (`make demo` resets it).
+
 ## Install
 
 You need [Docker Desktop](https://www.docker.com/products/docker-desktop/), [Ollama](https://ollama.com/) and git. A GPU with about 16 GB of memory runs the default models well; smaller models work on less, more slowly.
@@ -51,7 +67,6 @@ The first build takes a few minutes. Lodestar then runs in the background and co
 - **Your past movements:** import a CSV once; see [data files](docs/manual/configuration/data-files.md).
 - **Course material** for the chat: put PDFs or Markdown files in `knowledge/`.
 - **Other engines:** any OpenAI-compatible server works, one per model if you like (Basalt, llama.cpp, …). See [Running models on Basalt or llama.cpp](docs/manual/operations/troubleshooting.md#running-models-on-basalt-or-llamacpp).
-- **Try it on fake data first:** `make demo`, then `make dev-demo`.
 
 ## Daily use
 
