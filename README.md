@@ -8,12 +8,20 @@ A lodestar is the star you navigate by. Here the star is your written financial 
 
 > **The interface and the Telegram bot speak Italian**, and amounts are in euro. The code, the docs and the manual are in English.
 
-<!-- Screenshots (fake data from `make demo`): drop the PNGs into docs/images/ and remove this comment.
-![Panoramica](docs/images/panoramica.png)
-![Inbox](docs/images/inbox.png)
+![Panoramica: the month at a glance](docs/images/panoramica.png)
+
+| Inbox: drafts from a bank statement | Chat: answers with their source |
+| --- | --- |
+| ![Inbox](docs/images/inbox.png) | ![Chat](docs/images/chat.png) |
+
+<details>
+<summary>Piano: the rules checked by code, the next order, the trajectory</summary>
+
 ![Piano](docs/images/piano.png)
-![Chat](docs/images/chat.png)
--->
+
+</details>
+
+<sub>Screenshots from the demo's fake persona (see "Try it first").</sub>
 
 ## What it does
 

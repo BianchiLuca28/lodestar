@@ -39,7 +39,7 @@ make demo
 make dev-demo
 ```
 
-`make demo` builds a database from the fake persona in `config.example/` into `data-demo/`, inside Docker (it needs Docker only); `make dev-demo` starts Lodestar on it. Without make, the README's "Try it first" has the same steps as plain `docker compose` commands. Open <http://127.0.0.1:8080>. Your own `config/` and `data/` aren't touched, and the Telegram bot and the relay are off, so your real messages stay out of the demo. It replaces a running Lodestar while it runs: stop it with Ctrl+C, then `make start` brings yours back. The demo's "Modifica regole" and "Applica" save into `config.example/`: `git checkout config.example` undoes them.
+`make demo` builds a database from the fake persona in `config.example/` into `data-demo/`, inside Docker (it needs Docker only); `make dev-demo` starts Lodestar on it. Without make, the README's "Try it first" has the same steps as plain `docker compose` commands. Open <http://127.0.0.1:8080>. Your own `config/`, `data/` and `knowledge/` aren't touched (the demo's course material is an empty folder in `data-demo/`), and the Telegram bot and the relay are off, so your real messages stay out of the demo. It replaces a running Lodestar while it runs: stop it with Ctrl+C, then `make start` brings yours back. The demo's "Modifica regole" and "Applica" save into `config.example/`: `git checkout config.example` undoes them.
 
 ## 4. Create your configuration
 
