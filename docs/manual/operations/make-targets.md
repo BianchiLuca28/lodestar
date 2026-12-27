@@ -10,7 +10,7 @@ Every command Lodestar offers, run from the project folder. `make help` prints t
 | `make stop` | Stops Lodestar (`docker compose down`). Your data stays in `data/`. | Before a restore, or to free the PC. |
 | `make logs` | Follows the backend's log (`docker compose logs -f backend`). Ctrl+C stops following; the app keeps running. | When something looks wrong. |
 | `make dev` | Builds and starts Lodestar in this terminal, with the log on screen. Ctrl+C stops it. | Developing, or watching a first start. |
-| `make demo` | Rebuilds `data-demo/` from the fake persona: `config.example/`, its `ledger.csv` and `planned_expenses.csv`. Deletes the previous `data-demo/`. | To try Lodestar, or reset the demo. |
+| `make demo` | Rebuilds `data-demo/` from the fake persona: `config.example/`, its `ledger.csv` and `planned_expenses.csv`. Deletes the previous `data-demo/`. Runs in Docker, so it needs neither uv nor Ollama. | To try Lodestar, or reset the demo. |
 | `make dev-demo` | Starts Lodestar on the fake persona (`config.example/` and `data-demo/`), with Telegram and the relay off. Run `make demo` first; afterwards, `make start` brings your own back. | Trying features without touching your data. |
 | `make migrate` | Applies database migrations to `data/lodestar.db`. The app does it at every start, so you rarely need it. | Only if told to. |
 

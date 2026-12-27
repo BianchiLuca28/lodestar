@@ -82,10 +82,10 @@ import: ## One-time import: make import FILE=path.csv [ARGS=--dry-run] [CONFIG=c
 import-planned: ## One-time load of planned expenses: make import-planned FILE=path.csv [DATA=data]
 	cd $(BACKEND) && uv run python -m lodestar.jobs.planned_import "$(abspath $(FILE))" --data "$(abspath $(DATA))"
 
-demo: ## Rebuild data-demo/ from the fake persona (config.example + ledger.csv + planned_expenses.csv)
-	uv run --no-project python -c "import shutil; shutil.rmtree('data-demo', ignore_errors=True)"
-	$(MAKE) import FILE=config.example/ledger.csv CONFIG=config.example DATA=data-demo
-	$(MAKE) import-planned FILE=config.example/planned_expenses.csv DATA=data-demo
+demo: ## Rebuild data-demo/ from the fake persona (config.example + ledger.csv + planned_expenses.csv), in Docker
+	docker compose --env-file demo.env run --rm --build backend python -c "import shutil, pathlib; [shutil.rmtree(p) if p.is_dir() else p.unlink() for p in pathlib.Path('/app/data').iterdir()]"
+	docker compose --env-file demo.env run --rm backend python -m lodestar.jobs.initial_import /app/config/ledger.csv --config /app/config --data /app/data
+	docker compose --env-file demo.env run --rm backend python -m lodestar.jobs.planned_import /app/config/planned_expenses.csv --data /app/data
 
 dev-demo: ## Run the stack on the fake persona (run `make demo` first), Telegram off; UI on http://127.0.0.1:8080
 	docker compose --env-file demo.env up --build
